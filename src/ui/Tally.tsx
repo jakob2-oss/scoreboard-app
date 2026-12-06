@@ -1,4 +1,4 @@
-import { LOCALE } from '../i18n';
+import { LOCALE, tr } from '../i18n';
 import { useState } from 'react';
 import { act, useApp } from '../store';
 import { liveMarks, struckMarks, tallyCount, leadFor } from '../game/tally';
@@ -97,7 +97,7 @@ export function TallyScreen() {
   return (
     <section className="screen" id="s-tally">
       <div className="top gutter">
-        <button className="icon-btn" onClick={() => a.goBack(() => a.openTally(null))} aria-label="Zurück"><IconBack /></button>
+        <button className="icon-btn" onClick={() => a.goBack(() => a.openTally(null))} aria-label={tr('Zurück', 'Back')}><IconBack /></button>
         <div className="grow"><h2>{t.name || 'Strichliste'}</h2></div>
       </div>
       <div className="scroll">

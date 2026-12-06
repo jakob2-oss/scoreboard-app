@@ -1,3 +1,4 @@
+import { tr } from '../i18n';
 import { useRef, useState } from 'react';
 import { act, canTeam, useApp } from '../store';
 
@@ -34,8 +35,8 @@ export function PlayerSelect() {
   const n = chosen.length, { min, max } = template.players;
   const teamsOn = teamMode && canTeam(template) && n >= 2;
   const teamsUsed = new Set(chosen.map(p => teamOf[p!.id] ?? 0)).size;
-  const label = teamsOn ? (teamsUsed < 2 ? 'Mindestens zwei Teams' : `Los mit ${teamsUsed} Teams`)
-    : n < min ? 'Spieler wählen' : n > max ? `Höchstens ${max} Spieler` : `Los mit ${n} ${n === 1 ? 'Spieler' : 'Spielern'}`;
+  const label = teamsOn ? (teamsUsed < 2 ? tr('Mindestens zwei Teams', 'At least two teams') : tr(`Los mit ${teamsUsed} Teams`, `Start with ${teamsUsed} teams`))
+    : n < min ? tr('Spieler wählen', 'Choose players') : n > max ? tr(`Höchstens ${max} Spieler`, `At most ${max} players`) : tr(`Los mit ${n} ${n === 1 ? 'Spieler' : 'Spielern'}`, `Start with ${n} ${n === 1 ? 'player' : 'players'}`);
   const ready = teamsOn ? teamsUsed >= 2 : n >= min && n <= max;
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -45,49 +46,49 @@ export function PlayerSelect() {
   return (
     <section className="screen" id="s-players">
       <div className="top gutter">
-        <button className="icon-btn" onClick={() => act().goBack(act().playersBack)} aria-label="Zurück"><IconBack /></button>
-        <div className="grow"><h2>Wer spielt mit?</h2><div className="sub">{template.name}</div></div>
+        <button className="icon-btn" onClick={() => act().goBack(act().playersBack)} aria-label={tr('Zurück', 'Back')}><IconBack /></button>
+        <div className="grow"><h2>{tr('Wer spielt mit?', 'Who is playing?')}</h2><div className="sub">{template.name}</div></div>
       </div>
       <div className="scroll">
         <div className="gutter players-body">
           <div className="group">
-            <div className="eyebrow">Reihenfolge am Tisch</div>
+            <div className="eyebrow">{tr('Reihenfolge am Tisch', 'Seating order')}</div>
             <div className="list order">
               {chosen.length ? chosen.map((p, i) => {
                 const dragging = dnd.state?.index === i;
                 return (
                   <div key={p.id} className={'row order-row' + (dragging ? ' dragging' : '')}
                     style={dragging ? { transform: `translateY(${dnd.state!.offset}px)` } : undefined}>
-                    <span className="grip" aria-label={`${p.name} verschieben`} role="button"
+                    <span className="grip" aria-label={tr(`${p.name} verschieben`, `Move ${p.name}`)} role="button"
                       onPointerDown={dnd.onDown(i)} onPointerMove={dnd.onMove} onPointerUp={dnd.onUp} onPointerCancel={dnd.onUp}>
                       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h14M5 12h14M5 16h14" /></svg>
                     </span>
                     <span className="dot" style={{ ['--c' as string]: p.color }} />
                     <span className="nm">{p.name}</span>
                     {teamsOn && <button className="team-chip" style={{ background: TEAM_COLORS[(teamOf[p.id] ?? 0) % TEAM_COLORS.length] }}
-                      onClick={() => act().cycleTeam(p.id)} aria-label={`${p.name}: Team wechseln`}>Team {(teamOf[p.id] ?? 0) + 1}</button>}
-                    <button className="rm" onClick={() => act().toggleSelect(p.id)} aria-label={`${p.name} entfernen`}>✕</button>
+                      onClick={() => act().cycleTeam(p.id)} aria-label={tr(`${p.name}: Team wechseln`, `${p.name}: change team`)}>Team {(teamOf[p.id] ?? 0) + 1}</button>}
+                    <button className="rm" onClick={() => act().toggleSelect(p.id)} aria-label={tr(`${p.name} entfernen`, `Remove ${p.name}`)}>✕</button>
                   </div>
                 );
-              }) : <div className="empty-order">Noch niemand ausgewählt</div>}
+              }) : <div className="empty-order">{tr('Noch niemand ausgewählt', 'Nobody selected yet')}</div>}
             </div>
           </div>
           {canTeam(template) && n >= 2 && (
             <div className="team-opts">
               <label className="switch-row">
                 <input type="checkbox" id="team-mode" checked={teamMode} onChange={e => act().setTeamMode(e.target.checked)} />
-                <span className="t"><b>In Teams spielen</b></span>
+                <span className="t"><b>{tr('In Teams spielen', 'Play in teams')}</b></span>
               </label>
               {teamsOn && n > 2 && <div className="team-count">
-                <button className="step" id="team-less" disabled={teamCount <= 2} onClick={() => act().removeTeam()} aria-label="Ein Team weniger">−</button>
+                <button className="step" id="team-less" disabled={teamCount <= 2} onClick={() => act().removeTeam()} aria-label={tr('Ein Team weniger', 'One team fewer')}>−</button>
                 <b id="team-n">{teamCount} Teams</b>
-                <button className="step" id="add-team" disabled={teamCount >= n} onClick={() => act().addTeam()} aria-label="Ein Team mehr">+</button>
+                <button className="step" id="add-team" disabled={teamCount >= n} onClick={() => act().addTeam()} aria-label={tr('Ein Team mehr', 'One more team')}>+</button>
               </div>}
             </div>
           )}
           {players.length > 0 && (
             <div className="group">
-              <div className="eyebrow">Spieler</div>
+              <div className="eyebrow">{tr('Spieler', 'Players')}</div>
               <div className="chips">
                 {players.map(p => (
                   <button key={p.id} className="chip" aria-pressed={selected.includes(p.id)} onClick={() => act().toggleSelect(p.id)}>{p.name}</button>
@@ -96,8 +97,8 @@ export function PlayerSelect() {
             </div>
           )}
           <form className="add-row" onSubmit={submit}>
-            <input id="add-name" value={name} onChange={e => setName(e.target.value)} placeholder="Neuer Spieler" autoComplete="off" maxLength={18} aria-label="Neuer Spielername" />
-            <button type="submit">Hinzufügen</button>
+            <input id="add-name" value={name} onChange={e => setName(e.target.value)} placeholder={tr('Neuer Spieler', 'New player')} autoComplete="off" maxLength={18} aria-label={tr('Neuer Spielername', 'New player name')} />
+            <button type="submit">{tr('Hinzufügen', 'Add')}</button>
           </form>
         </div>
       </div>

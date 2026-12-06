@@ -15,10 +15,11 @@ import { GameIcon } from './GamePage';
 import { FREE_ICON, GAME_ART, ownArt } from './art';
 import { FAMILIES, GAMES, gameDef, type GameDef } from '../game/games';
 import { FREE_TINT } from './Setup';
+import { tr } from '../i18n';
 
 /** „Anna, Ben und Clara“ */
 export function names(list: string[]): string {
-  return list.length < 2 ? list.join('') : list.slice(0, -1).join(', ') + ' und ' + list[list.length - 1];
+  return list.length < 2 ? list.join('') : list.slice(0, -1).join(', ') + tr(' und ', ' and ') + list[list.length - 1];
 }
 
 export function Home() {
@@ -55,7 +56,7 @@ export function Home() {
                   <circle className="hb-f hb-f3" cx="150" cy="30" r="46" />
                 </g>
               </svg>
-              <button className="icon-btn hb-theme" onClick={toggleTheme} aria-label={theme === 'dark' ? 'Helles Design' : 'Dunkles Design'}>
+              <button className="icon-btn hb-theme" onClick={toggleTheme} aria-label={theme === 'dark' ? tr('Helles Design', 'Light mode') : tr('Dunkles Design', 'Dark mode')}>
                 {theme === 'dark' ? <IconSun /> : <IconMoon />}
               </button>
               <h1 className="wordmark" aria-label="Oina no?"><span className="w1">OINA</span><span className="w2">NO?</span></h1>
@@ -63,22 +64,22 @@ export function Home() {
             </div>
             <label className="hb-search">
               <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5" /><path d="M16 16l4 4" /></svg>
-              <input className="game-search" id="game-search" type="search" value={q} onChange={e => setQ(e.target.value)} placeholder="Spiel suchen" aria-label="Spiel suchen" autoComplete="off" />
+              <input className="game-search" id="game-search" type="search" value={q} onChange={e => setQ(e.target.value)} placeholder={tr('Spiel suchen', 'Search games')} aria-label={tr('Spiel suchen', 'Search games')} autoComplete="off" />
             </label>
           </div>
           <div className="home-body">
             {lives.map((e, i) => <LiveSeries key={e.id} ev={e} first={i === 0} />)}
             {running.length > 0 && (
               <div className="group">
-                <div className="eyebrow">{running.length > 1 ? 'Laufende Partien' : 'Laufende Partie'}</div>
+                <div className="eyebrow">{running.length > 1 ? tr('Laufende Partien', 'Games in progress') : tr('Laufende Partie', 'Game in progress')}</div>
                 <div className="resume-list">
                   {running.map(g => (
                     <button key={g.game.id} className="resume" onClick={() => act().resume(g.game.id)}>
                       <span className="t">
                         <b>{g.game.rules.name}</b>
-                        <small>{isCats(g) || isResultOnly(g) ? 'Mit' : `Runde ${currentRoundIndex(g) + 1} mit`} {names(seated(g).map(p => p.name))}</small>
+                        <small>{isCats(g) || isResultOnly(g) ? tr('Mit', 'With') : tr(`Runde ${currentRoundIndex(g) + 1} mit`, `Round ${currentRoundIndex(g) + 1} with`)} {names(seated(g).map(p => p.name))}</small>
                       </span>
-                      <span className="go-pill">Weiter</span>
+                      <span className="go-pill">{tr('Weiter', 'Resume')}</span>
                     </button>
                   ))}
                 </div>
@@ -95,15 +96,15 @@ export function Home() {
                     </button>
                   ))}
                   {templates.filter(t => hit(t.name)).map(t => <OwnRow key={t.key} t={t} />)}
-                  {!GAMES.some(d => d.family && hit(d.template.name)) && !templates.some(t => hit(t.name)) && <div className="row"><span className="t"><small>Keine Treffer</small></span></div>}
+                  {!GAMES.some(d => d.family && hit(d.template.name)) && !templates.some(t => hit(t.name)) && <div className="row"><span className="t"><small>{tr('Keine Treffer', 'No matches')}</small></span></div>}
                 </div>
               </div>
             ) : <>
             {/* Oben: Schnelles Spiel (Zettel ohne Vorlage) und die Favoriten */}
-            <Section id="favs" title="Favoriten" count={favGames.length + favOwn.length} open={isOpen('favs')} onToggle={toggle}>
+            <Section id="favs" title={tr('Favoriten', 'Favorites')} count={favGames.length + favOwn.length} open={isOpen('favs')} onToggle={toggle}>
               <button className="row tpl" id="new-free" onClick={() => act().openSetup()}>
                 <GameIcon icon={FREE_ICON} tint={FREE_TINT} />
-                <span className="t"><b>Schnelles Spiel</b></span>
+                <span className="t"><b>{tr('Schnelles Spiel', 'Quick game')}</b></span>
                 <Chevron />
               </button>
               {favGames.map(d => <GameRow key={d.template.key} d={d} />)}
@@ -118,14 +119,14 @@ export function Home() {
                 </Section>
               );
             })}
-            <Section id="own" title="Eigene Spiele" count={ownOther.length} open={isOpen('own')} onToggle={toggle} listId="my-games">
+            <Section id="own" title={tr('Eigene Spiele', 'My games')} count={ownOther.length} open={isOpen('own')} onToggle={toggle} listId="my-games">
               {ownOther.map(t => <OwnRow key={t.key} t={t} />)}
               <button className="row tpl new-own" id="new-own" onClick={() => act().openSetup(true)}>
                 <span className="plus-ic" aria-hidden="true">+</span>
-                <span className="t"><b>Eigenes Spiel erstellen</b></span>
+                <span className="t"><b>{tr('Eigenes Spiel erstellen', 'Create your own game')}</b></span>
               </button>
             </Section>
-            <Section id="tallies" title="Strichlisten" count={tallies.length} open={isOpen('tallies')} onToggle={toggle} listId="tally-list">
+            <Section id="tallies" title={tr('Strichlisten', 'Tallies')} count={tallies.length} open={isOpen('tallies')} onToggle={toggle} listId="tally-list">
               <TallyRows />
             </Section>
             </>}
@@ -146,14 +147,14 @@ function Feedback() {
   const send = async () => {
     const body = `${text.trim()}\n\nOina no? ${__APP_VERSION__}\n${navigator.userAgent}`;
     try {
-      if (!(await shareText(body, 'Feedback zu Oina no?'))) { await navigator.clipboard.writeText(body); act().notify('Text kopiert'); }
+      if (!(await shareText(body, tr('Feedback zu Oina no?', 'Feedback on Oina no?')))) { await navigator.clipboard.writeText(body); act().notify(tr('Text kopiert', 'Text copied')); }
       setText(''); setOpen(false);
     } catch { /* Teilen abgebrochen */ }
   };
   return (
     <>
       <button className="row feedback-row" id="feedback" onClick={() => setOpen(true)}>
-        <span className="t"><b>Feedback geben</b></span><Chevron />
+        <span className="t"><b>{tr('Feedback geben', 'Send feedback')}</b></span><Chevron />
       </button>
       {open && createPortal(
         <>
@@ -162,10 +163,10 @@ function Feedback() {
             <div className="grab" />
             <div className="sheet-body">
               <h3>Feedback</h3>
-              <textarea id="feedback-text" className="fb-text" value={text} rows={5} maxLength={2000} placeholder="Was ist dir aufgefallen?" onChange={e => setText(e.target.value)} />
+              <textarea id="feedback-text" className="fb-text" value={text} rows={5} maxLength={2000} placeholder={tr('Was ist dir aufgefallen?', 'What did you notice?')} onChange={e => setText(e.target.value)} />
               <div className="pad-actions">
-                <button className="secondary" onClick={() => setOpen(false)}>Abbrechen</button>
-                <button className="primary" id="feedback-send" disabled={!text.trim()} onClick={send}>Senden</button>
+                <button className="secondary" onClick={() => setOpen(false)}>{tr('Abbrechen', 'Cancel')}</button>
+                <button className="primary" id="feedback-send" disabled={!text.trim()} onClick={send}>{tr('Senden', 'Send')}</button>
               </div>
             </div>
           </div>
@@ -180,7 +181,7 @@ function OwnRow({ t }: { t: Template }) {
   return (
     <button className="row tpl" data-own={t.key} onClick={() => act().editTemplate(t)}>
       <GameIcon icon={ic.icon} tint={ic.tint} />
-      <span className="t"><b>{t.name}</b><small>{t.params?.resultOnly ? (t.params.unit === 'Platz' ? 'Platz am Ende' : 'Punkte am Ende') : describeTemplate(t)}</small></span>
+      <span className="t"><b>{t.name}</b><small>{t.params?.resultOnly ? (t.params.unit === 'Platz' ? tr('Platz am Ende', 'Place at the end') : tr('Punkte am Ende', 'Points at the end')) : describeTemplate(t)}</small></span>
       <Chevron />
     </button>
   );

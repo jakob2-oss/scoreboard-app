@@ -1,4 +1,5 @@
 import type { End, Template } from '../model/types';
+import { tr } from '../i18n';
 
 /** Feste Spiele mit eigenen Regeln. Illustrationen dazu in src/ui/art.ts (gleicher Schlüssel). */
 export interface GameDef {
@@ -196,7 +197,7 @@ GAMES.push({
 
 /** Spielarten für die Startseite, in dieser Reihenfolge */
 export type Family = 'karten' | 'wuerfel' | 'brett';
-export const FAMILIES: { id: Family; label: string }[] = [{ id: 'karten', label: 'Kartenspiele' }, { id: 'wuerfel', label: 'Würfelspiele' }, { id: 'brett', label: 'Brett- und Legespiele' }];
+export const FAMILIES: { id: Family; label: string }[] = [{ id: 'karten', label: tr('Kartenspiele', 'Card games') }, { id: 'wuerfel', label: tr('Würfelspiele', 'Dice games') }, { id: 'brett', label: tr('Brett- und Legespiele', 'Board and tile games') }];
 // Skyjo steht nicht mehr zur Wahl (ein normaler Block reicht); die Regeln bleiben für alte Partien und Kopien
 const FAMILY: Record<string, Family> = {
   wizard: 'karten', romme: 'karten', uno: 'karten', phase10: 'karten', schafkopf: 'karten', doppelkopf: 'karten', binokel: 'karten',

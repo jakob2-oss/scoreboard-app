@@ -1,6 +1,6 @@
 import { shareFile } from '../lib/native';
 import { useRef, useState } from 'react';
-import { EN_READY, LANG, setLang, tr } from '../i18n';
+import { EN_READY, LANG, plural, setLang, tr } from '../i18n';
 import { act, useApp } from '../store';
 import { dateLong } from './lookup';
 import { summary, filterGames, performance } from '../game/stats';
@@ -16,7 +16,7 @@ export function People() {
   const [pick, setPick] = useState(false);
   const me = players.find(p => p.self) ?? null;
   const stat = (id: string) => summary(filterGames(history, id, 'all', null), id);
-  const line = (n: { played: number; wins: number }) => n.played ? `${n.played} ${n.played === 1 ? 'Partie' : 'Partien'}, ${n.wins} ${n.wins === 1 ? 'Sieg' : 'Siege'}` : 'Noch keine Partie';
+  const line = (n: { played: number; wins: number }) => n.played ? `${plural(n.played, 'Partie', 'Partien', 'game', 'games')}, ${plural(n.wins, 'Sieg', 'Siege', 'win', 'wins')}` : tr('Noch keine Partie', 'No games yet');
   const rows = players.filter(p => p !== me).map(p => ({ p, s: stat(p.id) }))
     .sort((a, b) => b.s.played - a.s.played || a.p.name.localeCompare(b.p.name));
   return (
@@ -29,15 +29,15 @@ export function People() {
                 <Avatar p={me} big /><span className="t"><b>{me.name}</b><small>{line(stat(me.id))}</small></span><Chevron />
               </button>
             : <button className="me-card" id="me-card" onClick={() => setPick(true)}>
-                <span className="av big me-empty" aria-hidden="true">?</span><span className="t"><b>Dein Profil</b><small>Noch niemand ausgewählt</small></span><Chevron />
+                <span className="av big me-empty" aria-hidden="true">?</span><span className="t"><b>{tr('Dein Profil', 'Your profile')}</b><small>{tr('Noch niemand ausgewählt', 'Nobody selected yet')}</small></span><Chevron />
               </button>}
           <div className="group">
-            <div className="eyebrow">Mitspieler</div>
+            <div className="eyebrow">{tr('Mitspieler', 'Other players')}</div>
             <form className="add-row people-add" onSubmit={e => { e.preventDefault(); act().addPlayer(name, false); setName(''); (document.activeElement as HTMLElement | null)?.blur(); }}>
-              <input id="people-name" value={name} onChange={e => setName(e.target.value)} placeholder="Neuer Spieler" autoComplete="off" maxLength={18} aria-label="Neuer Spielername" />
-              <button type="submit" id="people-add" disabled={!name.trim()}>Hinzufügen</button>
+              <input id="people-name" value={name} onChange={e => setName(e.target.value)} placeholder={tr('Neuer Spieler', 'New player')} autoComplete="off" maxLength={18} aria-label={tr('Neuer Spielername', 'New player name')} />
+              <button type="submit" id="people-add" disabled={!name.trim()}>{tr('Hinzufügen', 'Add')}</button>
             </form>
-            {!rows.length && <div className="card empty"><p>Noch keine Spieler</p></div>}
+            {!rows.length && <div className="card empty"><p>{tr('Noch keine Spieler', 'No players yet')}</p></div>}
             {rows.length > 0 && (
               <div className="list">
                 {rows.map(({ p, s }) => (
@@ -75,15 +75,15 @@ function WhoAmI({ close }: { close: () => void }) {
   return (
     <>
       <div className="scrim" onClick={close} />
-      <div className="bsheet" role="dialog" aria-label="Wer bist du?" id="whoami"><div className="grab" />
+      <div className="bsheet" role="dialog" aria-label={tr('Wer bist du?', 'Who are you?')} id="whoami"><div className="grab" />
         <div className="sheet-body">
-          <h3>Wer bist du?</h3>
+          <h3>{tr('Wer bist du?', 'Who are you?')}</h3>
           {players.length > 0 && <div className="list whoami-list">
             {players.map(p => <button key={p.id} className="row person-row" onClick={() => choose(p.id)}><Avatar p={p} big /><span className="t"><b>{p.name}</b></span></button>)}
           </div>}
           <form className="add-row" onSubmit={async e => { e.preventDefault(); if (!name.trim()) return; await act().addSelf(name); close(); }}>
-            <input id="whoami-name" value={name} onChange={e => setName(e.target.value)} placeholder="Dein Name" autoComplete="off" maxLength={18} aria-label="Dein Name" />
-            <button type="submit" id="whoami-add" disabled={!name.trim()}>Hinzufügen</button>
+            <input id="whoami-name" value={name} onChange={e => setName(e.target.value)} placeholder={tr('Dein Name', 'Your name')} autoComplete="off" maxLength={18} aria-label={tr('Dein Name', 'Your name')} />
+            <button type="submit" id="whoami-add" disabled={!name.trim()}>{tr('Hinzufügen', 'Add')}</button>
           </form>
         </div>
       </div>
@@ -113,13 +113,13 @@ function Backup() {
   };
   return (
     <div className="group">
-      <div className="eyebrow">Daten</div>
+      <div className="eyebrow">{tr('Daten', 'Data')}</div>
       <div className="list">
         <button className="row" id="backup-save" onClick={save}>
-          <span className="t"><b>Sicherung speichern</b><small>{last ? `Zuletzt am ${dateLong(last)}` : 'Noch nie gesichert'}</small></span>
+          <span className="t"><b>{tr('Sicherung speichern', 'Save backup')}</b><small>{last ? tr(`Zuletzt am ${dateLong(last)}`, `Last saved ${dateLong(last)}`) : tr('Noch nie gesichert', 'Never backed up')}</small></span>
         </button>
         <button className="row" id="backup-load" onClick={() => file.current?.click()}>
-          <span className="t"><b>Sicherung einlesen</b></span>
+          <span className="t"><b>{tr('Sicherung einlesen', 'Restore backup')}</b></span>
         </button>
       </div>
       <input ref={file} id="backup-file" type="file" accept="application/json,.json" hidden onChange={load} />

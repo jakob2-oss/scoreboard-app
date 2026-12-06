@@ -36,3 +36,9 @@ export function setLang(l: Lang) {
 }
 
 if (typeof document !== 'undefined') document.documentElement.lang = LANG;
+
+/** Englische Ordnungszahl: 1st, 2nd, 3rd, 4th … */
+export const ordinal = (n: number): string => {
+  const t = n % 100, e = n % 10;
+  return n + (t >= 11 && t <= 13 ? 'th' : e === 1 ? 'st' : e === 2 ? 'nd' : e === 3 ? 'rd' : 'th');
+};
