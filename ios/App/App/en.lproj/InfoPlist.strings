@@ -1,0 +1,3 @@
+/* Hinweise für Kamera und Fotos auf Englisch */
+"NSCameraUsageDescription" = "For a photo in the player profile.";
+"NSPhotoLibraryUsageDescription" = "For a photo in the player profile.";

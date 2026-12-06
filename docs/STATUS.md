@@ -16,7 +16,7 @@ Wird am Ende jeder Arbeitseinheit aktualisiert. Stand: 06.12.2026 (Version 0.12.
   - Begriffe je Spiel aus den Originalanleitungen (`docs/GLOSSAR.md`); Yahtzee mit Zeile Yahtzee Bonus
   - Otter-Sprüche und Titelseite mit eigenen englischen Fassungen; `public/help.html`, `public/privacy.html`; Store-Texte in `docs/APPSTORE.md`
   - Prüfung: `npm run e2e:en` startet jedes Spiel auf Englisch und meldet übrig gebliebenes Deutsch
-  - Offen: Kamera- und Foto-Hinweis von iOS noch deutsch (braucht `en.lproj/InfoPlist.strings` im Xcode-Projekt), englische Store-Bilder
+  - iOS-Hinweis für Kamera und Fotos auf Deutsch und Englisch (`InfoPlist.strings`), englische Store-Bilder in `docs/store/en/`
 - **Phase 1:** Grundgerüst, PWA, Deployment auf GitHub Pages (PR #1)
 - **Phase 2, Paket 1:** Spieler & Partie-Kern (PR #2)
   - Überblick als Spielbrett, Spielerseiten zum Wischen, Ziffernblock, Rückgängig

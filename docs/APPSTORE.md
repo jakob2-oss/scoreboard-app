@@ -3,7 +3,7 @@
 Stand 18.11.2026. Alles, wofür Jakob nicht gebraucht wird, ist erledigt. Offen sind nur die Schritte mit Apple-Account.
 
 ## Schon fertig (im Repo)
-- iPhone-Projekt mit Capacitor unter `ios/` (nur iPhone, Hochformat, Deutsch), Bundle-ID `de.oinano.app`
+- iPhone-Projekt mit Capacitor unter `ios/` (nur iPhone, Hochformat, Deutsch und Englisch), Bundle-ID `de.oinano.app`
 - Bau der App: `npm run build:app` (relative Pfade, ohne Service Worker, Ordner `dist-app`)
 - In der App: Teilen über das iPhone-Menü, Vibration, Statusleiste passend zum Design, Zurück-Wischen
 - Schrift Jost in der App (kein Google Fonts), keine Verbindung zu Dritten
@@ -72,7 +72,10 @@ punkte,spieleabend,kartenspiel,würfel,wizard,kniffel,schafkopf,doppelkopf,skat,
 
 ## Store-Eintrag Englisch
 In App Store Connect unter „App-Informationen“ die Sprache **Englisch (USA)** hinzufügen und dort eintragen.
-Bilder: vorerst die deutschen, englische Screenshots folgen.
+Bilder: `docs/store/en/` (1320 × 2868, gleiche Szenen wie die deutschen). Neu erzeugen mit
+`STORE=1 STORE_EN=1 SHOTS=<Ordner> npm run e2e` (Dateien `en-*.png`; die zwei Meldungs-Prüfungen schlagen dabei erwartbar fehl, weil Meldungen ausgeblendet sind).
+
+Kamera- und Fotohinweis: `ios/App/App/de.lproj` und `en.lproj/InfoPlist.strings`, iOS wählt die Sprache selbst.
 
 **Subtitle** (30 Zeichen): Keep score on game night
 

@@ -25,6 +25,19 @@ const check = (name, ok, detail = '') => { console.log((ok ? '✓ ' : '✗ ') + 
     if (process.env.STORE) { await p.addStyleTag({ content: '.toast{display:none!important}' }); await p.waitForTimeout(700); }
     await p.screenshot({ path: `${SHOTS}/${n}.png` });
   };
+  // STORE_EN=1 (mit STORE und SHOTS): an den Stellen der Store-Bilder dieselben Daten zusätzlich auf Englisch zeigen.
+  // Eine zweite Seite im selben Kontext liest die gleiche Datenbank; die Sprache gilt nur, solange sie offen ist.
+  const enShot = async (n, nav) => {
+    if (!SHOTS || !process.env.STORE_EN) return;
+    const q = await c.newPage();
+    await q.addInitScript(() => localStorage.setItem('pz:lang', 'en'));
+    await q.goto(URL); await q.waitForSelector('.wordmark');
+    await q.evaluate(t => { if (t) document.documentElement.dataset.theme = t; }, await p.evaluate(() => document.documentElement.dataset.theme || ''));
+    await nav(q);
+    await q.addStyleTag({ content: '.toast{display:none!important}' }); await q.waitForTimeout(900);
+    await q.screenshot({ path: `${SHOTS}/en-${n}.png` });
+    await q.evaluate(() => localStorage.removeItem('pz:lang')); await q.close();
+  };
   const typeNum = async n => { for (const d of String(n)) await p.click(`.pp-keys .key >> text="${d}"`); };
 
   await p.goto(URL); await p.waitForSelector('.wordmark');
@@ -34,7 +47,7 @@ const check = (name, ok, detail = '') => { console.log((ok ? '✓ ' : '✗ ') + 
   check('keine laufende Partie am Anfang', !(await p.isVisible('.resume')));
   check('20 Einträge (17 Spiele, Schnelles Spiel, Erstellen, Neue Strichliste), noch keine eigenen Spiele', (await p.locator('.row.tpl').count()) === 20 && (await p.locator('#my-games .row[data-own]').count()) === 0);
   check('Schnelles Spiel oben, ein Knopf zum Erstellen', (await raw('#grp-favs + .list')).includes('Schnelles Spiel') && (await p.locator('#new-own').count()) === 1 && !(await raw('#s-home')).includes('Anderes Spiel'));
-  await shot('01-home');
+  await shot('01-home'); await enShot('1-start', async () => {});
 
   // Eigene Vorlage erstellen
   await p.click('#new-own');
@@ -330,7 +343,7 @@ const check = (name, ok, detail = '') => { console.log((ok ? '✓ ' : '✗ ') + 
     && await p.evaluate(() => getComputedStyle(document.querySelector('#cat-pick .cp-grid')).gridTemplateColumns.split(' ').length === 5));
   await shot('31e-kniffel-chance');
   await p.click('#cat-pick [aria-label="Schließen"]'); await p.waitForTimeout(300);
-  await shot('31d-kniffel-ov');
+  await shot('31d-kniffel-ov'); await enShot('2-yahtzee', async q => { await q.click('.resume'); await q.waitForTimeout(400); });
   await p.goto(URL); await p.waitForTimeout(600);
   await p.click('.resume'); await p.waitForTimeout(300);
   await p.click('#s-game [aria-label="Menü"]'); await p.click('#open-cats');
@@ -434,6 +447,7 @@ const check = (name, ok, detail = '') => { console.log((ok ? '✓ ' : '✗ ') + 
   check('Arschloch: Runde verteilt, Letzter automatisch', !(await p.isVisible('.rank-list')) && (await p.locator('td.cell.rank.r-a').count()) === 1 && (await p.locator('td.cell.rank.r-p').count()) === 1);
   await p.click('#round-go'); for (const nm of finish) { if (await p.isVisible('.rank-list')) await p.click(`.rank-row >> text=${nm}`); } await p.waitForTimeout(300);
   await shot('36e-arschloch-ov');
+  await enShot('4-winner', async q => { await q.click('.resume'); await q.waitForTimeout(400); await q.click('#s-game .text-btn'); await q.waitForTimeout(600); });
   await p.click('#s-game .text-btn'); await p.waitForTimeout(400);
   check('Arschloch: Siegerseite mit Rollen-Statistik', (await raw('.v-stats')).includes('Präsident'));
   await shot('36f-arschloch-victory');
@@ -576,7 +590,7 @@ const check = (name, ok, detail = '') => { console.log((ok ? '✓ ' : '✗ ') + 
   check('Schocken: Spieler hat 3, Mitte 10', (await seat(0).getAttribute('aria-label')).endsWith('3 Deckel') && (await raw('.tb-count')) === '10');
   await seat(1).click(); await p.click('#tk-schock'); await p.waitForTimeout(200);
   check('Schocken: Schock aus verliert die Hälfte, alles zurück in die Mitte', (await p.locator('.tb-half.lost').count()) === 1 && (await raw('.tb-count')) === '13' && (await p.locator('.tb-phase').count()) === 0);
-  await shot('37f-schocken-tisch');
+  await shot('37f-schocken-tisch'); await enShot('3-schocken', async q => { await q.click('.resume'); await q.waitForTimeout(400); });
   await p.click('#s-game [aria-label="Menü"]'); await p.click('.menu-list .warn'); await p.click('.confirm-row .yes'); await p.waitForTimeout(300);
 
   // Chic: rausschicken und Chic aus dem Rohr
@@ -683,7 +697,8 @@ const check = (name, ok, detail = '') => { console.log((ok ? '✓ ' : '✗ ') + 
   await p.click('#series-live'); await p.waitForTimeout(150);
   await p.click('#series-end'); await p.waitForTimeout(250);
   check('Serie beendet: Abschluss mit Otter, Sieger und Auszeichnungen', await p.isVisible('.ser-trophy') && (await raw('.ser-champ')).endsWith('die Serie') && (await raw('.ser-awards')).includes('Meiste Siege'));
-  await shot('42c-series-done'); await p.evaluate(() => document.querySelector('.ser-awards').scrollIntoView({ block: 'center' })); await shot('42d-series-awards'); await p.evaluate(() => { document.documentElement.dataset.theme = 'light'; }); await shot('42d-series-awards-light'); await p.evaluate(() => { document.documentElement.dataset.theme = 'dark'; document.querySelector('#s-series .scroll').scrollTo(0, 0); });
+  await shot('42c-series-done'); await p.evaluate(() => document.querySelector('.ser-awards').scrollIntoView({ block: 'center' })); await shot('42d-series-awards');
+  await enShot('6-series', async q => { await q.click('#tab-events'); await q.click('.series-row'); await q.waitForTimeout(300); await q.evaluate(() => { const f = document.querySelector('#series-fronts') || document.querySelector('.ser-awards'); f.scrollIntoView({ block: 'start' }); document.querySelector('#s-series .scroll').scrollBy(0, -40); }); }); await p.evaluate(() => { document.documentElement.dataset.theme = 'light'; }); await shot('42d-series-awards-light'); await p.evaluate(() => { document.documentElement.dataset.theme = 'dark'; document.querySelector('#s-series .scroll').scrollTo(0, 0); });
   await p.evaluate(() => { document.documentElement.dataset.theme = 'light'; }); await shot('42c-series-done-light'); await p.evaluate(() => { document.documentElement.dataset.theme = 'dark'; });
   await p.click('[aria-label="Zurück"]'); await p.waitForTimeout(100);
   check('zurück auf die Startseite, von der die Serie geöffnet wurde', await p.isVisible('#s-home') && !(await p.isVisible('#series-live')));
@@ -823,6 +838,11 @@ const check = (name, ok, detail = '') => { console.log((ok ? '✓ ' : '✗ ') + 
   const head = await p.textContent('#front-page svg');
   check('Titelseite ohne Sternchen und Platzhalter', !/[*{}]|undefined|NaN/.test(head), head);
   await shot('front-page');
+  await enShot('5-front-page', async q => {
+    if (await q.isVisible('#front-strip')) await q.click('#front-strip .front-mini');
+    else { await q.click('#tab-events'); await q.click('.series-row'); await q.waitForTimeout(200); await q.click('#series-fronts .front-thumb'); }
+    await q.waitForTimeout(300); await q.click('[data-variant=zeitung]');
+  });
   await p.click('.front-top .icon-btn');
   await p.goto(URL); await p.waitForSelector('.wordmark');
 
