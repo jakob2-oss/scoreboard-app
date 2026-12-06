@@ -396,7 +396,7 @@ export function createStore(repo: Repo, clock: Clock = realClock, prefs: Prefs =
       set({ selected: sel, teamOf: state.teamMode && state.teamOf[id] === undefined && sel.includes(id) ? { ...state.teamOf, [id]: smallestTeam(sel) } : state.teamOf });
     },
     /** Spieler anlegen; bei der Spielerwahl gleich auswählen, im Reiter „Spieler“ nur anlegen */
-    async addPlayer(rawName: string, select = true) {
+    async addPlayer(rawName: string, select = true): Promise<string | undefined> {
       const name = rawName.trim().slice(0, 18);
       if (!name) return;
       const existing = state.players.find(p => p.name.toLowerCase() === name.toLowerCase());
@@ -410,6 +410,7 @@ export function createStore(repo: Repo, clock: Clock = realClock, prefs: Prefs =
       set({ players: [...state.players, p], selected: select ? [...state.selected, p.id] : state.selected });
       if (!select) toast(tr(`${name} angelegt`, `${name} added`));
       repo.savePlayer(p).catch(() => toast(tr('Speichern auf dem Gerät nicht möglich', 'Could not save on this device')));
+      return p.id;
     },
     /** Neue Partie starten. Eine laufende wird geparkt (leere werden verworfen) und bleibt unter „Laufende Partien“. */
     start() {
@@ -971,7 +972,7 @@ export function createStore(repo: Repo, clock: Clock = realClock, prefs: Prefs =
       }
       // Kniffel: Auswahl auf der Spielerseite, danach zurück zum Überblick
       if (isCats(g)) {
-        // Im Block: Auswahl der Werte direkt über dem Block; freie Felder (Chance) mit dem Ziffernblock
+        // Im Block: Auswahl der Werte direkt über dem Block; freie Felder (eigene ohne Vorgabe) mit dem Ziffernblock
         if (blockEntry(g) && modeOf(g.game.rules.key) === 'block') {
           const cat = liveRounds(g).find(r => r.id === ref)?.cat;
           if (catChoices(cat)) set({ sheet: 'catpick', pad: false, page: -1, edit: makeEdit(g, ref, playerId), fromOverview: true });

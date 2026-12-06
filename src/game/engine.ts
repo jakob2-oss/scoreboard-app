@@ -272,14 +272,14 @@ export const hasPhases = (s: GameState) => !!s.game.rules.params?.phases;
 /** Phase 10: an welcher Phase ein Spieler in einer Runde gearbeitet hat (1 bis 10) */
 export const phaseAt = (s: GameState, roundIndex: number, playerId: string) => Math.min(phasesDone(s, playerId, roundIndex) + 1, 10);
 
-/** Kniffel: erlaubte Werte einer Kategorie (ohne Streichen) oder null für freie Eingabe (Chance, eigene ohne Vorgabe) */
+/** Kniffel: erlaubte Werte einer Kategorie (ohne Streichen) oder null für freie Eingabe (eigene ohne Vorgabe) */
 export function catChoices(cat: Category | undefined): number[] | null {
   if (!cat) return null;
   if (cat.quick && cat.quick.length) return cat.quick.filter(v => v > 0);
   if (cat.fixed) return [cat.fixed];
   if (cat.range) return Array.from({ length: cat.range[1] - cat.range[0] + 1 }, (_, k) => cat.range![0] + k);
-  // Ältere Partien: Pasch hatte noch keinen Bereich
-  if (/pasch$/i.test(cat.label)) return Array.from({ length: 26 }, (_, k) => 5 + k);
+  // Ältere Partien: Pasch und Chance hatten noch keinen Bereich
+  if (/pasch$|^chance$/i.test(cat.label)) return Array.from({ length: 26 }, (_, k) => 5 + k);
   return null;
 }
 

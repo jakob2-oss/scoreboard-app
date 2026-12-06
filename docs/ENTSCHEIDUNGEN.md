@@ -424,3 +424,11 @@ Statistik, Rekorde und Verlauf bleiben gleich.
   Anzeigen übersetzt, damit alte Partien in beiden Sprachen passen. Deutsche Spiele (Schafkopf, Doppelkopf, Skat,
   Binokel-Name, Schocken, Schwimmen, Chic) behalten ihre Fachwörter. Amerikanische Schreibweise (color, favorites).
   Unit-Tests laufen immer auf Deutsch.
+
+## Titelseiten bei Serien (06.12.2026)
+Ein Abend gehört zu einer Serie, wenn deren Partien mindestens die Hälfte des Abends ausmachen. Seine Titelseite steht dann
+als Vorschaubild auf der Serienseite und nicht mehr im Verlauf. So gibt es Titelseiten für Serien und für Einzelspiele, ohne doppelte Anzeige.
+
+## Eigene Kniffel-Varianten (06.12.2026)
+Kopien von Kniffel bearbeiten ihre Kategorien direkt (Name, Hälfte, Wertung, Reihenfolge, Bonus). Gespeichert wird in
+`params.categories`; jede neue Partie legt ihre Zeilen daraus an. Laufende Partien behalten ihre Kategorien.

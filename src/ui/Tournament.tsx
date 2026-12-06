@@ -23,6 +23,16 @@ export function TournamentSetup({ ev }: { ev: GameEvent }) {
   const opts = { size: tables ? size : 2, advance: tables ? adv : 1, bestOf: tables ? 1 : bestOf };
   const preview = sel.length >= 2 ? createBracket(order, opts, (() => { let n = 0; return () => 'p' + (++n); })()) : null;
   const tap = (id: string) => setSel(s => (s.includes(id) ? s.filter(x => x !== id) : [...s, id]));
+  const [name, setName] = useState('');
+  /** Neuen Spieler anlegen und gleich als Teilnehmer wählen; bekannte Namen werden nur gewählt */
+  const add = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const n = name.trim(); if (!n) return;
+    const known = players.find(p => p.name.toLowerCase() === n.toLowerCase());
+    const id = known?.id ?? await act().addPlayer(n, false);
+    if (id) setSel(s => (s.includes(id) ? s : [...s, id]));
+    setName('');
+  };
   const stepper = (label: string, v: number, set: (n: number) => void, min: number, max: number, id: string) => (
     <div className="pt-row"><span className="pt-place">{label}</span>
       <button className="pt-btn" aria-label={tr(`${label} weniger`, `${label} fewer`)} disabled={v <= min} onClick={() => set(Math.max(min, v - 1))}>−</button>
@@ -32,7 +42,11 @@ export function TournamentSetup({ ev }: { ev: GameEvent }) {
   return (
     <div className="tn-setup" id="tn-setup">
       <div className="group"><div className="eyebrow">{tr('Teilnehmer', 'Players')}</div>
-        <div className="chips">{players.map(p => <button key={p.id} className="chip" aria-pressed={sel.includes(p.id)} onClick={() => tap(p.id)}>{manual && sel.includes(p.id) ? `${sel.indexOf(p.id) + 1}. ` : ''}{p.name}</button>)}</div>
+        {players.length > 0 && <div className="chips">{players.map(p => <button key={p.id} className="chip" aria-pressed={sel.includes(p.id)} onClick={() => tap(p.id)}>{manual && sel.includes(p.id) ? `${sel.indexOf(p.id) + 1}. ` : ''}{p.name}</button>)}</div>}
+        <form className="add-row" onSubmit={add}>
+          <input id="tn-add-name" value={name} onChange={e => setName(e.target.value)} placeholder={tr('Neuer Spieler', 'New player')} autoComplete="off" maxLength={18} aria-label={tr('Neuer Spielername', 'New player name')} />
+          <button type="submit" disabled={!name.trim()}>{tr('Hinzufügen', 'Add')}</button>
+        </form>
       </div>
       <div className="seg" role="group" aria-label={tr('Format', 'Format')}>
         <button id="tn-duel" aria-pressed={!tables} onClick={() => setTables(false)}>{tr('Duelle', 'Duels')}</button>

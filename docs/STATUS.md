@@ -3,6 +3,14 @@
 Wird am Ende jeder Arbeitseinheit aktualisiert. Stand: 06.12.2026 (Version 0.12.0 auf Deutsch und Englisch; App Store vorbereitet, es fehlen nur Jakobs Schritte mit Apple-Account, siehe docs/APPSTORE.md)
 
 ## Fertig
+- **Kniffel, Serien und Turnier** (06.12., in 0.12.0)
+  - Kniffel: Chance mit Auswahl 5 bis 30 wie die Päsche, Auswahlraster immer fünf Zahlen je Reihe
+  - Kniffel anpassen: eigener Kategorien-Editor (`src/ui/CatEditor.tsx`) statt Schnelltasten. Je Kategorie Name, oben oder unten,
+    Wertung Augen (Vielfache), fest, Spanne oder frei, verschieben, entfernen, neue Kategorien, Bonus für oben. Logik in `templates.ts` (`cleanCats`, `catParams`)
+  - Titelseiten gehören zur Serie, wenn mindestens die Hälfte der Partien des Abends zu ihr zählt; dort als Vorschaubilder.
+    Der Verlauf zeigt nur Abende mit Einzelspielen
+  - Serie: Spiele antippbar (alle Partien mit Plätzen und Punkten); Turniere listen ihre Partien
+  - Turnier anlegen: neue Spieler direkt per Namensfeld
 - **Englische Fassung** (0.12.0): ganze App zweisprachig, Sprache folgt dem iPhone, Umschalter im Reiter Spieler
   - `src/i18n.ts`: `tr(de, en)`, `plural`, `ordinal`, `LOCALE`; `shown()` übersetzt gespeicherte Begriffe fester Spiele beim Anzeigen
   - Begriffe je Spiel aus den Originalanleitungen (`docs/GLOSSAR.md`); Yahtzee mit Zeile Yahtzee Bonus

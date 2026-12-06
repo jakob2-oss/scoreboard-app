@@ -1,4 +1,4 @@
-import { tr } from '../i18n';
+import { shown, tr } from '../i18n';
 import { useState } from 'react';
 import { act, useApp } from '../store';
 import { MAX_KEYS, MAX_STEPS, STEP_CHOICES, TABLE_START, fallbackName, isTableKind, makeFreeTemplate, stepsOf, updateFreeTemplate } from '../game/templates';
@@ -9,6 +9,7 @@ import { FREE_ICON, FREE_SCENE, LOOK_COLORS, LOOK_PATTERNS, ownArt, lookOf } fro
 import { names } from './Home';
 import { gameDef } from '../game/games';
 import { PlayOptions } from './EndPicker';
+import { CatEditor } from './CatEditor';
 
 export const FREE_TINT = '#e7e4f7';
 /** Uhr für die Vorschau der Regeln (nichts wird gespeichert) */
@@ -33,6 +34,17 @@ function pointsOf(t: Template): [string, string][] {
       [tr('Verlierer', 'Loser'), h === 1 ? tr('wer den ersten Durchgang verliert', 'whoever loses the first half') : tr(`wer ${h} Durchgänge verliert${h === 2 ? ', sonst entscheidet das Finale' : ''}`, `whoever loses ${h} halves${h === 2 ? ', otherwise the final decides' : ''}`)]];
   }
   const base = t.params?.base ? gameDef(t.params.base) : undefined;
+  // Kategorien-Zettel: Regeln aus den eigenen Kategorien
+  if (t.scoring === 'categories') {
+    const cs = t.params?.categories ?? [], b = t.params?.bonus;
+    const list = (up: boolean) => names(cs.filter(c => (c.section === 'up') === up).map(c => shown(c.label)));
+    const p: [string, string][] = [];
+    if (base?.points?.[0]) p.push(base.points[0]);
+    if (cs.some(c => c.section === 'up')) p.push([tr('Oben', 'Upper section'), list(true)]);
+    if (cs.some(c => c.section !== 'up')) p.push([tr('Unten', 'Lower section'), list(false)]);
+    if (b) p.push([tr('Bonus', 'Bonus'), tr(`${b.value} Punkte ab ${b.at} oben`, `${b.value} points for ${b.at} or more in the upper section`)]);
+    return p;
+  }
   if (base?.points) return [...base.points, ...(t.params?.notes?.length ? [[tr('Notizfelder', 'Note fields'), names(t.params.notes)] as [string, string]] : [])];
   if (t.params?.resultOnly) {
     const place = t.params.unit === 'Platz';
@@ -77,7 +89,7 @@ export function Setup() {
   };
   const endKind = setup.end.type;
   const endValue = setup.end.type === 'target' || setup.end.type === 'rounds' ? setup.end.value : 0;
-  const valid = (setup.mode !== 'result' && isTableKind(setup.kind)) || endKind === 'none' || endValue > 0;
+  const valid = (setup.mode !== 'result' && isTableKind(setup.kind)) || endKind === 'none' || endKind === 'categories' || endValue > 0;
 
   // Aussehen: eigene Spiele und neue Vorlagen bekommen Szene und Icon aus Name, Farbe und Muster
   const art = setupTemplate ? ownArt(own?.key ?? 'neu', setup.name || own?.name || tr('Eigenes Spiel', 'Own game'), { ...own?.params, look: setup.look ?? own?.params?.look }) : null;
@@ -136,7 +148,9 @@ export function Setup() {
   const result = setup.mode === 'result';
   const tableKind = !result && isTableKind(setup.kind);
   // Rang und Tisch-Modus: kein Gewinner-, Ende- oder Tastenfeld
-  const rank = !result && (setup.kind === 'rank' || tableKind);
+  // Kategorien-Zettel (Kopie von Kniffel): Kategorien statt Schnelltasten, Tasten und Notizfeldern
+  const cats = own?.scoring === 'categories';
+  const rank = !result && (setup.kind === 'rank' || tableKind || cats);
   // Wertung nur bei normalen Rundenspielen umstellbar (Kopien von Wizard, Kniffel, Phase 10 bleiben, wie sie sind)
   const kindEditable = !own || (['rounds', 'rank', 'lives', 'tokens'].includes(own.scoring) && !own.params?.phases);
   // Regelkarte wie auf der Spielseite, live aus den Einstellungen
@@ -149,7 +163,7 @@ export function Setup() {
         {!own && setupTemplate && <button className="primary" id="setup-save" disabled={!valid || !setup.name.trim()} onClick={() => { keepLook(); a.saveNewTemplate(); }}>{tr('Speichern', 'Save')}</button>}
         {!setupTemplate && <button className="primary" id="setup-next" disabled={!valid} onClick={() => a.setupNext()}>{tr('Spieler wählen', 'Choose players')}</button>}
       </>}>
-        <div className="rule-card live" id="setup-rules" style={{ ['--acc' as string]: look.color }}>
+        <div className={'rule-card' + (cats ? '' : ' live')} id="setup-rules" style={{ ['--acc' as string]: look.color }}>
           <ul className="rule-points">{pointsOf(draft).map(([k, t]) => <li key={k}><b>{k}</b><span>{t}</span></li>)}</ul>
         </div>
         <div className="setup-body">
@@ -234,6 +248,7 @@ export function Setup() {
               <button aria-pressed={setup.win === 'low'} onClick={() => a.updateSetup({ win: 'low' })}>{tr('Niedrigste Punktzahl', 'Lowest score')}</button>
             </div>
           </div>}
+          {cats && <CatEditor cats={setup.cats} bonus={setup.bonus} onCats={c => a.updateSetup({ cats: c })} onBonus={b => a.updateSetup({ bonus: b })} />}
           {!result && !tableKind && <>{!setupTemplate && <div className="field">
             <label>{tr('Spielende', 'Game ends')}</label>
             <div className="seg">

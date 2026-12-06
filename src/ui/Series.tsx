@@ -1,8 +1,10 @@
 import { LOCALE, ordinal, plural, tr } from '../i18n';
 import { act, useApp } from '../store';
-import { DEFAULT_POINTS, dayStar, matchdays, seriesAwards, seriesGames, seriesPlaces, seriesTable, tableMoves, type SeriesRow, type SeriesSort } from '../game/stats';
+import { DEFAULT_POINTS, dayStar, matchdays, seriesAwards, seriesGames, seriesPlaces, seriesTable, tableMoves, type HistGame, type SeriesRow, type SeriesSort } from '../game/stats';
+import { fmt } from '../lib/color';
 import { BANNERS, bannerOf, seriesChampScene } from './banners';
 import { GameDetail } from './History';
+import { FrontStrip } from './FrontPage';
 import { TournamentSetup, TournamentView } from './Tournament';
 import { useState } from 'react';
 import { AWARD_ART } from './awardArt';
@@ -32,6 +34,7 @@ function Lantern() {
 export function Series() {
   const { series, events, history, players } = useApp();
   const [open, setOpen] = useState<string | null>(null);
+  const [kindOpen, setKindOpen] = useState<string | null>(null);
   const ev = events.find(e => e.id === series?.id);
   if (!series || !ev) return null;
   const a = act(), pts = ev.points ?? DEFAULT_POINTS;
@@ -57,6 +60,25 @@ export function Series() {
   const lantern = liga && rows.length >= 3 && lanternIds.length === 1 ? lanternIds[0] : null;
   // Teilnehmer: alle, die in einer Partie der Serie mitgespielt haben (Reihenfolge wie die Tabelle)
   const people = rows.map(r => ({ ...playerOf(players, r.playerId), id: r.playerId }));
+  // Partien nach Tag (Spieltag bei der Liga), antippen zeigt Plätze und Punkte
+  const dayList = <>
+            {[...days].reverse().map((d, k) => (
+              <div key={d.day} className="group"><div className="eyebrow">{liga ? tr(`Spieltag ${days.length - k}, `, `Matchday ${days.length - k}, `) : ''}{dateShort(d.day + 'T12:00:00')}</div>
+                <div className="list">
+                  {[...d.games].reverse().map(h => {
+                    const ic = iconFor(h.key, h.name);
+                    return (
+                      <button key={h.id} className="row ser-game" onClick={() => setOpen(h.id)}>
+                        <GameIcon icon={ic.icon} tint={ic.tint} />
+                        <span className="t"><b>{h.name}</b></span>
+                        <span className="win-stack">{h.results.filter(r => r.place === 1).slice(0, 2).map(w => <Avatar key={w.playerId} p={playerOf(players, w.playerId)} />)}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            ))}
+  </>;
   return (
     <section className="screen" id="s-series">
       <div className="top gutter">
@@ -82,6 +104,7 @@ export function Series() {
           {ev.active
             ? <button className="secondary ser-end" id="series-end" onClick={() => a.endEvent(ev.id)}>{ev.kind === 'turnier' ? tr('Turnier beenden', 'End tournament') : ev.kind === 'liga' ? tr('Liga beenden', 'End league') : tr('Serie beenden', 'End series')}</button>
             : <button className="secondary ser-end" id="series-resume" onClick={() => a.resumeEvent(ev.id)}>{ev.endedAt ? tr('Fortsetzen', 'Continue') : tr('Starten', 'Start')}</button>}
+          <FrontStrip eventId={ev.id} />
           {awards.length > 0 && <div className="group"><div className="eyebrow">{tr('Auszeichnungen', 'Awards')}</div>
             <div className="ser-awards">
               {awards.map(x => (
@@ -95,6 +118,7 @@ export function Series() {
             </div>
           </div>}
           {kind === 'turnier' && (ev.bracket ? <TournamentView ev={ev} /> : <TournamentSetup ev={ev} />)}
+          {kind === 'turnier' && dayList}
           {kind !== 'turnier' && rows.length > 0 && <>
             {star && <div className="ser-star" id="series-star">
               <span className="ser-star-ic" aria-hidden="true" />
@@ -125,31 +149,16 @@ export function Series() {
                 {seriesGames(games).map(x => {
                   const ic = iconFor(x.key, x.name);
                   return (
-                    <div key={x.key} className="row">
+                    <button key={x.key} className="row ser-kind" onClick={() => setKindOpen(x.key)}>
                       <GameIcon icon={ic.icon} tint={ic.tint} />
                       <span className="t"><b>{x.name}</b><small>{plural(x.played, 'Partie', 'Partien', 'game', 'games')}</small></span>
                       <span className="win-stack">{x.leaders.slice(0, 3).map(id => <Avatar key={id} p={playerOf(players, id)} />)}</span>
-                    </div>
+                    </button>
                   );
                 })}
               </div>
             </div>
-            {[...days].reverse().map((d, k) => (
-              <div key={d.day} className="group"><div className="eyebrow">{liga ? tr(`Spieltag ${days.length - k}, `, `Matchday ${days.length - k}, `) : ''}{dateShort(d.day + 'T12:00:00')}</div>
-                <div className="list">
-                  {[...d.games].reverse().map(h => {
-                    const ic = iconFor(h.key, h.name);
-                    return (
-                      <button key={h.id} className="row ser-game" onClick={() => setOpen(h.id)}>
-                        <GameIcon icon={ic.icon} tint={ic.tint} />
-                        <span className="t"><b>{h.name}</b></span>
-                        <span className="win-stack">{h.results.filter(r => r.place === 1).slice(0, 2).map(w => <Avatar key={w.playerId} p={playerOf(players, w.playerId)} />)}</span>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-            ))}
+            {dayList}
           </>}
           {kind !== 'turnier' && <div className="group"><div className="eyebrow">{tr('Platzpunkte', 'Points per place')}</div>
             <div className="card ser-points">
@@ -178,8 +187,42 @@ export function Series() {
           </div>
         </div>
       </div>
+      {kindOpen && <KindSheet games={games.filter(g => g.key === kindOpen)} onClose={() => setKindOpen(null)} />}
       {open && games.some(h => h.id === open) && <GameDetail h={games.find(h => h.id === open)!} onClose={() => setOpen(null)} />}
     </section>
   );
 }
 
+
+/** Alle Partien eines Spiels in der Serie: je Partie Datum, Plätze und Punkte */
+function KindSheet({ games, onClose }: { games: HistGame[]; onClose: () => void }) {
+  const { players } = useApp();
+  if (!games.length) return null;
+  return (
+    <>
+      <div className="scrim" onClick={onClose} />
+      <div className="bsheet" id="ser-kind" role="dialog" aria-label={games[0].name}>
+        <div className="grab" />
+        <div className="sheet-body">
+          <h3>{games[0].name}</h3>
+          {[...games].reverse().map(h => (
+            <div key={h.id} className="group">
+              <div className="eyebrow">{dateShort(h.finishedAt)}</div>
+              <div className="podium">
+                {h.results.map(r => {
+                  const p = playerOf(players, r.playerId);
+                  return (
+                    <button key={r.playerId} className={'prow' + (r.place === 1 ? ' win' : '')} onClick={() => act().openProfile(r.playerId)}>
+                      <span className="place">{r.place}</span><Avatar p={p} /><span className="nm">{p.name}</span>
+                      {r.place === 1 && <Crown />}<span className="pts">{fmt(r.total)}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+    </>
+  );
+}

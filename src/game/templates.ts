@@ -1,6 +1,6 @@
 import { LOCALE, plural, tr } from '../i18n';
 import { gameDef } from './games';
-import type { End, QuickKey, Scoring, Template, Win } from '../model/types';
+import type { Category, End, QuickKey, Scoring, Template, Win } from '../model/types';
 import type { Clock } from '../lib/id';
 
 /** Mögliche Zählschritte im freien Spiel; höchstens drei gleichzeitig (sechs Tasten). */
@@ -38,6 +38,9 @@ export interface FreeConfig {
   halves: number;
   /** Zweite Phase bei leerer Mitte: weitergeben (Schocken) oder zurück in die Mitte (Chic) */
   phase2: 'pass' | 'return';
+  /** Kategorien-Zettel (Kopien von Kniffel): Zeilen und Bonus für oben */
+  cats: Category[];
+  bonus: { at: number; value: number } | null;
   /** Spielart auf der Startseite (leer: nur bei den eigenen Spielen) */
   family: 'karten' | 'wuerfel' | 'brett' | null;
 }
@@ -75,7 +78,7 @@ const table = (s?: Scoring) => s === 'lives' || s === 'tokens';
 const winOf = (s: Scoring | undefined, win: 'high' | 'low'): 'high' | 'low' => (s === 'rank' || s === 'lives' ? 'high' : s === 'tokens' ? 'low' : win);
 const clean = <T extends Record<string, unknown>>(o: T) => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined)) as T;
 
-export const defaultFreeConfig = (): FreeConfig => ({ name: '', win: 'high', end: { type: 'none' }, steps: [...DEFAULT_STEPS], save: false, notes: [], mode: 'rounds', unit: 'Punkte', kind: 'points', splitNames: ['', ''], zeroSum: false, keys: [], start: 0, swim: true, halves: 2, phase2: 'pass', family: null });
+export const defaultFreeConfig = (): FreeConfig => ({ name: '', win: 'high', end: { type: 'none' }, steps: [...DEFAULT_STEPS], save: false, notes: [], mode: 'rounds', unit: 'Punkte', kind: 'points', splitNames: ['', ''], zeroSum: false, keys: [], start: 0, swim: true, halves: 2, phase2: 'pass', family: null, cats: [], bonus: null });
 
 export function fallbackName(date = new Date()): string {
   return tr('Schnelles Spiel vom ', 'Quick game on ') + date.toLocaleDateString(LOCALE, { day: 'numeric', month: 'numeric' });
@@ -114,7 +117,7 @@ export function updateFreeTemplate(t: Template, cfg: FreeConfig, clock: Clock): 
   const m = cur.mode !== cfg.mode || cur.unit !== cfg.unit ? modeRules(cfg)
     : { win: cfg.mode === 'result' && cfg.unit === 'Platz' ? t.win : cfg.win, end: cfg.mode === 'result' ? t.end : cfg.end, params: {} };
   const k = kindRules(cfg, t);
-  const params = clean({ ...t.params, steps: steps.length ? steps : [...DEFAULT_STEPS], family: cfg.family ?? undefined, notes: [...cfg.notes], ...(cfg.look ? { look: cfg.look } : {}), ...m.params, ...k.params,
+  const params = t.scoring === 'categories' ? catParams(t, cfg) : clean({ ...t.params, steps: steps.length ? steps : [...DEFAULT_STEPS], family: cfg.family ?? undefined, notes: [...cfg.notes], ...(cfg.look ? { look: cfg.look } : {}), ...m.params, ...k.params,
     keys: cfg.keys.length && cfg.mode !== 'result' && cfg.kind !== 'rank' && !isTableKind(cfg.kind) ? cfg.keys.slice(0, MAX_KEYS) : undefined });
   const scoring = k.scoring ?? t.scoring;
   const next: Template = { ...t, name: cfg.name.trim() || t.name, scoring, win: winOf(scoring, m.win), end: table(scoring) ? { type: 'none' } : m.end, params,
@@ -123,12 +126,55 @@ export function updateFreeTemplate(t: Template, cfg: FreeConfig, clock: Clock): 
   return same ? t : { ...next, version: t.version + 1, updatedAt: clock.now() };
 }
 
+/** Kategorien-Zettel: nur Kategorien, Bonus, Spielart und Aussehen ändern sich */
+function catParams(t: Template, cfg: FreeConfig) {
+  const { bonus: _b, ...rest } = t.params ?? {};
+  const b = cfg.bonus && cfg.bonus.at > 0 && cfg.bonus.value > 0 ? { bonus: { ...cfg.bonus } } : {};
+  return clean({ ...rest, family: cfg.family ?? undefined, ...(cfg.look ? { look: cfg.look } : {}), categories: cleanCats(cfg.cats), ...b });
+}
+
 /** Einstellungen eines eigenen Spiels zum Bearbeiten */
 export const configOf = (t: Template): FreeConfig => ({ name: t.name, win: t.win, end: t.end, steps: [...stepsOf(t)], save: true, notes: [...(t.params?.notes ?? [])], look: t.params?.look,
   mode: t.params?.resultOnly ? 'result' : 'rounds', unit: t.params?.unit === 'Platz' ? 'Platz' : 'Punkte',
   kind: t.scoring === 'rank' || t.scoring === 'lives' || t.scoring === 'tokens' ? t.scoring : t.params?.split?.length === 2 ? 'split' : 'points',
   start: t.params?.lives ?? t.params?.tokens ?? 0, swim: t.params?.swim !== false, halves: t.params?.halves ?? 2, phase2: t.params?.phase2 === 'return' ? 'return' : 'pass', family: t.params?.family ?? null,
-  splitNames: [t.params?.split?.[0]?.label ?? '', t.params?.split?.[1]?.label ?? ''], zeroSum: !!t.params?.zeroSum, keys: [...(t.params?.keys ?? [])] });
+  splitNames: [t.params?.split?.[0]?.label ?? '', t.params?.split?.[1]?.label ?? ''], zeroSum: !!t.params?.zeroSum, keys: [...(t.params?.keys ?? [])],
+  cats: structuredClone(t.params?.categories ?? []), bonus: t.params?.bonus ? { ...t.params.bonus } : null });
+
+// ---------------------------------------------------------------- Kategorien (eigene Kniffel-Varianten)
+
+/** Wie eine Kategorie gewertet wird: Vielfache (Einser bis Sechser), fester Wert, Spanne oder frei */
+export type CatKind = 'mult' | 'fixed' | 'range' | 'free';
+export const MAX_SPAN = 60;
+export function catKind(c: Category): CatKind {
+  if (c.quick?.length) return 'mult';
+  if (c.fixed) return 'fixed';
+  if (c.range) return 'range';
+  return 'free';
+}
+/** Kategorie auf eine Wertungsart umstellen, mit passenden Startwerten */
+export function withKind(c: Category, kind: CatKind): Category {
+  const { quick: _q, fixed: _f, range: _r, ...base } = c;
+  if (kind === 'mult') return { ...base, quick: multOf(c.quick?.[0] ?? 1) };
+  if (kind === 'fixed') return { ...base, fixed: c.fixed ?? 25 };
+  if (kind === 'range') return { ...base, range: c.range ?? [5, 30] };
+  return base;
+}
+export const multOf = (n: number) => [1, 2, 3, 4, 5].map(k => k * n);
+/** Leere Namen und ungültige Werte entfernen; Spanne begrenzt; oben vor unten */
+export function cleanCats(cats: Category[]): Category[] {
+  const ok = cats.filter(c => c.label.trim()).map(c => {
+    const label = c.label.trim(), kind = catKind(c);
+    if (kind === 'mult' && c.quick![0] > 0) return { label, section: c.section, quick: multOf(c.quick![0]) };
+    if (kind === 'fixed' && c.fixed! > 0) return { label, section: c.section, fixed: c.fixed };
+    if (kind === 'range') {
+      const [a, b] = c.range!, lo = Math.min(a, b), hi = Math.max(a, b);
+      if (hi > 0) return { label, section: c.section, range: [lo, Math.min(hi, lo + MAX_SPAN)] as [number, number] };
+    }
+    return { label, section: c.section };
+  });
+  return [...ok.filter(c => c.section === 'up'), ...ok.filter(c => c.section !== 'up')];
+}
 
 export function stepsOf(t: Template): number[] {
   const s = t.params?.steps;

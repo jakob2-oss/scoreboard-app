@@ -55,22 +55,38 @@ export function FrontView() {
   );
 }
 
-/** Verlauf: Titelseiten der letzten Abende zum Durchwischen */
-export function FrontStrip() {
+/** Serie eines Abends: die mit den meisten Partien, wenn sie mindestens die Hälfte des Abends ausmacht (nur bestehende Serien) */
+export function seriesOfEvening(games: { eventId?: string | null }[], known: Set<string>): string | null {
+  const n = new Map<string, number>();
+  for (const g of games) if (g.eventId && known.has(g.eventId)) n.set(g.eventId, (n.get(g.eventId) ?? 0) + 1);
+  const top = [...n].sort((a, b) => b[1] - a[1])[0];
+  return top && top[1] * 2 >= games.length ? top[0] : null;
+}
+
+/**
+ * Titelseiten zum Durchwischen. Abende mit Partien einer Serie gehören zur Serie und erscheinen dort als
+ * Vorschaubild; der Verlauf zeigt nur Abende mit Einzelspielen.
+ */
+export function FrontStrip({ eventId }: { eventId?: string }) {
   const { history, events } = useApp(), look = useLook();
-  const list = useMemo(() => evenings(history).slice(-12).reverse()
-    .map(e => frontPage(history, e.day, { level: quipLevel(), names: look.names, events })).filter((x): x is FP => !!x), [history, events, look]);
+  const list = useMemo(() => {
+    const known = new Set(events.map(e => e.id));
+    const evs = evenings(history).filter(e => seriesOfEvening(e.games, known) === (eventId ?? null));
+    return (eventId ? evs : evs.slice(-12)).reverse()
+      .map(e => frontPage(history, e.day, { level: quipLevel(), names: look.names, events })).filter((x): x is FP => !!x);
+  }, [history, events, look, eventId]);
   if (!list.length) return null;
   return (
     <div className="group">
       <div className="eyebrow">{tr('Titelseiten', 'Front pages')}</div>
-      <div className="front-strip" id="front-strip">
-        {list.map(fp => (
-          <button key={fp.day} className="front-mini" onClick={() => act().openFront(fp.day)}>
+      <div className={'front-strip' + (eventId ? ' thumbs' : '')} id={eventId ? 'series-fronts' : 'front-strip'}>
+        {list.map(fp => eventId
+          ? <button key={fp.day} className="front-thumb" aria-label={tr(`Titelseite vom ${dateShort(fp.day + 'T12:00:00')}`, `Front page of ${dateShort(fp.day + 'T12:00:00')}`)} onClick={() => act().openFront(fp.day)}
+            dangerouslySetInnerHTML={{ __html: frontSvg(fp, fp.variant, look) }} />
+          : <button key={fp.day} className="front-mini" onClick={() => act().openFront(fp.day)}>
             <small>{dateShort(fp.day + 'T12:00:00')}</small>
             <b>{plain(fp.lead.headline)}</b>
-          </button>
-        ))}
+          </button>)}
       </div>
     </div>
   );

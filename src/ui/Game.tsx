@@ -938,7 +938,7 @@ function PhaseCard({ g, p, roundRef, active }: { g: GameState; p: Player; roundR
 function zeroSumHint(g: GameState, ref: RoundRef) {
   if (!g.game.rules.params?.zeroSum || ref === 'new' || !roundFull(g, ref)) return null;
   const sum = seated(g).reduce((a, p) => a + (scoreOf(g, ref, p.id) ?? 0), 0);
-  return sum === 0 ? null : <div className="zs-hint">Die Runde ergibt {fmt(sum)} statt 0</div>;
+  return sum === 0 ? null : <div className="zs-hint">{tr(`Die Runde ergibt ${fmt(sum)} statt 0`, `The round adds up to ${fmt(sum)}, not 0`)}</div>;
 }
 
 /** Kniffel: Kategorien der laufenden Partie verwalten */
@@ -961,12 +961,12 @@ function CatSheet({ g }: { g: GameState }) {
           <h3>{tr('Kategorien', 'Categories')}</h3>
           <div className="menu-list cat-edit">
             {rounds.map(r => (
-              <div key={r.id} className="cat-row"><span>{shown(r.cat?.label ?? '')}</span><small>{r.cat?.section === 'up' ? 'oben' : 'unten'}</small>
+              <div key={r.id} className="cat-row"><span>{shown(r.cat?.label ?? '')}</span><small>{r.cat?.section === 'up' ? tr('oben', 'upper') : tr('unten', 'lower')}</small>
                 <button aria-label={tr(`${shown(r.cat?.label ?? '')} entfernen`, `Remove ${shown(r.cat?.label ?? '')}`)} onClick={() => act().removeCategory(r.id)}>✕</button></div>
             ))}
           </div>
           <form className="cat-add" onSubmit={add}>
-            <input id="cat-name" value={label} onChange={e => setLabel(e.target.value)} placeholder="Neue Kategorie" maxLength={24} autoComplete="off" />
+            <input id="cat-name" value={label} onChange={e => setLabel(e.target.value)} placeholder={tr('Neue Kategorie', 'New category')} maxLength={24} autoComplete="off" />
             <input id="cat-fixed" value={fixed} onChange={e => setFixed(e.target.value.replace(/\D/g, '').slice(0, 3))} placeholder={tr('Punkte', 'Points')} inputMode="numeric" aria-label={tr('Feste Punkte', 'Fixed points')} />
             <div className="seg"><button type="button" aria-pressed={section === 'up'} onClick={() => setSection('up')}>{tr('Oben', 'Upper')}</button><button type="button" aria-pressed={section === 'low'} onClick={() => setSection('low')}>{tr('Unten', 'Lower')}</button></div>
             <button className="primary" type="submit" disabled={!label.trim()}>{tr('Hinzufügen', 'Add')}</button>
@@ -995,7 +995,7 @@ function NotesSheet({ g }: { g: GameState }) {
             ))}
           </div>}
           <form className="ser-add" onSubmit={add}>
-            <input id="game-note" value={label} onChange={e => setLabel(e.target.value)} placeholder="Neues Feld" maxLength={18} autoComplete="off" />
+            <input id="game-note" value={label} onChange={e => setLabel(e.target.value)} placeholder={tr('Neues Feld', 'New field')} maxLength={18} autoComplete="off" />
             <button className="primary" type="submit" disabled={!label.trim() || notes.length >= 4}>{tr('Hinzufügen', 'Add')}</button>
           </form>
         </div>
