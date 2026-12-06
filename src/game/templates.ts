@@ -1,4 +1,4 @@
-import { LOCALE, tr } from '../i18n';
+import { LOCALE, plural, tr } from '../i18n';
 import { gameDef } from './games';
 import type { End, QuickKey, Scoring, Template, Win } from '../model/types';
 import type { Clock } from '../lib/id';
@@ -57,7 +57,7 @@ function kindRules(cfg: FreeConfig, prev?: Template): { scoring?: Scoring; param
   if (cfg.kind === 'tokens') return { scoring: 'tokens', params: { ...off, tokens: cfg.start > 0 ? cfg.start : TABLE_START.tokens, halves: cfg.halves && cfg.halves !== 2 ? cfg.halves : undefined, phase2: cfg.phase2 === 'return' ? 'return' : undefined } };
   if (cfg.kind === 'split') {
     const old = prev?.params?.split;
-    const names = cfg.splitNames.map((n, i) => n.trim() || (i ? 'Zweiter Wert' : 'Erster Wert'));
+    const names = cfg.splitNames.map((n, i) => n.trim() || (i ? tr('Zweiter Wert', 'Second value') : tr('Erster Wert', 'First value')));
     return { scoring: 'rounds', params: { ...off, split: names.map((n, i) => ({ key: old?.[i]?.key ?? (i ? 'b' : 'a'), label: n, phase: n, ...(old?.[i]?.quick ? { quick: old[i].quick } : {}) })) } };
   }
   return { scoring: 'rounds', params: { ...off, zeroSum: cfg.zeroSum || undefined } };
@@ -137,11 +137,11 @@ export function stepsOf(t: Template): number[] {
 
 /** Kurze Beschreibung in ganzen Worten, z. B. „Höchste Punktzahl gewinnt, Ziel 500“ */
 export function describeTemplate(t: Template): string {
-  if (t.scoring === 'lives') return `${t.params?.lives ?? 3} Leben${t.params?.swim === false ? '' : ' und Schwimmen'}, der Letzte gewinnt`;
-  if (t.scoring === 'tokens') { const h = t.params?.halves ?? 2; return `${t.params?.tokens ?? 13} Deckel${t.params?.phase2 === 'return' ? ', zurück in die Mitte' : ''}, verloren nach ${h === 1 ? 'einem Durchgang' : `${h} Durchgängen`}`; }
-  if (t.scoring === 'rank') return 'Rang je Runde';
-  const w = t.win === 'high' ? 'Höchste Punktzahl gewinnt' : 'Niedrigste Punktzahl gewinnt';
-  if (t.end.type === 'target') return `${w}, Ziel ${t.end.value}`;
-  if (t.end.type === 'rounds') return `${w}, ${t.end.value} Runden`;
+  if (t.scoring === 'lives') return tr(`${t.params?.lives ?? 3} Leben${t.params?.swim === false ? '' : ' und Schwimmen'}, der Letzte gewinnt`, `${plural(t.params?.lives ?? 3, '', '', 'life', 'lives').trim()}${t.params?.swim === false ? '' : ' and swimming'}, last one standing wins`);
+  if (t.scoring === 'tokens') { const h = t.params?.halves ?? 2; return tr(`${t.params?.tokens ?? 13} Deckel${t.params?.phase2 === 'return' ? ', zurück in die Mitte' : ''}, verloren nach ${h === 1 ? 'einem Durchgang' : `${h} Durchgängen`}`, `${t.params?.tokens ?? 13} lids${t.params?.phase2 === 'return' ? ', back to the middle' : ''}, lost after ${h === 1 ? 'one half' : `${h} halves`}`); }
+  if (t.scoring === 'rank') return tr('Rang je Runde', 'Rank each round');
+  const w = t.win === 'high' ? tr('Höchste Punktzahl gewinnt', 'Highest score wins') : tr('Niedrigste Punktzahl gewinnt', 'Lowest score wins');
+  if (t.end.type === 'target') return tr(`${w}, Ziel ${t.end.value}`, `${w}, target ${t.end.value}`);
+  if (t.end.type === 'rounds') return tr(`${w}, ${t.end.value} Runden`, `${w}, ${t.end.value} rounds`);
   return w;
 }

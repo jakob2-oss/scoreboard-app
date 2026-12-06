@@ -7,7 +7,7 @@ const SHOTS = process.env.SHOTS || null;
 // Deutsche Begriffe, die laut docs/GLOSSAR.md bleiben (Spielnamen und Fachwörter), plus App-Name und Testnamen
 const KEEP = ['Oina no?', 'Schafkopf', 'Doppelkopf', 'Skat', 'Binokel', 'Schocken', 'Schwimmen', 'Chic', 'Sauspiel', 'Wenz', 'Solo',
   'Re', 'Kontra', 'Schneider', 'Schwarz', 'Laufende', 'Feuer', 'Rommé', 'Deutsch', 'Ramsch', 'Grand', 'Null', 'ouvert', 'Ouvert', 'Hand'];
-const GERMAN = /[äöüßÄÖÜ]|\b(der|die|das|und|oder|mit|ohne|von|für|nicht|noch|ein|eine|einer|keine|kein|neue|neuer|neues|zum|zur|bei|nach|vor|alle|jede|jeder|wer|wie|ist|sind|hat|Spiel|Spiele|Spieler|Partie|Partien|Runde|Runden|Punkte|Sieg|Siege|Siegpunkte|Platz|Ende|Verlauf|Serien?|Spielen|Starten|Weiter|Fertig|Zurück|Löschen|Speichern|Abbrechen|Eintragen|Ergebnis|Ansage|Stiche|Karten|Würfel|Deckel|Leben|Gewinner|Sieger)\b/;
+const GERMAN = /[äöüßÄÖÜ]|\b(der|die|das|und|oder|mit|ohne|von|für|nicht|noch|ein|eine|einer|keine|kein|neue|neuer|neues|zum|zur|bei|nach|vor|alle|jede|jeder|wer|wie|ist|sind|hat|Spiel|Spiele|Spieler|Partie|Partien|Runde|Runden|Punkte|Sieg|Siege|Siegpunkte|Platz|Ende|Verlauf|Serien?|Spielen|Starten|Weiter|Fertig|Zurück|Löschen|Speichern|Abbrechen|Eintragen|Ergebnis|Ansage|Stiche|Karten|Würfel|Deckel|Leben|Gewinner|Sieger)\b/i;
 
 (async () => {
   const b = await chromium.launch();

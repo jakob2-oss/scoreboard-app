@@ -1,3 +1,4 @@
+import { tr } from '../i18n';
 // Siegerseite: Trophäenzimmer mit Otter. Flach, warm, ohne Konturen; eigene Zeichnung im Stil der App.
 // Bewegung über Klassen in app.css (langsam fallendes Konfetti, Lampe, Otter atmet), still bei „Bewegung reduzieren“.
 
@@ -77,11 +78,11 @@ export function otter(o: { sad?: boolean; prop?: string; tear?: boolean; shades?
 }
 
 /** Trophäenzimmer für die Siegerseite. icon: Icon des Spiels (wird gerahmt an die Wand gehängt) */
-export function trophyRoom(icon: string, ribbon = 'GEWONNEN'): string { return room(icon, ribbon, otter(), true, ''); }
+export function trophyRoom(icon: string, ribbon = tr('GEWONNEN', 'WINNER')): string { return room(icon, ribbon, otter(), true, ''); }
 
 /** Verlierer-Varianten: der Otter ist traurig, das Zimmer gedämpft, kein Konfetti */
 export type LoserLook = 'regen' | 'rechnung' | 'deckel' | 'loeffel';
-export const LOSER_RIBBON: Record<LoserLook, string> = { regen: 'VERLOREN', rechnung: 'ZAHLT DIE RUNDE', deckel: 'ALLE DECKEL', loeffel: 'OINA NO?' };
+export const LOSER_RIBBON: Record<LoserLook, string> = { regen: tr('VERLOREN', 'LOST'), rechnung: tr('ZAHLT DIE RUNDE', 'PAYS THE ROUND'), deckel: tr('ALLE DECKEL', 'ALL THE LIDS'), loeffel: 'OINA NO?' };
 export function loserRoom(icon: string, look: LoserLook = 'deckel', ribbon = LOSER_RIBBON[look]): string {
   const P = C;
   let prop = '', extra = '';
@@ -152,7 +153,7 @@ function room(icon: string, ribbon: string, figure: string, party: boolean, extr
 export type WinTheme = 'insel' | 'geld' | 'buehne';
 
 /** Siegerszene im Freien bzw. auf der Bühne: Siedler (Insel aus Feldern), Monopoly (Geldregen), eigene Spiele (Treppchen) */
-export function themeRoom(theme: WinTheme, ribbon = 'GEWONNEN'): string {
+export function themeRoom(theme: WinTheme, ribbon = tr('GEWONNEN', 'WINNER')): string {
   const ribbonSvg = `<g transform="translate(195 252)">
       <path d="M-112-4h22v26h-22l8-13z" fill="#d9cdb8"/><path d="M112-4h-22v26h22l-8-13z" fill="#d9cdb8"/>
       <rect x="-96" y="-10" width="192" height="28" rx="4" fill="${C.paper}"/>
@@ -186,7 +187,7 @@ export function themeRoom(theme: WinTheme, ribbon = 'GEWONNEN'): string {
       <circle cx="70" cy="70" r="46" fill="#b9dcc3"/><circle cx="330" cy="110" r="64" fill="#b9dcc3"/>
       <g transform="translate(70 230)"><path d="M-14 0v-16l14-12 14 12V0z" fill="#86cbb8"/></g>
       <g transform="translate(320 232)"><rect x="-22" y="-30" width="44" height="30" rx="3" fill="#d9634a"/><rect x="-26" y="-36" width="52" height="8" rx="3" fill="#b5452f"/></g>
-      <g transform="translate(345 70) rotate(14)"><rect x="-26" y="-14" width="52" height="28" rx="4" fill="#fff8e6"/><text y="6" text-anchor="middle" font-family="Jost, sans-serif" font-weight="700" font-size="14" fill="#5b4636">FREI</text></g>`;
+      <g transform="translate(345 70) rotate(14)"><rect x="-26" y="-14" width="52" height="28" rx="4" fill="#fff8e6"/><text y="6" text-anchor="middle" font-family="Jost, sans-serif" font-weight="700" font-size="14" fill="#5b4636">${tr('FREI', 'FREE')}</text></g>`;
     drop = fall((_, k) => k % 4 === 0 ? `<circle r="6" fill="#f0c35a"/><circle r="3.5" fill="#d29d3a"/>` : `<g transform="rotate(${(k * 37) % 60 - 30})"><rect x="-11" y="-6" width="22" height="12" rx="2" fill="#9fd3a8"/><circle r="3.6" fill="#6fae7c"/></g>`, ['#9fd3a8'], 16);
   } else {
     // Bühne mit Vorhang, Spot und Treppchen hinter dem Otter

@@ -380,7 +380,7 @@ function ResultBoard({ g, edit }: { g: GameState; edit: Edit | null }) {
           </div>
         ))}
       </div>
-      <div className="eyebrow">{unitOf(g)}</div>
+      <div className="eyebrow">{unitName(unitOf(g))}</div>
       <div className="res-list">
         {rows.map(({ p, v }) => {
           const active = !!edit && edit.playerId === p.id;

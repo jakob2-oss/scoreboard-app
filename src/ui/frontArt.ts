@@ -1,4 +1,4 @@
-import { LOCALE, tr } from '../i18n';
+import { LOCALE, plural, tr } from '../i18n';
 // Titelseite als SVG (405 × 720, Hochformat 9:16): dieselbe Zeichnung für die Anzeige und das geteilte Bild.
 // Drei Seiten: Zeitung (Klatschblatt), Sport (Tabelle) und Poster. Flach, ohne Konturen.
 import type { FrontPage } from '../game/frontpage';
@@ -84,14 +84,14 @@ function zeitung(fp: FrontPage, o: FrontLook): string {
     <g clip-path="url(#fp-ph)"><rect x="22" y="${y}" width="${FW - 44}" height="${photoH}" fill="#d3a072"/><rect x="22" y="${y + photoH - 34}" width="${FW - 44}" height="34" fill="#9c6b47"/>
     <rect x="22" y="${y + photoH - 34}" width="${FW - 44}" height="5" fill="#b07c55"/>
     <g transform="translate(${FW / 2} ${y + photoH - 12}) scale(${Math.min(.95, (photoH - 20) / 190)})">${otter({ shades: true, hat: 'crown' })}</g>
-    <text x="36" y="${y + 26}" font-size="12" font-weight="700" fill="#fff6ea" letter-spacing="2">EXKLUSIV</text></g>`;
+    <text x="36" y="${y + 26}" font-size="12" font-weight="700" fill="#fff6ea" letter-spacing="2">${tr('EXKLUSIV', 'EXCLUSIVE')}</text></g>`;
   b += `<text x="22" y="${y + photoH + 16}" font-size="11.5" fill="${GREY}">${esc(fp.caption)}</text>`;
   briefs.forEach((br, i) => {
     const x = 22 + i * (colW + 16), by = FH - 30 - briefH + 14;
     b += `<text x="${x}" y="${by}" font-size="15" font-weight="700" fill="${INK}">${esc(br.title)}</text>`;
     b += lines(br.ls, x, by + 20, 13.5, 18, INK, INK, 400);
   });
-  b += `<text x="22" y="${FH - 14}" font-size="10" font-weight="600" fill="${GREY}" letter-spacing="1.4">ABEND NR. ${fp.number}</text>`;
+  b += `<text x="22" y="${FH - 14}" font-size="10" font-weight="600" fill="${GREY}" letter-spacing="1.4">${tr('ABEND NR.', 'NIGHT NO.')} ${fp.number}</text>`;
   void nm;
   return shell(b, PAPER);
 }
@@ -100,15 +100,15 @@ function zeitung(fp: FrontPage, o: FrontLook): string {
 
 function sport(fp: FrontPage, o: FrontLook): string {
   const nm = (id: string) => o.names[id] ?? '?', W = '#ffffff', GOLD = '#f0b13e', MINT = '#9ff0c3', ROSE = '#ffb3a8';
-  const top = fp.liga ? `${fp.liga.name}, Spieltag ${fp.liga.matchday}` : `Abend Nr. ${fp.number}`;
+  const top = fp.liga ? `${fp.liga.name}, ${tr('Spieltag', 'matchday')} ${fp.liga.matchday}` : tr(`Abend Nr. ${fp.number}`, `Night no. ${fp.number}`);
   let b = `<text x="22" y="44" font-size="12" font-weight="700" fill="${W}" opacity=".8" letter-spacing="2.2">${esc(top.toUpperCase())}</text>`;
   const h = fit(fp.lead.headline, [38, 33, 28], FW - 44, 3, 700);
   b += lines(h.ls, 22, 58 + h.size * .9, h.size, h.size * 1.02, W, GOLD);
   let y = 58 + h.size * .9 + (h.ls.length - 1) * h.size * 1.02 + 22;
   // Ergebnis-Kasten
-  const left = fp.duel ? 'Duell des Abends' : 'Abend', sub = `${fp.games} ${fp.games === 1 ? 'Partie' : 'Partien'}, ${fp.kinds} ${fp.kinds === 1 ? 'Spiel' : 'Spiele'}`;
+  const left = fp.duel ? tr('Duell des Abends', 'Duel of the night') : tr('Abend', 'Tonight'), sub = `${plural(fp.games, 'Partie', 'Partien', 'game', 'games')}, ${plural(fp.kinds, 'Spiel', 'Spiele', 'game type', 'game types')}`;
   const big = fp.duel ? `${fp.duel.winsA}:${fp.duel.winsB}` : String(fp.star.wins);
-  const right = fp.duel ? [`${nm(fp.duel.a)}`, `gegen ${nm(fp.duel.b)}`] : ['Siege', nm(fp.star.id)];
+  const right = fp.duel ? [`${nm(fp.duel.a)}`, tr(`gegen ${nm(fp.duel.b)}`, `vs ${nm(fp.duel.b)}`)] : [tr('Siege', 'Wins'), nm(fp.star.id)];
   b += `<rect x="22" y="${y}" width="${FW - 44}" height="96" rx="18" fill="${W}"/>
     <text x="40" y="${y + 44}" font-size="15" font-weight="700" fill="${INK}">${esc(left)}</text><text x="40" y="${y + 64}" font-size="12.5" fill="${GREY}">${esc(sub)}</text>
     <text x="${FW / 2 + 10}" y="${y + 66}" font-size="52" font-weight="700" fill="${INK}" text-anchor="middle">${esc(big)}</text>
@@ -119,7 +119,7 @@ function sport(fp: FrontPage, o: FrontLook): string {
   const places = fp.liga ? fp.liga.places : rows.map((_, i) => i + 1);
   const rh = 40, th = rows.length * rh + 30;
   b += `<rect x="22" y="${y}" width="${FW - 44}" height="${th}" rx="18" fill="${W}" opacity=".1"/>
-    <text x="${FW - 38}" y="${y + 22}" font-size="10.5" font-weight="700" fill="${W}" opacity=".7" text-anchor="end" letter-spacing="1.4">${fp.liga ? 'PUNKTE' : 'SIEGE'}</text>`;
+    <text x="${FW - 38}" y="${y + 22}" font-size="10.5" font-weight="700" fill="${W}" opacity=".7" text-anchor="end" letter-spacing="1.4">${fp.liga ? tr('PUNKTE', 'POINTS') : tr('SIEGE', 'WINS')}</text>`;
   rows.forEach((r, i) => {
     const ry = y + 30 + i * rh + 26, mv = fp.liga?.moves[r.playerId];
     b += `<text x="38" y="${ry}" font-size="15" font-weight="600" fill="${W}" opacity=".7">${places[i]}</text>
@@ -134,19 +134,19 @@ function sport(fp: FrontPage, o: FrontLook): string {
   if (y + 72 < FH - 16) {
     b += `<rect x="22" y="${y}" width="${FW - 44}" height="70" rx="18" fill="${GOLD}"/>
       <circle cx="58" cy="${y + 35}" r="22" fill="${col}"/><text x="58" y="${y + 42}" font-size="19" font-weight="700" fill="${onColor(col)}" text-anchor="middle">${esc(nm(sid).charAt(0).toUpperCase())}</text>
-      <text x="92" y="${y + 29}" font-size="10.5" font-weight="700" fill="${INK}" letter-spacing="1.6">STAR DES ABENDS</text>
-      <text x="92" y="${y + 51}" font-size="19" font-weight="700" fill="${INK}">${esc(nm(sid))}, ${starRow ? `${starRow.wins} ${starRow.wins === 1 ? 'Sieg' : 'Siege'}` : ''}</text>`;
+      <text x="92" y="${y + 29}" font-size="10.5" font-weight="700" fill="${INK}" letter-spacing="1.6">${tr('STAR DES ABENDS', 'STAR OF THE NIGHT')}</text>
+      <text x="92" y="${y + 51}" font-size="19" font-weight="700" fill="${INK}">${esc(nm(sid))}, ${starRow ? plural(starRow.wins, 'Sieg', 'Siege', 'win', 'wins') : ''}</text>`;
     y += 86;
   }
   // Kurzmeldungen füllen den Rest
-  for (const br of fp.briefs.filter(x => x.title !== 'Rote Laterne')) {
+  for (const br of fp.briefs.filter(x => x.title !== 'Rote Laterne' && x.title !== 'Lanterne rouge')) {
     const ls = wrap(br.text, 14, FW - 44, 400), need = 22 + ls.length * 19;
     if (y + need > FH - 40) break;
     b += `<text x="22" y="${y + 10}" font-size="11" font-weight="700" fill="${GOLD}" letter-spacing="1.6">${esc(br.title.toUpperCase())}</text>`;
     b += lines(ls, 22, y + 30, 14, 19, W, W, 400);
     y += need + 14;
   }
-  if (fp.laterne && y + 10 < FH - 16) b += `<text x="22" y="${FH - 24}" font-size="13" font-weight="600" fill="${W}" opacity=".85">Rote Laterne: ${esc(nm(fp.laterne))}</text>`;
+  if (fp.laterne && y + 10 < FH - 16) b += `<text x="22" y="${FH - 24}" font-size="13" font-weight="600" fill="${W}" opacity=".85">${tr('Rote Laterne', 'Lanterne rouge')}: ${esc(nm(fp.laterne))}</text>`;
   return shell(b, '#1f6b4a');
 }
 
@@ -167,7 +167,7 @@ function poster(fp: FrontPage): string {
   const bigY = sumY - 34 - (big.length - 1) * lh;
   let b = `<circle cx="70" cy="420" r="230" fill="${p.blobs[0]}"/><circle cx="360" cy="70" r="140" fill="${p.blobs[1]}"/><circle cx="300" cy="360" r="82" fill="${p.blobs[2]}"/>
     <g transform="translate(300 ${Math.min(400, bigY - size * .7)}) scale(1.05)">${otter({ shades: true, hat: 'cap' })}</g>
-    <text x="24" y="46" font-size="14" font-weight="700" fill="${p.ink}" letter-spacing="3">ABEND NR. ${fp.number}</text>`;
+    <text x="24" y="46" font-size="14" font-weight="700" fill="${p.ink}" letter-spacing="3">${tr('ABEND NR.', 'NIGHT NO.')} ${fp.number}</text>`;
   b += big.map((s, i) => `<text x="20" y="${bigY + i * lh}" font-size="${size}" font-weight="700" fill="${p.big}" letter-spacing="-3">${esc(s)}</text>`).join('');
   b += lines(sum, 24, sumY, 18, 24, p.ink, p.ink, 600);
   return shell(b, p.bg);
