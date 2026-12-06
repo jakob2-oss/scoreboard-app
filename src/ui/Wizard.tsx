@@ -32,7 +32,7 @@ export function BidBar({ g, roundId: ref }: { g: GameState; roundId: string }) {
   const no = forbiddenBid(g, ref, p.id);
   return (
     <div className="wz-bar">
-      <div className="wz-who"><Avatar p={p} /><b>{p.name} sagt an</b><small>angesagt {sum} von {cards}</small></div>
+      <div className="wz-who"><Avatar p={p} /><b>{tr(`${p.name} sagt an`, `${p.name} bids`)}</b><small>{tr(`angesagt ${sum} von ${cards}`, `bids ${sum} of ${cards}`)}</small></div>
       <div className="wz-pick" style={{ gridTemplateColumns: `repeat(${Math.min(cards + 1, 7)}, 1fr)` }}>
         {Array.from({ length: cards + 1 }, (_, k) => <button key={k} id={`bid-${k}`} disabled={k === no} onClick={() => act().bidPick(k)}>{k}</button>)}
       </div>
@@ -80,7 +80,7 @@ export function TricksSheet({ g, roundId: ref }: { g: GameState; roundId: string
           <div className="wz-sum"><span>{tr('Stiche verteilt', 'Tricks taken')}</span><b className={ok ? 'ok' : 'warn'}>{sum} {tr('von', 'of')} {cards}</b></div>
           <div className="pad-actions">
             <button className="secondary" id="tricks-manual" onClick={() => act().switchEntry(g.game.rules.key)}>{tr('Einzeln', 'One by one')}</button>
-            <button className="primary" id="tricks-go" disabled={!ok} onClick={() => act().tricksCommit(ref, t)}>Runde {no} eintragen</button>
+            <button className="primary" id="tricks-go" disabled={!ok} onClick={() => act().tricksCommit(ref, t)}>{tr(`Runde ${no} eintragen`, `Enter round ${no}`)}</button>
           </div>
         </div>
       </div>

@@ -36,6 +36,26 @@ const GERMAN = /[äöüßÄÖÜ]|\b(der|die|das|und|oder|mit|ohne|von|für|nicht
     await p.goto(URL); await p.waitForSelector('.wordmark');
   }
   await p.click('#new-own'); await p.waitForTimeout(150); await scan('setup');
+  // Partien: jedes Spiel mit vier Spielern starten, Eingabe, Menü und Ergebnis ansehen, dann verwerfen
+  const tryClick = async (sel, ms = 1500) => { try { await p.click(sel, { timeout: ms }); await p.waitForTimeout(200); return true; } catch { return false; } };
+  let first = true;
+  for (const k of keys) {
+    await p.goto(URL); await p.waitForSelector('.wordmark');
+    await p.click(`.row.tpl[data-game="${k}"]`); await p.waitForTimeout(200);
+    if (!(await tryClick('#quick-start', 500))) {
+      await tryClick('#to-players');
+      if (first) { for (const n of ['Anna', 'Ben', 'Cleo', 'Dan']) { await p.fill('#add-name', n); await p.press('#add-name', 'Enter'); } first = false; }
+      await tryClick('#start-btn');
+    }
+    await scan('play-' + k);
+    if (await tryClick('#round-go')) { await scan('entry-' + k); await tryClick('.scrim'); }
+    else if (await tryClick('td.cell')) { await scan('entry-' + k); await tryClick('.scrim'); }
+    await p.goto(URL); await p.waitForSelector('.wordmark'); await tryClick('.resume', 800);
+    if (await tryClick('button[aria-label="Menu"]')) await scan('menu-' + k);
+    await p.goto(URL); await p.waitForSelector('.wordmark'); await tryClick('.resume', 800);
+    if (await tryClick('.text-btn')) { await scan('result-' + k); if (await tryClick('#v-discard')) await tryClick('#v-discard-yes'); }
+    else console.log('  (kein Ergebnis bei ' + k + ')');
+  }
   console.log(`${found.size} Stellen mit deutschem Text`);
   if (process.env.LIST) for (const [line, where] of found) console.log(`  [${where}] ${line}`);
   if (errors.length) console.log('Fehler: ' + errors.join(' | '));

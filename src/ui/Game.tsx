@@ -1,4 +1,4 @@
-import { shown, tr, ordinal } from '../i18n';
+import { isEn, shown, tr, ordinal } from '../i18n';
 import { Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { unitName } from './lookup';
 import { act, useApp, type Edit } from '../store';
@@ -178,14 +178,14 @@ function Board({ g, edit }: { g: GameState; edit: Edit | null }) {
           <tr>
             <th className="corner">{blockMode ? <MiniHand cards={handCards(g)} /> : (g.game.rules.params?.base ?? g.game.rules.key) === 'binokel' ? <BinokelMark /> : '#'}</th>
             {players.map((p, i) => (
-              <th key={p.id} onClick={() => act().goPage(i)}><div className="pn"><Avatar p={p} /><span>{p.name}</span>{hasPhases(g) && <small className="ph-n">Phase {Math.min(phasesDone(g, p.id) + 1, 10)}</small>}{dealer?.id === p.id && <i className="dealer-tag" role="img" aria-label={`${p.name} gibt`} />}</div></th>
+              <th key={p.id} onClick={() => act().goPage(i)}><div className="pn"><Avatar p={p} /><span>{p.name}</span>{hasPhases(g) && <small className="ph-n">Phase {Math.min(phasesDone(g, p.id) + 1, 10)}</small>}{dealer?.id === p.id && <i className="dealer-tag" role="img" aria-label={tr(`${p.name} gibt`, `${p.name} deals`)} />}</div></th>
             ))}
           </tr>
         </thead>
         <tbody>
           {rounds.map((r, ri) => (<Fragment key={r.id}>
             <tr key={r.id} className={isBids(g) && ri === currentRoundIndex(g) ? 'cur' : ''}>
-              {r.cat ? <th className="cat">{shown(r.cat.label ?? '')}{r.cat.fixed ? <small>{r.cat.fixed} Punkte</small> : null}</th>
+              {r.cat ? <th className="cat">{shown(r.cat.label ?? '')}{r.cat.fixed ? <small>{r.cat.fixed} {tr('Punkte', 'points')}</small> : null}</th>
                 : <th className="rn">{ri + 1}{players.some(p => fieldOf(g, r.id, p.id, 'bock') === 1) && <small className="bk">Bock</small>}{players.some(p => fieldOf(g, r.id, p.id, 'restRound') === 1) && <small className="rest">Rest</small>}</th>}
               {players.map(p => {
                 const v = scoreOf(g, r.id, p.id);
@@ -255,7 +255,7 @@ function Board({ g, edit }: { g: GameState; edit: Edit | null }) {
               <th className="rn">{rounds.length + 1}</th>
               {players.map(p => {
                 const active = !!edit && edit.ref === 'new' && edit.playerId === p.id;
-                return <td key={p.id} className={'cell empty' + (active ? ' active' : '')} onClick={() => act().openPad('new', p.id)} aria-label={`${p.name}, Runde ${rounds.length + 1}`} />;
+                return <td key={p.id} className={'cell empty' + (active ? ' active' : '')} onClick={() => act().openPad('new', p.id)} aria-label={tr(`${p.name}, Runde ${rounds.length + 1}`, `${p.name}, round ${rounds.length + 1}`)} />;
               })}
             </tr>
           )}
@@ -855,10 +855,10 @@ function SplitEntry({ g, p, roundRef, edit }: { g: GameState; p: Player; roundRe
   return (
     <div className="pp-entry wz">
       <div className="wz-top">
-        <div><div className="lbl">Runde {roundNumber(g, roundRef)}</div></div>
+        <div><div className="lbl">{tr('Runde', 'Round')} {roundNumber(g, roundRef)}</div></div>
         <span className={'wz-sc' + (sum !== null && sum < 0 ? ' neg' : '')}>{sum === null ? '' : fmt(sum)}</span>
       </div>
-      <div className="wz-fields">{box(fs[0].key, fs[0].label)}{box(fs[1].key, fs[1].label)}</div>
+      <div className="wz-fields">{box(fs[0].key, shown(fs[0].label))}{box(fs[1].key, shown(fs[1].label))}</div>
     </div>
   );
 }
@@ -905,7 +905,7 @@ function CatList({ g, p, current, onPick }: { g: GameState; p: Player; current: 
               <span>{shown(r.cat?.label ?? '')}</span><span className={'v' + (v === 0 ? ' struck' : '')}>{v === null ? '' : v === 0 ? <i className="strike-mark" role="img" aria-label={tr('gestrichen', 'scratched')} /> : fmt(v)}</span>
             </button>
             {b && r.cat?.section === 'up' && rounds[i + 1]?.cat?.section !== 'up' && (
-              <div className={'pp-cat calc' + (u.bonus ? ' hit' : '')}><span>Oben {u.sum} von {b.at}</span><span>Bonus {u.bonus ? '+' + u.bonus : '–'}</span></div>
+              <div className={'pp-cat calc' + (u.bonus ? ' hit' : '')}><span>{tr(`Oben ${u.sum} von ${b.at}`, `Upper ${u.sum} of ${b.at}`)}</span><span>Bonus {u.bonus ? '+' + u.bonus : '–'}</span></div>
             )}
           </Fragment>
         );
@@ -914,8 +914,12 @@ function CatList({ g, p, current, onPick }: { g: GameState; p: Player; current: 
   );
 }
 
-const PHASES = ['2 Drillinge', '1 Drilling und 1 Viererfolge', '1 Vierling und 1 Viererfolge', '1 Siebenerfolge', '1 Achterfolge',
-  '1 Neunerfolge', '2 Vierlinge', '7 Karten einer Farbe', '1 Fünfling und 1 Zwilling', '1 Fünfling und 1 Drilling'];
+/** Phasen nach der Originalkarte (Mattel), englisch: sets und runs */
+const PHASES = isEn
+  ? ['2 sets of 3', '1 set of 3 + 1 run of 4', '1 set of 4 + 1 run of 4', '1 run of 7', '1 run of 8',
+    '1 run of 9', '2 sets of 4', '7 cards of one color', '1 set of 5 + 1 set of 2', '1 set of 5 + 1 set of 3']
+  : ['2 Drillinge', '1 Drilling und 1 Viererfolge', '1 Vierling und 1 Viererfolge', '1 Siebenerfolge', '1 Achterfolge',
+    '1 Neunerfolge', '2 Vierlinge', '7 Karten einer Farbe', '1 Fünfling und 1 Zwilling', '1 Fünfling und 1 Drilling'];
 
 function PhaseCard({ g, p, roundRef, active }: { g: GameState; p: Player; roundRef: RoundRef; active: boolean }) {
   const rounds = liveRounds(g), ri = roundRef === 'new' ? rounds.length : rounds.findIndex(r => r.id === roundRef);

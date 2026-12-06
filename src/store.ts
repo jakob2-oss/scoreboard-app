@@ -817,7 +817,7 @@ export function createStore(repo: Repo, clock: Clock = realClock, prefs: Prefs =
       }
       haptic('tap');
       set({ game: ng, undo: [...state.undo.slice(-99), g], sheet: null, rankRef: null }); persist(ng);
-      toast(`Runde ${roundNumber(ng, id)} eingetragen`);
+      toast(tr(`Runde ${roundNumber(ng, id)} eingetragen`, `Round ${roundNumber(ng, id)} entered`));
     },
     /** Skyjo: wer hat die Runde beendet; danach Punkte eintragen (im Block oder pro Spieler) */
     setEnder(playerId: string | null) {
@@ -890,7 +890,7 @@ export function createStore(repo: Repo, clock: Clock = realClock, prefs: Prefs =
       for (const p of seated(g)) if (tricks[p.id] !== undefined) ng = setField(ng, ref, p.id, 'tricks', tricks[p.id], clock);
       haptic('tap');
       set({ game: ng, undo: [...state.undo.slice(-99), g], sheet: null, rankRef: null }); persist(ng);
-      toast(`Runde ${roundNumber(ng, ref)} eingetragen`);
+      toast(tr(`Runde ${roundNumber(ng, ref)} eingetragen`, `Round ${roundNumber(ng, ref)} entered`));
     },
     /** Umschalten zwischen Block und manueller Eingabe pro Spieler; geht direkt dort weiter, wo man war */
     switchEntry(key: string) {
@@ -903,7 +903,7 @@ export function createStore(repo: Repo, clock: Clock = realClock, prefs: Prefs =
     setEntryMode(key: string, mode: EntryMode) {
       prefs.setMode?.(key, mode);
       set({ bidBar: null, sheet: null, pad: false, edit: null });
-      toast(mode === 'block' ? 'Eintragen im Block' : 'Eintragen einzeln');
+      toast(mode === 'block' ? tr('Eintragen im Block', 'Whole round entry') : tr('Eintragen einzeln', 'One by one entry'));
     },
     /** Weiter: nächster Spieler derselben Runde, nach dem letzten zurück zum Überblick. */
     next() {
@@ -918,7 +918,7 @@ export function createStore(repo: Repo, clock: Clock = realClock, prefs: Prefs =
       if (state.fromOverview && !isCats(g)) {
         const full = e.ref !== 'new' && roundFull(g, e.ref);
         set({ page: -1, edit: null, fromOverview: false, pad: false });
-        if (full) toast(`Runde ${roundNumber(g, e.ref)} komplett`);
+        if (full) toast(tr(`Runde ${roundNumber(g, e.ref)} komplett`, `Round ${roundNumber(g, e.ref)} complete`));
         return;
       }
       const players = seated(g), i = players.findIndex(p => p.id === e.playerId);
@@ -931,7 +931,7 @@ export function createStore(repo: Repo, clock: Clock = realClock, prefs: Prefs =
         }
         const fs = fieldsOf(g)!, full = roundFull(g, e.ref), firstDone = bidPhase(g, e.ref) === fs[1].key;
         set({ page: -1, edit: null, pad: false });
-        if (full) toast(`Runde ${roundNumber(g, e.ref)} komplett`);
+        if (full) toast(tr(`Runde ${roundNumber(g, e.ref)} komplett`, `Round ${roundNumber(g, e.ref)} complete`));
         else if (e.field === fs[0].key && firstDone) toast(`${fieldLabel(g, fs[0].key, true)} komplett`);
         return;
       }
@@ -957,8 +957,8 @@ export function createStore(repo: Repo, clock: Clock = realClock, prefs: Prefs =
       const moment = done ? roundMoment(g, e.ref as string) : null;
       if (state.pad) { set({ pad: false, edit: null }); if (moment) say(moment.e, moment.name, null); return; }
       set({ page: -1, edit: null });
-      if (moment) say(moment.e, moment.name, `Runde ${no} komplett`);
-      else if (done) toast(isResultOnly(g) ? 'Ergebnis komplett' : `Runde ${no} komplett`);
+      if (moment) say(moment.e, moment.name, tr(`Runde ${no} komplett`, `Round ${no} complete`));
+      else if (done) toast(isResultOnly(g) ? tr('Ergebnis komplett', 'Result complete') : tr(`Runde ${no} komplett`, `Round ${no} complete`));
     },
     openPad(ref: string, playerId: string) {
       const g = state.game; if (!g) return;
@@ -990,7 +990,7 @@ export function createStore(repo: Repo, clock: Clock = realClock, prefs: Prefs =
       if (cat?.fixed === 50 && e.ref !== 'new' && scoreOf(g, e.ref, e.playerId) === 50) { say('kniffel', seated(g).find(p => p.id === e.playerId)!.name, null); if ((prefs.getQuip?.() ?? 'brav') !== 'brav') return null; }
       const st = nextStep(g); if (st.kind === 'result') return null;
       const who = seated(g)[st.playerIndex];
-      return who.id !== e.playerId ? `${who.name} ist dran` : null;
+      return who.id !== e.playerId ? tr(`${who.name} ist dran`, `${who.name}'s turn`) : null;
     },
 
     // ---------- Ziffernblock
@@ -1020,7 +1020,7 @@ export function createStore(repo: Repo, clock: Clock = realClock, prefs: Prefs =
       const ref = e && e.ref !== 'new' && !liveRounds(restored).some(r => r.id === e.ref) ? 'new' : e?.ref;
       set({ game: restored, undo: state.undo.slice(0, -1), edit: e && ref ? makeEdit(restored, ref, e.playerId, e.field) : null });
       persist(restored);
-      toast('Rückgängig gemacht');
+      toast(tr('Rückgängig gemacht', 'Undone'));
     },
 
     // ---------- Menü & Ergebnis
@@ -1093,7 +1093,7 @@ export function createStore(repo: Repo, clock: Clock = realClock, prefs: Prefs =
             // Freies Spiel ohne Vorlage bleibt eine Einmal-Partie (nur im Verlauf)
       const auto = false;
       set({ bidBar: null, game: null, undo: [], sheet: null, screen: 'home', page: -1, edit: null });
-      toast(auto ? 'Partie und Vorlage gespeichert' : 'Partie gespeichert');
+      toast(auto ? tr('Partie und Vorlage gespeichert', 'Game and template saved') : tr('Partie gespeichert', 'Game saved'));
     },
     /** Oina no: Partie speichern und gleich noch eine mit denselben Regeln, Spielern und Plätzen */
     oinaNo(eventId: string | null = null) {
@@ -1107,7 +1107,7 @@ export function createStore(repo: Repo, clock: Clock = realClock, prefs: Prefs =
       if (seated(ng).length < Math.max(1, rules.players.min)) return;
       set({ bidBar: null, game: ng, undo: [], screen: 'game', page: -1, edit: null, pad: false, sheet: null, fireMode: false, chicMode: null, tokenTo: null });
       persist(ng);
-      toast('Oina no! Neue Partie läuft');
+      toast(tr('Oina no! Neue Partie läuft', 'Oina no! New game on'));
     },
     // ---------- Verlauf und Spieler
     openTab(screen: 'home' | 'history' | 'events' | 'people') { set({ screen, detail: null, profile: null, series: null }); },
@@ -1164,7 +1164,7 @@ export function createStore(repo: Repo, clock: Clock = realClock, prefs: Prefs =
       const h = state.history.find(x => x.id === id); if (!h) return;
       set({ history: state.history.filter(x => x.id !== id), detail: null });
       repo.deleteGame(id, clock.now()).catch(() => toast(tr('Speichern auf dem Gerät nicht möglich', 'Could not save on this device')));
-      toast(`${h.name} gelöscht`);
+      toast(tr(`${h.name} gelöscht`, `${h.name} deleted`));
     },
     openSeries(id: string) { set({ screen: 'series', series: { id, sort: 'perf' }, detail: null }); },
     setSeriesSort(sort: SeriesSort) { if (state.series) set({ series: { ...state.series, sort } }); },
@@ -1186,26 +1186,26 @@ export function createStore(repo: Repo, clock: Clock = realClock, prefs: Prefs =
       const t = clock.now();
       persist({ ...g, game: { ...g.game, status: 'abandoned', updatedAt: t, deletedAt: t } });
       set({ bidBar: null, game: null, undo: [], sheet: null, screen: 'home', page: -1, edit: null });
-      if (!quiet || anyScore(g)) toast('Partie verworfen');
+      if (!quiet || anyScore(g)) toast(tr('Partie verworfen', 'Game discarded'));
     },
     /** Kurze Meldung (z. B. aus der Oberfläche) */
     notify(text: string) { toast(text); },
     /** Spieler löschen: verschwindet aus Auswahl und Liste, der Name bleibt im Verlauf */
     deletePlayer(id: string) {
       const p = state.players.find(x => x.id === id); if (!p) return;
-      if ([state.game, ...state.parked].some(x => x && playsIn(x, id))) { toast(`${p.name} spielt gerade mit`); return; }
+      if ([state.game, ...state.parked].some(x => x && playsIn(x, id))) { toast(tr(`${p.name} spielt gerade mit`, `${p.name} is in a running game`)); return; }
       const t = clock.now(), gone = { ...p, updatedAt: t, deletedAt: t };
       const selected = state.selected.filter(x => x !== id);
       writeLast(readLast().filter(x => x !== id));
       set({ players: state.players.filter(x => x.id !== id), formerPlayers: [...state.formerPlayers, gone], selected, screen: 'people', profile: null, editPlayer: null });
       repo.savePlayer(gone).catch(() => toast(tr('Speichern auf dem Gerät nicht möglich', 'Could not save on this device')));
-      toast(`${p.name} gelöscht`);
+      toast(tr(`${p.name} gelöscht`, `${p.name} deleted`));
     },
     /** Spieler umbenennen (Name bleibt eindeutig) */
     renamePlayer(id: string, raw: string) {
       const name = raw.trim().slice(0, 18), p = state.players.find(x => x.id === id);
       if (!p || !name || name === p.name) return;
-      if (state.players.some(x => x.id !== id && x.name.toLowerCase() === name.toLowerCase())) { toast(`${name} gibt es schon`); return; }
+      if (state.players.some(x => x.id !== id && x.name.toLowerCase() === name.toLowerCase())) { toast(tr(`${name} gibt es schon`, `${name} already exists`)); return; }
       const np = { ...p, name, updatedAt: clock.now() };
       const g = state.game && { ...state.game, players: state.game.players.map(x => (x.id === id ? { ...x, name } : x)) };
       set({ players: state.players.map(x => (x.id === id ? np : x)), game: g });

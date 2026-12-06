@@ -1,4 +1,4 @@
-import { tr, plural } from '../i18n';
+import { shown, tr, plural } from '../i18n';
 /** Die wichtigsten Kennzahlen einer Partie für die Siegerseite. Reine Funktionen, keine Oberfläche. */
 import {
   fieldOf, fieldsOf, hasPhases, isBids, isCats, isRanks, rankIn, isResultOnly, isSplit, liveRounds, noteKey, notesOf, phasesDone,
@@ -69,7 +69,7 @@ export function highlights(s: GameState): Highlight[] {
   if (isSplit(s)) {
     const f = fieldsOf(s)![0];
     const m = top(players.flatMap(p => rounds.map(r => ({ name: p.name, v: fieldOf(s, r.id, p.id, f.key) ?? 0 }))), (a, c) => a > c);
-    if (m.v > 0) out.push({ label: tr(`Höchste ${f.label}`, `Highest ${f.label}`), value: fmt(m.v), who: m.who });
+    if (m.v > 0) out.push({ label: tr(`Höchste ${f.label}`, `Highest ${shown(f.label).toLowerCase()}`), value: fmt(m.v), who: m.who });
   }
 
   // Allgemein für Rundenspiele
