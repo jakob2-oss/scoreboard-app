@@ -48,9 +48,24 @@ Mattel hat 2022 das Ziel auf „first to go out“ geändert, 500 bleibt als Opt
 | Karten 1 bis 9 / 10 bis 12 | 5 points / 10 points |
 | Aussetzen, Joker | Skip 15, Wild 25 |
 
-### Kniffel → Yahtzee (Entscheidung offen)
-Aces, Twos, Threes, Fours, Fives, Sixes, Upper Section Bonus 35 at 63,
-3 of a Kind, 4 of a Kind, Full House 25, Small Straight 30, Large Straight 40, Yahtzee 50, Chance.
+### Kniffel → Yahtzee (Spielblock Milton Bradley, von Jakob geschickt)
+Begriffe genau wie auf dem Original-Block:
+| Deutsch | Englisch (Block) |
+|---|---|
+| Oben / Unten | Upper Section / Lower Section |
+| Einser bis Sechser | Aces, Twos, Threes, Fours, Fives, Sixes („Count and Add Only Aces“) |
+| Summe oben | Total Score |
+| Bonus | Bonus, Score 35 (if total score is 63 or over) |
+| Gesamt oben | Total of Upper Section |
+| Dreierpasch, Viererpasch | 3 of a kind, 4 of a kind („Add Total Of All Dice“) |
+| Full House | Full House, Score 25 |
+| Kleine Straße | Sm. Straight, Sequence of 4, Score 30 |
+| Große Straße | Lg. Straight, Sequence of 5, Score 40 |
+| Kniffel | YAHTZEE, 5 of a kind, Score 50 |
+| Chance | Chance, Score Total Of All 5 Dice |
+| (fehlt bei Kniffel) | Yahtzee Bonus, Score 100 per extra Yahtzee |
+| Gesamt unten, Endsumme | Total of Lower Section, Grand Total |
+Unterschied: Yahtzee hat den **Yahtzee Bonus** (100 je weiterem Yahtzee), Kniffel nicht.
 
 ### Qwixx (NSV, englische Regel)
 | Deutsch | Englisch |
@@ -139,7 +154,7 @@ Keine Quelle, auch nicht auf Deutsch. Vorschlag: Name „Chic“ bleibt, Begriff
 (send yourself out, Chic from the cup).
 
 ## Offene Entscheidungen
-- Spielnamen: Kniffel als „Yahtzee“, Siedler als „Catan“, Arschloch als „President“, Rommé als „Rummy“?
+- Spielnamen: Kniffel als „Yahtzee“ (bestätigt durch Original-Block), Siedler als „Catan“, Arschloch als „President“, Rommé als „Rummy“?
 - Deutsche Spiele (Schafkopf, Doppelkopf, Skat, Binokel, Schocken, Schwimmen, Chic) mit deutschen Fachbegriffen?
 - Sprache: folgt dem iPhone, Umschalter im Menü?
 - App-Name „Oina no?“ bleibt auf Englisch?
