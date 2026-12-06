@@ -1,3 +1,4 @@
+import { LOCALE } from '../i18n';
 // Titelseite als SVG (405 × 720, Hochformat 9:16): dieselbe Zeichnung für die Anzeige und das geteilte Bild.
 // Drei Seiten: Zeitung (Klatschblatt), Sport (Tabelle) und Poster. Flach, ohne Konturen.
 import type { FrontPage } from '../game/frontpage';
@@ -55,7 +56,7 @@ function fit(text: string, sizes: number[], maxW: number, maxLines: number, weig
   const s = sizes[sizes.length - 1]; return { size: s, ls: wrap(text, s, maxW, weight, upper).slice(0, maxLines) };
 }
 
-const dateLine = (day: string) => new Date(day + 'T12:00:00').toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'short' }).toUpperCase();
+const dateLine = (day: string) => new Date(day + 'T12:00:00').toLocaleDateString(LOCALE, { weekday: 'long', day: 'numeric', month: 'short' }).toUpperCase();
 const shell = (body: string, bg: string) =>
   `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${FW} ${FH}" width="${FW}" height="${FH}" font-family="${FONT}"><rect width="${FW}" height="${FH}" fill="${bg}"/>${body}</svg>`;
 

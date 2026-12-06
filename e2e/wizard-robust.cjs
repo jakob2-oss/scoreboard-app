@@ -3,7 +3,7 @@ const URL = process.env.APP_URL || 'http://localhost:4173/scoreboard-app/';
 function rng(seed) { return () => { seed |= 0; seed = (seed + 0x6d2b79f5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 const score = (b, t) => (b === t ? 20 + 10 * t : -10 * Math.abs(b - t));
 async function run(names, seed, log) {
-  const r = rng(seed), b = await chromium.launch(); const c = await b.newContext({ ...devices['iPhone 13'] }); const p = await c.newPage(); p.setDefaultTimeout(6000);
+  const r = rng(seed), b = await chromium.launch(); const c = await b.newContext({ ...devices['iPhone 13'], locale: 'de-DE' }); const p = await c.newPage(); p.setDefaultTimeout(6000);
   const errs = []; p.on('pageerror', e => errs.push(e.message)); p.on('console', m => { if (m.type() === 'error') errs.push(m.text()); });
   await p.goto(URL); await p.waitForSelector('.wordmark');
   await p.click('[data-game="wizard"]'); await p.click('#to-players');

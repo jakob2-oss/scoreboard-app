@@ -1,3 +1,4 @@
+import { LOCALE } from '../i18n';
 import { act, useApp } from '../store';
 import { DEFAULT_POINTS, dayStar, matchdays, seriesAwards, seriesGames, seriesPlaces, seriesTable, tableMoves, type SeriesRow, type SeriesSort } from '../game/stats';
 import { BANNERS, bannerOf, seriesChampScene } from './banners';
@@ -10,7 +11,7 @@ import { GameIcon } from './GamePage';
 import { Crown, IconBack } from './icons';
 import { dateShort, fmtPerf, iconFor, nameList, playerOf, spanOf } from './lookup';
 
-const dec = (n: number) => n.toLocaleString('de-DE', { maximumFractionDigits: 1 });
+const dec = (n: number) => n.toLocaleString(LOCALE, { maximumFractionDigits: 1 });
 const VALUE: Record<SeriesSort, (r: SeriesRow) => string> = {
   perf: r => fmtPerf(r.perf), points: r => String(r.points), avg: r => dec(r.avg), rate: r => r.rate + ' %'
 };

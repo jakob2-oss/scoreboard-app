@@ -1,3 +1,4 @@
+import { LOCALE } from '../i18n';
 import { forwardRef, useEffect, useState } from 'react';
 import { act, useApp, type Edit } from '../store';
 import { SeriesPicker } from './SeriesPicker';
@@ -196,7 +197,7 @@ export function ResultSheet({ g }: { g: GameState }) {
           <div className="v-scene" dangerouslySetInnerHTML={{ __html: scene }} />
         </div>
         <div className="sheet-body">
-          <div className="eyebrow v-meta">{rules.name}, {new Date().toLocaleDateString('de-DE', { day: 'numeric', month: 'long', year: 'numeric' })}</div>
+          <div className="eyebrow v-meta">{rules.name}, {new Date().toLocaleDateString(LOCALE, { day: 'numeric', month: 'long', year: 'numeric' })}</div>
           <h3 className="v-title">{loser ? `${loser.name} verliert` : started ? names(winners.map(x => x.player.name)) + (winners.length > 1 || membersOf(g, winners[0].player.id).length > 1 ? ' gewinnen' : ' gewinnt') : 'Noch keine Punkte'}</h3>
           {line && <p className={'v-quip q-' + level} id="v-quip"><span className="otter-ic" aria-hidden="true" />{line}</p>}
           {started && (

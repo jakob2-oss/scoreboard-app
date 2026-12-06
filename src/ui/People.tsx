@@ -1,5 +1,6 @@
 import { shareFile } from '../lib/native';
 import { useRef, useState } from 'react';
+import { EN_READY, LANG, setLang, tr } from '../i18n';
 import { act, useApp } from '../store';
 import { dateLong } from './lookup';
 import { summary, filterGames, performance } from '../game/stats';
@@ -50,6 +51,13 @@ export function People() {
               </div>
             )}
           </div>
+          {(EN_READY || LANG === 'en') && <div className="group">
+            <div className="eyebrow">{tr('Sprache', 'Language')}</div>
+            <div className="seg" id="lang-seg">
+              <button aria-pressed={LANG === 'de'} onClick={() => LANG !== 'de' && setLang('de')}>Deutsch</button>
+              <button aria-pressed={LANG === 'en'} onClick={() => LANG !== 'en' && setLang('en')}>English</button>
+            </div>
+          </div>}
           <Backup />
         </div>
       </div>

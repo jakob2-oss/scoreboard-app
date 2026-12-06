@@ -1,3 +1,4 @@
+import { LOCALE } from '../i18n';
 import { useState } from 'react';
 import { act, useApp } from '../store';
 import { liveMarks, struckMarks, tallyCount, leadFor } from '../game/tally';
@@ -85,7 +86,7 @@ export function TallyScreen() {
   const marks = liveMarks(t), struck = struckMarks(t);
   const lead = na === nb ? 'Gleichstand' : `${na > nb ? pa.name : pb.name} liegt ${Math.abs(na - nb)} vorn`;
   const who = (side: 0 | 1) => (side ? pb : pa);
-  const when = (iso: string) => new Date(iso).toLocaleString('de-DE', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+  const when = (iso: string) => new Date(iso).toLocaleString(LOCALE, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
   const side = (p: { name: string; color: string }, n: number, k: 0 | 1) => (
     <button className="tally-side" id={`tally-${k}`} style={{ ['--c' as string]: p.color }} aria-label={`Strich für ${p.name}`}
       onClick={() => { const id = a.tallyDo(k ? 'mark1' : 'mark0'); if (id) setAsk({ kind: 'add', id }); }}>

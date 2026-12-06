@@ -1,3 +1,4 @@
+import { LOCALE } from '../i18n';
 import { act, useApp } from '../store';
 import { useState } from 'react';
 import { TallyBalance } from './Tally';
@@ -60,7 +61,7 @@ export function Profile() {
             <div className="tiles">
               <div className="tile accent" id="perf-tile" style={css({ '--c': me.color, '--on': onColor(me.color) })}><small>Leistung</small><b>{fmtPerf(performance(list, profile.id).score)}</b><span>vom Schnitt</span></div>
               <div className="tile"><small>Siege</small><b>{s.wins}</b><span>von {s.played}</span></div>
-              <div className="tile"><small>Ø Platz</small><b>{list.length ? (list.reduce((x, g) => x + resultOf(g, profile.id)!.place, 0) / list.length).toLocaleString('de-DE', { maximumFractionDigits: 1 }) : '–'}</b><span>&nbsp;</span></div>
+              <div className="tile"><small>Ø Platz</small><b>{list.length ? (list.reduce((x, g) => x + resultOf(g, profile.id)!.place, 0) / list.length).toLocaleString(LOCALE, { maximumFractionDigits: 1 }) : '–'}</b><span>&nbsp;</span></div>
             </div>
             {profile.key === null && byGame(list, profile.id).length > 0 && (
               <div className="group"><div className="eyebrow">Stärken</div>
@@ -166,7 +167,7 @@ function DuelView({ list, me, other, low }: { list: HistGame[]; me: Player; othe
   const pct = (x: number, n: number) => (n ? Math.round(x / n * 100) : 0);
   const cnt = (a: number, b: number, n: number) => (rate ? [pct(a, n), pct(b, n)] : [a, b]) as [number, number];
   const unit = (n: number) => dec(n) + (rate ? ' %' : '');
-  const dec = (n: number) => n.toLocaleString('de-DE', { maximumFractionDigits: 1 });
+  const dec = (n: number) => n.toLocaleString(LOCALE, { maximumFractionDigits: 1 });
   const row = (label: string, a: number, b: number, better: 'high' | 'low' = 'high', show: (n: number) => string = dec, small = false) => {
     const wa = better === 'high' ? a : b, wb = better === 'high' ? b : a;
     const lead = a === b ? 0 : (better === 'high' ? a > b : a < b) ? 1 : 2;
