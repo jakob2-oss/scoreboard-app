@@ -1,3 +1,4 @@
+import { tr } from '../i18n';
 import { act, useApp } from '../store';
 import type { HistGame } from '../game/stats';
 import { fmt } from '../lib/color';
@@ -24,8 +25,8 @@ export function History() {
     <section className="screen" id="s-history">
       <div className="scroll">
         <div className="gutter page-body">
-          <h1 className="page-title">Verlauf</h1>
-          {!history.length && <div className="card empty"><p>Noch keine Partien</p></div>}
+          <h1 className="page-title">{tr('Verlauf', 'History')}</h1>
+          {!history.length && <div className="card empty"><p>{tr('Noch keine Partien', 'No games yet')}</p></div>}
           <FrontStrip />
           {groups.map(gr => (
             <div className="group" key={gr.month}>
@@ -58,12 +59,12 @@ export function GameDetail({ h: open, onClose }: { h: HistGame; onClose?: () => 
   return (
         <>
         <div className="scrim" onClick={() => (onClose ? onClose() : act().openDetail(null))} />
-        <div className="bsheet" role="dialog" aria-label="Partie">
+        <div className="bsheet" role="dialog" aria-label={tr('Partie', 'Game')}>
           <div className="grab" />
           <div className="sheet-body">
             <div className="eyebrow">{dateLong(open.finishedAt)}</div>
             <h3>{open.name}</h3>
-            <div className="field"><label>Serie</label>
+            <div className="field"><label>{tr('Serie', 'Series')}</label>
               <SeriesPicker value={open.eventId ?? null} onChange={id => act().setGameEvent(open.id, id)} />
             </div>
             <DeleteGame id={open.id} />
@@ -89,8 +90,8 @@ function DeleteGame({ id }: { id: string }) {
   return (
     <div className="menu-list hist-del">
       {!confirm
-        ? <button className="warn" id="hist-delete" onClick={() => setConfirm(true)}>Partie löschen</button>
-        : <div className="confirm-row"><button className="no" onClick={() => setConfirm(false)}>Abbrechen</button><button className="yes" id="hist-delete-yes" onClick={() => act().deleteHistoryGame(id)}>Wirklich löschen</button></div>}
+        ? <button className="warn" id="hist-delete" onClick={() => setConfirm(true)}>{tr('Partie löschen', 'Delete game')}</button>
+        : <div className="confirm-row"><button className="no" onClick={() => setConfirm(false)}>{tr('Abbrechen', 'Cancel')}</button><button className="yes" id="hist-delete-yes" onClick={() => act().deleteHistoryGame(id)}>{tr('Wirklich löschen', 'Delete for good')}</button></div>}
     </div>
   );
 }

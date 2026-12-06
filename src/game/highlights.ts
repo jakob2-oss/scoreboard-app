@@ -1,3 +1,4 @@
+import { shown, tr, plural } from '../i18n';
 /** Die wichtigsten Kennzahlen einer Partie für die Siegerseite. Reine Funktionen, keine Oberfläche. */
 import {
   fieldOf, fieldsOf, hasPhases, isBids, isCats, isRanks, rankIn, isResultOnly, isSplit, liveRounds, noteKey, notesOf, phasesDone,
@@ -14,7 +15,7 @@ export interface Highlight {
 }
 
 const fmt = (n: number) => (n < 0 ? '−' + Math.abs(n) : String(n)).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
-const names = (l: string[]) => (l.length < 2 ? l.join('') : l.slice(0, -1).join(', ') + ' und ' + l[l.length - 1]);
+const names = (l: string[]) => (l.length < 2 ? l.join('') : l.slice(0, -1).join(', ') + tr(' und ', ' and ') + l[l.length - 1]);
 
 /** Bis zu drei Kennzahlen, passend zum Spiel */
 export function highlights(s: GameState): Highlight[] {
@@ -33,15 +34,15 @@ export function highlights(s: GameState): Highlight[] {
     const n = players.length;
     const seq = players.map(p => ({ name: p.name, r: rounds.map(r => rankIn(s, r.id, p.id)).filter((x): x is number => x !== null) }));
     const praes = top(seq.map(x => ({ name: x.name, v: x.r.filter(v => v === 1).length })), (a, c) => a > c);
-    if (praes.v > 0) out.push({ label: 'Am häufigsten Präsident', value: `${praes.v}×`, who: praes.who });
+    if (praes.v > 0) out.push({ label: tr('Am häufigsten Präsident', 'Most often President'), value: `${praes.v}×`, who: praes.who });
     const streak = top(seq.map(x => { let c = 0, b = 0; for (const v of x.r) { c = v === 1 ? c + 1 : 0; b = Math.max(b, c); } return { name: x.name, v: b }; }), (a, c) => a > c);
-    if (streak.v >= 2) out.push({ label: 'Längste Amtszeit', value: `${streak.v} Runden`, who: streak.who });
+    if (streak.v >= 2) out.push({ label: tr('Längste Amtszeit', 'Longest term'), value: plural(streak.v, 'Runde', 'Runden', 'round', 'rounds'), who: streak.who });
     const turns = (from: number, to: number) => seq.map(x => ({ name: x.name, v: x.r.slice(1).filter((v, i) => x.r[i] === from && v === to).length }));
     const fall = top(turns(1, n), (a, c) => a > c), rise = top(turns(n, 1), (a, c) => a > c);
-    if (fall.v > 0) out.push({ label: 'Tiefster Fall', value: `${fall.v}×`, who: fall.who });
-    else if (rise.v > 0) out.push({ label: 'Vom Arschloch zum Präsidenten', value: `${rise.v}×`, who: rise.who });
+    if (fall.v > 0) out.push({ label: tr('Tiefster Fall', 'Hardest fall'), value: `${fall.v}×`, who: fall.who });
+    else if (rise.v > 0) out.push({ label: tr('Vom Arschloch zum Präsidenten', 'From Scum to President'), value: `${rise.v}×`, who: rise.who });
     const arsch = top(seq.map(x => ({ name: x.name, v: x.r.filter(v => v === n).length })), (a, c) => a > c);
-    if (arsch.v > 0) out.push({ label: 'Am häufigsten Arschloch', value: `${arsch.v}×`, who: arsch.who });
+    if (arsch.v > 0) out.push({ label: tr('Am häufigsten Arschloch', 'Most often Scum'), value: `${arsch.v}×`, who: arsch.who });
     return out.slice(0, 3);
   }
 
@@ -52,23 +53,23 @@ export function highlights(s: GameState): Highlight[] {
       return { name: p.name, v: done.filter(r => fieldOf(s, r.id, p.id, 'bid') === fieldOf(s, r.id, p.id, 'tricks')).length, n: done.length };
     });
     const b = top(hits.map(h => ({ name: h.name, v: h.v })), (a, c) => a > c);
-    out.push({ label: 'Ansagen getroffen', value: `${b.v} von ${hits[0].n}`, who: b.who });
+    out.push({ label: tr('Ansagen getroffen', 'Bids made'), value: tr(`${b.v} von ${hits[0].n}`, `${b.v} of ${hits[0].n}`), who: b.who });
   }
   if (isCats(s)) {
     const k = players.map(p => ({ name: p.name, v: rounds.filter(r => r.cat?.fixed === 50 && scoreOf(s, r.id, p.id) === 50).length }));
     const kn = top(k, (a, c) => a > c);
-    if (kn.v > 0) out.push({ label: 'Kniffel', value: `${kn.v}×`, who: kn.who });
+    if (kn.v > 0) out.push({ label: tr('Kniffel', 'Yahtzees'), value: `${kn.v}×`, who: kn.who });
     const bonus = players.filter(p => upperSum(s, p.id).bonus > 0).map(p => p.name);
-    out.push({ label: 'Bonus oben', value: bonus.length ? '+' + (s.game.rules.params?.bonus?.value ?? 35) : 'keiner', who: bonus.length ? names(bonus) : undefined });
+    out.push({ label: tr('Bonus oben', 'Upper bonus'), value: bonus.length ? '+' + (s.game.rules.params?.bonus?.value ?? 35) : tr('keiner', 'nobody'), who: bonus.length ? names(bonus) : undefined });
   }
   if (hasPhases(s)) {
     const ph = top(players.map(p => ({ name: p.name, v: phasesDone(s, p.id) })), (a, c) => a > c);
-    out.push({ label: 'Phasen geschafft', value: `${ph.v} von 10`, who: ph.who });
+    out.push({ label: tr('Phasen geschafft', 'Phases completed'), value: tr(`${ph.v} von 10`, `${ph.v} of 10`), who: ph.who });
   }
   if (isSplit(s)) {
     const f = fieldsOf(s)![0];
     const m = top(players.flatMap(p => rounds.map(r => ({ name: p.name, v: fieldOf(s, r.id, p.id, f.key) ?? 0 }))), (a, c) => a > c);
-    if (m.v > 0) out.push({ label: `Höchste ${f.label}`, value: fmt(m.v), who: m.who });
+    if (m.v > 0) out.push({ label: tr(`Höchste ${f.label}`, `Highest ${shown(f.label).toLowerCase()}`), value: fmt(m.v), who: m.who });
   }
 
   // Allgemein für Rundenspiele
@@ -77,19 +78,19 @@ export function highlights(s: GameState): Highlight[] {
     if (cells.length && zeroWins(s)) {
       // Rommé: die dickste Packung (meiste Strafpunkte in einer Runde) und wer am häufigsten raus war
       const worst = top(cells, (a, c) => a > c);
-      if (worst.v > 0) out.push({ label: 'Dickste Packung', value: fmt(worst.v), who: worst.who });
+      if (worst.v > 0) out.push({ label: tr('Dickste Packung', 'Heaviest defeat'), value: fmt(worst.v), who: worst.who });
       const wins = top(players.map(p => ({ name: p.name, v: roundWins(s, p.id) })), (a, c) => a > c);
-      if (wins.v > 0) out.push({ label: 'Meiste Siege', value: `${wins.v}×`, who: wins.who });
+      if (wins.v > 0) out.push({ label: tr('Meiste Siege', 'Most wins'), value: `${wins.v}×`, who: wins.who });
     } else if (cells.length && !isBids(s)) {
       const zero = !!s.game.rules.params?.zeroSum;
       const best = top(cells, high || zero ? (a, c) => a > c : (a, c) => a < c);
-      out.push({ label: zero ? 'Größter Rundengewinn' : 'Beste Runde', value: fmt(best.v), who: best.who });
+      out.push({ label: zero ? tr('Größter Rundengewinn', 'Biggest round win') : tr('Beste Runde', 'Best round'), value: fmt(best.v), who: best.who });
     }
   }
   if (rk.length > 1 && rk[0].place !== rk[1].place && !s.game.rules.params?.unit?.startsWith('Platz')) {
-    out.push({ label: 'Vorsprung', value: fmt(Math.abs(rk[0].total - rk[1].total)), who: rk[0].player.name });
+    out.push({ label: tr('Vorsprung', 'Margin'), value: fmt(Math.abs(rk[0].total - rk[1].total)), who: rk[0].player.name });
   }
-  if (!isResultOnly(s) && !isCats(s)) out.push({ label: 'Runden', value: String(rounds.length) });
+  if (!isResultOnly(s) && !isCats(s)) out.push({ label: tr('Runden', 'Rounds'), value: String(rounds.length) });
 
   // Notizfelder: höchste Summe je Feld
   for (const n of notesOf(s)) {
@@ -107,19 +108,19 @@ function tableHighlights(s: GameState): Highlight[] {
   const name = (id: string) => players.find(p => p.id === id)?.name ?? '';
   if (isLives(s)) {
     const ls = lifeState(s), w = ls.alive.length === 1 ? ls.alive[0] : null;
-    if (w) out.push({ label: 'Übrig mit', value: ls.left[w] > 0 ? `${ls.left[w]} Leben` : 'Schwimmen', who: name(w) });
+    if (w) out.push({ label: tr('Übrig mit', 'Left with'), value: ls.left[w] > 0 ? plural(ls.left[w], 'Leben', 'Leben', 'life', 'lives') : tr('Schwimmen', 'Swimming'), who: name(w) });
     const outs = players.filter(p => ls.out[p.id] !== null).sort((a, b) => ls.out[a.id]! - ls.out[b.id]!);
-    if (outs.length) out.push({ label: 'Zuerst raus', value: `nach ${ls.out[outs[0].id]! + 1} Runden`, who: outs[0].name });
+    if (outs.length) out.push({ label: tr('Zuerst raus', 'First out'), value: tr(`nach ${ls.out[outs[0].id]! + 1} Runden`, `after ${plural(ls.out[outs[0].id]! + 1, '', '', 'round', 'rounds').trim()}`), who: outs[0].name });
     const swum = players.filter(p => ls.left[p.id] <= 0).length;
-    out.push({ label: 'Geschwommen', value: `${swum} von ${players.length}` });
+    out.push({ label: tr('Geschwommen', 'Swam'), value: tr(`${swum} von ${players.length}`, `${swum} of ${players.length}`) });
   } else {
     const ts = tokenState(s);
-    if (ts.maxTake.n > 0) out.push({ label: 'Meiste Deckel auf einmal', value: String(ts.maxTake.n), who: names(ts.maxTake.who.map(name)) });
+    if (ts.maxTake.n > 0) out.push({ label: tr('Meiste Deckel auf einmal', 'Most lids at once'), value: String(ts.maxTake.n), who: names(ts.maxTake.who.map(name)) });
     const sch = players.filter(p => ts.schock[p.id] > 0);
-    if (sch.length) out.push({ label: 'Schock aus kassiert', value: `${sch.reduce((a, p) => a + ts.schock[p.id], 0)}×`, who: names(sch.map(p => p.name)) });
+    if (sch.length) out.push({ label: tr('Schock aus kassiert', 'Hit by Schock out'), value: `${sch.reduce((a, p) => a + ts.schock[p.id], 0)}×`, who: names(sch.map(p => p.name)) });
     const lost = players.filter(p => ts.halves[p.id] > 0);
-    if (lost.length && ts.need > 1) out.push({ label: 'Hälften verloren', value: String(lost.reduce((a, p) => a + ts.halves[p.id], 0)), who: names(lost.map(p => p.name)) });
+    if (lost.length && ts.need > 1) out.push({ label: tr('Hälften verloren', 'Halves lost'), value: String(lost.reduce((a, p) => a + ts.halves[p.id], 0)), who: names(lost.map(p => p.name)) });
   }
-  out.push({ label: 'Runden', value: String(n) });
+  out.push({ label: tr('Runden', 'Rounds'), value: String(n) });
   return out.slice(0, 3);
 }

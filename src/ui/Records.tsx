@@ -1,3 +1,4 @@
+import { LOCALE, tr } from '../i18n';
 import { useApp } from '../store';
 import { gameRecords, type GameRecord, type HistGame } from '../game/stats';
 import type { Template } from '../model/types';
@@ -18,8 +19,8 @@ export function RecordCards({ list, fresh }: { list: GameRecord[]; fresh?: boole
       {list.map(x => (
         <div key={x.key} className={'award a-' + x.key + (fresh ? ' fresh' : '')}>
           <span className="award-ill" dangerouslySetInnerHTML={{ __html: AWARD_ART[x.key] }} />
-          <small>{fresh ? 'Neuer Rekord' : x.label}</small>
-          <b>{x.n.toLocaleString('de-DE')}<em>{x.unit}</em></b>
+          <small>{fresh ? tr('Neuer Rekord', 'New record') : x.label}</small>
+          <b>{x.n.toLocaleString(LOCALE)}<em>{x.unit}</em></b>
           <span className="award-who">{fresh ? x.label : names(x.who)}</span>
         </div>
       ))}
@@ -33,5 +34,5 @@ export function GameRecords({ tpl }: { tpl: Template }) {
   const games: HistGame[] = history.filter(h => h.key === tpl.key);
   const list = games.length ? gameRecords(games, recordOpts(tpl)) : [];
   if (!list.length) return null;
-  return <div className="group records"><div className="eyebrow">Rekorde</div><RecordCards list={list} /></div>;
+  return <div className="group records"><div className="eyebrow">{tr('Rekorde', 'Records')}</div><RecordCards list={list} /></div>;
 }

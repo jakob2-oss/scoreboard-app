@@ -1,3 +1,4 @@
+import { shown, tr, ordinal } from '../i18n';
 import type { Category, Entry, Game, Player, Round, SheetRow, SplitField, Template } from '../model/types';
 import type { Clock } from '../lib/id';
 import { wizardOrder, wizardRounds, wizardScore } from '../rules/wizard';
@@ -218,7 +219,7 @@ export function moveSeat(s: GameState, from: number, to: number, clock: Clock): 
 }
 /** Name der laufenden Phase: „1. Hälfte“, bei zwei Hälften danach „Finale“ */
 export function halfLabel(need: number, h: number): string {
-  return need === 2 && h === 3 ? 'Finale' : `${h}. Hälfte`;
+  return need === 2 && h === 3 ? tr('Finale', 'Final') : tr(`${h}. Hälfte`, `${ordinal(h)} half`);
 }
 /** Schock aus: der Verlierer bekommt sofort alle Deckel und verliert die Hälfte */
 export function schockOut(s: GameState, to: string, clock: Clock): GameState {
@@ -235,14 +236,15 @@ export function schockOut(s: GameState, to: string, clock: Clock): GameState {
 /** Rang pro Runde (Arschloch): Reihenfolge des Fertigwerdens ergibt Rolle und Punkte */
 export const isRanks = (s: GameState) => s.game.rules.scoring === 'rank';
 
-export interface Role { name: string; short: string; points: number }
+/** name und short sind feste Schlüssel; label und abbr zum Anzeigen in der gewählten Sprache */
+export interface Role { name: string; short: string; points: number; label: string; abbr: string }
 /** Rolle für Platz 1..n: Präsident, Vize-Präsident, Bürger, Vize-Arschloch, Arschloch */
 export function roleOf(rank: number, n: number): Role {
-  if (rank === 1) return { name: 'Präsident', short: 'P', points: 2 };
-  if (rank === n) return { name: 'Arschloch', short: 'A', points: -2 };
-  if (n >= 4 && rank === 2) return { name: 'Vize-Präsident', short: 'VP', points: 1 };
-  if (n >= 4 && rank === n - 1) return { name: 'Vize-Arschloch', short: 'VA', points: -1 };
-  return { name: 'Bürger', short: 'B', points: 0 };
+  if (rank === 1) return { name: 'Präsident', short: 'P', points: 2, label: tr('Präsident', 'President'), abbr: 'P' };
+  if (rank === n) return { name: 'Arschloch', short: 'A', points: -2, label: tr('Arschloch', 'Scum'), abbr: tr('A', 'S') };
+  if (n >= 4 && rank === 2) return { name: 'Vize-Präsident', short: 'VP', points: 1, label: tr('Vize-Präsident', 'Vice President'), abbr: 'VP' };
+  if (n >= 4 && rank === n - 1) return { name: 'Vize-Arschloch', short: 'VA', points: -1, label: tr('Vize-Arschloch', 'Vice Scum'), abbr: tr('VA', 'VS') };
+  return { name: 'Bürger', short: 'B', points: 0, label: tr('Bürger', 'Neutral'), abbr: tr('B', 'N') };
 }
 /** Platz eines Spielers in einer Runde (Rang-Spiele) */
 export function rankIn(s: GameState, roundId: string, playerId: string): number | null {
@@ -270,14 +272,14 @@ export const hasPhases = (s: GameState) => !!s.game.rules.params?.phases;
 /** Phase 10: an welcher Phase ein Spieler in einer Runde gearbeitet hat (1 bis 10) */
 export const phaseAt = (s: GameState, roundIndex: number, playerId: string) => Math.min(phasesDone(s, playerId, roundIndex) + 1, 10);
 
-/** Kniffel: erlaubte Werte einer Kategorie (ohne Streichen) oder null für freie Eingabe (Chance, eigene ohne Vorgabe) */
+/** Kniffel: erlaubte Werte einer Kategorie (ohne Streichen) oder null für freie Eingabe (eigene ohne Vorgabe) */
 export function catChoices(cat: Category | undefined): number[] | null {
   if (!cat) return null;
   if (cat.quick && cat.quick.length) return cat.quick.filter(v => v > 0);
   if (cat.fixed) return [cat.fixed];
   if (cat.range) return Array.from({ length: cat.range[1] - cat.range[0] + 1 }, (_, k) => cat.range![0] + k);
-  // Ältere Partien: Pasch hatte noch keinen Bereich
-  if (/pasch$/i.test(cat.label)) return Array.from({ length: 26 }, (_, k) => 5 + k);
+  // Ältere Partien: Pasch und Chance hatten noch keinen Bereich
+  if (/pasch$|^chance$/i.test(cat.label)) return Array.from({ length: 26 }, (_, k) => 5 + k);
   return null;
 }
 
@@ -628,7 +630,7 @@ export function bidPhase(s: GameState, roundId: RoundRef): BidField {
 /** Beschriftung eines Feldes */
 export const fieldLabel = (s: GameState, f: BidField, plural = false) => {
   const x = (fieldsOf(s) ?? WIZARD_FIELDS).find(y => y.key === f);
-  return x ? (plural ? x.phase : x.label) : f;
+  return x ? shown(plural ? x.phase : x.label) : f;
 };
 
 /** Wert, mit dem die Runde zusammen 0 ergibt (ohne den eigenen Eintrag) */

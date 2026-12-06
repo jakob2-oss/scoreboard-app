@@ -1,3 +1,4 @@
+import { tr, plural } from '../i18n';
 import { useState } from 'react';
 import { act, useApp } from '../store';
 import { bidTurn, forbiddenBid, fieldOf, inputOrder, liveRounds, seated, type GameState } from '../game/engine';
@@ -12,7 +13,7 @@ const cardsOf = (g: GameState, ref: string) => liveRounds(g).findIndex(r => r.id
 /** Kleines Symbol in der Ecke des Blocks: eine Karte mit der Kartenzahl der laufenden Runde, dahinter angedeutet weitere */
 export function MiniHand({ cards }: { cards: number }) {
   return (
-    <span className="wz-mini" aria-label={`${cards} ${cards === 1 ? 'Karte' : 'Karten'}`}>
+    <span className="wz-mini" aria-label={plural(cards, 'Karte', 'Karten', 'card', 'cards')}>
       {cards > 1 && <i className="wz-mini-back" />}<b>{cards}</b>
     </span>
   );
@@ -31,14 +32,14 @@ export function BidBar({ g, roundId: ref }: { g: GameState; roundId: string }) {
   const no = forbiddenBid(g, ref, p.id);
   return (
     <div className="wz-bar">
-      <div className="wz-who"><Avatar p={p} /><b>{p.name} sagt an</b><small>angesagt {sum} von {cards}</small></div>
+      <div className="wz-who"><Avatar p={p} /><b>{tr(`${p.name} sagt an`, `${p.name} bids`)}</b><small>{tr(`angesagt ${sum} von ${cards}`, `bids ${sum} of ${cards}`)}</small></div>
       <div className="wz-pick" style={{ gridTemplateColumns: `repeat(${Math.min(cards + 1, 7)}, 1fr)` }}>
         {Array.from({ length: cards + 1 }, (_, k) => <button key={k} id={`bid-${k}`} disabled={k === no} onClick={() => act().bidPick(k)}>{k}</button>)}
       </div>
       <div className="wz-nav">
-        <button className="secondary" aria-label="Rückgängig" disabled={!s.undo.length} onClick={() => act().undo()}><IconUndo /></button>
-        <button className="secondary wide" onClick={() => (prev ? act().bidBack() : act().closeBidBar())}>{prev ? `Zurück zu ${prev.name}` : 'Schließen'}</button>
-        <button className="secondary" id="bid-manual" onClick={() => act().switchEntry(g.game.rules.key)}>Einzeln</button>
+        <button className="secondary" aria-label={tr('Rückgängig', 'Undo')} disabled={!s.undo.length} onClick={() => act().undo()}><IconUndo /></button>
+        <button className="secondary wide" onClick={() => (prev ? act().bidBack() : act().closeBidBar())}>{prev ? tr(`Zurück zu ${prev.name}`, `Back to ${prev.name}`) : tr('Schließen', 'Close')}</button>
+        <button className="secondary" id="bid-manual" onClick={() => act().switchEntry(g.game.rules.key)}>{tr('Einzeln', 'One by one')}</button>
       </div>
     </div>
   );
@@ -55,11 +56,11 @@ export function TricksSheet({ g, roundId: ref }: { g: GameState; roundId: string
   return (
     <>
       <div className="scrim" onClick={() => act().closeSheet()} />
-      <div className="bsheet" role="dialog" aria-label="Stiche">
+      <div className="bsheet" role="dialog" aria-label={tr('Stiche', 'Tricks')}>
         <div className="grab" />
         <div className="sheet-body">
-          <h3>Stiche</h3>
-          <div className="wz-sub">Runde {no}, {cards} {cards === 1 ? 'Karte' : 'Karten'}</div>
+          <h3>{tr('Stiche', 'Tricks')}</h3>
+          <div className="wz-sub">{tr('Runde', 'Round')} {no}, {plural(cards, 'Karte', 'Karten', 'card', 'cards')}</div>
           <div className="wz-tricks">{Array.from({ length: cards }, (_, k) => <i key={k} style={dealt[k] ? { background: dealt[k] } : undefined} />)}</div>
           {inputOrder(g, ref).map(k => players[k]).map(p => {
             const bid = fieldOf(g, ref, p.id, 'bid') ?? 0, v = t[p.id];
@@ -76,10 +77,10 @@ export function TricksSheet({ g, roundId: ref }: { g: GameState; roundId: string
               </div>
             );
           })}
-          <div className="wz-sum"><span>Stiche verteilt</span><b className={ok ? 'ok' : 'warn'}>{sum} von {cards}</b></div>
+          <div className="wz-sum"><span>{tr('Stiche verteilt', 'Tricks taken')}</span><b className={ok ? 'ok' : 'warn'}>{sum} {tr('von', 'of')} {cards}</b></div>
           <div className="pad-actions">
-            <button className="secondary" id="tricks-manual" onClick={() => act().switchEntry(g.game.rules.key)}>Einzeln</button>
-            <button className="primary" id="tricks-go" disabled={!ok} onClick={() => act().tricksCommit(ref, t)}>Runde {no} eintragen</button>
+            <button className="secondary" id="tricks-manual" onClick={() => act().switchEntry(g.game.rules.key)}>{tr('Einzeln', 'One by one')}</button>
+            <button className="primary" id="tricks-go" disabled={!ok} onClick={() => act().tricksCommit(ref, t)}>{tr(`Runde ${no} eintragen`, `Enter round ${no}`)}</button>
           </div>
         </div>
       </div>

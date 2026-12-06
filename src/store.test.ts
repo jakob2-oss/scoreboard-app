@@ -237,7 +237,7 @@ describe('Arschloch', () => {
 });
 
 describe('Kniffel im Block', () => {
-  it('Feld antippen öffnet die Auswahl im Block; Chance mit Ziffernblock; danach sagt die App, wer dran ist', async () => {
+  it('Feld antippen öffnet die Auswahl im Block, auch bei der Chance; danach sagt die App, wer dran ist', async () => {
     const mem = memRepo(); const st = createStore(mem.repo, testClock(), { ...memPrefs(), getMode: () => 'block' as const }); const a = st.actions;
     await a.init(); a.openGame(GAMES.find(g => g.template.key === 'kniffel')!.template); a.toPlayers();
     for (const n of ['A', 'B']) await a.addPlayer(n);
@@ -249,9 +249,9 @@ describe('Kniffel im Block', () => {
     expect(st.get()).toMatchObject({ sheet: null, edit: null, fromOverview: false });
     expect(st.get().toast?.text).toBe('B ist dran');
     a.openPad(chance.id, 'id2');
-    expect(st.get()).toMatchObject({ sheet: null, pad: true });
-    a.digit(2); a.digit(2); a.next();
-    expect(st.get()).toMatchObject({ pad: false, edit: null });
+    expect(st.get()).toMatchObject({ sheet: 'catpick', pad: false });
+    a.pick(22);
+    expect(st.get()).toMatchObject({ sheet: null, edit: null });
     expect(totals(st.get().game!)).toEqual({ id1: 3, id2: 22 });
     expect(lowerSum(st.get().game!, 'id2')).toBe(22);
   });
@@ -694,6 +694,25 @@ describe('Freies Spiel', () => {
     expect(saved).toMatchObject({ name: 'Rommé bei Oma', params: { base: 'romme', notes: ['Joker'] } });
     expect(saved.params?.quick?.[0]).toMatchObject({ label: 'Raus' });
     expect(romme.name).toBe('Rommé');
+  });
+  it('Kniffel anpassen: Kategorien und Bonus ändern, Partie spielt mit dem neuen Zettel', async () => {
+    const { st, a, mem } = await fresh();
+    a.customizeGame(GAMES.find(g => g.template.key === 'kniffel')!.template);
+    const c = st.get().templates[0];
+    expect(st.get().setup.cats).toHaveLength(13);
+    const cats = st.get().setup.cats.filter(x => x.label !== 'Chance').map(x => (x.label === 'Full House' ? { ...x, fixed: 30 } : x));
+    a.updateSetup({ cats: [...cats, { label: 'Doppel-Kniffel', section: 'low', fixed: 100 }, { label: 'Zwillinge', section: 'up', quick: [7, 14, 21, 28, 35] }], bonus: { at: 70, value: 50 } });
+    a.saveSetupHome();
+    const saved = mem.templates.find(t => t.key === c.key)!;
+    const labels = saved.params!.categories!.map(x => x.label);
+    expect(labels).toHaveLength(14);
+    expect(labels.indexOf('Zwillinge')).toBe(6);
+    expect(labels).not.toContain('Chance');
+    expect(saved.params!.categories!.find(x => x.label === 'Full House')).toMatchObject({ fixed: 30 });
+    expect(saved).toMatchObject({ scoring: 'categories', params: { bonus: { at: 70, value: 50 }, base: 'kniffel' } });
+    expect(saved.params?.steps).toBeUndefined();
+    a.toPlayers(); await a.addPlayer('A'); a.start();
+    expect(liveRounds(st.get().game!).map(r => r.cat?.label)).toEqual(labels);
   });
   it('Kopie von Siedler behält Einheit und Schnelltasten', async () => {
     const { st, a } = await fresh();

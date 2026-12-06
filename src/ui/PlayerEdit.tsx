@@ -1,3 +1,4 @@
+import { tr } from '../i18n';
 import { useRef, useState } from 'react';
 import { act, useApp } from '../store';
 import { PLAYER_COLORS } from '../lib/color';
@@ -16,43 +17,43 @@ export function PlayerEdit() {
   const pick = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const f = e.target.files?.[0]; e.target.value = '';
     if (!f) return;
-    try { a.setPlayerPhoto(p.id, await photoFromFile(f)); } catch { a.notify('Foto lässt sich nicht öffnen'); }
+    try { a.setPlayerPhoto(p.id, await photoFromFile(f)); } catch { a.notify(tr('Foto lässt sich nicht öffnen', 'Could not open the photo')); }
   };
   return (
     <section className="screen" id="s-player-edit">
       <div className="top gutter">
-        <button className="icon-btn" onClick={() => a.goBack(() => a.openProfile(p.id))} aria-label="Zurück"><IconBack /></button>
-        <div className="grow"><h2>Bearbeiten</h2></div>
+        <button className="icon-btn" onClick={() => a.goBack(() => a.openProfile(p.id))} aria-label={tr('Zurück', 'Back')}><IconBack /></button>
+        <div className="grow"><h2>{tr('Bearbeiten', 'Edit')}</h2></div>
       </div>
       <div className="scroll">
         <div className="gutter pe-body">
           <div className="pe-photo">
-            <button className="pe-av" onClick={() => file.current?.click()} aria-label="Foto wählen"><Avatar p={p} cls="huge" /></button>
+            <button className="pe-av" onClick={() => file.current?.click()} aria-label={tr('Foto wählen', 'Choose photo')}><Avatar p={p} cls="huge" /></button>
             <div className="pe-photo-btns">
-              <button className="pe-link" id="pe-photo" onClick={() => file.current?.click()}>{p.photo ? 'Foto ändern' : 'Foto wählen'}</button>
-              {p.photo && <button className="pe-link muted" id="pe-photo-del" onClick={() => a.setPlayerPhoto(p.id, null)}>Entfernen</button>}
+              <button className="pe-link" id="pe-photo" onClick={() => file.current?.click()}>{p.photo ? tr('Foto ändern', 'Change photo') : tr('Foto wählen', 'Choose photo')}</button>
+              {p.photo && <button className="pe-link muted" id="pe-photo-del" onClick={() => a.setPlayerPhoto(p.id, null)}>{tr('Entfernen', 'Remove')}</button>}
             </div>
             <input ref={file} id="pe-file" type="file" accept="image/*" hidden onChange={pick} />
           </div>
           <div className="field">
-            <label htmlFor="pe-name">Name</label>
+            <label htmlFor="pe-name">{tr('Name', 'Name')}</label>
             <input id="pe-name" key={p.name} defaultValue={p.name} maxLength={18} autoComplete="off"
               onBlur={e => a.renamePlayer(p.id, e.target.value)} onKeyDown={e => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur(); }} />
           </div>
           <div className="field">
-            <label>Farbe</label>
-            <div className="pe-colors" role="radiogroup" aria-label="Farbe">
-              {PLAYER_COLORS.map(c => <button key={c} role="radio" aria-checked={p.color === c} aria-label={'Farbe ' + c} style={{ background: c }} onClick={() => a.setPlayerColor(p.id, c)} />)}
+            <label>{tr('Farbe', 'Color')}</label>
+            <div className="pe-colors" role="radiogroup" aria-label={tr('Farbe', 'Color')}>
+              {PLAYER_COLORS.map(c => <button key={c} role="radio" aria-checked={p.color === c} aria-label={tr('Farbe ', 'Color ') + c} style={{ background: c }} onClick={() => a.setPlayerColor(p.id, c)} />)}
             </div>
           </div>
           <label className="switch-row">
             <input type="checkbox" id="pe-self" checked={!!p.self} onChange={e => a.setSelf(e.target.checked ? p.id : null)} />
-            <span className="t"><b>Das bin ich</b></span>
+            <span className="t"><b>{tr('Das bin ich', 'This is me')}</b></span>
           </label>
           <div className="menu-list pf-del">
             {!del
-              ? <button className="warn" id="player-delete" onClick={() => setDel(true)}>Spieler löschen</button>
-              : <div className="confirm-row"><button className="no" onClick={() => setDel(false)}>Abbrechen</button><button className="yes" id="player-delete-yes" onClick={() => a.deletePlayer(p.id)}>Wirklich löschen</button></div>}
+              ? <button className="warn" id="player-delete" onClick={() => setDel(true)}>{tr('Spieler löschen', 'Delete player')}</button>
+              : <div className="confirm-row"><button className="no" onClick={() => setDel(false)}>{tr('Abbrechen', 'Cancel')}</button><button className="yes" id="player-delete-yes" onClick={() => a.deletePlayer(p.id)}>{tr('Wirklich löschen', 'Delete for good')}</button></div>}
           </div>
         </div>
       </div>

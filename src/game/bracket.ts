@@ -1,3 +1,4 @@
+import { tr } from '../i18n';
 /**
  * Turnier im K.-o.-System. Duelle (Tischgröße 2, Best of 1, 3 oder 5) oder Tische mit mehreren Spielern,
  * von denen die Besten weiterkommen (eine Partie je Tisch). Reine Funktionen, keine Oberfläche.
@@ -80,8 +81,8 @@ export function roundName(b: Bracket, i: number, players: number): string {
   let n = players, total = 1;
   while (n > b.size) { n = Math.ceil(n / b.size) * b.advance; total++; if (total > 20) break; }
   const fromEnd = total - 1 - i;
-  if (b.size === 2) return ['Finale', 'Halbfinale', 'Viertelfinale', 'Achtelfinale'][fromEnd] ?? `Runde ${i + 1}`;
-  return fromEnd === 0 ? 'Finaltisch' : `Runde ${i + 1}`;
+  if (b.size === 2) return [tr('Finale', 'Final'), tr('Halbfinale', 'Semifinal'), tr('Viertelfinale', 'Quarterfinal'), tr('Achtelfinale', 'Round of 16')][fromEnd] ?? tr(`Runde ${i + 1}`, `Round ${i + 1}`);
+  return fromEnd === 0 ? tr('Finaltisch', 'Final table') : tr(`Runde ${i + 1}`, `Round ${i + 1}`);
 }
 
 /** Erwartete Spielerzahl je Runde (für leere Plätze im Baum): bis einer übrig ist */

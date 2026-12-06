@@ -1,3 +1,4 @@
+import { shown, tr } from '../i18n';
 import { useState } from 'react';
 import { act, useApp } from '../store';
 import { MAX_KEYS, MAX_STEPS, STEP_CHOICES, TABLE_START, fallbackName, isTableKind, makeFreeTemplate, stepsOf, updateFreeTemplate } from '../game/templates';
@@ -8,13 +9,14 @@ import { FREE_ICON, FREE_SCENE, LOOK_COLORS, LOOK_PATTERNS, ownArt, lookOf } fro
 import { names } from './Home';
 import { gameDef } from '../game/games';
 import { PlayOptions } from './EndPicker';
+import { CatEditor } from './CatEditor';
 
 export const FREE_TINT = '#e7e4f7';
 /** Uhr für die Vorschau der Regeln (nichts wird gespeichert) */
 const DRAFT_CLOCK = { uid: () => 'vorschau', now: () => new Date().toISOString() };
 
 const PATTERN_NAMES: Record<string, string> = {
-  dots: 'Punkte', checker: 'Raster', waves: 'Wellen', stripes: 'Streifen', lozenge: 'Rauten', hex: 'Waben', rays: 'Strahlen', blocks: 'Blöcke'
+  dots: tr('Punkte', 'Dots'), checker: tr('Raster', 'Checks'), waves: tr('Wellen', 'Waves'), stripes: tr('Streifen', 'Stripes'), lozenge: tr('Rauten', 'Diamonds'), hex: tr('Waben', 'Honeycomb'), rays: tr('Strahlen', 'Rays'), blocks: tr('Blöcke', 'Blocks')
 };
 
 /** Regeln eines eigenen Spiels als Stichpunkte */
@@ -22,33 +24,44 @@ function pointsOf(t: Template): [string, string][] {
   // Kopie eines festen Spiels: dessen Regeln, dazu eigene Notizfelder
   // Tisch-Modus: Regeln aus den eigenen Phasen (auch bei Kopien von Schwimmen und Schocken)
   // Anzahl der Leben und Deckel sowie das Spielende stehen darunter zum Einstellen, nicht in den Regeln
-  if (t.scoring === 'lives') return [['Ohne Leben', t.params?.swim === false ? 'ist man raus' : 'schwimmt man, danach ist man raus'], ['Gewinner', 'wer als Letzter übrig bleibt']];
+  if (t.scoring === 'lives') return [[tr('Ohne Leben', 'No lives left'), t.params?.swim === false ? tr('ist man raus', 'and you are out') : tr('schwimmt man, danach ist man raus', 'you swim, then you are out')], [tr('Gewinner', 'Winner'), tr('wer als Letzter übrig bleibt', 'the last player left')]];
   if (t.scoring === 'tokens') {
     const h = t.params?.halves ?? 2;
-    if (t.params?.phase2 === 'return') return [['Verteilen', 'Verlierer nehmen Deckel aus der Mitte'],
-      ['Zurück', 'Sieger spielen Deckel zurück in die Mitte, ohne Deckel ist man raus'],
-      ...(h > 1 ? [['Durchgang', 'verliert, wer zuletzt noch Deckel hat'], ['Verlierer', `wer ${h} Durchgänge verliert`]] as [string, string][] : [['Verlierer', 'wer zuletzt noch Deckel hat']] as [string, string][])];
-    return [['Durchgang', 'verliert, wer alle Deckel hat'],
-      ['Verlierer', h === 1 ? 'wer den ersten Durchgang verliert' : `wer ${h} Durchgänge verliert${h === 2 ? ', sonst entscheidet das Finale' : ''}`]];
+    if (t.params?.phase2 === 'return') return [[tr('Verteilen', 'Deal out'), tr('Verlierer nehmen Deckel aus der Mitte', 'losers take lids from the middle')],
+      [tr('Zurück', 'Give back'), tr('Sieger spielen Deckel zurück in die Mitte, ohne Deckel ist man raus', 'winners return lids to the middle, no lids and you are out')],
+      ...(h > 1 ? [[tr('Durchgang', 'Half'), tr('verliert, wer zuletzt noch Deckel hat', 'lost by whoever still has lids last')], [tr('Verlierer', 'Loser'), tr(`wer ${h} Durchgänge verliert`, `whoever loses ${h} halves`)]] as [string, string][] : [[tr('Verlierer', 'Loser'), tr('wer zuletzt noch Deckel hat', 'whoever still has lids last')]] as [string, string][])];
+    return [[tr('Durchgang', 'Half'), tr('verliert, wer alle Deckel hat', 'lost by whoever has all the lids')],
+      [tr('Verlierer', 'Loser'), h === 1 ? tr('wer den ersten Durchgang verliert', 'whoever loses the first half') : tr(`wer ${h} Durchgänge verliert${h === 2 ? ', sonst entscheidet das Finale' : ''}`, `whoever loses ${h} halves${h === 2 ? ', otherwise the final decides' : ''}`)]];
   }
   const base = t.params?.base ? gameDef(t.params.base) : undefined;
-  if (base?.points) return [...base.points, ...(t.params?.notes?.length ? [['Notizfelder', names(t.params.notes)] as [string, string]] : [])];
+  // Kategorien-Zettel: Regeln aus den eigenen Kategorien
+  if (t.scoring === 'categories') {
+    const cs = t.params?.categories ?? [], b = t.params?.bonus;
+    const list = (up: boolean) => names(cs.filter(c => (c.section === 'up') === up).map(c => shown(c.label)));
+    const p: [string, string][] = [];
+    if (base?.points?.[0]) p.push(base.points[0]);
+    if (cs.some(c => c.section === 'up')) p.push([tr('Oben', 'Upper section'), list(true)]);
+    if (cs.some(c => c.section !== 'up')) p.push([tr('Unten', 'Lower section'), list(false)]);
+    if (b) p.push([tr('Bonus', 'Bonus'), tr(`${b.value} Punkte ab ${b.at} oben`, `${b.value} points for ${b.at} or more in the upper section`)]);
+    return p;
+  }
+  if (base?.points) return [...base.points, ...(t.params?.notes?.length ? [[tr('Notizfelder', 'Note fields'), names(t.params.notes)] as [string, string]] : [])];
   if (t.params?.resultOnly) {
     const place = t.params.unit === 'Platz';
-    const p: [string, string][] = [['Eintragen', place ? 'Platz am Ende' : 'Punkte am Ende'], ['Gewinner', place ? 'Platz 1' : t.win === 'high' ? 'höchste Punktzahl' : 'niedrigste Punktzahl']];
-    if (t.params.notes?.length) p.push(['Zusatzfelder', names(t.params.notes)]);
+    const p: [string, string][] = [[tr('Eintragen', 'Enter'), place ? tr('Platz am Ende', 'place at the end') : tr('Punkte am Ende', 'points at the end')], [tr('Gewinner', 'Winner'), place ? tr('Platz 1', '1st place') : t.win === 'high' ? tr('höchste Punktzahl', 'highest score') : tr('niedrigste Punktzahl', 'lowest score')]];
+    if (t.params.notes?.length) p.push([tr('Zusatzfelder', 'Extra fields'), names(t.params.notes)]);
     return p;
   }
   const p: [string, string][] = [
-    ['Gewinner', t.win === 'high' ? 'höchste Punktzahl' : 'niedrigste Punktzahl'],
-    ['Schnelltasten', names(stepsOf(t).map(String))]
+    [tr('Gewinner', 'Winner'), t.win === 'high' ? tr('höchste Punktzahl', 'highest score') : tr('niedrigste Punktzahl', 'lowest score')],
+    [tr('Schnelltasten', 'Quick keys'), names(stepsOf(t).map(String))]
   ];
-  if (t.scoring === 'rank') p.splice(0, 1, ['Wertung', 'Rang je Runde, Präsident bis Arschloch']);
+  if (t.scoring === 'rank') p.splice(0, 1, [tr('Wertung', 'Scoring'), tr('Rang je Runde, Präsident bis Arschloch', 'rank each round, President to Scum')]);
 
-  if (t.params?.split?.length === 2) p.push(['Je Runde', `${t.params.split[0].label} und ${t.params.split[1].label}`]);
-  if (t.params?.zeroSum) p.push(['Nullsumme', 'jede Runde ergibt 0']);
-  if (t.params?.keys?.length) p.push(['Tasten', names(t.params.keys.map(k => k.label))]);
-  if (t.params?.notes?.length) p.push(['Notizfelder', names(t.params.notes)]);
+  if (t.params?.split?.length === 2) p.push([tr('Je Runde', 'Each round'), tr(`${t.params.split[0].label} und ${t.params.split[1].label}`, `${t.params.split[0].label} and ${t.params.split[1].label}`)]);
+  if (t.params?.zeroSum) p.push([tr('Nullsumme', 'Zero sum'), tr('jede Runde ergibt 0', 'every round adds up to 0')]);
+  if (t.params?.keys?.length) p.push([tr('Tasten', 'Keys'), names(t.params.keys.map(k => k.label))]);
+  if (t.params?.notes?.length) p.push([tr('Notizfelder', 'Note fields'), names(t.params.notes)]);
   return p;
 }
 
@@ -76,10 +89,10 @@ export function Setup() {
   };
   const endKind = setup.end.type;
   const endValue = setup.end.type === 'target' || setup.end.type === 'rounds' ? setup.end.value : 0;
-  const valid = (setup.mode !== 'result' && isTableKind(setup.kind)) || endKind === 'none' || endValue > 0;
+  const valid = (setup.mode !== 'result' && isTableKind(setup.kind)) || endKind === 'none' || endKind === 'categories' || endValue > 0;
 
   // Aussehen: eigene Spiele und neue Vorlagen bekommen Szene und Icon aus Name, Farbe und Muster
-  const art = setupTemplate ? ownArt(own?.key ?? 'neu', setup.name || own?.name || 'Eigenes Spiel', { ...own?.params, look: setup.look ?? own?.params?.look }) : null;
+  const art = setupTemplate ? ownArt(own?.key ?? 'neu', setup.name || own?.name || tr('Eigenes Spiel', 'Own game'), { ...own?.params, look: setup.look ?? own?.params?.look }) : null;
   const scene = art ? art.scene : FREE_SCENE, icon = art ? art.icon : FREE_ICON, tint = art ? art.tint : FREE_TINT;
 
   // Ansicht eines eigenen Spiels
@@ -89,18 +102,18 @@ export function Setup() {
     return (
       <GamePage id="s-setup" scene={scene} icon={icon} tint={tint} title={own.name} onBack={() => a.goBack(a.goHome)} fav={{ on: favs.includes(own.key), toggle: () => a.toggleFav(own.key) }}
         dock={ready
-          ? <><button className="secondary" onClick={() => a.toPlayers()}>Spieler</button><button className="primary" id="quick-start" onClick={() => a.start()}>Los mit {n} Spielern</button></>
-          : <button className="primary" id="setup-next" onClick={() => a.toPlayers()}>Spieler wählen</button>}>
+          ? <><button className="secondary" onClick={() => a.toPlayers()}>{tr('Spieler', 'Players')}</button><button className="primary" id="quick-start" onClick={() => a.start()}>{tr(`Los mit ${n} Spielern`, `Start with ${n} players`)}</button></>
+          : <button className="primary" id="setup-next" onClick={() => a.toPlayers()}>{tr('Spieler wählen', 'Choose players')}</button>}>
         <div className="rule-card" style={{ ['--acc' as string]: lookOf(own.key, own.params?.look).color }}>
           <ul className="rule-points">{pointsOf(own).map(([k, t]) => <li key={k}><b>{k}</b><span>{t}</span></li>)}</ul>
         </div>
         {template && <PlayOptions t={template} onEnd={e => a.setTemplateEnd(e)} onParam={(k, v) => a.setTemplateParam(k, v)} />}
         <GameRecords tpl={own} />
         <div className="menu-list own-actions">
-          <button id="tpl-edit" onClick={() => setEditing(true)}>Bearbeiten</button>
+          <button id="tpl-edit" onClick={() => setEditing(true)}>{tr('Bearbeiten', 'Edit')}</button>
           {!confirm
-            ? <button className="warn" id="tpl-delete" onClick={() => setConfirm(true)}>Spiel löschen</button>
-            : <div className="confirm-row"><button className="no" onClick={() => setConfirm(false)}>Abbrechen</button><button className="yes" id="tpl-delete-yes" onClick={() => a.deleteTemplate(own.key)}>Wirklich löschen</button></div>}
+            ? <button className="warn" id="tpl-delete" onClick={() => setConfirm(true)}>{tr('Spiel löschen', 'Delete game')}</button>
+            : <div className="confirm-row"><button className="no" onClick={() => setConfirm(false)}>{tr('Abbrechen', 'Cancel')}</button><button className="yes" id="tpl-delete-yes" onClick={() => a.deleteTemplate(own.key)}>{tr('Wirklich löschen', 'Delete for good')}</button></div>}
         </div>
       </GamePage>
     );
@@ -135,42 +148,44 @@ export function Setup() {
   const result = setup.mode === 'result';
   const tableKind = !result && isTableKind(setup.kind);
   // Rang und Tisch-Modus: kein Gewinner-, Ende- oder Tastenfeld
-  const rank = !result && (setup.kind === 'rank' || tableKind);
+  // Kategorien-Zettel (Kopie von Kniffel): Kategorien statt Schnelltasten, Tasten und Notizfeldern
+  const cats = own?.scoring === 'categories';
+  const rank = !result && (setup.kind === 'rank' || tableKind || cats);
   // Wertung nur bei normalen Rundenspielen umstellbar (Kopien von Wizard, Kniffel, Phase 10 bleiben, wie sie sind)
   const kindEditable = !own || (['rounds', 'rank', 'lives', 'tokens'].includes(own.scoring) && !own.params?.phases);
   // Regelkarte wie auf der Spielseite, live aus den Einstellungen
   const draft = own ? updateFreeTemplate(own, setup, DRAFT_CLOCK) : makeFreeTemplate(setup, DRAFT_CLOCK);
-  const title = own ? own.name : setupTemplate ? (setup.name.trim() || 'Eigenes Spiel') : 'Schnelles Spiel';
+  const title = own ? own.name : setupTemplate ? (setup.name.trim() || tr('Eigenes Spiel', 'Own game')) : tr('Schnelles Spiel', 'Quick game');
   return (
     <GamePage id="s-setup" scene={scene} icon={icon} tint={tint} title={title} onBack={() => (own ? a.goBack(() => setEditing(false)) : a.goBack(a.goHome))}
       dock={<>
-        {own && <button className="primary" id="setup-save" disabled={!valid} onClick={() => { a.saveSetupHome(); setEditing(false); }}>Speichern</button>}
-        {!own && setupTemplate && <button className="primary" id="setup-save" disabled={!valid || !setup.name.trim()} onClick={() => { keepLook(); a.saveNewTemplate(); }}>Speichern</button>}
-        {!setupTemplate && <button className="primary" id="setup-next" disabled={!valid} onClick={() => a.setupNext()}>Spieler wählen</button>}
+        {own && <button className="primary" id="setup-save" disabled={!valid} onClick={() => { a.saveSetupHome(); setEditing(false); }}>{tr('Speichern', 'Save')}</button>}
+        {!own && setupTemplate && <button className="primary" id="setup-save" disabled={!valid || !setup.name.trim()} onClick={() => { keepLook(); a.saveNewTemplate(); }}>{tr('Speichern', 'Save')}</button>}
+        {!setupTemplate && <button className="primary" id="setup-next" disabled={!valid} onClick={() => a.setupNext()}>{tr('Spieler wählen', 'Choose players')}</button>}
       </>}>
-        <div className="rule-card live" id="setup-rules" style={{ ['--acc' as string]: look.color }}>
+        <div className={'rule-card' + (cats ? '' : ' live')} id="setup-rules" style={{ ['--acc' as string]: look.color }}>
           <ul className="rule-points">{pointsOf(draft).map(([k, t]) => <li key={k}><b>{k}</b><span>{t}</span></li>)}</ul>
         </div>
         <div className="setup-body">
           <div className="field">
-            <label htmlFor="setup-name">Name</label>
-            <input id="setup-name" value={setup.name} maxLength={28} autoComplete="off" placeholder={setupTemplate ? 'Name des Spiels' : fallbackName()}
+            <label htmlFor="setup-name">{tr('Name', 'Name')}</label>
+            <input id="setup-name" value={setup.name} maxLength={28} autoComplete="off" placeholder={setupTemplate ? tr('Name des Spiels', 'Name of the game') : fallbackName()}
               onChange={e => a.updateSetup({ name: e.target.value })} />
           </div>
           {setupTemplate && !own && (
             <div className="field">
-              <label>Gezählt wird</label>
+              <label>{tr('Gezählt wird', 'Count')}</label>
               <div className="seg">
-                <button id="mode-rounds" aria-pressed={!result} onClick={() => a.updateSetup({ mode: 'rounds' })}>Jede Runde</button>
-                <button id="mode-result" aria-pressed={result} onClick={() => a.updateSetup({ mode: 'result' })}>Nur am Ende</button>
+                <button id="mode-rounds" aria-pressed={!result} onClick={() => a.updateSetup({ mode: 'rounds' })}>{tr('Jede Runde', 'Every round')}</button>
+                <button id="mode-result" aria-pressed={result} onClick={() => a.updateSetup({ mode: 'result' })}>{tr('Nur am Ende', 'Only at the end')}</button>
               </div>
             </div>
           )}
           {setupTemplate && (
             <div className="field">
-              <label>Spielart</label>
+              <label>{tr('Spielart', 'Type')}</label>
               <div className="seg">
-                {([['karten', 'Karten'], ['wuerfel', 'Würfel'], ['brett', 'Brett'], [null, 'Andere']] as const).map(([f, l]) => (
+                {([['karten', tr('Karten', 'Cards')], ['wuerfel', tr('Würfel', 'Dice')], ['brett', tr('Brett', 'Board')], [null, tr('Andere', 'Other')]] as const).map(([f, l]) => (
                   <button key={l} id={`family-${f ?? 'none'}`} aria-pressed={setup.family === f} onClick={() => a.updateSetup({ family: f })}>{l}</button>
                 ))}
               </div>
@@ -178,84 +193,85 @@ export function Setup() {
           )}
           {result && (
             <div className="field">
-              <label>Gewertet wird</label>
+              <label>{tr('Gewertet wird', 'Scored by')}</label>
               <div className="seg">
-                <button id="unit-points" aria-pressed={setup.unit === 'Punkte'} onClick={() => a.updateSetup({ unit: 'Punkte' })}>Punkte</button>
-                <button id="unit-place" aria-pressed={setup.unit === 'Platz'} onClick={() => a.updateSetup({ unit: 'Platz' })}>Platz</button>
+                <button id="unit-points" aria-pressed={setup.unit === 'Punkte'} onClick={() => a.updateSetup({ unit: 'Punkte' })}>{tr('Punkte', 'Points')}</button>
+                <button id="unit-place" aria-pressed={setup.unit === 'Platz'} onClick={() => a.updateSetup({ unit: 'Platz' })}>{tr('Platz', 'Place')}</button>
               </div>
             </div>
           )}
           {!result && kindEditable && (
             <div className="field">
-              <label>Wertung</label>
+              <label>{tr('Wertung', 'Scoring')}</label>
               <div className="seg">
-                <button id="kind-points" aria-pressed={setup.kind === 'points'} onClick={() => a.updateSetup({ kind: 'points' })}>Punkte</button>
-                <button id="kind-split" aria-pressed={setup.kind === 'split'} onClick={() => a.updateSetup({ kind: 'split' })}>Zwei Werte</button>
-                <button id="kind-rank" aria-pressed={setup.kind === 'rank'} onClick={() => a.updateSetup({ kind: 'rank' })}>Rang</button>
+                <button id="kind-points" aria-pressed={setup.kind === 'points'} onClick={() => a.updateSetup({ kind: 'points' })}>{tr('Punkte', 'Points')}</button>
+                <button id="kind-split" aria-pressed={setup.kind === 'split'} onClick={() => a.updateSetup({ kind: 'split' })}>{tr('Zwei Werte', 'Two values')}</button>
+                <button id="kind-rank" aria-pressed={setup.kind === 'rank'} onClick={() => a.updateSetup({ kind: 'rank' })}>{tr('Rang', 'Rank')}</button>
               </div>
               <div className="seg seg-2">
-                <button id="kind-lives" aria-pressed={setup.kind === 'lives'} onClick={() => a.updateSetup({ kind: 'lives', start: 0 })}>Leben verlieren</button>
-                <button id="kind-tokens" aria-pressed={setup.kind === 'tokens'} onClick={() => a.updateSetup({ kind: 'tokens', start: 0 })}>Deckel verteilen</button>
+                <button id="kind-lives" aria-pressed={setup.kind === 'lives'} onClick={() => a.updateSetup({ kind: 'lives', start: 0 })}>{tr('Leben verlieren', 'Lose lives')}</button>
+                <button id="kind-tokens" aria-pressed={setup.kind === 'tokens'} onClick={() => a.updateSetup({ kind: 'tokens', start: 0 })}>{tr('Deckel verteilen', 'Hand out lids')}</button>
               </div>
 
               {setup.kind === 'split' && <div className="split-names">
-                <input id="split-a" value={setup.splitNames[0]} maxLength={14} placeholder="Erster Wert" aria-label="Name des ersten Werts" onChange={e => a.updateSetup({ splitNames: [e.target.value, setup.splitNames[1]] })} />
-                <input id="split-b" value={setup.splitNames[1]} maxLength={14} placeholder="Zweiter Wert" aria-label="Name des zweiten Werts" onChange={e => a.updateSetup({ splitNames: [setup.splitNames[0], e.target.value] })} />
+                <input id="split-a" value={setup.splitNames[0]} maxLength={14} placeholder={tr('Erster Wert', 'First value')} aria-label={tr('Name des ersten Werts', 'Name of the first value')} onChange={e => a.updateSetup({ splitNames: [e.target.value, setup.splitNames[1]] })} />
+                <input id="split-b" value={setup.splitNames[1]} maxLength={14} placeholder={tr('Zweiter Wert', 'Second value')} aria-label={tr('Name des zweiten Werts', 'Name of the second value')} onChange={e => a.updateSetup({ splitNames: [setup.splitNames[0], e.target.value] })} />
               </div>}
             </div>
           )}
           {tableKind && !setupTemplate && <div className="field">
-            <label htmlFor="table-start">{setup.kind === 'lives' ? 'Leben je Spieler' : 'Deckel in der Mitte'}</label>
+            <label htmlFor="table-start">{setup.kind === 'lives' ? tr('Leben je Spieler', 'Lives per player') : tr('Deckel in der Mitte', 'Lids in the middle')}</label>
             <input id="table-start" inputMode="numeric" pattern="[0-9]*" value={setup.start || TABLE_START[setup.kind as 'lives' | 'tokens']}
               onChange={e => a.updateSetup({ start: Math.min(99, parseInt(e.target.value.replace(/\D/g, ''), 10) || 0) })} />
           </div>}
           {tableKind && setup.kind === 'lives' && <label className="switch-row">
             <input type="checkbox" id="phase-swim" checked={setup.swim} onChange={e => a.updateSetup({ swim: e.target.checked })} />
-            <span className="t"><b>Schwimmen nach dem letzten Leben</b></span>
+            <span className="t"><b>{tr('Schwimmen nach dem letzten Leben', 'Swim after the last life')}</b></span>
           </label>}
           {tableKind && setup.kind === 'tokens' && <div className="field">
-            <label>Phasen</label>
+            <label>{tr('Phasen', 'Phases')}</label>
             <div className="seg">
-              <button id="phase2-pass" aria-pressed={setup.phase2 !== 'return'} onClick={() => a.updateSetup({ phase2: 'pass' })}>Verteilen</button>
-              <button id="phase2-return" aria-pressed={setup.phase2 === 'return'} onClick={() => a.updateSetup({ phase2: 'return' })}>Verteilen & zurück</button>
+              <button id="phase2-pass" aria-pressed={setup.phase2 !== 'return'} onClick={() => a.updateSetup({ phase2: 'pass' })}>{tr('Verteilen', 'Deal out')}</button>
+              <button id="phase2-return" aria-pressed={setup.phase2 === 'return'} onClick={() => a.updateSetup({ phase2: 'return' })}>{tr('Verteilen & zurück', 'Deal out & back')}</button>
             </div>
           </div>}
           {tableKind && setup.kind === 'tokens' && <div className="field">
-            <label>Verloren nach Durchgängen</label>
+            <label>{tr('Verloren nach Durchgängen', 'Lost after halves')}</label>
             <div className="seg">
               {[1, 2, 3].map(h => <button key={h} id={`phase-halves-${h}`} aria-pressed={setup.halves === h} onClick={() => a.updateSetup({ halves: h })}>{h}</button>)}
             </div>
           </div>}
           {!(result && setup.unit === 'Platz') && !rank && <div className="field">
-            <label>Wer gewinnt?</label>
+            <label>{tr('Wer gewinnt?', 'Who wins?')}</label>
             <div className="seg">
-              <button aria-pressed={setup.win === 'high'} onClick={() => a.updateSetup({ win: 'high' })}>Höchste Punktzahl</button>
-              <button aria-pressed={setup.win === 'low'} onClick={() => a.updateSetup({ win: 'low' })}>Niedrigste Punktzahl</button>
+              <button aria-pressed={setup.win === 'high'} onClick={() => a.updateSetup({ win: 'high' })}>{tr('Höchste Punktzahl', 'Highest score')}</button>
+              <button aria-pressed={setup.win === 'low'} onClick={() => a.updateSetup({ win: 'low' })}>{tr('Niedrigste Punktzahl', 'Lowest score')}</button>
             </div>
           </div>}
+          {cats && <CatEditor cats={setup.cats} bonus={setup.bonus} onCats={c => a.updateSetup({ cats: c })} onBonus={b => a.updateSetup({ bonus: b })} />}
           {!result && !tableKind && <>{!setupTemplate && <div className="field">
-            <label>Spielende</label>
+            <label>{tr('Spielende', 'Game ends')}</label>
             <div className="seg">
-              <button aria-pressed={endKind === 'none'} onClick={() => setEnd('none')}>Offen</button>
-              <button aria-pressed={endKind === 'rounds'} onClick={() => setEnd('rounds')}>Runden</button>
-              <button aria-pressed={endKind === 'target'} onClick={() => setEnd('target')}>Punkte</button>
+              <button aria-pressed={endKind === 'none'} onClick={() => setEnd('none')}>{tr('Offen', 'Open')}</button>
+              <button aria-pressed={endKind === 'rounds'} onClick={() => setEnd('rounds')}>{tr('Runden', 'Rounds')}</button>
+              <button aria-pressed={endKind === 'target'} onClick={() => setEnd('target')}>{tr('Punkte', 'Points')}</button>
             </div>
             {endKind !== 'none' && (
-              <input id="setup-end" inputMode="numeric" pattern="[0-9]*" aria-label={endKind === 'target' ? 'Zielpunkte' : 'Anzahl Runden'}
+              <input id="setup-end" inputMode="numeric" pattern="[0-9]*" aria-label={endKind === 'target' ? tr('Zielpunkte', 'Target points') : tr('Anzahl Runden', 'Number of rounds')}
                 value={endValue || ''} onChange={e => setEnd(endKind, parseInt(e.target.value.replace(/\D/g, ''), 10) || 0)} />
             )}
           </div>}
           {!rank && <div className="field">
-            <label>Schnelltasten</label>
+            <label>{tr('Schnelltasten', 'Quick keys')}</label>
             <div className="chips step-chips">
               {[...new Set([...STEP_CHOICES, ...setup.steps])].sort((x, y) => x - y).map(n => (
                 <button key={n} className="chip" aria-pressed={setup.steps.includes(n)} onClick={() => toggleStep(n)}>{n}</button>
               ))}
             </div>
             <form className="add-row own-step" onSubmit={addOwn}>
-              <input id="own-step" inputMode="numeric" pattern="[0-9]*" placeholder="Eigener Wert" aria-label="Eigene Schnelltaste"
+              <input id="own-step" inputMode="numeric" pattern="[0-9]*" placeholder={tr('Eigener Wert', 'Own value')} aria-label={tr('Eigene Schnelltaste', 'Own quick key')}
                 value={ownStep} onChange={e => setOwnStep(e.target.value.replace(/\D/g, '').slice(0, 4))} />
-              <button type="submit" disabled={!ownStep || setup.steps.length >= MAX_STEPS}>Hinzufügen</button>
+              <button type="submit" disabled={!ownStep || setup.steps.length >= MAX_STEPS}>{tr('Hinzufügen', 'Add')}</button>
             </form>
             <div className="quick step-preview" aria-hidden="true">
               {preview.map(n => <span key={n}>{n > 0 ? '+' + n : '−' + -n}</span>)}
@@ -263,37 +279,37 @@ export function Setup() {
           </div>}
           {setup.kind === 'points' && kindEditable && <label className="switch-row">
             <input type="checkbox" id="zero-sum" checked={setup.zeroSum} onChange={e => a.updateSetup({ zeroSum: e.target.checked })} />
-            <span className="t"><b>Nullsumme</b></span>
+            <span className="t"><b>{tr('Nullsumme', 'Zero sum')}</b></span>
           </label>}
           {!rank && <div className="field">
-            <label>Eigene Tasten</label>
+            <label>{tr('Eigene Tasten', 'Own keys')}</label>
             {setup.keys.length > 0 && <div className="chips note-chips">
-              {setup.keys.map(k => <button key={k.label} className="chip on" aria-label={`${k.label} entfernen`} onClick={() => a.updateSetup({ keys: setup.keys.filter(x => x !== k) })}>{k.label} ✕</button>)}
+              {setup.keys.map(k => <button key={k.label} className="chip on" aria-label={tr(`${k.label} entfernen`, `Remove ${k.label}`)} onClick={() => a.updateSetup({ keys: setup.keys.filter(x => x !== k) })}>{k.label} ✕</button>)}
             </div>}
             {setup.keys.length < MAX_KEYS && <form className="key-add" onSubmit={addKey}>
-              <input id="key-name" value={keyName} maxLength={10} autoComplete="off" placeholder="Name" aria-label="Name der Taste" onChange={e => setKeyName(e.target.value)} />
+              <input id="key-name" value={keyName} maxLength={10} autoComplete="off" placeholder={tr('Name', 'Name')} aria-label={tr('Name der Taste', 'Key name')} onChange={e => setKeyName(e.target.value)} />
               <div className="seg key-op">
                 {([['add', '+'], ['set', '='], ['mul', '×']] as const).map(([op, l]) => <button type="button" key={op} aria-pressed={keyOp === op} onClick={() => setKeyOp(op)}>{l}</button>)}
               </div>
-              <input id="key-value" value={keyVal} inputMode="numeric" placeholder="Wert" aria-label="Wert der Taste" onChange={e => setKeyVal(e.target.value.replace(/[^0-9-]/g, '').slice(0, 5))} />
-              <button type="submit" disabled={!keyName.trim() || keyVal === '' || keyVal === '-'}>Hinzufügen</button>
+              <input id="key-value" value={keyVal} inputMode="numeric" placeholder={tr('Wert', 'Value')} aria-label={tr('Wert der Taste', 'Key value')} onChange={e => setKeyVal(e.target.value.replace(/[^0-9-]/g, '').slice(0, 5))} />
+              <button type="submit" disabled={!keyName.trim() || keyVal === '' || keyVal === '-'}>{tr('Hinzufügen', 'Add')}</button>
             </form>}
           </div>}</>}
           {!rank && <div className="field">
-            <label>{result ? 'Zusatzfelder' : 'Notizfelder'}</label>
+            <label>{result ? tr('Zusatzfelder', 'Extra fields') : tr('Notizfelder', 'Note fields')}</label>
             {setup.notes.length > 0 && <div className="chips note-chips">
-              {setup.notes.map(n => <button key={n} className="chip on" aria-label={`${n} entfernen`} onClick={() => a.updateSetup({ notes: setup.notes.filter(x => x !== n) })}>{n} ✕</button>)}
+              {setup.notes.map(n => <button key={n} className="chip on" aria-label={tr(`${n} entfernen`, `Remove ${n}`)} onClick={() => a.updateSetup({ notes: setup.notes.filter(x => x !== n) })}>{n} ✕</button>)}
             </div>}
             <form className="add-row" onSubmit={addNote}>
-              <input id="note-name" value={note} maxLength={18} autoComplete="off" placeholder="Neues Feld" aria-label="Neues Notizfeld" onChange={e => setNote(e.target.value)} />
-              <button type="submit" disabled={!note.trim() || setup.notes.length >= 4}>Hinzufügen</button>
+              <input id="note-name" value={note} maxLength={18} autoComplete="off" placeholder={tr('Neues Feld', 'New field')} aria-label={tr('Neues Notizfeld', 'New note field')} onChange={e => setNote(e.target.value)} />
+              <button type="submit" disabled={!note.trim() || setup.notes.length >= 4}>{tr('Hinzufügen', 'Add')}</button>
             </form>
           </div>}
           {setupTemplate && (
             <div className="field">
-              <label>Aussehen</label>
+              <label>{tr('Aussehen', 'Look')}</label>
               <div className="look-colors">
-                {LOOK_COLORS.map(c => <button key={c} className="look-c" style={{ background: c }} aria-label="Farbe" aria-pressed={look.color === c} onClick={() => a.updateSetup({ look: { color: c, pattern: look.pattern } })} />)}
+                {LOOK_COLORS.map(c => <button key={c} className="look-c" style={{ background: c }} aria-label={tr('Farbe', 'Color')} aria-pressed={look.color === c} onClick={() => a.updateSetup({ look: { color: c, pattern: look.pattern } })} />)}
               </div>
               <div className="chips">
                 {LOOK_PATTERNS.map(p => <button key={p} className="chip" aria-pressed={look.pattern === p} onClick={() => a.updateSetup({ look: { color: look.color, pattern: p } })}>{PATTERN_NAMES[p]}</button>)}
@@ -302,7 +318,7 @@ export function Setup() {
           )}
           {!setupTemplate && <label className="switch-row">
             <input type="checkbox" checked={setup.save} onChange={e => a.updateSetup({ save: e.target.checked })} />
-            <span className="t"><b>Als Vorlage speichern</b></span>
+            <span className="t"><b>{tr('Als Vorlage speichern', 'Save as template')}</b></span>
           </label>}
         </div>
     </GamePage>

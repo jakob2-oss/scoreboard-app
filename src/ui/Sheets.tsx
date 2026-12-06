@@ -1,6 +1,8 @@
+import { shown, LOCALE, plural, tr } from '../i18n';
 import { forwardRef, useEffect, useState } from 'react';
 import { act, useApp, type Edit } from '../store';
 import { SeriesPicker } from './SeriesPicker';
+import { unitName } from './lookup';
 import { GAME_ART, ownArt } from './art';
 import { highlights } from '../game/highlights';
 import { loserRoom, themeRoom, trophyRoom } from './trophy';
@@ -58,27 +60,27 @@ export const PadSheet = forwardRef<HTMLDivElement, { g: GameState; edit: Edit; k
   const display = (
     <div className="pad-display">
       <span className={'val' + (v === null ? ' ph' : '') + (v !== null && v < 0 ? ' neg' : '')}>{v === null ? '0' : fmt(v)}</span>
-      <span className="after">{keys ? 'Summe' : 'Summe danach'}<b>{fmt(after)}</b></span>
+      <span className="after">{keys ? tr('Summe', 'Total') : tr('Summe danach', 'New total')}<b>{fmt(after)}</b></span>
     </div>
   );
   return (
-    <div className={'bsheet' + (keys ? ' compact' : '')} id="pad" role="dialog" aria-label="Punkte eingeben" ref={ref}>
+    <div className={'bsheet' + (keys ? ' compact' : '')} id="pad" role="dialog" aria-label={tr('Punkte eingeben', 'Enter points')} ref={ref}>
       <div className="grab" />
       <div className="sheet-body">
         <div className="pad-head">
           <span className="dot" style={{ ['--c' as string]: p.color, width: 14, height: 14 }} />
-          <div className="who"><b>{p.name}</b><small>{liveRounds(g).find(r => r.id === edit.ref)?.cat?.label ?? (fs ? `${fieldLabel(g, edit.field!)} in Runde ${roundNumber(g, edit.ref)}` : isResultOnly(g) ? unitOf(g) : `Runde ${roundNumber(g, edit.ref)}`)}</small></div>
+          <div className="who"><b>{p.name}</b><small>{liveRounds(g).find(r => r.id === edit.ref)?.cat?.label ?? (fs ? tr(`${fieldLabel(g, edit.field!)} in Runde ${roundNumber(g, edit.ref)}`, `${fieldLabel(g, edit.field!)} in round ${roundNumber(g, edit.ref)}`) : isResultOnly(g) ? unitName(unitOf(g)) : tr(`Runde ${roundNumber(g, edit.ref)}`, `Round ${roundNumber(g, edit.ref)}`))}</small></div>
           {keys && display}
-          <button className="icon-btn" onClick={a.closePad} aria-label="Ziffernblock schließen"><IconClose /></button>
+          <button className="icon-btn" onClick={a.closePad} aria-label={tr('Ziffernblock schließen', 'Close keypad')}><IconClose /></button>
         </div>
         {keys ? <>
           {phaseNo > 0 && <button className={'pad-phase' + (phaseOk ? ' on' : '')} id="pad-phase" aria-pressed={phaseOk} onClick={() => a.togglePhase()}>
-            <span className="ph-no">{phaseNo}</span><b>{phaseOk ? `Phase ${phaseNo} geschafft` : `Phase ${phaseNo}`}</b><i className="ph-tick" aria-hidden="true" />
+            <span className="ph-no">{phaseNo}</span><b>{phaseOk ? tr(`Phase ${phaseNo} geschafft`, `Phase ${phaseNo} complete`) : `Phase ${phaseNo}`}</b><i className="ph-tick" aria-hidden="true" />
           </button>}
           {maker && <div className="pad-out">
-            <span className="gebot"><small>Gebot</small>{bid!.gebot}</span>
-            <button id="out-1" onClick={() => a.binokelOut(1)}>Abgehen <b>−{bid!.gebot}</b></button>
-            <button id="out-2" className={short ? 'suggest' : ''} onClick={() => a.binokelOut(2)}>Verfehlt <b>−{bid!.gebot * 2}</b></button>
+            <span className="gebot"><small>{tr('Gebot', 'Bid')}</small>{bid!.gebot}</span>
+            <button id="out-1" onClick={() => a.binokelOut(1)}>{tr('Abgehen', 'Concede')} <b>−{bid!.gebot}</b></button>
+            <button id="out-2" className={short ? 'suggest' : ''} onClick={() => a.binokelOut(2)}>{tr('Verfehlt', 'Bid missed')} <b>−{bid!.gebot * 2}</b></button>
           </div>}
           <div className="quick pad-quick">
             {keys.map(k => <button key={k.label} className={k.label.length > 3 ? 'wide' : ''}
@@ -86,23 +88,23 @@ export const PadSheet = forwardRef<HTMLDivElement, { g: GameState; edit: Edit; k
                 if (k.op === 'add') a.add(k.v); else if (k.op === 'mul') a.mul(k.v); else if (k.op === 'rest') a.rest(); else a.setValue(k.v);
                 // Wer bei Phase 10 raus ist, hat seine Phase geschafft
                 if (phaseNo > 0 && k.op === 'set' && k.v === 0 && !phaseOk) a.togglePhase();
-              }}>{k.label}</button>)}
+              }}>{shown(k.label)}</button>)}
           </div>
           <div className="keys">
-            {d(1)}{d(2)}{d(3)}<button className="key fn" onClick={a.back} aria-label="Löschen"><IconBackspace /></button>
-            {d(4)}{d(5)}{d(6)}<button className="key fn" onClick={a.sign} aria-label="Vorzeichen">±</button>
+            {d(1)}{d(2)}{d(3)}<button className="key fn" onClick={a.back} aria-label={tr('Löschen', 'Delete')}><IconBackspace /></button>
+            {d(4)}{d(5)}{d(6)}<button className="key fn" onClick={a.sign} aria-label={tr('Vorzeichen', 'Sign')}>±</button>
             {d(7)}{d(8)}{d(9)}{d(0)}
           </div>
         </> : <>{display}<div className="keys">
           {d(1)}{d(2)}{d(3)}{q(s1)}
           {d(4)}{d(5)}{d(6)}{q(s2)}
           {d(7)}{d(8)}{d(9)}{q(-s1)}
-          <button className="key fn" onClick={a.sign} aria-label="Vorzeichen">±</button>{d(0)}
-          <button className="key fn" onClick={a.back} aria-label="Löschen"><IconBackspace /></button>{q(-s2)}
+          <button className="key fn" onClick={a.sign} aria-label={tr('Vorzeichen', 'Sign')}>±</button>{d(0)}
+          <button className="key fn" onClick={a.back} aria-label={tr('Löschen', 'Delete')}><IconBackspace /></button>{q(-s2)}
         </div></>}
         <div className="pad-actions">
-          {!keys && <button className="secondary" onClick={a.clear}>Leeren</button>}
-          <button className="primary" onClick={a.next}>{!solo && i < players.length - 1 ? `Weiter zu ${players[i + 1].name}` : 'Eintragen'}</button>
+          {!keys && <button className="secondary" onClick={a.clear}>{tr('Leeren', 'Clear')}</button>}
+          <button className="primary" onClick={a.next}>{!solo && i < players.length - 1 ? tr(`Weiter zu ${players[i + 1].name}`, `Next: ${players[i + 1].name}`) : tr('Eintragen', 'Enter')}</button>
         </div>
       </div>
     </div>
@@ -118,28 +120,28 @@ export function MenuSheet({ g }: { g: GameState }) {
   const [confirm, setConfirm] = useState(false);
   const win = g.game.rules.win;
   return (
-    <Sheet label="Spielmenü">
-      <h3>{g.game.rules.name}</h3>
-      <div className="field"><label>Gewinner</label>
+    <Sheet label={tr('Spielmenü', 'Game menu')}>
+      <h3>{shown(g.game.rules.name)}</h3>
+      <div className="field"><label>{tr('Gewinner', 'Winner')}</label>
         <div className="seg">
-          <button aria-pressed={win === 'high'} onClick={() => act().setWin('high')}>Höchste Summe</button>
-          <button aria-pressed={win === 'low'} onClick={() => act().setWin('low')}>Niedrigste Summe</button>
+          <button aria-pressed={win === 'high'} onClick={() => act().setWin('high')}>{tr('Höchste Summe', 'Highest total')}</button>
+          <button aria-pressed={win === 'low'} onClick={() => act().setWin('low')}>{tr('Niedrigste Summe', 'Lowest total')}</button>
         </div>
       </div>
       <div className="menu-list">
-        <button onClick={toggleTheme}>Design <small>{theme === 'dark' ? 'Dunkel' : 'Hell'}</small></button>
-        {blockEntry(g) && <button id="toggle-mode" onClick={() => act().setEntryMode(g.game.rules.key, entryMode(g.game.rules.key) === 'block' ? 'simple' : 'block')}>Eintragen <small>{entryMode(g.game.rules.key) === 'block' ? 'Im Block' : 'Einzeln'}</small></button>}
-        <button id="toggle-haptic" onClick={() => { setHapticOn(!buzz); setBuzz(!buzz); if (!buzz) haptic(); }}>Vibration <small>{buzz ? 'An' : 'Aus'}</small></button>
+        <button onClick={toggleTheme}>{tr('Design', 'Theme')} <small>{theme === 'dark' ? tr('Dunkel', 'Dark') : tr('Hell', 'Light')}</small></button>
+        {blockEntry(g) && <button id="toggle-mode" onClick={() => act().setEntryMode(g.game.rules.key, entryMode(g.game.rules.key) === 'block' ? 'simple' : 'block')}>{tr('Eintragen', 'Entry')} <small>{entryMode(g.game.rules.key) === 'block' ? tr('Im Block', 'Whole round') : tr('Einzeln', 'One by one')}</small></button>}
+        <button id="toggle-haptic" onClick={() => { setHapticOn(!buzz); setBuzz(!buzz); if (!buzz) haptic(); }}>{tr('Vibration', 'Haptics')} <small>{buzz ? tr('An', 'On') : tr('Aus', 'Off')}</small></button>
         <div className="menu-seg"><span>Otter</span><div className="seg" role="group" aria-label="Otter">
-          {(['brav', 'frech', 'atzig'] as const).map(l => <button key={l} id={`quip-${l}`} aria-pressed={otter === l} onClick={() => { setQuipLevel(l); setOtter(l); }}>{l === 'brav' ? 'Brav' : l === 'frech' ? 'Frech' : 'Atzig'}</button>)}
+          {(['brav', 'frech', 'atzig'] as const).map(l => <button key={l} id={`quip-${l}`} aria-pressed={otter === l} onClick={() => { setQuipLevel(l); setOtter(l); }}>{l === 'brav' ? tr('Brav', 'Nice') : l === 'frech' ? tr('Frech', 'Cheeky') : tr('Atzig', 'Savage')}</button>)}
         </div></div>
-        {!!g.game.rules.params?.restTiles && <button id="open-rest" onClick={() => act().openSheet('rest')}>Reststeine verrechnen</button>}
-        {g.game.rules.scoring === 'categories' && <button id="open-cats" onClick={() => act().openSheet('cats')}>Kategorien</button>}
-        {g.game.rules.scoring === 'rounds' && !g.game.rules.params?.split && <button id="open-notes" onClick={() => act().openSheet('notes')}>Notizfelder <small>{g.game.rules.params?.notes?.length || ''}</small></button>}
-        <button onClick={() => act().openSheet('result')}>Beenden und speichern</button>
+        {!!g.game.rules.params?.restTiles && <button id="open-rest" onClick={() => act().openSheet('rest')}>{tr('Reststeine verrechnen', 'Score unplayed tiles')}</button>}
+        {g.game.rules.scoring === 'categories' && <button id="open-cats" onClick={() => act().openSheet('cats')}>{tr('Kategorien', 'Categories')}</button>}
+        {g.game.rules.scoring === 'rounds' && !g.game.rules.params?.split && <button id="open-notes" onClick={() => act().openSheet('notes')}>{tr('Notizfelder', 'Note fields')} <small>{g.game.rules.params?.notes?.length || ''}</small></button>}
+        <button onClick={() => act().openSheet('result')}>{tr('Beenden und speichern', 'Finish and save')}</button>
         {!confirm
-          ? <button className="warn" onClick={() => setConfirm(true)}>Partie verwerfen</button>
-          : <div className="confirm-row"><button className="no" onClick={() => setConfirm(false)}>Abbrechen</button><button className="yes" onClick={() => act().discardGame()}>Wirklich verwerfen</button></div>}
+          ? <button className="warn" onClick={() => setConfirm(true)}>{tr('Partie verwerfen', 'Discard game')}</button>
+          : <div className="confirm-row"><button className="no" onClick={() => setConfirm(false)}>{tr('Abbrechen', 'Cancel')}</button><button className="yes" onClick={() => act().discardGame()}>{tr('Wirklich verwerfen', 'Discard for good')}</button></div>}
       </div>
     </Sheet>
   );
@@ -168,7 +170,7 @@ export function ResultSheet({ g }: { g: GameState }) {
   const stats = started ? highlights(g) : [];
   // Neue Rekorde: diese Partie gegen den Verlauf desselben Spiels
   const cur: HistGame = {
-    id: g.game.id, key: rules.key, name: rules.name, finishedAt: new Date().toISOString(),
+    id: g.game.id, key: rules.key, name: shown(rules.name), finishedAt: new Date().toISOString(),
     results: rk.flatMap(x => membersOf(g, x.player.id).map(pid => ({ playerId: pid, total: x.total, place: x.place, extra: { rn: playedRounds(g), ...(zeroWins(g) ? { wins: roundWins(g, x.player.id) } : {}) } })))
   };
   const fresh = started ? newRecords(history.filter(h => h.key === rules.key), cur, recordOpts(rules)) : [];
@@ -180,7 +182,7 @@ export function ResultSheet({ g }: { g: GameState }) {
   // Tisch-Modus: Leben bzw. verlorene Hälften statt Punkte; bei Schocken zählt, wer verliert
   const ts = isTokens(g) ? tokenState(g) : null;
   // Ohne Hälften (Chic): wer verloren oder aus dem Rohr gewürfelt hat, „zahlt“, die anderen zeigen ihre Deckel
-  const pts = (v: number, id: string) => (isLives(g) ? `${v} Leben` : ts ? (v ? (ts.need === 1 ? 'zahlt' : `${v} ${v === 1 ? 'Hälfte' : 'Hälften'}`) : ts.gone[id] ? 'raus' : `${ts.taken[id]} Deckel`) : fmt(v));
+  const pts = (v: number, id: string) => (isLives(g) ? plural(v, 'Leben', 'Leben', 'life', 'lives') : ts ? (v ? (ts.need === 1 ? tr('zahlt', 'pays') : plural(v, 'Hälfte', 'Hälften', 'half', 'halves')) : ts.gone[id] ? tr('raus', 'out') : plural(ts.taken[id], 'Deckel', 'Deckel', 'lid', 'lids')) : fmt(v));
   const loser = ts ? seated(g).find(p => p.id === ts.loser) : undefined;
   // Otter-Spruch: Verlierer bei Deckel-Spielen, sonst knapp, deutlich oder einfach gewonnen (stabil je Partie)
   const level = quipLevel();
@@ -191,13 +193,13 @@ export function ResultSheet({ g }: { g: GameState }) {
   return (
     <>
       <div className="scrim" onClick={() => act().closeSheet()} />
-      <div className="bsheet victory" role="dialog" aria-label="Ergebnis">
+      <div className="bsheet victory" role="dialog" aria-label={tr('Ergebnis', 'Result')}>
         <div className="v-hero">
           <div className="v-scene" dangerouslySetInnerHTML={{ __html: scene }} />
         </div>
         <div className="sheet-body">
-          <div className="eyebrow v-meta">{rules.name}, {new Date().toLocaleDateString('de-DE', { day: 'numeric', month: 'long', year: 'numeric' })}</div>
-          <h3 className="v-title">{loser ? `${loser.name} verliert` : started ? names(winners.map(x => x.player.name)) + (winners.length > 1 || membersOf(g, winners[0].player.id).length > 1 ? ' gewinnen' : ' gewinnt') : 'Noch keine Punkte'}</h3>
+          <div className="eyebrow v-meta">{shown(rules.name)}, {new Date().toLocaleDateString(LOCALE, { day: 'numeric', month: 'long', year: 'numeric' })}</div>
+          <h3 className="v-title">{loser ? tr(`${loser.name} verliert`, `${loser.name} loses`) : started ? names(winners.map(x => x.player.name)) + (winners.length > 1 || membersOf(g, winners[0].player.id).length > 1 ? tr(' gewinnen', ' win') : tr(' gewinnt', ' wins')) : tr('Noch keine Punkte', 'No points yet')}</h3>
           {line && <p className={'v-quip q-' + level} id="v-quip"><span className="otter-ic" aria-hidden="true" />{line}</p>}
           {started && (
             <div className="v-podium">
@@ -216,25 +218,25 @@ export function ResultSheet({ g }: { g: GameState }) {
               </div>
             ))}
           </div>
-          {rivalLine && <p className="v-rival" id="v-rival"><small>Dauerduell</small>{rivalLine}</p>}
+          {rivalLine && <p className="v-rival" id="v-rival"><small>{tr('Dauerduell', 'Long-running duel')}</small>{rivalLine}</p>}
           {fresh.length > 0 && <div className="v-records"><RecordCards list={fresh} fresh /></div>}
           {stats.length > 0 && (
             <div className="v-stats">
               {stats.map(h => <div key={h.label} className="v-stat"><small>{h.label}</small><b>{h.value}</b>{h.who && <span>{h.who}</span>}</div>)}
             </div>
           )}
-          <div className="field"><label>Serie</label><SeriesPicker value={eventId} onChange={setEventId} /></div>
+          <div className="field"><label>{tr('Serie', 'Series')}</label><SeriesPicker value={eventId} onChange={setEventId} /></div>
           <div className="pad-actions">
-            <button className="secondary" onClick={() => act().closeSheet()}>Weiterspielen</button>
-            <button className="primary" onClick={() => act().finishGame(eventId)}>Speichern</button>
+            <button className="secondary" onClick={() => act().closeSheet()}>{tr('Weiterspielen', 'Keep playing')}</button>
+            <button className="primary" onClick={() => act().finishGame(eventId)}>{tr('Speichern', 'Save')}</button>
           </div>
           {started && <button className="again" id="oina-no" onClick={() => act().oinaNo(eventId)}>
             <svg viewBox="0 0 100 100" aria-hidden="true"><g transform="rotate(-14 50 52)"><rect x="25" y="28" width="50" height="50" rx="13" fill="#c9bda5"/><rect x="25" y="23" width="50" height="50" rx="13" fill="#f3ead6"/><circle cx="50" cy="48" r="8" fill="#ef7a5c"/></g></svg>
             Oina no?</button>}
           <div className="menu-list v-discard">
             {!discard
-              ? <button className="warn" id="v-discard" onClick={() => setDiscard(true)}>Partie verwerfen</button>
-              : <div className="confirm-row"><button className="no" onClick={() => setDiscard(false)}>Abbrechen</button><button className="yes" id="v-discard-yes" onClick={() => act().discardGame()}>Wirklich verwerfen</button></div>}
+              ? <button className="warn" id="v-discard" onClick={() => setDiscard(true)}>{tr('Partie verwerfen', 'Discard game')}</button>
+              : <div className="confirm-row"><button className="no" onClick={() => setDiscard(false)}>{tr('Abbrechen', 'Cancel')}</button><button className="yes" id="v-discard-yes" onClick={() => act().discardGame()}>{tr('Wirklich verwerfen', 'Discard for good')}</button></div>}
           </div>
         </div>
       </div>

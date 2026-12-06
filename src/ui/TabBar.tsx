@@ -1,4 +1,5 @@
 import { act } from '../store';
+import { tr } from '../i18n';
 
 const I = {
   play: <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="4" /><circle cx="9" cy="9" r="1.3" /><circle cx="15" cy="15" r="1.3" /><circle cx="15" cy="9" r="1.3" /><circle cx="9" cy="15" r="1.3" /></svg>,
@@ -15,8 +16,8 @@ export function TabBar({ active }: { active: 'home' | 'events' | 'history' | 'pe
     </button>
   );
   return (
-    <nav className="tabbar gutter" aria-label="Bereiche">
-      <div className="tabbar-in">{tab('home', 'Spielen', I.play)}{tab('events', 'Serien', I.events)}{tab('history', 'Verlauf', I.history)}{tab('people', 'Spieler', I.people)}</div>
+    <nav className="tabbar gutter" aria-label={tr('Bereiche', 'Sections')}>
+      <div className="tabbar-in">{tab('home', tr('Spielen', 'Play'), I.play)}{tab('events', tr('Serien', 'Series'), I.events)}{tab('history', tr('Verlauf', 'History'), I.history)}{tab('people', tr('Spieler', 'Players'), I.people)}</div>
     </nav>
   );
 }

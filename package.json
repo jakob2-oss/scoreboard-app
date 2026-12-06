@@ -1,7 +1,7 @@
 {
   "name": "scoreboard-app",
   "private": true,
-  "version": "0.11.0",
+  "version": "0.12.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -10,7 +10,8 @@
     "preview": "vite preview",
     "test": "vitest run",
     "typecheck": "tsc -b",
-    "e2e": "node e2e/core.e2e.cjs"
+    "e2e": "node e2e/core.e2e.cjs",
+    "e2e:en": "node e2e/en.e2e.cjs"
   },
   "dependencies": {
     "@capacitor/core": "8.6.0",

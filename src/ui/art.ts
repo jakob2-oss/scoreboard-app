@@ -1,3 +1,4 @@
+import { tr } from '../i18n';
 import { GAMES } from '../game/games';
 import { pastel } from '../lib/color';
 // Illustrationen für Spielseiten (flach, geometrisch, eigene Zeichnungen). Siehe docs/DESIGN.md.
@@ -88,7 +89,7 @@ export const GAME_ART: Record<string, { icon: string; scene: string }> = {
       ${suit('heart', 58, 72, 2.4, -14, '#fbf3e6', .95)}${suit('spade', 340, 150, 1.7, 14, '#5b5a8f')}${suit('diamond', 128, 140, 1.25, 8, '#f5d58c')}${suit('club', 236, 40, 1.35, -10, '#3fb39b')}
       <path d="M0 192q195-40 390 0v58H0z" fill="#bfe0d2"/><path d="M0 192q195-40 390 0" fill="none" stroke="#d3ebe1" stroke-width="7"/>
       <ellipse cx="195" cy="203" rx="80" ry="8" fill="#000" opacity=".15"/>
-      ${([['A', 'heart', '#ef7a5c', -30], ['K', 'spade', '#5b5a8f', -10], ['D', 'diamond', '#ef7a5c', 10], ['B', 'club', '#3fb39b', 30]] as [string, string, string, number][]).map(([l, k, c, a]) => `
+      ${([['A', 'heart', '#ef7a5c', -30], ['K', 'spade', '#5b5a8f', -10], [tr('D', 'Q'), 'diamond', '#ef7a5c', 10], [tr('B', 'J'), 'club', '#3fb39b', 30]] as [string, string, string, number][]).map(([l, k, c, a]) => `
       <g transform="translate(195 206) rotate(${a})"><rect x="-25" y="-96" width="50" height="72" rx="8" fill="#fbf3e6"/>
         <text x="-19" y="-80" font-family="Jost, sans-serif" font-weight="600" font-size="13" fill="${c}">${l}</text>${suit(k, -14, -64, .42, 0, c)}</g>`).join('')}</svg>`
   },

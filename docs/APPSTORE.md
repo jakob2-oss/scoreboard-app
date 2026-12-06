@@ -70,6 +70,34 @@ punkte,spieleabend,kartenspiel,würfel,wizard,kniffel,schafkopf,doppelkopf,skat,
 
 **Preis:** kostenlos
 
+## Store-Eintrag Englisch
+In App Store Connect unter „App-Informationen“ die Sprache **Englisch (USA)** hinzufügen und dort eintragen.
+Bilder: vorerst die deutschen, englische Screenshots folgen.
+
+**Subtitle** (30 Zeichen): Keep score on game night
+
+**Promotional Text** (170 Zeichen):
+No more pen and paper. Wizard, Yahtzee, Phase 10, Skat, Schocken and your own games: enter scores, let the app do the math, celebrate the winner.
+
+**Description:**
+Oina no? is the score sheet for your game night.
+
+Wizard, Rummy, Uno, Phase 10, Yahtzee, Qwixx, Scrabble, President, Schafkopf, Doppelkopf, Skat, Binokel, Schocken, Chic or Schwimmen: the app knows the rules, does the math and always shows who is ahead.
+
+Create your own games in a minute, with points, rounds, lives or lids. Set the game end, lives and lids fresh for every game.
+
+After the night, the front page is waiting: a newspaper about your games, with headline, rivalries and the lanterne rouge, ready to share with your group.
+
+Series over several nights, tournaments, profiles with records and head-to-head stats, and tallies for open rounds are all included.
+
+Everything stays on your device. No account, no ads, no data collection.
+
+**Keywords** (100 Zeichen):
+score,scorekeeper,game night,card game,dice,wizard,yahtzee,phase 10,skat,rummy,tally,points
+
+**Support URL:** https://jakob2-oss.github.io/scoreboard-app/help.html
+**Privacy Policy URL:** https://jakob2-oss.github.io/scoreboard-app/privacy.html
+
 ## Bei der Prüfung beachten
 - Apple lehnt Apps ab, die nur eine Webseite zeigen (Richtlinie 4.2). Dagegen sprechen: läuft komplett offline,
   natives Teilen und Vibration, keine Anmeldung. Bei einer Ablehnung gezielt nachbessern.

@@ -1,5 +1,6 @@
+import { tr } from '../i18n';
 // Startseiten-Illustration (flacher, geometrischer Stil). Farben kommen aus den --i-* Tokens.
-export const heroSvg = `<svg class="hero-ill" viewBox="0 0 320 230" role="img" aria-label="Nachtlandschaft mit Mond und Tannen, davor ein Punktezettel mit verbundenen Farbpunkten, ein Bleistift, ein Würfel und eine Spielfigur">
+export const heroSvg = `<svg class="hero-ill" viewBox="0 0 320 230" role="img" aria-label="${tr('Nachtlandschaft mit Mond und Tannen, davor ein Punktezettel mit verbundenen Farbpunkten, ein Bleistift, ein Würfel und eine Spielfigur', 'Night landscape with moon and fir trees, in front a score sheet with connected colored dots, a pencil, a die and a game piece')}">
           <defs>
             <clipPath id="blobclip"><path d="M40 120C30 60 90 18 160 20c75 2 140 30 136 98-4 64-60 96-136 94-76-2-110-32-120-92z"/></clipPath>
           </defs>
@@ -26,7 +27,7 @@ export const heroSvg = `<svg class="hero-ill" viewBox="0 0 320 230" role="img" a
           <g transform="rotate(-6 130 140)">
             <rect x="82" y="80" width="98" height="120" rx="12" style="fill:var(--i-paper)"/>
             <path d="M82 92a12 12 0 0 1 12-12h74a12 12 0 0 1 12 12v8H82z" style="fill:var(--i-coral)"/>
-            <text x="131" y="95" text-anchor="middle" font-family="Jost, sans-serif" font-weight="600" font-size="8.5" letter-spacing="2.2" fill="#fff">PUNKTE</text>
+            <text x="131" y="95" text-anchor="middle" font-family="Jost, sans-serif" font-weight="600" font-size="8.5" letter-spacing="2.2" fill="#fff">${tr('PUNKTE', 'POINTS')}</text>
             <circle cx="108" cy="110" r="4.5" fill="#ef7a5c"/><circle cx="131" cy="110" r="4.5" fill="#3fb39b"/><circle cx="154" cy="110" r="4.5" fill="#f0b13e"/>
             <g style="stroke:var(--i-line)" stroke-width="1.5"><path d="M90 118h82M90 134h82M90 150h82M90 166h82"/><path d="M119.5 104v72M142.5 104v72"/></g>
             <g font-family="Jost, sans-serif" font-size="11" font-weight="500" text-anchor="middle" style="fill:var(--i-ink)">

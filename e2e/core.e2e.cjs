@@ -10,7 +10,7 @@ const check = (name, ok, detail = '') => { console.log((ok ? '✓ ' : '✗ ') + 
   const b = await chromium.launch();
   // STORE=1: Bildschirmgröße für App-Store-Bilder (6,9 Zoll, 1320 × 2868)
   const dev = process.env.STORE ? { ...devices['iPhone 13'], viewport: { width: 440, height: 956 }, screen: { width: 440, height: 956 }, deviceScaleFactor: 3 } : devices['iPhone 13'];
-  const c = await b.newContext({ ...dev }); await c.grantPermissions(['clipboard-read', 'clipboard-write']);
+  const c = await b.newContext({ ...dev, locale: 'de-DE' }); await c.grantPermissions(['clipboard-read', 'clipboard-write']);
   const p = await c.newPage();
   const errors = [];
   p.on('pageerror', e => errors.push(e.message));
@@ -326,8 +326,10 @@ const check = (name, ok, detail = '') => { console.log((ok ? '✓ ' : '✗ ') + 
   await p.click('#cat-pick .cp-grid button'); await p.waitForTimeout(500);
   check('Kniffel: eingetragen, Auswahl zu', !(await p.isVisible('#cat-pick')) && (await text('td[aria-label="Clara, Kniffel"]')) === '50' && (await raw('tr.calc >> text=Summe unten')).length > 0);
   await p.click('td[aria-label="Clara, Chance"]'); await p.waitForTimeout(400);
-  check('Kniffel: Chance mit Zahlenfeld im Block', await p.isVisible('#pad.compact') && (await raw('#pad .who small')) === 'Chance');
-  await p.click('#pad [aria-label="Ziffernblock schließen"]'); await p.waitForTimeout(300);
+  check('Kniffel: Chance bietet 5 bis 30 in Reihen zu fünft', await p.isVisible('#cat-pick') && (await p.locator('#cat-pick .cp-grid button').count()) === 26
+    && await p.evaluate(() => getComputedStyle(document.querySelector('#cat-pick .cp-grid')).gridTemplateColumns.split(' ').length === 5));
+  await shot('31e-kniffel-chance');
+  await p.click('#cat-pick [aria-label="Schließen"]'); await p.waitForTimeout(300);
   await shot('31d-kniffel-ov');
   await p.goto(URL); await p.waitForTimeout(600);
   await p.click('.resume'); await p.waitForTimeout(300);
@@ -646,6 +648,16 @@ const check = (name, ok, detail = '') => { console.log((ok ? '✓ ' : '✗ ') + 
   await shot('41b-series-detail');
   await p.mouse.click(195, 160); await p.waitForTimeout(300);
   check('Serie: Einzelheiten wieder zu', !(await p.isVisible('.bsheet[aria-label="Partie"]')));
+  check('Serie: Titelseiten als Vorschaubilder', (await p.locator('#series-fronts .front-thumb svg').count()) >= 1);
+  await p.evaluate(() => document.querySelector('#series-fronts').scrollIntoView({ block: 'center' })); await shot('41d-series-fronts');
+  await p.evaluate(() => { document.documentElement.dataset.theme = 'light'; }); await shot('41d-series-fronts-light'); await p.evaluate(() => { document.documentElement.dataset.theme = 'dark'; });
+  await p.click('#series-fronts .front-thumb'); await p.waitForTimeout(200);
+  check('Serie: Titelseite öffnet sich', await p.isVisible('#front-page svg'));
+  await p.click('.front-top .icon-btn'); await p.waitForTimeout(150);
+  await p.click('.ser-kind >> nth=0'); await p.waitForTimeout(250);
+  check('Serie: Spiel zeigt alle Partien mit Plätzen und Punkten', await p.isVisible('#ser-kind .podium') && (await p.locator('#ser-kind .prow .pts').count()) >= 2);
+  await shot('41c-series-kind');
+  await p.mouse.click(195, 120); await p.waitForTimeout(300);
   await p.click('#banner-2'); await p.waitForTimeout(150);
   check('Serie: Banner wählbar', (await p.getAttribute('#banner-2', 'aria-pressed')) === 'true');
   check('Serie: Leistung ist Standard', (await p.getAttribute('#sort-perf', 'aria-pressed')) === 'true' && (await text('.ser-table .prow .pts >> nth=0')).endsWith('×'));
@@ -727,6 +739,29 @@ const check = (name, ok, detail = '') => { console.log((ok ? '✓ ' : '✗ ') + 
   check('Kopie steht bei den Kartenspielen, Original unverändert', (await raw('#grp-karten + .list')).includes('Rommé Hausregel') && (await raw('[data-game="romme"]')).includes('Rommé'));
   await p.click('.row[data-own] >> text=Rommé Hausregel'); await p.click('#tpl-delete'); await p.click('#tpl-delete-yes'); await p.waitForTimeout(200);
 
+  // Kniffel anpassen: Kategorien, Punkte und Bonus im eigenen Zettel
+  await p.click('[data-game="kniffel"]'); await p.click('#customize'); await p.waitForTimeout(200);
+  check('Kniffel anpassen zeigt die Kategorien statt Schnelltasten', await p.isVisible('#cat-editor') && (await p.locator('#cat-editor .ce-row').count()) === 13 && !(await p.isVisible('#own-step')));
+  await p.click('.ce-row >> text=Full House'); await p.click('.ce-item.open .ce-kind >> text=Fest');
+  await p.fill('.ce-item.open .ce-num input', '35');
+  check('Kniffel anpassen: Punkte einer Kategorie änderbar', (await text('.ce-item.open .ce-row small')) === '35');
+  await shot('45d-kniffel-edit');
+  await p.click('.ce-item.open .ce-del');
+  await p.fill('#ce-new', 'Doppel-Kniffel'); await p.click('#cat-editor .add-row button'); await p.waitForTimeout(100);
+  await p.fill('.ce-item.open .ce-num input', '100');
+  await p.click('.ce-row >> text=Chance'); await p.click('.ce-item.open .ce-kind >> text=Frei');
+  await p.fill('#ce-bonus-value', '50');
+  check('Kniffel anpassen: Regeln zeigen die neuen Kategorien', (await text('#setup-rules')).includes('Doppel-Kniffel') && !(await text('#setup-rules')).includes('Full House') && (await text('#setup-rules')).includes('50 Punkte ab 63'));
+  await shot('45e-kniffel-edit');
+  await p.click('#setup-save'); await p.waitForTimeout(200);
+  await p.click('#quick-start').catch(async () => { await p.click('#setup-next'); await p.click('#start-btn'); }); await p.waitForTimeout(300);
+  if (!(await p.isVisible('#s-game'))) { await p.click('#start-btn'); await p.waitForTimeout(300); }
+  check('Eigenes Kniffel spielt im Kniffel-Zettel mit den neuen Kategorien', (await text('tbody')).includes('Doppel-Kniffel') && !(await text('tbody')).includes('Full House'));
+  await shot('45f-kniffel-own');
+  await p.click('#s-game [aria-label="Menü"]'); await p.click('.menu-list .warn'); await p.click('.confirm-row .yes'); await p.waitForTimeout(300);
+  await p.goto(URL); await p.waitForSelector('.wordmark');
+  await p.click('.row[data-own] >> text=Kniffel eigen'); await p.click('#tpl-delete'); await p.click('#tpl-delete-yes'); await p.waitForTimeout(200);
+
   // Qwixx: Kreuze je Farbe und Fehlwürfe, Punkte rechnet die App (Beispiel aus der Anleitung: 70)
   await p.goto(URL); await p.waitForSelector('.wordmark');
   await p.click('[data-game="qwixx"]'); await p.waitForTimeout(200);
@@ -774,15 +809,22 @@ const check = (name, ok, detail = '') => { console.log((ok ? '✓ ' : '✗ ') + 
   await p.click('#tab-home');
   check('keine Schlagzeile auf der Startseite', !(await p.isVisible('#front-teaser')));
   await p.click('#tab-history');
-  check('Titelseiten im Verlauf', (await p.locator('#front-strip .front-mini').count()) >= 1);
-  await p.click('#front-strip .front-mini');
+  // Abende mit Serienpartien stehen bei der Serie, alle anderen im Verlauf
+  if (await p.isVisible('#front-strip')) {
+    check('Titelseiten im Verlauf', (await p.locator('#front-strip .front-mini').count()) >= 1);
+    await p.click('#front-strip .front-mini');
+  } else {
+    await p.click('#tab-events'); await p.click('.series-row'); await p.waitForTimeout(200);
+    check('Titelseiten des Abends bei der Serie', (await p.locator('#series-fronts .front-thumb').count()) >= 1);
+    await p.click('#series-fronts .front-thumb');
+  }
   check('Titelseite offen als Bild', await p.isVisible('#front-page svg'));
   for (const v of ['sport', 'poster', 'zeitung']) { await p.click(`[data-variant=${v}]`); check(`Seite ${v}`, (await p.getAttribute(`[data-variant=${v}]`, 'aria-pressed')) === 'true' && await p.isVisible('#front-page svg')); }
   const head = await p.textContent('#front-page svg');
   check('Titelseite ohne Sternchen und Platzhalter', !/[*{}]|undefined|NaN/.test(head), head);
   await shot('front-page');
   await p.click('.front-top .icon-btn');
-  await p.click('#tab-home');
+  await p.goto(URL); await p.waitForSelector('.wordmark');
 
   // Sicherung speichern und wieder einlesen
   await p.click('#tab-people');

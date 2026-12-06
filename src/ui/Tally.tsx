@@ -1,3 +1,4 @@
+import { LOCALE, tr } from '../i18n';
 import { useState } from 'react';
 import { act, useApp } from '../store';
 import { liveMarks, struckMarks, tallyCount, leadFor } from '../game/tally';
@@ -36,14 +37,14 @@ export function TallyRows() {
         return (
           <button key={t.id} className="row tally-row" onClick={() => act().openTally(t.id)}>
             <span className="tally-duo"><Avatar p={pa} /><Avatar p={pb} /></span>
-            <span className="t"><b>{t.name || `${pa.name} und ${pb.name}`}</b><small className="num">{a} zu {b}</small></span>
+            <span className="t"><b>{t.name || `${pa.name}${tr(' und ', ' and ')}${pb.name}`}</b><small className="num">{a}{tr(' zu ', ' to ')}{b}</small></span>
             <Chevron />
           </button>
         );
       })}
       <button className="row tpl new-own" id="tally-new" onClick={() => setAdding(true)}>
         <span className="plus-ic" aria-hidden="true">+</span>
-        <span className="t"><b>Neue Strichliste</b></span>
+        <span className="t"><b>{tr('Neue Strichliste', 'New tally')}</b></span>
       </button>
       {adding && <NewTally onClose={() => setAdding(false)} />}
     </>
@@ -58,16 +59,16 @@ function NewTally({ onClose }: { onClose: () => void }) {
   return (
     <>
       <div className="scrim" onClick={onClose} />
-      <div className="bsheet" id="tally-sheet" role="dialog" aria-label="Neue Strichliste">
+      <div className="bsheet" id="tally-sheet" role="dialog" aria-label={tr('Neue Strichliste', 'New tally')}>
         <div className="grab" />
         <div className="sheet-body">
-          <h3>Neue Strichliste</h3>
+          <h3>{tr('Neue Strichliste', 'New tally')}</h3>
           <div className="chips">
             {players.map(p => <button key={p.id} className="chip" aria-pressed={sel.includes(p.id)} onClick={() => tap(p.id)}>{p.name}</button>)}
           </div>
-          {!players.length && <p className="muted">Noch keine Spieler</p>}
-          <input id="tally-name" value={name} maxLength={28} autoComplete="off" placeholder="Name, z. B. Wetten" onChange={e => setName(e.target.value)} />
-          <div className="pad-actions"><button className="primary" id="tally-start" disabled={sel.length !== 2} onClick={() => { act().newTally(sel[0], sel[1], name); onClose(); }}>Anlegen</button></div>
+          {!players.length && <p className="muted">{tr('Noch keine Spieler', 'No players yet')}</p>}
+          <input id="tally-name" value={name} maxLength={28} autoComplete="off" placeholder={tr('Name, z. B. Wetten', 'Name, e.g. Bets')} onChange={e => setName(e.target.value)} />
+          <div className="pad-actions"><button className="primary" id="tally-start" disabled={sel.length !== 2} onClick={() => { act().newTally(sel[0], sel[1], name); onClose(); }}>{tr('Anlegen', 'Create')}</button></div>
         </div>
       </div>
     </>
@@ -83,11 +84,11 @@ export function TallyScreen() {
   if (!t) return null;
   const a = act(), [na, nb] = tallyCount(t), pa = playerOf(players, t.a), pb = playerOf(players, t.b);
   const marks = liveMarks(t), struck = struckMarks(t);
-  const lead = na === nb ? 'Gleichstand' : `${na > nb ? pa.name : pb.name} liegt ${Math.abs(na - nb)} vorn`;
+  const lead = na === nb ? tr('Gleichstand', 'All square') : tr(`${na > nb ? pa.name : pb.name} liegt ${Math.abs(na - nb)} vorn`, `${na > nb ? pa.name : pb.name} leads by ${Math.abs(na - nb)}`);
   const who = (side: 0 | 1) => (side ? pb : pa);
-  const when = (iso: string) => new Date(iso).toLocaleString('de-DE', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+  const when = (iso: string) => new Date(iso).toLocaleString(LOCALE, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
   const side = (p: { name: string; color: string }, n: number, k: 0 | 1) => (
-    <button className="tally-side" id={`tally-${k}`} style={{ ['--c' as string]: p.color }} aria-label={`Strich für ${p.name}`}
+    <button className="tally-side" id={`tally-${k}`} style={{ ['--c' as string]: p.color }} aria-label={tr(`Strich für ${p.name}`, `Mark for ${p.name}`)}
       onClick={() => { const id = a.tallyDo(k ? 'mark1' : 'mark0'); if (id) setAsk({ kind: 'add', id }); }}>
       <Avatar p={p} big /><b>{p.name}</b><span className="tally-n num">{n}</span><TallyMarks n={n} />
     </button>
@@ -96,49 +97,49 @@ export function TallyScreen() {
   return (
     <section className="screen" id="s-tally">
       <div className="top gutter">
-        <button className="icon-btn" onClick={() => a.goBack(() => a.openTally(null))} aria-label="Zurück"><IconBack /></button>
-        <div className="grow"><h2>{t.name || 'Strichliste'}</h2></div>
+        <button className="icon-btn" onClick={() => a.goBack(() => a.openTally(null))} aria-label={tr('Zurück', 'Back')}><IconBack /></button>
+        <div className="grow"><h2>{t.name || tr('Strichliste', 'Tally')}</h2></div>
       </div>
       <div className="scroll">
         <div className="gutter tally-body">
           <div className="tally-lead" id="tally-lead">{lead}</div>
           <div className="tally-sides">{side(pa, na, 0)}{side(pb, nb, 1)}</div>
-          {marks.length > 0 && <div className="group"><div className="eyebrow">Verlauf</div>
+          {marks.length > 0 && <div className="group"><div className="eyebrow">{tr('Verlauf', 'History')}</div>
             <div className="list" id="tally-hist">
               {[...marks].reverse().map(m => (
                 <div key={m.id} className="row tally-hist">
                   <Avatar p={who(m.side)} />
-                  <span className="t"><b className={m.note ? '' : 'ph'}>{m.note || `Strich für ${who(m.side).name}`}</b><small>{when(m.at)}</small></span>
-                  <button className="rm" aria-label="Strich streichen" onClick={() => setAsk({ kind: 'del', id: m.id })}>✕</button>
+                  <span className="t"><b className={m.note ? '' : 'ph'}>{m.note || tr(`Strich für ${who(m.side).name}`, `Mark for ${who(m.side).name}`)}</b><small>{when(m.at)}</small></span>
+                  <button className="rm" aria-label={tr('Strich streichen', 'Strike mark')} onClick={() => setAsk({ kind: 'del', id: m.id })}>✕</button>
                 </div>
               ))}
             </div>
           </div>}
-          {struck.length > 0 && <div className="group"><div className="eyebrow">Gestrichen</div>
+          {struck.length > 0 && <div className="group"><div className="eyebrow">{tr('Gestrichen', 'Struck')}</div>
             <div className="list" id="tally-struck">
               {struck.map(m => (
                 <div key={m.id} className="row tally-hist struck">
                   <Avatar p={who(m.side)} />
-                  <span className="t"><s>{m.note || `Strich für ${who(m.side).name}`}</s>{m.deleteNote && <small className="why">{m.deleteNote}</small>}<small>{when(m.deletedAt!)}</small></span>
+                  <span className="t"><s>{m.note || tr(`Strich für ${who(m.side).name}`, `Mark for ${who(m.side).name}`)}</s>{m.deleteNote && <small className="why">{m.deleteNote}</small>}<small>{when(m.deletedAt!)}</small></span>
                 </div>
               ))}
             </div>
           </div>}
           <div className="menu-list own-actions">
             {confirm === 'settle'
-              ? <div className="confirm-row"><span>Auf null setzen?</span><button className="no" onClick={() => setConfirm(null)}>Nein</button><button className="yes" id="tally-settle-yes" onClick={() => { a.tallyDo('settle'); setConfirm(null); }}>Ausgleichen</button></div>
-              : <button id="tally-settle" disabled={!marks.length} onClick={() => setConfirm('settle')}>Ausgleichen</button>}
+              ? <div className="confirm-row"><span>{tr('Auf null setzen?', 'Reset to zero?')}</span><button className="no" onClick={() => setConfirm(null)}>{tr('Nein', 'No')}</button><button className="yes" id="tally-settle-yes" onClick={() => { a.tallyDo('settle'); setConfirm(null); }}>{tr('Ausgleichen', 'Settle up')}</button></div>
+              : <button id="tally-settle" disabled={!marks.length} onClick={() => setConfirm('settle')}>{tr('Ausgleichen', 'Settle up')}</button>}
             {confirm === 'delete'
-              ? <div className="confirm-row"><span>Wirklich löschen?</span><button className="no" onClick={() => setConfirm(null)}>Nein</button><button className="yes" id="tally-delete-yes" onClick={() => a.tallyDo('delete')}>Löschen</button></div>
-              : <button className="warn" id="tally-delete" onClick={() => setConfirm('delete')}>Strichliste löschen</button>}
+              ? <div className="confirm-row"><span>{tr('Wirklich löschen?', 'Delete for good?')}</span><button className="no" onClick={() => setConfirm(null)}>{tr('Nein', 'No')}</button><button className="yes" id="tally-delete-yes" onClick={() => a.tallyDo('delete')}>{tr('Löschen', 'Delete')}</button></div>
+              : <button className="warn" id="tally-delete" onClick={() => setConfirm('delete')}>{tr('Strichliste löschen', 'Delete tally')}</button>}
           </div>
         </div>
       </div>
       <div className="dock gutter">
-        <button className="secondary" disabled={!marks.length} onClick={() => a.tallyDo('undo')} aria-label="Letzten Strich zurücknehmen"><IconUndo /></button>
-        <button className="secondary wide" onClick={() => a.openTally(null)}>Fertig</button>
+        <button className="secondary" disabled={!marks.length} onClick={() => a.tallyDo('undo')} aria-label={tr('Letzten Strich zurücknehmen', 'Undo last mark')}><IconUndo /></button>
+        <button className="secondary wide" onClick={() => a.openTally(null)}>{tr('Fertig', 'Done')}</button>
       </div>
-      {ask && askMark && <MarkNote key={ask.id} kind={ask.kind} title={ask.kind === 'add' ? `Strich für ${who(askMark.side).name}` : 'Strich streichen'}
+      {ask && askMark && <MarkNote key={ask.id} kind={ask.kind} title={ask.kind === 'add' ? tr(`Strich für ${who(askMark.side).name}`, `Mark for ${who(askMark.side).name}`) : tr('Strich streichen', 'Strike mark')}
         initial={ask.kind === 'add' ? askMark.note ?? '' : ''}
         onDone={note => { if (ask.kind === 'add') a.tallyNoteMark(ask.id, note ?? ''); else if (note !== undefined) a.tallyRemove(ask.id, note); setAsk(null); }} />}
     </section>
@@ -156,10 +157,10 @@ function MarkNote({ kind, title, initial, onDone }: { kind: 'add' | 'del'; title
         <div className="grab" />
         <form className="sheet-body" onSubmit={e => { e.preventDefault(); onDone(v); }}>
           <h3>{title}</h3>
-          <input id="mark-note-input" autoFocus value={v} maxLength={60} autoComplete="off" placeholder={add ? 'Notiz, z. B. Wette verloren' : 'Warum gestrichen?'} onChange={e => setV(e.target.value)} />
+          <input id="mark-note-input" autoFocus value={v} maxLength={60} autoComplete="off" placeholder={add ? tr('Notiz, z. B. Wette verloren', 'Note, e.g. lost a bet') : tr('Warum gestrichen?', 'Why struck?')} onChange={e => setV(e.target.value)} />
           <div className="pad-actions">
-            <button type="button" className="secondary" id="mark-note-skip" onClick={() => onDone(add ? '' : undefined)}>{add ? 'Ohne Notiz' : 'Abbrechen'}</button>
-            <button type="submit" className="primary" id="mark-note-go">{add ? 'Speichern' : 'Streichen'}</button>
+            <button type="button" className="secondary" id="mark-note-skip" onClick={() => onDone(add ? '' : undefined)}>{add ? tr('Ohne Notiz', 'No note') : tr('Abbrechen', 'Cancel')}</button>
+            <button type="submit" className="primary" id="mark-note-go">{add ? tr('Speichern', 'Save') : tr('Streichen', 'Strike')}</button>
           </div>
         </form>
       </div>
@@ -173,14 +174,14 @@ export function TallyBalance({ pid }: { pid: string }) {
   const mine = tallies.filter((t: Tally) => t.a === pid || t.b === pid);
   if (!mine.length) return null;
   return (
-    <div className="group"><div className="eyebrow">Strichlisten</div>
+    <div className="group"><div className="eyebrow">{tr('Strichlisten', 'Tallies')}</div>
       <div className="list">
         {mine.map(t => {
           const other = playerOf(players, t.a === pid ? t.b : t.a), d = leadFor(t, pid);
           return (
             <button key={t.id} className="row tally-row" onClick={() => act().openTally(t.id)}>
               <Avatar p={other} />
-              <span className="t"><b>{t.name || `Gegen ${other.name}`}</b><small>{d === 0 ? 'Gleichstand' : d > 0 ? `${d} vorn` : `${-d} hinten`}</small></span>
+              <span className="t"><b>{t.name || tr(`Gegen ${other.name}`, `Against ${other.name}`)}</b><small>{d === 0 ? tr('Gleichstand', 'All square') : d > 0 ? tr(`${d} vorn`, `${d} ahead`) : tr(`${-d} hinten`, `${-d} behind`)}</small></span>
               <Chevron />
             </button>
           );

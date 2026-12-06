@@ -1,3 +1,4 @@
+import { tr } from '../i18n';
 // Serien-Banner: fünf freche Motive mit dem Otter (Sonnenbrille, Cap, Getränk). Flach, ohne Konturen.
 // Später können eigene Bilder dazukommen; bis dahin wählt jede Serie eines dieser Motive.
 import { otter } from './trophy';
@@ -88,7 +89,7 @@ export function seriesChampScene(): string {
     <rect width="390" height="300" fill="#231e45"/>${stars(22, '#5b5490')}
     <g class="vl-glow">${burst(80, 70, 34, '#f3a98f')}${burst(310, 60, 40, '#86cbb8')}${burst(200, 40, 24, '#f2cf86')}${burst(330, 160, 22, '#bba8e6')}</g>
     <rect y="250" width="390" height="50" fill="#3a3170"/>
-    <g transform="translate(195 250)"><rect x="-70" y="-26" width="140" height="26" rx="5" fill="#f2cf86"/><text y="-8" text-anchor="middle" font-family="Jost, sans-serif" font-weight="700" font-size="15" letter-spacing="3" fill="#2e2b4f">SERIENSIEG</text></g>
+    <g transform="translate(195 250)"><rect x="-70" y="-26" width="140" height="26" rx="5" fill="#f2cf86"/><text y="-8" text-anchor="middle" font-family="Jost, sans-serif" font-weight="700" font-size="15" letter-spacing="3" fill="#2e2b4f">${tr('SERIENSIEG', 'SERIES WIN')}</text></g>
     <ellipse cx="195" cy="226" rx="50" ry="5" fill="#000" opacity=".2"/>
     <g transform="translate(195 224) scale(.82)">${otter({ shades: true })}</g>
   </svg>`;

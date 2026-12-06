@@ -1,3 +1,4 @@
+import { LOCALE, plural, tr } from '../i18n';
 import { act, useApp } from '../store';
 import { useState } from 'react';
 import { TallyBalance } from './Tally';
@@ -37,40 +38,40 @@ export function Profile() {
   return (
     <section className="screen" id="s-profile">
       <div className="top gutter">
-        <button className="icon-btn" onClick={() => a.goBack(() => a.openTab('people'))} aria-label="Zurück"><IconBack /></button>
-        <div className="grow"><h2>{me.self ? 'Dein Profil' : 'Profil'}</h2></div>
-        {players.some(p => p.id === profile.id) && <button className="text-btn" id="pf-edit" onClick={() => a.openPlayerEdit(profile.id)}>Bearbeiten</button>}
+        <button className="icon-btn" onClick={() => a.goBack(() => a.openTab('people'))} aria-label={tr('Zurück', 'Back')}><IconBack /></button>
+        <div className="grow"><h2>{me.self ? tr('Dein Profil', 'Your profile') : tr('Profil', 'Profile')}</h2></div>
+        {players.some(p => p.id === profile.id) && <button className="text-btn" id="pf-edit" onClick={() => a.openPlayerEdit(profile.id)}>{tr('Bearbeiten', 'Edit')}</button>}
       </div>
       <div className="scroll">
         <div className="gutter pf-body">
-          <div className="pf-hero"><Avatar p={me} big /><div><h1 id="pf-name">{me.name}</h1><small>{mine.length ? `${mine.length} ${mine.length === 1 ? 'Partie' : 'Partien'}` : 'Noch keine Partie'}</small>
+          <div className="pf-hero"><Avatar p={me} big /><div><h1 id="pf-name">{me.name}</h1><small>{mine.length ? plural(mine.length, 'Partie', 'Partien', 'game', 'games') : tr('Noch keine Partie', 'No games yet')}</small>
             {titles.length > 0 && <div className="pf-titles">{titles.slice(0, 2).map(t => <span key={t.title}>{t.title}</span>)}</div>}</div></div>
           <TallyBalance pid={profile.id} />
           {mine.length > 0 && <>
             <div className="fchips">
-              {chip('Immer', same(profile.time, 'all'), () => a.setProfile({ time: 'all' }))}
-              {chip('30 Tage', same(profile.time, '30'), () => a.setProfile({ time: '30' }))}
-              {chip('Dieses Jahr', same(profile.time, 'year'), () => a.setProfile({ time: 'year' }))}
+              {chip(tr('Immer', 'All time'), same(profile.time, 'all'), () => a.setProfile({ time: 'all' }))}
+              {chip(tr('30 Tage', '30 days'), same(profile.time, '30'), () => a.setProfile({ time: '30' }))}
+              {chip(tr('Dieses Jahr', 'This year'), same(profile.time, 'year'), () => a.setProfile({ time: 'year' }))}
               {eventIds(mine).map(id => events.find(e => e.id === id)).filter(e => !!e).map(e => chip(e!.name, same(profile.time, { event: e!.id }), () => a.setProfile({ time: { event: e!.id } })))}
             </div>
             <div className="fchips">
-              {chip('Alle Spiele', profile.key === null, () => a.setProfile({ key: null }))}
+              {chip(tr('Alle Spiele', 'All games'), profile.key === null, () => a.setProfile({ key: null }))}
               {keys.map(([k, n]) => chip(n, profile.key === k, () => a.setProfile({ key: k }), k))}
             </div>
             <div className="tiles">
-              <div className="tile accent" id="perf-tile" style={css({ '--c': me.color, '--on': onColor(me.color) })}><small>Leistung</small><b>{fmtPerf(performance(list, profile.id).score)}</b><span>vom Schnitt</span></div>
-              <div className="tile"><small>Siege</small><b>{s.wins}</b><span>von {s.played}</span></div>
-              <div className="tile"><small>Ø Platz</small><b>{list.length ? (list.reduce((x, g) => x + resultOf(g, profile.id)!.place, 0) / list.length).toLocaleString('de-DE', { maximumFractionDigits: 1 }) : '–'}</b><span>&nbsp;</span></div>
+              <div className="tile accent" id="perf-tile" style={css({ '--c': me.color, '--on': onColor(me.color) })}><small>{tr('Leistung', 'Performance')}</small><b>{fmtPerf(performance(list, profile.id).score)}</b><span>{tr('vom Schnitt', 'of average')}</span></div>
+              <div className="tile"><small>{tr('Siege', 'Wins')}</small><b>{s.wins}</b><span>{tr('von', 'of')} {s.played}</span></div>
+              <div className="tile"><small>{tr('Ø Platz', 'Avg. place')}</small><b>{list.length ? (list.reduce((x, g) => x + resultOf(g, profile.id)!.place, 0) / list.length).toLocaleString(LOCALE, { maximumFractionDigits: 1 }) : '–'}</b><span>&nbsp;</span></div>
             </div>
             {profile.key === null && byGame(list, profile.id).length > 0 && (
-              <div className="group"><div className="eyebrow">Stärken</div>
+              <div className="group"><div className="eyebrow">{tr('Stärken', 'Strengths')}</div>
                 <div className="list">
                   {byGame(list, profile.id).sort((x, y) => performance(list.filter(g => g.key === y.key), profile.id).score - performance(list.filter(g => g.key === x.key), profile.id).score).map(x => {
                     const ic = iconFor(x.key, x.name), pf = performance(list.filter(g => g.key === x.key), profile.id).score;
                     return (
                       <button key={x.key} className="row" onClick={() => a.setProfile({ key: x.key })}>
                         <GameIcon icon={ic.icon} tint={ic.tint} />
-                        <span className="t"><b>{x.name}</b><small>{x.wins} von {x.played} gewonnen</small></span>
+                        <span className="t"><b>{x.name}</b><small>{tr(`${x.wins} von ${x.played} gewonnen`, `won ${x.wins} of ${x.played}`)}</small></span>
                         <span className="mini-bar"><i style={{ width: Math.min(pf / 2, 1) * 100 + '%', background: me.color }} /></span><span className="mini-pct">{fmtPerf(pf)}</span>
                       </button>
                     );
@@ -81,20 +82,20 @@ export function Profile() {
             {profile.key !== null && list.length > 0 && (
               <div className="tiles two">
                 {hits && hits.rounds > 0
-                  ? <div className="tile"><small>Ansagen getroffen</small><b>{hits.rate}%</b><span>{hits.hits} von {hits.rounds}</span></div>
-                  : <div className="tile"><small>Durchschnitt</small><b>{fmt(Math.round(best.reduce((x, y) => x + y, 0) / best.length))}</b><span>Punkte</span></div>}
-                <div className="tile"><small>Bestwert</small><b>{fmt(Math.max(...best))}</b><span>Punkte</span></div>
+                  ? <div className="tile"><small>{tr('Ansagen getroffen', 'Bids made')}</small><b>{hits.rate}%</b><span>{hits.hits} {tr('von', 'of')} {hits.rounds}</span></div>
+                  : <div className="tile"><small>{tr('Durchschnitt', 'Average')}</small><b>{fmt(Math.round(best.reduce((x, y) => x + y, 0) / best.length))}</b><span>{tr('Punkte', 'points')}</span></div>}
+                <div className="tile"><small>{tr('Bestwert', 'Best')}</small><b>{fmt(Math.max(...best))}</b><span>{tr('Punkte', 'points')}</span></div>
               </div>
             )}
             {rivals.length > 0 && (
-              <div className="group"><div className="eyebrow">Rivalen</div>
+              <div className="group"><div className="eyebrow">{tr('Rivalen', 'Rivals')}</div>
                 <div className="list" id="rivals">
                   {rivals.map(r => {
                     const o = playerOf(players, r.b);
                     return (
                       <button key={r.b} className="row rival-row" onClick={() => a.setProfile({ vs: [r.b] })}>
                         <Avatar p={o} />
-                        <span className="t"><b>{o.name}</b><small>{r.shared} Duelle{r.streak && r.streak.n >= 3 ? `, ${r.streak.who === profile.id ? me.name : o.name} siegt ${r.streak.n}-mal in Folge` : ''}</small></span>
+                        <span className="t"><b>{o.name}</b><small>{plural(r.shared, 'Duell', 'Duelle', 'duel', 'duels')}{r.streak && r.streak.n >= 3 ? tr(`, ${r.streak.who === profile.id ? me.name : o.name} siegt ${r.streak.n}-mal in Folge`, `, ${r.streak.who === profile.id ? me.name : o.name} has won ${r.streak.n} in a row`) : ''}</small></span>
                         <span className="rival-score">{r.winsA} zu {r.winsB}</span>
                       </button>
                     );
@@ -103,7 +104,7 @@ export function Profile() {
               </div>
             )}
             {others.length > 0 && (
-              <div className="group"><div className="eyebrow">Direktvergleich</div>
+              <div className="group"><div className="eyebrow">{tr('Direktvergleich', 'Head to head')}</div>
                 <div className="card">
                   <div className="vs-pick">
                     {others.map(o => (
@@ -116,7 +117,7 @@ export function Profile() {
                   {profile.vs.length === 1 && <DuelView list={list} me={me as Player} other={playerOf(players, profile.vs[0]) as Player} low={!!profile.key && (gameDef(profile.key)?.template ?? templates.find(t => t.key === profile.key))?.win === 'low'} />}
                   {profile.vs.length > 1 && vs && (vs.shared
                     ? <>
-                      <p className="vs-sum">{vs.shared} gemeinsame {vs.shared === 1 ? 'Partie' : 'Partien'}</p>
+                      <p className="vs-sum">{tr(`${vs.shared} gemeinsame ${vs.shared === 1 ? 'Partie' : 'Partien'}`, `${vs.shared} ${vs.shared === 1 ? 'game' : 'games'} together`)}</p>
                       <div className="vs-bars">
                         {[profile.id, ...profile.vs].sort((x, y) => vs.ahead[y] - vs.ahead[x]).map(id => {
                           const p = playerOf(players, id);
@@ -124,16 +125,16 @@ export function Profile() {
                         })}
                       </div>
                     </>
-                    : <p className="vs-sum">Keine gemeinsamen Partien</p>)}
+                    : <p className="vs-sum">{tr('Keine gemeinsamen Partien', 'No games together')}</p>)}
                 </div>
               </div>
             )}
-            {titles.length > 0 && <div className="group"><div className="eyebrow">Titel</div>
+            {titles.length > 0 && <div className="group"><div className="eyebrow">{tr('Titel', 'Titles')}</div>
               <div className="list pf-title-list">
                 {titles.map(t => <div key={t.title} className="row"><span className="t"><b>{t.title}</b><small>{t.reason}</small></span></div>)}
               </div>
             </div>}
-            <div className="group"><div className="eyebrow">Letzte Partien</div>
+            <div className="group"><div className="eyebrow">{tr('Letzte Partien', 'Recent games')}</div>
               <div className="list">
                 {list.slice(0, 8).map(g => {
                   const r = resultOf(g, profile.id)!, ic = iconFor(g.key, g.name);
@@ -146,7 +147,7 @@ export function Profile() {
                     </div>
                   );
                 })}
-                {!list.length && <div className="row"><span className="t"><small>Keine Partien in diesem Zeitraum</small></span></div>}
+                {!list.length && <div className="row"><span className="t"><small>{tr('Keine Partien in diesem Zeitraum', 'No games in this period')}</small></span></div>}
               </div>
             </div>
           </>}
@@ -162,11 +163,11 @@ function DuelView({ list, me, other, low }: { list: HistGame[]; me: Player; othe
   // Spiele, die nur den Platz notieren (Monopoly): Punkte wären bloß Platzzahlen
   const placeOnly = d.games.length > 0 && d.games.every(g => gameDef(g.key)?.template.params?.unit === 'Platz');
   const [rate, setRate] = useState(false);
-  if (!d.shared) return <p className="vs-sum">Keine gemeinsamen Partien</p>;
+  if (!d.shared) return <p className="vs-sum">{tr('Keine gemeinsamen Partien', 'No games together')}</p>;
   const pct = (x: number, n: number) => (n ? Math.round(x / n * 100) : 0);
   const cnt = (a: number, b: number, n: number) => (rate ? [pct(a, n), pct(b, n)] : [a, b]) as [number, number];
   const unit = (n: number) => dec(n) + (rate ? ' %' : '');
-  const dec = (n: number) => n.toLocaleString('de-DE', { maximumFractionDigits: 1 });
+  const dec = (n: number) => n.toLocaleString(LOCALE, { maximumFractionDigits: 1 });
   const row = (label: string, a: number, b: number, better: 'high' | 'low' = 'high', show: (n: number) => string = dec, small = false) => {
     const wa = better === 'high' ? a : b, wb = better === 'high' ? b : a;
     const lead = a === b ? 0 : (better === 'high' ? a > b : a < b) ? 1 : 2;
@@ -188,21 +189,21 @@ function DuelView({ list, me, other, low }: { list: HistGame[]; me: Player; othe
     <div className="duel">
       <div className="duel-head">
         <div><Avatar p={me} big /><span>{me.name}</span></div>
-        <small>{d.shared} gemeinsame {d.shared === 1 ? 'Partie' : 'Partien'}</small>
+        <small>{tr(`${d.shared} gemeinsame ${d.shared === 1 ? 'Partie' : 'Partien'}`, `${d.shared} ${d.shared === 1 ? 'game' : 'games'} together`)}</small>
         <div><Avatar p={other} big /><span>{other.name}</span></div>
       </div>
       <div className="seg duel-seg">
-        <button id="duel-count" aria-pressed={!rate} onClick={() => setRate(false)}>Anzahl</button>
-        <button id="duel-rate" aria-pressed={rate} onClick={() => setRate(true)}>Quote</button>
+        <button id="duel-count" aria-pressed={!rate} onClick={() => setRate(false)}>{tr('Anzahl', 'Count')}</button>
+        <button id="duel-rate" aria-pressed={rate} onClick={() => setRate(true)}>{tr('Quote', 'Rate')}</button>
       </div>
-      {row('Leistung', d.a.perf, d.b.perf, 'high', fmtPerf)}
-      {row(rate ? 'Siegquote' : 'Siege', ...cnt(d.a.wins, d.b.wins, d.shared), 'high', unit)}
-      {row('Durchschnittsplatz', d.a.avgPlace, d.b.avgPlace, 'low')}
-      {!placeOnly && d.a.avgPts !== null && d.b.avgPts !== null && row('Durchschnitt', d.a.avgPts, d.b.avgPts, low ? 'low' : 'high', fmt)}
-      {!placeOnly && d.a.best !== null && d.b.best !== null && row('Bestwert', d.a.best, d.b.best, low ? 'low' : 'high', fmt)}
+      {row(tr('Leistung', 'Performance'), d.a.perf, d.b.perf, 'high', fmtPerf)}
+      {row(rate ? tr('Siegquote', 'Win rate') : tr('Siege', 'Wins'), ...cnt(d.a.wins, d.b.wins, d.shared), 'high', unit)}
+      {row(tr('Durchschnittsplatz', 'Average place'), d.a.avgPlace, d.b.avgPlace, 'low')}
+      {!placeOnly && d.a.avgPts !== null && d.b.avgPts !== null && row(tr('Durchschnitt', 'Average'), d.a.avgPts, d.b.avgPts, low ? 'low' : 'high', fmt)}
+      {!placeOnly && d.a.best !== null && d.b.best !== null && row(tr('Bestwert', 'Best'), d.a.best, d.b.best, low ? 'low' : 'high', fmt)}
       {d.extras.map(x => row(x.label, x.a, x.b, x.lowBetter ? 'low' : 'high', n => dec(n) + (x.unit ? ' ' + x.unit : '')))}
-      {d.perGame.length > 1 && <><div className="eyebrow duel-last">Siege je Spiel</div>{d.perGame.map(x => row(x.name + (rate ? '' : `, ${x.n} ${x.n === 1 ? 'Partie' : 'Partien'}`), ...cnt(x.a, x.b, x.n), 'high', unit, true))}</>}
-      <div className="eyebrow duel-last">Gemeinsame Partien</div>
+      {d.perGame.length > 1 && <><div className="eyebrow duel-last">{tr('Siege je Spiel', 'Wins per game')}</div>{d.perGame.map(x => row(x.name + (rate ? '' : ', ' + plural(x.n, 'Partie', 'Partien', 'game', 'games')), ...cnt(x.a, x.b, x.n), 'high', unit, true))}</>}
+      <div className="eyebrow duel-last">{tr('Gemeinsame Partien', 'Games together')}</div>
       <div className="duel-games">
         {d.games.slice(0, 3).map(g => {
           const ra = resultOf(g, me.id)!, rb = resultOf(g, other.id)!, ic = iconFor(g.key, g.name);
@@ -214,7 +215,7 @@ function DuelView({ list, me, other, low }: { list: HistGame[]; me: Player; othe
                 <span className={ra.place < rb.place ? 'w' : ''}>{me.name} {fmt(ra.total)}{ra.place < rb.place && <Crown />}</span>
                 <span className={rb.place < ra.place ? 'w' : ''}>{other.name} {fmt(rb.total)}{rb.place < ra.place && <Crown />}</span>
               </span>
-              <button className="rematch" onClick={() => act().rematch(g.id)} aria-label={`Revanche ${g.name}`}>Revanche</button>
+              <button className="rematch" onClick={() => act().rematch(g.id)} aria-label={tr(`Revanche ${g.name}`, `Rematch ${g.name}`)}>{tr('Revanche', 'Rematch')}</button>
             </div>
           );
         })}

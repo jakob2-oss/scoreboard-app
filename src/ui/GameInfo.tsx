@@ -1,3 +1,4 @@
+import { tr } from '../i18n';
 import { Fragment } from 'react';
 import { act, useApp } from '../store';
 import { gameDef } from '../game/games';
@@ -25,8 +26,8 @@ export function GameInfo() {
   return (
     <GamePage id="s-gamepage" scene={art.scene} icon={art.icon} tint={def.tint} title={template.name} onBack={() => a.goBack(a.goHome)} fav={{ on: favs.includes(template.key), toggle: () => a.toggleFav(template.key) }}
       dock={ready
-        ? <><button className="secondary" onClick={() => a.toPlayers()}>Spieler</button><button className="primary" id="quick-start" onClick={() => a.start()}>Los mit {n} Spielern</button></>
-        : <button className="primary" id="to-players" onClick={() => a.toPlayers()}>Spieler wählen</button>}>
+        ? <><button className="secondary" onClick={() => a.toPlayers()}>{tr('Spieler', 'Players')}</button><button className="primary" id="quick-start" onClick={() => a.start()}>{tr(`Los mit ${n} Spielern`, `Start with ${n} players`)}</button></>
+        : <button className="primary" id="to-players" onClick={() => a.toPlayers()}>{tr('Spieler wählen', 'Choose players')}</button>}>
       <div className="rule-card" style={{ ['--acc' as string]: def.acc }}>
         {def.points
           ? <ul className="rule-points">{def.points.map(([k, t]) => <li key={k}><b>{k}</b><span>{t}</span></li>)}</ul>
@@ -43,14 +44,14 @@ export function GameInfo() {
       <PlayOptions t={template} onEnd={e => a.setTemplateEnd(e)} onParam={(k, v) => a.setTemplateParam(k, v)}
         rounds={limitOf(def.endOptions, 'rounds')} points={limitOf(def.endOptions, 'target') ?? 100} />
       {template.scoring === 'lives' && template.params?.swim !== false && <div className="field">
-        <label>Schwimmen darf</label>
+        <label>{tr('Schwimmen darf', 'Who may swim')}</label>
         <div className="seg">
-          <button id="swim-all" aria-pressed={!template.params?.swimFirst} onClick={() => a.setTemplateParam('swimFirst', undefined)}>Jeder</button>
-          <button id="swim-first" aria-pressed={!!template.params?.swimFirst} onClick={() => a.setTemplateParam('swimFirst', true)}>Nur der Erste</button>
+          <button id="swim-all" aria-pressed={!template.params?.swimFirst} onClick={() => a.setTemplateParam('swimFirst', undefined)}>{tr('Jeder', 'Everyone')}</button>
+          <button id="swim-first" aria-pressed={!!template.params?.swimFirst} onClick={() => a.setTemplateParam('swimFirst', true)}>{tr('Nur der Erste', 'Only the first')}</button>
         </div>
       </div>}
       {template.params?.deal === 'schafkopf' && <div className="field">
-        <label>Tarife</label>
+        <label>{tr('Tarife', 'Rates')}</label>
         <div className="card ser-points">
           {(['Sauspiel', 'Solo'] as const).map((nm, i) => {
             const t = (template.params?.tarif as number[] | undefined) ?? [10, 50];
@@ -58,9 +59,9 @@ export function GameInfo() {
             return (
               <div key={nm} className="pt-row">
                 <span className="pt-place">{nm}</span>
-                <button className="pt-btn" aria-label={`${nm} weniger`} onClick={() => set(-5)}>−</button>
+                <button className="pt-btn" aria-label={tr(`${nm} weniger`, `${nm} less`)} onClick={() => set(-5)}>−</button>
                 <b className="pt-val" id={`tarif-${i}`}>{t[i]}</b>
-                <button className="pt-btn" aria-label={`${nm} mehr`} onClick={() => set(5)}>+</button>
+                <button className="pt-btn" aria-label={tr(`${nm} mehr`, `${nm} more`)} onClick={() => set(5)}>+</button>
               </div>
             );
           })}
@@ -68,7 +69,7 @@ export function GameInfo() {
       </div>}
       {template.scoring === 'bids' && <label className="switch-row">
         <input type="checkbox" id="noeven-on" checked={!!template.params?.noEvenBids} onChange={e => a.setTemplateParam('noEvenBids', e.target.checked || undefined)} />
-        <span className="t"><b>Ansagen dürfen nicht aufgehen</b></span>
+        <span className="t"><b>{tr('Ansagen dürfen nicht aufgehen', 'Bids must not add up to the tricks')}</b></span>
       </label>}
       {!!template.params?.skatCalc && <label className="switch-row">
         <input type="checkbox" id="seeger-on" checked={!!template.params?.seeger} onChange={e => a.setTemplateParam('seeger', e.target.checked || undefined)} />
@@ -80,7 +81,7 @@ export function GameInfo() {
       </label>}
       <GameRecords tpl={template} />
       <div className="menu-list own-actions">
-        <button id="customize" onClick={() => a.customizeGame(def.template)}>Als eigenes Spiel anpassen</button>
+        <button id="customize" onClick={() => a.customizeGame(def.template)}>{tr('Als eigenes Spiel anpassen', 'Customize as your own game')}</button>
       </div>
     </GamePage>
   );

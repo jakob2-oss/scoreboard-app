@@ -13,6 +13,8 @@ Deutsche Spiele ohne englische Ausgabe behalten ihre deutschen Fachbegriffe, kur
 6. Hilfe- und Datenschutzseite, Store-Eintrag auf Englisch
 Jeder Schritt mit Tests, Klicktest auf Deutsch und Englisch und Screenshots.
 
+Stand 06.12.: Schritte 1 bis 6 erledigt (Version 0.12.0).
+
 Umfang: grob 1.500 Textstellen, die meisten in Titelseite, Spielregeln, Partie-Ansicht und Editor.
 
 ## Glossar je Spiel
@@ -177,11 +179,11 @@ Die App bleibt bei 59 (offizielle Skatordnung).
 Keine Quelle, auch nicht auf Deutsch. Vorschlag: Name „Chic“ bleibt, Begriffe beschreibend
 (send yourself out, Chic from the cup).
 
-## Offene Entscheidungen
-- Spielnamen: Kniffel als „Yahtzee“ (bestätigt durch Original-Block), Siedler als „Catan“, Arschloch als „President“, Rommé als „Rummy“?
-- Deutsche Spiele (Schafkopf, Doppelkopf, Skat, Binokel, Schocken, Schwimmen, Chic) mit deutschen Fachbegriffen?
-- Sprache: folgt dem iPhone, Umschalter im Menü?
-- App-Name „Oina no?“ bleibt auf Englisch?
+## Entscheidungen (06.12., Jakob: „Passt alles“)
+- Spielnamen auf Englisch: Yahtzee, Catan, President, Rummy
+- Schafkopf, Doppelkopf, Skat, Binokel, Schocken, Schwimmen, Chic behalten Namen und deutsche Fachbegriffe
+- Yahtzee bekommt auf Englisch die Zeile Yahtzee Bonus (100 je weiterem Yahtzee), Kniffel nicht
+- Sprache folgt dem iPhone, Umschalter im Menü; App-Name „Oina no?“ bleibt
 
 ## Quellen
 - Wizard: https://en.wikipedia.org/wiki/Wizard_(card_game), https://www.usgamesinc.com/Wizard-FAQ.html

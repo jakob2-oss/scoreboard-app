@@ -1,3 +1,4 @@
+import { shown, tr } from './i18n';
 import { useSyncExternalStore } from 'react';
 import type { Category, GameEvent, Player, Result, Tally, Template } from './model/types';
 import { haptic } from './lib/device';
@@ -11,7 +12,7 @@ import { realClock, type Clock } from './lib/id';
 import { gameDef } from './game/games';
 import { PLAYER_COLORS, pastel } from './lib/color';
 import {
-  isRanks, rankIn, setOrder, isDoubled, forbiddenBid, restScores, enderOf, skatScores, SKAT_GAMES, dealScores, bockLeft, dealerOf, sendOut, chicLoss, blockEntry, catChoices, gebotOf, zeroWins, roundWins, playedRounds, bidTurn, isTable, halfLabel, isLives, loseLife, fire, giveTokens, schockOut, returnTokens, tokenState, lifeState, moveSeat, createTeamGame, membersOf, playsIn, isTeamGame, notesOf, noteKey, isNoteField, setNotes, upperSum, bidPhase, fieldsOf, hasFields, isSplit, fieldLabel, restOf, addRound, addCategory, isCats, phaseIn, removeCategory, setPhase, anyScore, ranking, createGame, isResultOnly, sheetOf, fieldOf, inputOrder, isBids, setField, defaultRef, finish, liveRounds, nextStep, restore, roundFull, roundNumber, scoreOf, seated, setScore, setWin,
+  isRanks, rankIn, setOrder, isDoubled, forbiddenBid, restScores, enderOf, skatScores, SKAT_GAMES, dealScores, bockLeft, dealerOf, sendOut, chicLoss, blockEntry, catChoices, gebotOf, zeroWins, roundWins, playedRounds, bidTurn, isTable, isLives, loseLife, fire, giveTokens, schockOut, returnTokens, tokenState, lifeState, moveSeat, createTeamGame, membersOf, playsIn, isTeamGame, notesOf, noteKey, isNoteField, setNotes, upperSum, bidPhase, fieldsOf, hasFields, isSplit, fieldLabel, restOf, addRound, addCategory, isCats, phaseIn, removeCategory, setPhase, anyScore, ranking, createGame, isResultOnly, sheetOf, fieldOf, inputOrder, isBids, setField, defaultRef, finish, liveRounds, nextStep, restore, roundFull, roundNumber, scoreOf, seated, setScore, setWin,
   type BidField, type GameState, type RoundRef
 } from './game/engine';
 import type { Repo } from './db';
@@ -179,9 +180,9 @@ export function createStore(repo: Repo, clock: Clock = realClock, prefs: Prefs =
     return zero ? { e: 'roundZero', name: zero.name } : null;
   };
 
-  const names = (l: string[]) => (l.length < 2 ? l.join('') : l.slice(0, -1).join(', ') + ' und ' + l[l.length - 1]);
+  const names = (l: string[]) => (l.length < 2 ? l.join('') : l.slice(0, -1).join(', ') + tr(' und ', ' and ') + l[l.length - 1]);
   const persist = (g: GameState) => {
-    repo.saveGame(g).catch(() => toast('Speichern auf dem Gerät nicht möglich'));
+    repo.saveGame(g).catch(() => toast(tr('Speichern auf dem Gerät nicht möglich', 'Could not save on this device')));
   };
 
   /** Vorlage speichern und in der Liste nach vorn holen */
@@ -190,7 +191,7 @@ export function createStore(repo: Repo, clock: Clock = realClock, prefs: Prefs =
   const saveTemplate = (t: Template) => {
     const templates = [t, ...state.templates.filter(x => x.key !== t.key)];
     set({ templates, pendingSave: false, history: named(state.history, templates) });
-    repo.saveTemplate(t).catch(() => toast('Speichern auf dem Gerät nicht möglich'));
+    repo.saveTemplate(t).catch(() => toast(tr('Speichern auf dem Gerät nicht möglich', 'Could not save on this device')));
   };
 
   const numOf = (buf: string): number | null => (buf === '' || buf === '-' ? null : parseInt(buf, 10));
@@ -281,7 +282,7 @@ export function createStore(repo: Repo, clock: Clock = realClock, prefs: Prefs =
         set({ ready: true, players, game: g, parked, templates, history: named(history, templates), events, goneKeys, formerPlayers, tallies, favs: prefs.getFavs?.() ?? [], ...(back && g ? { screen: 'game' as const } : {}) });
       } catch {
         set({ ready: true });
-        toast('Gerätespeicher nicht verfügbar, Daten gehen beim Schließen verloren');
+        toast(tr('Gerätespeicher nicht verfügbar, Daten gehen beim Schließen verloren', 'Device storage unavailable, data will be lost when closing'));
       }
     },
     /** Sicherung als Text (JSON) */
@@ -291,8 +292,8 @@ export function createStore(repo: Repo, clock: Clock = realClock, prefs: Prefs =
       try {
         const n = await repo.importAll(JSON.parse(text));
         await actions.init();
-        toast(n ? `${n} Einträge übernommen` : 'Nichts Neues in der Sicherung');
-      } catch { toast('Diese Datei ist keine Sicherung'); }
+        toast(n ? tr(`${n} Einträge übernommen`, `${n} entries restored`) : tr('Nichts Neues in der Sicherung', 'Nothing new in the backup'));
+      } catch { toast(tr('Diese Datei ist keine Sicherung', 'This file is not a backup')); }
     },
     goHome() { set({ screen: 'home', pad: false, sheet: null, edit: null, editKey: null }); },
 
@@ -311,7 +312,7 @@ export function createStore(repo: Repo, clock: Clock = realClock, prefs: Prefs =
       saveTemplate(c);
       actions.editTemplate(c);
       set({ setupEditing: true });
-      toast('Als eigenes Spiel gespeichert');
+      toast(tr('Als eigenes Spiel gespeichert', 'Saved as your own game'));
     },
     /** Neue eigene Vorlage speichern, ohne gleich zu spielen; danach ihre Seite */
     saveNewTemplate() {
@@ -320,7 +321,7 @@ export function createStore(repo: Repo, clock: Clock = realClock, prefs: Prefs =
       actions.editTemplate(t);
       // Der Editor des neuen Spiels ist erledigt: zurück führt dorthin, woher man ihn geöffnet hat
       stack = stack.filter(v => !(v.screen === 'setup' && !v.editKey));
-      toast('Gespeichert');
+      toast(tr('Gespeichert', 'Saved'));
     },
     /** Änderungen am eigenen Spiel speichern; laufende und beendete Partien behalten ihre Regeln */
     saveSetup(): Template | null {
@@ -329,14 +330,14 @@ export function createStore(repo: Repo, clock: Clock = realClock, prefs: Prefs =
       if (t !== old) saveTemplate(t);
       return t;
     },
-    saveSetupHome() { const t = actions.saveSetup(); if (t) { actions.editTemplate(t); toast('Gespeichert'); } },
+    saveSetupHome() { const t = actions.saveSetup(); if (t) { actions.editTemplate(t); toast(tr('Gespeichert', 'Saved')); } },
     /** Eigenes Spiel löschen: nur als gelöscht markiert, Verlauf und Statistik bleiben */
     deleteTemplate(key: string) {
       const old = state.templates.find(t => t.key === key); if (!old) return;
       const t = clock.now(), gone = { ...old, updatedAt: t, deletedAt: t };
       set({ templates: state.templates.filter(x => x.key !== key), goneKeys: [...state.goneKeys, key], screen: 'home', editKey: null });
-      repo.saveTemplate(gone).catch(() => toast('Speichern auf dem Gerät nicht möglich'));
-      toast(`${old.name} gelöscht`);
+      repo.saveTemplate(gone).catch(() => toast(tr('Speichern auf dem Gerät nicht möglich', 'Could not save on this device')));
+      toast(tr(`${old.name} gelöscht`, `${old.name} deleted`));
     },
     updateSetup(patch: Partial<FreeConfig>) { set({ setup: { ...state.setup, ...patch } }); },
     /** Einstellungen übernehmen und weiter zur Spielerauswahl */
@@ -395,20 +396,21 @@ export function createStore(repo: Repo, clock: Clock = realClock, prefs: Prefs =
       set({ selected: sel, teamOf: state.teamMode && state.teamOf[id] === undefined && sel.includes(id) ? { ...state.teamOf, [id]: smallestTeam(sel) } : state.teamOf });
     },
     /** Spieler anlegen; bei der Spielerwahl gleich auswählen, im Reiter „Spieler“ nur anlegen */
-    async addPlayer(rawName: string, select = true) {
+    async addPlayer(rawName: string, select = true): Promise<string | undefined> {
       const name = rawName.trim().slice(0, 18);
       if (!name) return;
       const existing = state.players.find(p => p.name.toLowerCase() === name.toLowerCase());
       if (existing) {
-        if (!select) { toast(`${existing.name} gibt es schon`); return; }
+        if (!select) { toast(tr(`${existing.name} gibt es schon`, `${existing.name} already exists`)); return; }
         if (!state.selected.includes(existing.id)) set({ selected: [...state.selected, existing.id] });
         return;
       }
       const t = clock.now();
       const p: Player = { id: clock.uid(), name, color: PLAYER_COLORS[state.players.length % PLAYER_COLORS.length], createdAt: t, updatedAt: t };
       set({ players: [...state.players, p], selected: select ? [...state.selected, p.id] : state.selected });
-      if (!select) toast(`${name} angelegt`);
-      repo.savePlayer(p).catch(() => toast('Speichern auf dem Gerät nicht möglich'));
+      if (!select) toast(tr(`${name} angelegt`, `${name} added`));
+      repo.savePlayer(p).catch(() => toast(tr('Speichern auf dem Gerät nicht möglich', 'Could not save on this device')));
+      return p.id;
     },
     /** Neue Partie starten. Eine laufende wird geparkt (leere werden verworfen) und bleibt unter „Laufende Partien“. */
     start() {
@@ -478,7 +480,7 @@ export function createStore(repo: Repo, clock: Clock = realClock, prefs: Prefs =
       const r = setOrder(g, ref, order, clock);
       set({ game: r.state, undo: [...state.undo.slice(-99), g], rankRef: r.roundId });
       persist(r.state);
-      if (order.length === players.length) { set({ sheet: null, rankRef: null }); toast(`Runde ${roundNumber(r.state, r.roundId)} verteilt`); }
+      if (order.length === players.length) { set({ sheet: null, rankRef: null }); toast(tr(`Runde ${roundNumber(r.state, r.roundId)} verteilt`, `Round ${roundNumber(r.state, r.roundId)} ranked`)); }
     },
     /** Nur der Sieger zählt (Uno): alle anderen bekommen 0, dann Punkte des Siegers eingeben */
     pickWinner(playerId: string) {
@@ -502,7 +504,7 @@ export function createStore(repo: Repo, clock: Clock = realClock, prefs: Prefs =
       let ng = g, id: RoundRef = ref;
       for (const p of seated(g)) { const r = setScore(ng, id, p.id, 0, clock); ng = r.state; id = r.roundId ?? id; }
       set({ game: ng, undo: [...state.undo.slice(-99), g], sheet: null, rankRef: null }); persist(ng);
-      toast(`Runde ${roundNumber(ng, id)} eingepasst`);
+      toast(tr(`Runde ${roundNumber(ng, id)} eingepasst`, `Round ${roundNumber(ng, id)} passed in`));
     },
     /** Skat aus dem Rechner-Blatt: eingepasst für eine bestimmte Runde */
     passRoundRef(ref: RoundRef) { set({ rankRef: ref }); actions.passRound(); },
@@ -515,7 +517,7 @@ export function createStore(repo: Repo, clock: Clock = realClock, prefs: Prefs =
     toggleFav(key: string) {
       const favs = state.favs.includes(key) ? state.favs.filter(k => k !== key) : [...state.favs, key];
       set({ favs }); prefs.setFavs?.(favs);
-      toast(favs.includes(key) ? 'Bei den Favoriten' : 'Aus den Favoriten entfernt');
+      toast(favs.includes(key) ? tr('Bei den Favoriten', 'Added to favorites') : tr('Aus den Favoriten entfernt', 'Removed from favorites'));
     },
     // ---------- Tisch-Modus
     /** Schwimmen: Antippen kostet ein Leben; im Feuer-Modus verlieren alle anderen eins */
@@ -540,9 +542,9 @@ export function createStore(repo: Repo, clock: Clock = realClock, prefs: Prefs =
       set({ game: ng, undo: [...state.undo.slice(-99), g] }); persist(ng);
       const p = seated(ng).find(x => x.id === playerId)!, ls = lifeState(ng);
       if (ls.alive.length < 2) return;
-      if (fm) toast(`Feuer von ${p.name}`);
-      else if (ls.swimming[playerId]) toast(`${p.name} schwimmt`);
-      else if (ls.out[playerId] !== null) toast(`${p.name} ist raus`);
+      if (fm) toast(tr(`Feuer von ${p.name}`, `Feuer from ${p.name}`));
+      else if (ls.swimming[playerId]) toast(tr(`${p.name} schwimmt`, `${p.name} is swimming`));
+      else if (ls.out[playerId] !== null) toast(tr(`${p.name} ist raus`, `${p.name} is out`));
     },
     setFireMode(on: boolean) { set({ fireMode: on }); },
     setChicMode(mode: 'out' | 'loss' | null) { set({ chicMode: mode }); },
@@ -554,9 +556,9 @@ export function createStore(repo: Repo, clock: Clock = realClock, prefs: Prefs =
       haptic(kind === 'out' ? 'success' : 'tap');
       set({ game: ng, undo: [...state.undo.slice(-99), g], sheet: null, tokenTo: null }); persist(ng);
       const p = seated(ng).find(x => x.id === to)!, ts = tokenState(ng);
-      if (kind === 'loss') say('chicRohr', p.name, `${p.name} zahlt die Runde`);
-      else if (ts.loser) toast(`${p.name} ist raus, ${seated(ng).find(x => x.id === ts.loser)!.name} verliert`);
-      else say('rausgeschickt', p.name, `${p.name} hat sich rausgeschickt`);
+      if (kind === 'loss') say('chicRohr', p.name, tr(`${p.name} zahlt die Runde`, `${p.name} pays the round`));
+      else if (ts.loser) toast(tr(`${p.name} ist raus, ${seated(ng).find(x => x.id === ts.loser)!.name} verliert`, `${p.name} is out, ${seated(ng).find(x => x.id === ts.loser)!.name} loses`));
+      else say('rausgeschickt', p.name, tr(`${p.name} hat sich rausgeschickt`, `${p.name} sent themselves out`));
     },
     /** Schocken: n Deckel an den Verlierer, aus der Mitte oder vom Sieger (from) */
     tableGive(n: number | 'schock' | 'all', from: string | null = null, wurf?: string) {
@@ -572,12 +574,12 @@ export function createStore(repo: Repo, clock: Clock = realClock, prefs: Prefs =
       haptic(after.half > before.half ? 'success' : 'tap');
       // Wer hat die Hälfte verloren (bei Chic nicht unbedingt der Angetippte)
       const p = players.find(x => after.halves[x.id] > before.halves[x.id]);
-      if (p && n === 'schock' && !after.loser) { say('schockAus', p.name, `${p.name} verliert die Hälfte`); return; }
-      if (p && !after.loser) { toast(halfLabel(after.need, after.half) === 'Finale' ? `${p.name} verliert die Hälfte, jetzt das Finale` : `${p.name} verliert die Hälfte`); return; }
+      if (p && n === 'schock' && !after.loser) { say('schockAus', p.name, tr(`${p.name} verliert die Hälfte`, `${p.name} loses the half`)); return; }
+      if (p && !after.loser) { toast(after.need === 2 && after.half === 3 ? tr(`${p.name} verliert die Hälfte, jetzt das Finale`, `${p.name} loses the half, now the final`) : tr(`${p.name} verliert die Hälfte`, `${p.name} loses the half`)); return; }
       if (after.mode !== 'return' || after.loser) return;
       const gone = players.filter(x => after.out[x.id] && !before.out[x.id]).map(x => x.name);
-      if (before.phase === 1 && after.phase === 2) toast(gone.length ? `Mitte leer, ${names(gone)} ${gone.length > 1 ? 'sind' : 'ist'} raus` : 'Mitte leer');
-      else if (gone.length) toast(`${names(gone)} ist raus`);
+      if (before.phase === 1 && after.phase === 2) toast(gone.length ? tr(`Mitte leer, ${names(gone)} ${gone.length > 1 ? 'sind' : 'ist'} raus`, `Middle empty, ${names(gone)} ${gone.length > 1 ? 'are' : 'is'} out`) : tr('Mitte leer', 'Middle empty'));
+      else if (gone.length) toast(tr(`${names(gone)} ist raus`, `${names(gone)} is out`));
     },
     /** Sitzplatz am Tisch verschieben */
     moveSeat(from: number, to: number) {
@@ -611,7 +613,7 @@ export function createStore(repo: Repo, clock: Clock = realClock, prefs: Prefs =
       const next = [...players.slice(i + 1), ...players.slice(0, i)].find(p => scoreOf(g, e.ref as string, p.id) === null);
       if (next) { set({ edit: makeEdit(g, e.ref, next.id) }); return; }
       set({ sheet: null, edit: null });
-      if (roundFull(g, e.ref)) toast('Ergebnis komplett');
+      if (roundFull(g, e.ref)) toast(tr('Ergebnis komplett', 'Result complete'));
     },
     togglePhase() {
       haptic('tap');
@@ -680,7 +682,7 @@ export function createStore(repo: Repo, clock: Clock = realClock, prefs: Prefs =
       haptic('tap');
       const ng = setField(g, ref, who, 'bid', n, clock);
       set({ game: ng, undo: [...state.undo.slice(-99), g] }); persist(ng);
-      if (!bidTurn(ng, ref)) { set({ bidBar: null }); toast('Ansagen komplett'); }
+      if (!bidTurn(ng, ref)) { set({ bidBar: null }); toast(tr('Ansagen komplett', 'Bids complete')); }
     },
     /** Letzte Ansage zurücknehmen (der Spieler ist dann wieder dran) */
     bidBack() {
@@ -697,7 +699,7 @@ export function createStore(repo: Repo, clock: Clock = realClock, prefs: Prefs =
     bracketCreate(eventId: string, order: string[], o: { size: number; advance: number; bestOf: number }) {
       const e = state.events.find(x => x.id === eventId); if (!e || order.length < 2) return;
       actions.updateEventRaw({ ...e, bracket: createBracket(order, o, clock.uid), updatedAt: clock.now() });
-      haptic('success'); toast('Turnier gestartet');
+      haptic('success'); toast(tr('Turnier gestartet', 'Tournament started'));
     },
     /** Partie für einen Tisch starten: Spiel wählen, Spieler sind gesetzt */
     bracketPlay(eventId: string, matchId: string, t: Template) {
@@ -723,14 +725,14 @@ export function createStore(repo: Repo, clock: Clock = realClock, prefs: Prefs =
     bracketToast(before: Bracket, after: Bracket) {
       const name = (id: string) => state.players.find(p => p.id === id)?.name ?? '';
       const champ = champion(after);
-      if (champ) { toast(`${name(champ)} gewinnt das Turnier`); return; }
+      if (champ) { toast(tr(`${name(champ)} gewinnt das Turnier`, `${name(champ)} wins the tournament`)); return; }
       const changed = after.rounds.flatMap(r => r.matches).find(m => m.winners && !findMatch(before, m.id)?.winners);
-      if (changed?.winners) toast(`${names(changed.winners.map(name))} ${changed.winners.length > 1 ? 'kommen' : 'kommt'} weiter`);
+      if (changed?.winners) toast(tr(`${names(changed.winners.map(name))} ${changed.winners.length > 1 ? 'kommen' : 'kommt'} weiter`, `${names(changed.winners.map(name))} ${changed.winners.length > 1 ? 'go' : 'goes'} through`));
     },
     /** Serie vollständig speichern (Turnierbaum) */
     updateEventRaw(e: GameEvent) {
       set({ events: state.events.map(x => (x.id === e.id ? e : x)) });
-      repo.saveEvent(e).catch(() => toast('Speichern auf dem Gerät nicht möglich'));
+      repo.saveEvent(e).catch(() => toast(tr('Speichern auf dem Gerät nicht möglich', 'Could not save on this device')));
     },
     // ---------- Strichlisten
     /** Neue Strichliste zwischen zwei Personen, gleich geöffnet */
@@ -738,7 +740,7 @@ export function createStore(repo: Repo, clock: Clock = realClock, prefs: Prefs =
       if (!a || !b || a === b) return;
       const t = createTally(a, b, name, clock);
       set({ tallies: [t, ...state.tallies], tally: t.id, screen: 'tally' });
-      repo.saveTally?.(t).catch(() => toast('Speichern auf dem Gerät nicht möglich'));
+      repo.saveTally?.(t).catch(() => toast(tr('Speichern auf dem Gerät nicht möglich', 'Could not save on this device')));
     },
     openTally(id: string | null) { set({ tally: id, screen: id ? 'tally' : 'home' }); },
     /** Strichliste ändern und speichern (Strich, Notiz, Rückgängig, Ausgleichen, Löschen) */
@@ -748,10 +750,10 @@ export function createStore(repo: Repo, clock: Clock = realClock, prefs: Prefs =
         : kind === 'settle' ? settle(t, clock) : { ...t, deletedAt: clock.now(), updatedAt: clock.now() };
       if (nt === t) return;
       haptic(kind === 'settle' ? 'success' : 'tap');
-      repo.saveTally?.(nt).catch(() => toast('Speichern auf dem Gerät nicht möglich'));
-      if (kind === 'delete') { set({ tallies: state.tallies.filter(x => x.id !== t.id), tally: null, screen: 'home' }); toast('Strichliste gelöscht'); return; }
+      repo.saveTally?.(nt).catch(() => toast(tr('Speichern auf dem Gerät nicht möglich', 'Could not save on this device')));
+      if (kind === 'delete') { set({ tallies: state.tallies.filter(x => x.id !== t.id), tally: null, screen: 'home' }); toast(tr('Strichliste gelöscht', 'Tally deleted')); return; }
       set({ tallies: [nt, ...state.tallies.filter(x => x.id !== t.id)] });
-      if (kind === 'settle') toast('Ausgeglichen');
+      if (kind === 'settle') toast(tr('Ausgeglichen', 'Settled'));
       return kind === 'mark0' || kind === 'mark1' ? nt.marks[nt.marks.length - 1].id : undefined;
     },
     tallyNote(note: string) {
@@ -772,7 +774,7 @@ export function createStore(repo: Repo, clock: Clock = realClock, prefs: Prefs =
       const t = state.tallies.find(x => x.id === state.tally); if (!t) return;
       const nt = removeMark(t, markId, note, clock); if (nt === t) return;
       haptic('tap');
-      repo.saveTally?.(nt).catch(() => toast('Speichern auf dem Gerät nicht möglich'));
+      repo.saveTally?.(nt).catch(() => toast(tr('Speichern auf dem Gerät nicht möglich', 'Could not save on this device')));
       set({ tallies: [nt, ...state.tallies.filter(x => x.id !== t.id)] });
     },
     /** Scrabble: Schlussrunde mit den Reststeinen; wer zuerst fertig war, bekommt die Summe der anderen */
@@ -816,7 +818,7 @@ export function createStore(repo: Repo, clock: Clock = realClock, prefs: Prefs =
       }
       haptic('tap');
       set({ game: ng, undo: [...state.undo.slice(-99), g], sheet: null, rankRef: null }); persist(ng);
-      toast(`Runde ${roundNumber(ng, id)} eingetragen`);
+      toast(tr(`Runde ${roundNumber(ng, id)} eingetragen`, `Round ${roundNumber(ng, id)} entered`));
     },
     /** Skyjo: wer hat die Runde beendet; danach Punkte eintragen (im Block oder pro Spieler) */
     setEnder(playerId: string | null) {
@@ -889,7 +891,7 @@ export function createStore(repo: Repo, clock: Clock = realClock, prefs: Prefs =
       for (const p of seated(g)) if (tricks[p.id] !== undefined) ng = setField(ng, ref, p.id, 'tricks', tricks[p.id], clock);
       haptic('tap');
       set({ game: ng, undo: [...state.undo.slice(-99), g], sheet: null, rankRef: null }); persist(ng);
-      toast(`Runde ${roundNumber(ng, ref)} eingetragen`);
+      toast(tr(`Runde ${roundNumber(ng, ref)} eingetragen`, `Round ${roundNumber(ng, ref)} entered`));
     },
     /** Umschalten zwischen Block und manueller Eingabe pro Spieler; geht direkt dort weiter, wo man war */
     switchEntry(key: string) {
@@ -902,7 +904,7 @@ export function createStore(repo: Repo, clock: Clock = realClock, prefs: Prefs =
     setEntryMode(key: string, mode: EntryMode) {
       prefs.setMode?.(key, mode);
       set({ bidBar: null, sheet: null, pad: false, edit: null });
-      toast(mode === 'block' ? 'Eintragen im Block' : 'Eintragen einzeln');
+      toast(mode === 'block' ? tr('Eintragen im Block', 'Whole round entry') : tr('Eintragen einzeln', 'One by one entry'));
     },
     /** Weiter: nächster Spieler derselben Runde, nach dem letzten zurück zum Überblick. */
     next() {
@@ -917,7 +919,7 @@ export function createStore(repo: Repo, clock: Clock = realClock, prefs: Prefs =
       if (state.fromOverview && !isCats(g)) {
         const full = e.ref !== 'new' && roundFull(g, e.ref);
         set({ page: -1, edit: null, fromOverview: false, pad: false });
-        if (full) toast(`Runde ${roundNumber(g, e.ref)} komplett`);
+        if (full) toast(tr(`Runde ${roundNumber(g, e.ref)} komplett`, `Round ${roundNumber(g, e.ref)} complete`));
         return;
       }
       const players = seated(g), i = players.findIndex(p => p.id === e.playerId);
@@ -930,7 +932,7 @@ export function createStore(repo: Repo, clock: Clock = realClock, prefs: Prefs =
         }
         const fs = fieldsOf(g)!, full = roundFull(g, e.ref), firstDone = bidPhase(g, e.ref) === fs[1].key;
         set({ page: -1, edit: null, pad: false });
-        if (full) toast(`Runde ${roundNumber(g, e.ref)} komplett`);
+        if (full) toast(tr(`Runde ${roundNumber(g, e.ref)} komplett`, `Round ${roundNumber(g, e.ref)} complete`));
         else if (e.field === fs[0].key && firstDone) toast(`${fieldLabel(g, fs[0].key, true)} komplett`);
         return;
       }
@@ -956,8 +958,8 @@ export function createStore(repo: Repo, clock: Clock = realClock, prefs: Prefs =
       const moment = done ? roundMoment(g, e.ref as string) : null;
       if (state.pad) { set({ pad: false, edit: null }); if (moment) say(moment.e, moment.name, null); return; }
       set({ page: -1, edit: null });
-      if (moment) say(moment.e, moment.name, `Runde ${no} komplett`);
-      else if (done) toast(isResultOnly(g) ? 'Ergebnis komplett' : `Runde ${no} komplett`);
+      if (moment) say(moment.e, moment.name, tr(`Runde ${no} komplett`, `Round ${no} complete`));
+      else if (done) toast(isResultOnly(g) ? tr('Ergebnis komplett', 'Result complete') : tr(`Runde ${no} komplett`, `Round ${no} complete`));
     },
     openPad(ref: string, playerId: string) {
       const g = state.game; if (!g) return;
@@ -970,7 +972,7 @@ export function createStore(repo: Repo, clock: Clock = realClock, prefs: Prefs =
       }
       // Kniffel: Auswahl auf der Spielerseite, danach zurück zum Überblick
       if (isCats(g)) {
-        // Im Block: Auswahl der Werte direkt über dem Block; freie Felder (Chance) mit dem Ziffernblock
+        // Im Block: Auswahl der Werte direkt über dem Block; freie Felder (eigene ohne Vorgabe) mit dem Ziffernblock
         if (blockEntry(g) && modeOf(g.game.rules.key) === 'block') {
           const cat = liveRounds(g).find(r => r.id === ref)?.cat;
           if (catChoices(cat)) set({ sheet: 'catpick', pad: false, page: -1, edit: makeEdit(g, ref, playerId), fromOverview: true });
@@ -989,7 +991,7 @@ export function createStore(repo: Repo, clock: Clock = realClock, prefs: Prefs =
       if (cat?.fixed === 50 && e.ref !== 'new' && scoreOf(g, e.ref, e.playerId) === 50) { say('kniffel', seated(g).find(p => p.id === e.playerId)!.name, null); if ((prefs.getQuip?.() ?? 'brav') !== 'brav') return null; }
       const st = nextStep(g); if (st.kind === 'result') return null;
       const who = seated(g)[st.playerIndex];
-      return who.id !== e.playerId ? `${who.name} ist dran` : null;
+      return who.id !== e.playerId ? tr(`${who.name} ist dran`, `${who.name}'s turn`) : null;
     },
 
     // ---------- Ziffernblock
@@ -1019,7 +1021,7 @@ export function createStore(repo: Repo, clock: Clock = realClock, prefs: Prefs =
       const ref = e && e.ref !== 'new' && !liveRounds(restored).some(r => r.id === e.ref) ? 'new' : e?.ref;
       set({ game: restored, undo: state.undo.slice(0, -1), edit: e && ref ? makeEdit(restored, ref, e.playerId, e.field) : null });
       persist(restored);
-      toast('Rückgängig gemacht');
+      toast(tr('Rückgängig gemacht', 'Undone'));
     },
 
     // ---------- Menü & Ergebnis
@@ -1081,8 +1083,8 @@ export function createStore(repo: Repo, clock: Clock = realClock, prefs: Prefs =
           if (rn) extra = { ...extra, rn };
           return membersOf(f, x.player.id).map(pid => ({ id: clock.uid(), createdAt: t, updatedAt: t, gameId: f.game.id, playerId: pid, total: x.total, place: x.place, ...(extra ? { extra: { ...extra, ...(isTeamGame(f) ? { team: 1 } : {}) } } : isTeamGame(f) ? { extra: { team: 1 } } : {}) }));
         });
-        repo.saveResults(results).catch(() => toast('Speichern auf dem Gerät nicht möglich'));
-        const h: HistGame = { id: f.game.id, key: f.game.rules.key, name: f.game.rules.name, finishedAt: t, occasion: ev?.name ?? null, eventId: ev?.id ?? null,
+        repo.saveResults(results).catch(() => toast(tr('Speichern auf dem Gerät nicht möglich', 'Could not save on this device')));
+        const h: HistGame = { id: f.game.id, key: f.game.rules.key, name: shown(f.game.rules.name), finishedAt: t, occasion: ev?.name ?? null, eventId: ev?.id ?? null,
           results: results.map(r => ({ playerId: r.playerId, total: r.total, place: r.place, extra: r.extra })) };
         set({ history: [h, ...state.history] });
         // Turnier: Ergebnis zählt für den Tisch, Sieger rücken vor
@@ -1092,7 +1094,7 @@ export function createStore(repo: Repo, clock: Clock = realClock, prefs: Prefs =
             // Freies Spiel ohne Vorlage bleibt eine Einmal-Partie (nur im Verlauf)
       const auto = false;
       set({ bidBar: null, game: null, undo: [], sheet: null, screen: 'home', page: -1, edit: null });
-      toast(auto ? 'Partie und Vorlage gespeichert' : 'Partie gespeichert');
+      toast(auto ? tr('Partie und Vorlage gespeichert', 'Game and template saved') : tr('Partie gespeichert', 'Game saved'));
     },
     /** Oina no: Partie speichern und gleich noch eine mit denselben Regeln, Spielern und Plätzen */
     oinaNo(eventId: string | null = null) {
@@ -1106,7 +1108,7 @@ export function createStore(repo: Repo, clock: Clock = realClock, prefs: Prefs =
       if (seated(ng).length < Math.max(1, rules.players.min)) return;
       set({ bidBar: null, game: ng, undo: [], screen: 'game', page: -1, edit: null, pad: false, sheet: null, fireMode: false, chicMode: null, tokenTo: null });
       persist(ng);
-      toast('Oina no! Neue Partie läuft');
+      toast(tr('Oina no! Neue Partie läuft', 'Oina no! New game on'));
     },
     // ---------- Verlauf und Spieler
     openTab(screen: 'home' | 'history' | 'events' | 'people') { set({ screen, detail: null, profile: null, series: null }); },
@@ -1118,7 +1120,7 @@ export function createStore(repo: Repo, clock: Clock = realClock, prefs: Prefs =
       const t = clock.now();
       const e: GameEvent = { id: clock.uid(), name: n, createdAt: t, updatedAt: t };
       set({ events: [...state.events, e] });
-      repo.saveEvent(e).catch(() => toast('Speichern auf dem Gerät nicht möglich'));
+      repo.saveEvent(e).catch(() => toast(tr('Speichern auf dem Gerät nicht möglich', 'Could not save on this device')));
       return e;
     },
     /** Serie starten (Spieleabend, Urlaub …): läuft, bis sie beendet wird; neue Partien gehören dazu */
@@ -1135,7 +1137,7 @@ export function createStore(repo: Repo, clock: Clock = realClock, prefs: Prefs =
       // Mehrere Serien dürfen gleichzeitig laufen; die passende wählt man beim Beenden einer Partie
       const events = state.events.map(e => (e.id === id ? { ...e, active: true, endedAt: null, updatedAt: t } : e));
       set({ events });
-      for (const e of events.filter(x => x.updatedAt === t)) repo.saveEvent(e).catch(() => toast('Speichern auf dem Gerät nicht möglich'));
+      for (const e of events.filter(x => x.updatedAt === t)) repo.saveEvent(e).catch(() => toast(tr('Speichern auf dem Gerät nicht möglich', 'Could not save on this device')));
       try { localStorage.setItem('pz:lastEvent', id); } catch { /* egal */ }
     },
     /** Serie beenden: sie bekommt ihre Abschlussseite */
@@ -1143,27 +1145,27 @@ export function createStore(repo: Repo, clock: Clock = realClock, prefs: Prefs =
       const old = state.events.find(e => e.id === id); if (!old) return;
       const e = { ...old, active: false, endedAt: clock.now(), updatedAt: clock.now() };
       set({ events: state.events.map(x => (x.id === id ? e : x)) });
-      repo.saveEvent(e).catch(() => toast('Speichern auf dem Gerät nicht möglich'));
+      repo.saveEvent(e).catch(() => toast(tr('Speichern auf dem Gerät nicht möglich', 'Could not save on this device')));
     },
     updateEvent(id: string, patch: Partial<Pick<GameEvent, 'name' | 'points' | 'banner'>>) {
       const old = state.events.find(e => e.id === id); if (!old) return;
       if (patch.name !== undefined && !patch.name.trim()) return;
       const e = { ...old, ...patch, updatedAt: clock.now() };
       set({ events: state.events.map(x => (x.id === id ? e : x)), history: patch.name ? state.history.map(h => (h.eventId === id ? { ...h, occasion: e.name } : h)) : state.history });
-      repo.saveEvent(e).catch(() => toast('Speichern auf dem Gerät nicht möglich'));
+      repo.saveEvent(e).catch(() => toast(tr('Speichern auf dem Gerät nicht möglich', 'Could not save on this device')));
     },
     /** Partie im Verlauf einer Serie zuordnen oder lösen */
     setGameEvent(gameId: string, eventId: string | null) {
       const ev = eventId ? state.events.find(e => e.id === eventId) : undefined;
       set({ history: state.history.map(h => (h.id === gameId ? { ...h, eventId: ev?.id ?? null, occasion: ev?.name ?? null } : h)) });
-      repo.setGameEvent(gameId, ev?.id ?? null, clock.now()).catch(() => toast('Speichern auf dem Gerät nicht möglich'));
+      repo.setGameEvent(gameId, ev?.id ?? null, clock.now()).catch(() => toast(tr('Speichern auf dem Gerät nicht möglich', 'Could not save on this device')));
     },
     /** Partie aus dem Verlauf löschen; Statistik rechnet ohne sie */
     deleteHistoryGame(id: string) {
       const h = state.history.find(x => x.id === id); if (!h) return;
       set({ history: state.history.filter(x => x.id !== id), detail: null });
-      repo.deleteGame(id, clock.now()).catch(() => toast('Speichern auf dem Gerät nicht möglich'));
-      toast(`${h.name} gelöscht`);
+      repo.deleteGame(id, clock.now()).catch(() => toast(tr('Speichern auf dem Gerät nicht möglich', 'Could not save on this device')));
+      toast(tr(`${h.name} gelöscht`, `${h.name} deleted`));
     },
     openSeries(id: string) { set({ screen: 'series', series: { id, sort: 'perf' }, detail: null }); },
     setSeriesSort(sort: SeriesSort) { if (state.series) set({ series: { ...state.series, sort } }); },
@@ -1185,30 +1187,30 @@ export function createStore(repo: Repo, clock: Clock = realClock, prefs: Prefs =
       const t = clock.now();
       persist({ ...g, game: { ...g.game, status: 'abandoned', updatedAt: t, deletedAt: t } });
       set({ bidBar: null, game: null, undo: [], sheet: null, screen: 'home', page: -1, edit: null });
-      if (!quiet || anyScore(g)) toast('Partie verworfen');
+      if (!quiet || anyScore(g)) toast(tr('Partie verworfen', 'Game discarded'));
     },
     /** Kurze Meldung (z. B. aus der Oberfläche) */
     notify(text: string) { toast(text); },
     /** Spieler löschen: verschwindet aus Auswahl und Liste, der Name bleibt im Verlauf */
     deletePlayer(id: string) {
       const p = state.players.find(x => x.id === id); if (!p) return;
-      if ([state.game, ...state.parked].some(x => x && playsIn(x, id))) { toast(`${p.name} spielt gerade mit`); return; }
+      if ([state.game, ...state.parked].some(x => x && playsIn(x, id))) { toast(tr(`${p.name} spielt gerade mit`, `${p.name} is in a running game`)); return; }
       const t = clock.now(), gone = { ...p, updatedAt: t, deletedAt: t };
       const selected = state.selected.filter(x => x !== id);
       writeLast(readLast().filter(x => x !== id));
       set({ players: state.players.filter(x => x.id !== id), formerPlayers: [...state.formerPlayers, gone], selected, screen: 'people', profile: null, editPlayer: null });
-      repo.savePlayer(gone).catch(() => toast('Speichern auf dem Gerät nicht möglich'));
-      toast(`${p.name} gelöscht`);
+      repo.savePlayer(gone).catch(() => toast(tr('Speichern auf dem Gerät nicht möglich', 'Could not save on this device')));
+      toast(tr(`${p.name} gelöscht`, `${p.name} deleted`));
     },
     /** Spieler umbenennen (Name bleibt eindeutig) */
     renamePlayer(id: string, raw: string) {
       const name = raw.trim().slice(0, 18), p = state.players.find(x => x.id === id);
       if (!p || !name || name === p.name) return;
-      if (state.players.some(x => x.id !== id && x.name.toLowerCase() === name.toLowerCase())) { toast(`${name} gibt es schon`); return; }
+      if (state.players.some(x => x.id !== id && x.name.toLowerCase() === name.toLowerCase())) { toast(tr(`${name} gibt es schon`, `${name} already exists`)); return; }
       const np = { ...p, name, updatedAt: clock.now() };
       const g = state.game && { ...state.game, players: state.game.players.map(x => (x.id === id ? { ...x, name } : x)) };
       set({ players: state.players.map(x => (x.id === id ? np : x)), game: g });
-      repo.savePlayer(np).catch(() => toast('Speichern auf dem Gerät nicht möglich'));
+      repo.savePlayer(np).catch(() => toast(tr('Speichern auf dem Gerät nicht möglich', 'Could not save on this device')));
     },
     openPlayerEdit(id: string) { set({ screen: 'playerEdit', editPlayer: id }); },
     /** Farbe ändern (auch in der laufenden Partie) */
@@ -1217,7 +1219,7 @@ export function createStore(repo: Repo, clock: Clock = realClock, prefs: Prefs =
       const np = { ...p, color, updatedAt: clock.now() };
       const g = state.game && { ...state.game, players: state.game.players.map(x => (x.id === id ? { ...x, color } : x)) };
       set({ players: state.players.map(x => (x.id === id ? np : x)), game: g });
-      repo.savePlayer(np).catch(() => toast('Speichern auf dem Gerät nicht möglich'));
+      repo.savePlayer(np).catch(() => toast(tr('Speichern auf dem Gerät nicht möglich', 'Could not save on this device')));
       if (g) persist(g);
     },
     /** Foto setzen oder entfernen */
@@ -1225,7 +1227,7 @@ export function createStore(repo: Repo, clock: Clock = realClock, prefs: Prefs =
       const p = state.players.find(x => x.id === id); if (!p) return;
       const np = { ...p, photo, updatedAt: clock.now() };
       set({ players: state.players.map(x => (x.id === id ? np : x)) });
-      repo.savePlayer(np).catch(() => toast('Speichern auf dem Gerät nicht möglich'));
+      repo.savePlayer(np).catch(() => toast(tr('Speichern auf dem Gerät nicht möglich', 'Could not save on this device')));
     },
     /** Sich selbst als Spieler markieren (null: niemand) */
     setSelf(id: string | null) {
@@ -1233,7 +1235,7 @@ export function createStore(repo: Repo, clock: Clock = realClock, prefs: Prefs =
       const changed = state.players.filter(p => !!p.self !== (p.id === id)).map(p => ({ ...p, self: p.id === id, updatedAt: t }));
       if (!changed.length) return;
       set({ players: state.players.map(p => changed.find(c => c.id === p.id) ?? p) });
-      changed.forEach(p => repo.savePlayer(p).catch(() => toast('Speichern auf dem Gerät nicht möglich')));
+      changed.forEach(p => repo.savePlayer(p).catch(() => toast(tr('Speichern auf dem Gerät nicht möglich', 'Could not save on this device'))));
     },
     /** Neuen Spieler anlegen und gleich als „Das bin ich“ markieren */
     async addSelf(rawName: string) {

@@ -1,7 +1,10 @@
+import { LOCALE, ordinal, plural, tr } from '../i18n';
 import { act, useApp } from '../store';
-import { DEFAULT_POINTS, dayStar, matchdays, seriesAwards, seriesGames, seriesPlaces, seriesTable, tableMoves, type SeriesRow, type SeriesSort } from '../game/stats';
+import { DEFAULT_POINTS, dayStar, matchdays, seriesAwards, seriesGames, seriesPlaces, seriesTable, tableMoves, type HistGame, type SeriesRow, type SeriesSort } from '../game/stats';
+import { fmt } from '../lib/color';
 import { BANNERS, bannerOf, seriesChampScene } from './banners';
 import { GameDetail } from './History';
+import { FrontStrip } from './FrontPage';
 import { TournamentSetup, TournamentView } from './Tournament';
 import { useState } from 'react';
 import { AWARD_ART } from './awardArt';
@@ -10,7 +13,7 @@ import { GameIcon } from './GamePage';
 import { Crown, IconBack } from './icons';
 import { dateShort, fmtPerf, iconFor, nameList, playerOf, spanOf } from './lookup';
 
-const dec = (n: number) => n.toLocaleString('de-DE', { maximumFractionDigits: 1 });
+const dec = (n: number) => n.toLocaleString(LOCALE, { maximumFractionDigits: 1 });
 const VALUE: Record<SeriesSort, (r: SeriesRow) => string> = {
   perf: r => fmtPerf(r.perf), points: r => String(r.points), avg: r => dec(r.avg), rate: r => r.rate + ' %'
 };
@@ -18,9 +21,9 @@ const VALUE: Record<SeriesSort, (r: SeriesRow) => string> = {
 /** Bewegung seit dem letzten Spieltag: kleines Dreieck nach oben oder unten, „neu“ für Neue */
 function Move({ m }: { m: number | 'neu' | undefined }) {
   if (m === undefined) return null;
-  if (m === 'neu') return <span className="mv neu">neu</span>;
+  if (m === 'neu') return <span className="mv neu">{tr('neu', 'new')}</span>;
   if (m === 0) return <span className="mv same" aria-label="unverändert" />;
-  return <span className={'mv ' + (m > 0 ? 'up' : 'down')} aria-label={m > 0 ? `${m} hoch` : `${-m} runter`}><i />{Math.abs(m)}</span>;
+  return <span className={'mv ' + (m > 0 ? 'up' : 'down')} aria-label={m > 0 ? tr(`${m} hoch`, `up ${m}`) : tr(`${-m} runter`, `down ${-m}`)}><i />{Math.abs(m)}</span>;
 }
 /** Rote Laterne: kleine rote Laterne für den Letzten */
 function Lantern() {
@@ -31,6 +34,7 @@ function Lantern() {
 export function Series() {
   const { series, events, history, players } = useApp();
   const [open, setOpen] = useState<string | null>(null);
+  const [kindOpen, setKindOpen] = useState<string | null>(null);
   const ev = events.find(e => e.id === series?.id);
   if (!series || !ev) return null;
   const a = act(), pts = ev.points ?? DEFAULT_POINTS;
@@ -56,85 +60,10 @@ export function Series() {
   const lantern = liga && rows.length >= 3 && lanternIds.length === 1 ? lanternIds[0] : null;
   // Teilnehmer: alle, die in einer Partie der Serie mitgespielt haben (Reihenfolge wie die Tabelle)
   const people = rows.map(r => ({ ...playerOf(players, r.playerId), id: r.playerId }));
-  return (
-    <section className="screen" id="s-series">
-      <div className="top gutter">
-        <button className="icon-btn" onClick={() => a.goBack(a.closeSeries)} aria-label="Zurück"><IconBack /></button>
-        <div className="grow"><h2>{ev.kind === 'turnier' ? 'Turnier' : ev.kind === 'liga' ? 'Liga' : 'Serie'}</h2></div>
-      </div>
-      <div className="scroll">
-        <div className="gutter pf-body">
-          <div className="ser-banner" dangerouslySetInnerHTML={{ __html: banner.svg }} />
-          <div className="ser-hero">
-            {ev.active && <span className="ser-badge">Läuft</span>}
-            <h1>{ev.name}</h1>
-            <small>{games.length ? `${games.length} ${games.length === 1 ? 'Partie' : 'Partien'}, ${spanOf(games.map(g => g.finishedAt))}` : 'Noch keine Partien'}</small>
-            {people.length > 0 && <div className="ser-people" id="series-people">
-              {people.map(p => <button key={p.id} className="ser-person" onClick={() => a.openProfile(p.id)}><Avatar p={p} /><span>{p.name}</span></button>)}
-            </div>}
-          </div>
-          {done && kind !== 'turnier' && champ.length > 0 && <div className="ser-champ-card">
-            <div className="ser-trophy" dangerouslySetInnerHTML={{ __html: seriesChampScene() }} />
-            <div className="ser-champ">{names(champ)} {liga ? (champ.length > 1 ? 'holen den Titel' : 'holt den Titel') : (champ.length > 1 ? 'gewinnen die Serie' : 'gewinnt die Serie')}</div>
-            {lantern && <div className="ser-lantern"><Lantern />Rote Laterne für {playerOf(players, lantern).name}</div>}
-          </div>}
-          {ev.active
-            ? <button className="secondary ser-end" id="series-end" onClick={() => a.endEvent(ev.id)}>{ev.kind === 'turnier' ? 'Turnier beenden' : ev.kind === 'liga' ? 'Liga beenden' : 'Serie beenden'}</button>
-            : <button className="secondary ser-end" id="series-resume" onClick={() => a.resumeEvent(ev.id)}>{ev.endedAt ? 'Fortsetzen' : 'Starten'}</button>}
-          {awards.length > 0 && <div className="group"><div className="eyebrow">Auszeichnungen</div>
-            <div className="ser-awards">
-              {awards.map(x => (
-                <div key={x.key} className={'award a-' + x.key}>
-                  <span className="award-ill" dangerouslySetInnerHTML={{ __html: AWARD_ART[x.key] }} />
-                  <small>{x.label}</small>
-                  <b>{x.n}<em>{x.unit}</em></b>
-                  <span className="award-who">{names(x.who)}</span>
-                </div>
-              ))}
-            </div>
-          </div>}
-          {kind === 'turnier' && (ev.bracket ? <TournamentView ev={ev} /> : <TournamentSetup ev={ev} />)}
-          {kind !== 'turnier' && rows.length > 0 && <>
-            {star && <div className="ser-star" id="series-star">
-              <span className="ser-star-ic" aria-hidden="true" />
-              <Avatar p={playerOf(players, star.playerId)} />
-              <span className="t"><small>Spieler des Spieltags</small><b>{playerOf(players, star.playerId).name}</b>
-                <span>{star.points} Punkte, {star.wins} {star.wins === 1 ? 'Sieg' : 'Siege'} am {dateShort(star.day + 'T12:00:00')}</span></span>
-            </div>}
-            <div className="eyebrow ser-table-h">{liga ? `Tabelle nach Spieltag ${days.length}` : 'Tabelle'}</div>
-            <div className="seg" role="group" aria-label="Wertung">
-              <button id="sort-perf" aria-pressed={series.sort === 'perf'} onClick={() => a.setSeriesSort('perf')}>Leistung</button>
-              <button id="sort-points" aria-pressed={series.sort === 'points'} onClick={() => a.setSeriesSort('points')}>Punkte</button>
-              <button id="sort-avg" aria-pressed={series.sort === 'avg'} onClick={() => a.setSeriesSort('avg')}>Schnitt</button>
-            </div>
-            <div className="podium ser-table">
-              {rows.map((r, i) => {
-                const p = playerOf(players, r.playerId);
-                return (
-                  <button key={r.playerId} className={'prow' + (places[i] === 1 ? ' win' : '') + (lantern === r.playerId ? ' lantern' : '')} onClick={() => a.openProfile(r.playerId)}>
-                    <span className="place">{places[i]}</span><Move m={moves[r.playerId]} /><Avatar p={p} />
-                    <span className="nm">{p.name}<small>{lantern === r.playerId ? 'Rote Laterne' : `${r.played} ${r.played === 1 ? 'Partie' : 'Partien'}, ${r.wins} ${r.wins === 1 ? 'Sieg' : 'Siege'}`}</small></span>
-                    {places[i] === 1 && <Crown />}{lantern === r.playerId && <Lantern />}<span className="pts">{VALUE[series.sort](r)}</span>
-                  </button>
-                );
-              })}
-            </div>
-            <div className="group"><div className="eyebrow">Spiele</div>
-              <div className="list">
-                {seriesGames(games).map(x => {
-                  const ic = iconFor(x.key, x.name);
-                  return (
-                    <div key={x.key} className="row">
-                      <GameIcon icon={ic.icon} tint={ic.tint} />
-                      <span className="t"><b>{x.name}</b><small>{x.played} {x.played === 1 ? 'Partie' : 'Partien'}</small></span>
-                      <span className="win-stack">{x.leaders.slice(0, 3).map(id => <Avatar key={id} p={playerOf(players, id)} />)}</span>
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
+  // Partien nach Tag (Spieltag bei der Liga), antippen zeigt Plätze und Punkte
+  const dayList = <>
             {[...days].reverse().map((d, k) => (
-              <div key={d.day} className="group"><div className="eyebrow">{liga ? `Spieltag ${days.length - k}, ` : ''}{dateShort(d.day + 'T12:00:00')}</div>
+              <div key={d.day} className="group"><div className="eyebrow">{liga ? tr(`Spieltag ${days.length - k}, `, `Matchday ${days.length - k}, `) : ''}{dateShort(d.day + 'T12:00:00')}</div>
                 <div className="list">
                   {[...d.games].reverse().map(h => {
                     const ic = iconFor(h.key, h.name);
@@ -149,21 +78,102 @@ export function Series() {
                 </div>
               </div>
             ))}
+  </>;
+  return (
+    <section className="screen" id="s-series">
+      <div className="top gutter">
+        <button className="icon-btn" onClick={() => a.goBack(a.closeSeries)} aria-label={tr('Zurück', 'Back')}><IconBack /></button>
+        <div className="grow"><h2>{ev.kind === 'turnier' ? tr('Turnier', 'Tournament') : ev.kind === 'liga' ? tr('Liga', 'League') : tr('Serie', 'Series')}</h2></div>
+      </div>
+      <div className="scroll">
+        <div className="gutter pf-body">
+          <div className="ser-banner" dangerouslySetInnerHTML={{ __html: banner.svg }} />
+          <div className="ser-hero">
+            {ev.active && <span className="ser-badge">{tr('Läuft', 'Running')}</span>}
+            <h1>{ev.name}</h1>
+            <small>{games.length ? `${plural(games.length, 'Partie', 'Partien', 'game', 'games')}, ${spanOf(games.map(g => g.finishedAt))}` : tr('Noch keine Partien', 'No games yet')}</small>
+            {people.length > 0 && <div className="ser-people" id="series-people">
+              {people.map(p => <button key={p.id} className="ser-person" onClick={() => a.openProfile(p.id)}><Avatar p={p} /><span>{p.name}</span></button>)}
+            </div>}
+          </div>
+          {done && kind !== 'turnier' && champ.length > 0 && <div className="ser-champ-card">
+            <div className="ser-trophy" dangerouslySetInnerHTML={{ __html: seriesChampScene() }} />
+            <div className="ser-champ">{names(champ)} {liga ? (champ.length > 1 ? tr('holen den Titel', 'take the title') : tr('holt den Titel', 'takes the title')) : (champ.length > 1 ? tr('gewinnen die Serie', 'win the series') : tr('gewinnt die Serie', 'wins the series'))}</div>
+            {lantern && <div className="ser-lantern"><Lantern />{tr('Rote Laterne für ', 'Lanterne rouge for ')}{playerOf(players, lantern).name}</div>}
+          </div>}
+          {ev.active
+            ? <button className="secondary ser-end" id="series-end" onClick={() => a.endEvent(ev.id)}>{ev.kind === 'turnier' ? tr('Turnier beenden', 'End tournament') : ev.kind === 'liga' ? tr('Liga beenden', 'End league') : tr('Serie beenden', 'End series')}</button>
+            : <button className="secondary ser-end" id="series-resume" onClick={() => a.resumeEvent(ev.id)}>{ev.endedAt ? tr('Fortsetzen', 'Continue') : tr('Starten', 'Start')}</button>}
+          <FrontStrip eventId={ev.id} />
+          {awards.length > 0 && <div className="group"><div className="eyebrow">{tr('Auszeichnungen', 'Awards')}</div>
+            <div className="ser-awards">
+              {awards.map(x => (
+                <div key={x.key} className={'award a-' + x.key}>
+                  <span className="award-ill" dangerouslySetInnerHTML={{ __html: AWARD_ART[x.key] }} />
+                  <small>{x.label}</small>
+                  <b>{x.n}<em>{x.unit}</em></b>
+                  <span className="award-who">{names(x.who)}</span>
+                </div>
+              ))}
+            </div>
+          </div>}
+          {kind === 'turnier' && (ev.bracket ? <TournamentView ev={ev} /> : <TournamentSetup ev={ev} />)}
+          {kind === 'turnier' && dayList}
+          {kind !== 'turnier' && rows.length > 0 && <>
+            {star && <div className="ser-star" id="series-star">
+              <span className="ser-star-ic" aria-hidden="true" />
+              <Avatar p={playerOf(players, star.playerId)} />
+              <span className="t"><small>{tr('Spieler des Spieltags', 'Player of the matchday')}</small><b>{playerOf(players, star.playerId).name}</b>
+                <span>{tr(`${star.points} Punkte, ${star.wins} ${star.wins === 1 ? 'Sieg' : 'Siege'} am ${dateShort(star.day + 'T12:00:00')}`, `${star.points} points, ${star.wins} ${star.wins === 1 ? 'win' : 'wins'} on ${dateShort(star.day + 'T12:00:00')}`)}</span></span>
+            </div>}
+            <div className="eyebrow ser-table-h">{liga ? tr(`Tabelle nach Spieltag ${days.length}`, `Table after matchday ${days.length}`) : tr('Tabelle', 'Table')}</div>
+            <div className="seg" role="group" aria-label={tr('Wertung', 'Ranking')}>
+              <button id="sort-perf" aria-pressed={series.sort === 'perf'} onClick={() => a.setSeriesSort('perf')}>{tr('Leistung', 'Performance')}</button>
+              <button id="sort-points" aria-pressed={series.sort === 'points'} onClick={() => a.setSeriesSort('points')}>{tr('Punkte', 'Points')}</button>
+              <button id="sort-avg" aria-pressed={series.sort === 'avg'} onClick={() => a.setSeriesSort('avg')}>{tr('Schnitt', 'Average')}</button>
+            </div>
+            <div className="podium ser-table">
+              {rows.map((r, i) => {
+                const p = playerOf(players, r.playerId);
+                return (
+                  <button key={r.playerId} className={'prow' + (places[i] === 1 ? ' win' : '') + (lantern === r.playerId ? ' lantern' : '')} onClick={() => a.openProfile(r.playerId)}>
+                    <span className="place">{places[i]}</span><Move m={moves[r.playerId]} /><Avatar p={p} />
+                    <span className="nm">{p.name}<small>{lantern === r.playerId ? tr('Rote Laterne', 'Lanterne rouge') : `${plural(r.played, 'Partie', 'Partien', 'game', 'games')}, ${plural(r.wins, 'Sieg', 'Siege', 'win', 'wins')}`}</small></span>
+                    {places[i] === 1 && <Crown />}{lantern === r.playerId && <Lantern />}<span className="pts">{VALUE[series.sort](r)}</span>
+                  </button>
+                );
+              })}
+            </div>
+            <div className="group"><div className="eyebrow">{tr('Spiele', 'Games')}</div>
+              <div className="list">
+                {seriesGames(games).map(x => {
+                  const ic = iconFor(x.key, x.name);
+                  return (
+                    <button key={x.key} className="row ser-kind" onClick={() => setKindOpen(x.key)}>
+                      <GameIcon icon={ic.icon} tint={ic.tint} />
+                      <span className="t"><b>{x.name}</b><small>{plural(x.played, 'Partie', 'Partien', 'game', 'games')}</small></span>
+                      <span className="win-stack">{x.leaders.slice(0, 3).map(id => <Avatar key={id} p={playerOf(players, id)} />)}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+            {dayList}
           </>}
-          {kind !== 'turnier' && <div className="group"><div className="eyebrow">Platzpunkte</div>
+          {kind !== 'turnier' && <div className="group"><div className="eyebrow">{tr('Platzpunkte', 'Points per place')}</div>
             <div className="card ser-points">
               {Array.from({ length: size }, (_, i) => (
                 <div key={i} className="pt-row">
-                  <span className="pt-place">{i + 1}. Platz</span>
-                  <button className="pt-btn" aria-label={`Platz ${i + 1} weniger`} onClick={() => setPt(i, -1)} disabled={!(pts[i] ?? 0)}>−</button>
+                  <span className="pt-place">{tr(`${i + 1}. Platz`, ordinal(i + 1) + ' place')}</span>
+                  <button className="pt-btn" aria-label={tr(`Platz ${i + 1} weniger`, `Place ${i + 1} fewer`)} onClick={() => setPt(i, -1)} disabled={!(pts[i] ?? 0)}>−</button>
                   <b className="pt-val" id={`pt-${i + 1}`}>{pts[i] ?? 0}</b>
-                  <button className="pt-btn" aria-label={`Platz ${i + 1} mehr`} onClick={() => setPt(i, 1)}>+</button>
+                  <button className="pt-btn" aria-label={tr(`Platz ${i + 1} mehr`, `Place ${i + 1} more`)} onClick={() => setPt(i, 1)}>+</button>
                 </div>
               ))}
-              {!isDefault && <button className="text-btn pt-reset" onClick={() => a.updateEvent(ev.id, { points: [...DEFAULT_POINTS] })}>Vorschlag 3, 2, 1</button>}
+              {!isDefault && <button className="text-btn pt-reset" onClick={() => a.updateEvent(ev.id, { points: [...DEFAULT_POINTS] })}>{tr('Vorschlag 3, 2, 1', 'Default 3, 2, 1')}</button>}
             </div>
           </div>}
-          <div className="group"><div className="eyebrow">Banner</div>
+          <div className="group"><div className="eyebrow">{tr('Banner', 'Banner')}</div>
             <div className="ser-banners">
               {BANNERS.map((b, i) => (
                 <button key={b.name} className="ser-bthumb" aria-pressed={banner.i === i} aria-label={b.name} id={`banner-${i}`} onClick={() => a.updateEvent(ev.id, { banner: i })}
@@ -171,14 +181,48 @@ export function Series() {
               ))}
             </div>
           </div>
-          <div className="group"><div className="eyebrow">Name</div>
-            <input className="ser-rename" id="series-rename" defaultValue={ev.name} maxLength={32} autoComplete="off" aria-label="Name der Serie"
+          <div className="group"><div className="eyebrow">{tr('Name', 'Name')}</div>
+            <input className="ser-rename" id="series-rename" defaultValue={ev.name} maxLength={32} autoComplete="off" aria-label={tr('Name der Serie', 'Series name')}
               onBlur={e => a.updateEvent(ev.id, { name: e.target.value })} onKeyDown={e => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur(); }} />
           </div>
         </div>
       </div>
+      {kindOpen && <KindSheet games={games.filter(g => g.key === kindOpen)} onClose={() => setKindOpen(null)} />}
       {open && games.some(h => h.id === open) && <GameDetail h={games.find(h => h.id === open)!} onClose={() => setOpen(null)} />}
     </section>
   );
 }
 
+
+/** Alle Partien eines Spiels in der Serie: je Partie Datum, Plätze und Punkte */
+function KindSheet({ games, onClose }: { games: HistGame[]; onClose: () => void }) {
+  const { players } = useApp();
+  if (!games.length) return null;
+  return (
+    <>
+      <div className="scrim" onClick={onClose} />
+      <div className="bsheet" id="ser-kind" role="dialog" aria-label={games[0].name}>
+        <div className="grab" />
+        <div className="sheet-body">
+          <h3>{games[0].name}</h3>
+          {[...games].reverse().map(h => (
+            <div key={h.id} className="group">
+              <div className="eyebrow">{dateShort(h.finishedAt)}</div>
+              <div className="podium">
+                {h.results.map(r => {
+                  const p = playerOf(players, r.playerId);
+                  return (
+                    <button key={r.playerId} className={'prow' + (r.place === 1 ? ' win' : '')} onClick={() => act().openProfile(r.playerId)}>
+                      <span className="place">{r.place}</span><Avatar p={p} /><span className="nm">{p.name}</span>
+                      {r.place === 1 && <Crown />}<span className="pts">{fmt(r.total)}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+    </>
+  );
+}

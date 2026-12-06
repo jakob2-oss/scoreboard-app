@@ -1,3 +1,4 @@
+import { shown, LOCALE, tr } from '../i18n';
 import type { Player } from '../model/types';
 import { GAMES } from '../game/games';
 import { GAME_ART, ownArt } from './art';
@@ -19,11 +20,11 @@ export function iconFor(key: string, name = ''): { icon: string; tint: string } 
 let former: Player[] = [];
 export const registerFormer = (list: Player[]) => { former = list; };
 export const playerOf = (players: Player[], id: string): Pick<Player, 'name' | 'color' | 'photo' | 'self'> =>
-  players.find(p => p.id === id) ?? former.find(p => p.id === id) ?? { name: 'Unbekannt', color: '#c9c6dc' };
+  players.find(p => p.id === id) ?? former.find(p => p.id === id) ?? { name: tr('Unbekannt', 'Unknown'), color: '#c9c6dc' };
 
-export const dateLong = (iso: string) => new Date(iso).toLocaleDateString('de-DE', { day: 'numeric', month: 'long', year: 'numeric' });
-export const dateShort = (iso: string) => new Date(iso).toLocaleDateString('de-DE', { day: 'numeric', month: 'short' });
-export const monthOf = (iso: string) => new Date(iso).toLocaleDateString('de-DE', { month: 'long', year: 'numeric' });
+export const dateLong = (iso: string) => new Date(iso).toLocaleDateString(LOCALE, { day: 'numeric', month: 'long', year: 'numeric' });
+export const dateShort = (iso: string) => new Date(iso).toLocaleDateString(LOCALE, { day: 'numeric', month: 'short' });
+export const monthOf = (iso: string) => new Date(iso).toLocaleDateString(LOCALE, { month: 'long', year: 'numeric' });
 
 /** Serien, zuletzt bespielte oder angelegte zuerst */
 export function recentEvents<E extends { id: string; createdAt: string }>(events: E[], history: { eventId?: string | null; finishedAt: string }[]): E[] {
@@ -36,16 +37,19 @@ export function spanOf(dates: string[]): string {
   if (!dates.length) return '';
   const s = [...dates].sort(), a = new Date(s[0]), b = new Date(s[s.length - 1]);
   if (a.toDateString() === b.toDateString()) return dateLong(s[0]);
-  const m = (d: Date, y: boolean) => d.toLocaleDateString('de-DE', y ? { month: 'long', year: 'numeric' } : { month: 'long' });
+  const m = (d: Date, y: boolean) => d.toLocaleDateString(LOCALE, y ? { month: 'long', year: 'numeric' } : { month: 'long' });
   if (a.getMonth() === b.getMonth() && a.getFullYear() === b.getFullYear()) return m(a, true);
-  return `${m(a, a.getFullYear() !== b.getFullYear())} bis ${m(b, true)}`;
+  return `${m(a, a.getFullYear() !== b.getFullYear())}${tr(' bis ', ' to ')}${m(b, true)}`;
 }
 
 /** Leistung als Faktor der Erwartung, z. B. „1,6×“ */
-export const fmtPerf = (x: number) => x.toLocaleString('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + '×';
+export const fmtPerf = (x: number) => x.toLocaleString(LOCALE, { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + '×';
 
 /** Namen als Aufzählung: „Anna“, „Anna und Ben“, „Anna, Ben und Clara“ (ohne Doppelte) */
 export function nameList(list: string[]): string {
   const l = [...new Set(list)];
-  return l.length < 2 ? l.join('') : l.slice(0, -1).join(', ') + ' und ' + l[l.length - 1];
+  return l.length < 2 ? l.join('') : l.slice(0, -1).join(', ') + tr(' und ', ' and ') + l[l.length - 1];
 }
+
+/** Einheit zum Anzeigen (gespeichert wird der deutsche Name, z. B. „Platz“) */
+export const unitName = (u: string): string => shown(u);
