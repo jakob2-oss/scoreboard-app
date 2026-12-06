@@ -13,6 +13,8 @@ Deutsche Spiele ohne englische Ausgabe behalten ihre deutschen Fachbegriffe, kur
 6. Hilfe- und Datenschutzseite, Store-Eintrag auf Englisch
 Jeder Schritt mit Tests, Klicktest auf Deutsch und Englisch und Screenshots.
 
+Stand 06.12.: Schritte 1 bis 6 erledigt (Version 0.12.0).
+
 Umfang: grob 1.500 Textstellen, die meisten in Titelseite, Spielregeln, Partie-Ansicht und Editor.
 
 ## Glossar je Spiel

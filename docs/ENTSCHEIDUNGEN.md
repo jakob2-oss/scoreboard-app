@@ -419,3 +419,8 @@ Statistik, Rekorde und Verlauf bleiben gleich.
 - Spielerseite (0.11.0): oben „Dein Profil“ (ein Spieler ist „Das bin ich“), darunter „Mitspieler“. Name, Foto, Farbe
   und Löschen auf einer eigenen Bearbeiten-Seite (im Profil „Bearbeiten“), nicht mehr direkt im Profil. Fotos bleiben
   auf dem Gerät und werden nicht in Partien kopiert; in der laufenden Partie zählt die Spielerfarbe.
+- Englische Fassung (0.12.0): Deutsch bleibt Quelltext, Englisch steht daneben (`tr('…', '…')`), keine Fremdbibliothek.
+  Gespeicherte Daten fester Spiele (Kategorien, Reihen, Tasten, alte Spielnamen) bleiben deutsch und werden beim
+  Anzeigen übersetzt, damit alte Partien in beiden Sprachen passen. Deutsche Spiele (Schafkopf, Doppelkopf, Skat,
+  Binokel-Name, Schocken, Schwimmen, Chic) behalten ihre Fachwörter. Amerikanische Schreibweise (color, favorites).
+  Unit-Tests laufen immer auf Deutsch.

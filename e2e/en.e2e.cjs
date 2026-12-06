@@ -12,7 +12,6 @@ const GERMAN = /[äöüßÄÖÜ]|\b(der|die|das|und|oder|mit|ohne|von|für|nicht
 (async () => {
   const b = await chromium.launch();
   const c = await b.newContext({ ...devices['iPhone 13'], locale: 'en-US' });
-  await c.addInitScript(() => { try { localStorage.setItem('pz:lang', 'en'); } catch { /* egal */ } });
   const p = await c.newPage();
   const errors = []; p.on('pageerror', e => errors.push(e.message));
   const found = new Map();

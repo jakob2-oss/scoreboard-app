@@ -4,7 +4,7 @@ export type Lang = 'de' | 'en';
 const KEY = 'pz:lang';
 /** Englisch ist erst fertig, wenn alle Schritte aus docs/GLOSSAR.md erledigt sind. Bis dahin nur von Hand
  *  einschaltbar (localStorage pz:lang = en, für Tests), ohne Umschalter und ohne Gerätesprache. */
-export const EN_READY = false;
+export const EN_READY = true;
 
 function deviceLocale(): string {
   if (typeof navigator === 'undefined') return 'de-DE';

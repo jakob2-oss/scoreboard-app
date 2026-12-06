@@ -1,8 +1,14 @@
 # Status
 
-Wird am Ende jeder Arbeitseinheit aktualisiert. Stand: 06.12.2026 (Version 0.11.0 mit neuer Spielerseite; App Store vorbereitet, es fehlen nur Jakobs Schritte mit Apple-Account, siehe docs/APPSTORE.md)
+Wird am Ende jeder Arbeitseinheit aktualisiert. Stand: 06.12.2026 (Version 0.12.0 auf Deutsch und Englisch; App Store vorbereitet, es fehlen nur Jakobs Schritte mit Apple-Account, siehe docs/APPSTORE.md)
 
 ## Fertig
+- **Englische Fassung** (0.12.0): ganze App zweisprachig, Sprache folgt dem iPhone, Umschalter im Reiter Spieler
+  - `src/i18n.ts`: `tr(de, en)`, `plural`, `ordinal`, `LOCALE`; `shown()` übersetzt gespeicherte Begriffe fester Spiele beim Anzeigen
+  - Begriffe je Spiel aus den Originalanleitungen (`docs/GLOSSAR.md`); Yahtzee mit Zeile Yahtzee Bonus
+  - Otter-Sprüche und Titelseite mit eigenen englischen Fassungen; `public/help.html`, `public/privacy.html`; Store-Texte in `docs/APPSTORE.md`
+  - Prüfung: `npm run e2e:en` startet jedes Spiel auf Englisch und meldet übrig gebliebenes Deutsch
+  - Offen: Kamera- und Foto-Hinweis von iOS noch deutsch (braucht `en.lproj/InfoPlist.strings` im Xcode-Projekt), englische Store-Bilder
 - **Phase 1:** Grundgerüst, PWA, Deployment auf GitHub Pages (PR #1)
 - **Phase 2, Paket 1:** Spieler & Partie-Kern (PR #2)
   - Überblick als Spielbrett, Spielerseiten zum Wischen, Ziffernblock, Rückgängig
