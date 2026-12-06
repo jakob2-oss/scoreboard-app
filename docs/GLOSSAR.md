@@ -48,6 +48,21 @@ Mattel hat 2022 das Ziel auf „first to go out“ geändert, 500 bleibt als Opt
 | Karten 1 bis 9 / 10 bis 12 | 5 points / 10 points |
 | Aussetzen, Joker | Skip 15, Wild 25 |
 
+Die zehn Phasen laut Original-Karte („The Phases are:“, von Jakob geschickt), deckungsgleich mit unserer Liste in `src/ui/Game.tsx`:
+| Deutsch (App) | Englisch (Karte) |
+|---|---|
+| 2 Drillinge | 2 sets of 3 |
+| 1 Drilling und 1 Viererfolge | 1 set of 3 + 1 run of 4 |
+| 1 Vierling und 1 Viererfolge | 1 set of 4 + 1 run of 4 |
+| 1 Siebenerfolge | 1 run of 7 |
+| 1 Achterfolge | 1 run of 8 |
+| 1 Neunerfolge | 1 run of 9 |
+| 2 Vierlinge | 2 sets of 4 |
+| 7 Karten einer Farbe | 7 cards of one color |
+| 1 Fünfling und 1 Zwilling | 1 set of 5 + 1 set of 2 |
+| 1 Fünfling und 1 Drilling | 1 set of 5 + 1 set of 3 |
+Drilling, Vierling usw.: set; Folge: run.
+
 ### Kniffel → Yahtzee (Spielblock Milton Bradley, von Jakob geschickt)
 Begriffe genau wie auf dem Original-Block:
 | Deutsch | Englisch (Block) |
