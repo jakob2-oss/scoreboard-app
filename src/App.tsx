@@ -6,6 +6,7 @@ import { Setup } from './ui/Setup';
 import { GameInfo } from './ui/GameInfo';
 import { History } from './ui/History';
 import { People } from './ui/People';
+import { PlayerEdit } from './ui/PlayerEdit';
 import { Profile } from './ui/Profile';
 import { TallyScreen } from './ui/Tally';
 import { Series } from './ui/Series';
@@ -40,6 +41,7 @@ export default function App() {
       {s.screen === 'events' && <Events />}
       {s.screen === 'people' && <People />}
       {s.screen === 'profile' && <Profile />}
+      {s.screen === 'playerEdit' && <PlayerEdit />}
       {s.screen === 'series' && <Series />}
       {s.screen === 'tally' && <TallyScreen />}
       {s.front && <FrontView />}

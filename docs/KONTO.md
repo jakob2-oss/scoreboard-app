@@ -31,9 +31,10 @@ Umschalter „Mit dir“ und „Gesamt“:
 - **Lokaler Spieler:** Foto, Name, Farbe, „Mit Freund verbinden“, Spieler löschen.
 - **Freunde:** Foto und Name wählt jeder selbst, nicht überschreibbar.
 
-## Vorstufe ohne Server (kann schon in 1.0)
-Fotos für alle Spieler (bleiben auf dem Gerät), Bearbeiten-Seite mit Farbwahl, „Dein Profil“ (sich selbst als Spieler
-markieren). „Keine Daten erhoben“ bleibt damit richtig.
+## Vorstufe ohne Server (gebaut in 0.11.0)
+Fotos für alle Spieler (JPEG 256 px im Spieler-Datensatz, bleiben auf dem Gerät, nicht in Partien kopiert),
+Bearbeiten-Seite (`src/ui/PlayerEdit.tsx`: Foto, Name, Farbe, „Das bin ich“, Löschen), oben auf der Spielerseite
+„Dein Profil“ (Feld `self`, Auswahl „Wer bist du?“), darunter „Mitspieler“. „Keine Daten erhoben“ bleibt richtig.
 
 ## Technik und Folgen
 - Supabase, Region EU, Anmeldung mit Apple (auch in der Browser-Version). Datenmodell ist vorbereitet

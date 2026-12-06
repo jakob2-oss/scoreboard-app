@@ -8,39 +8,78 @@ import { Avatar } from './Avatar';
 import { Chevron } from './icons';
 import { TabBar } from './TabBar';
 
-/** Alle gespeicherten Spieler mit Partien und Siegen */
+/** Spielerseite: oben das eigene Profil, darunter die Mitspieler */
 export function People() {
   const { players, history } = useApp();
   const [name, setName] = useState('');
-  const rows = players.map(p => ({ p, s: summary(filterGames(history, p.id, 'all', null), p.id) }))
+  const [pick, setPick] = useState(false);
+  const me = players.find(p => p.self) ?? null;
+  const stat = (id: string) => summary(filterGames(history, id, 'all', null), id);
+  const line = (n: { played: number; wins: number }) => n.played ? `${n.played} ${n.played === 1 ? 'Partie' : 'Partien'}, ${n.wins} ${n.wins === 1 ? 'Sieg' : 'Siege'}` : 'Noch keine Partie';
+  const rows = players.filter(p => p !== me).map(p => ({ p, s: stat(p.id) }))
     .sort((a, b) => b.s.played - a.s.played || a.p.name.localeCompare(b.p.name));
   return (
     <section className="screen" id="s-people">
       <div className="scroll">
         <div className="gutter page-body">
           <h1 className="page-title">Spieler</h1>
-          <form className="add-row people-add" onSubmit={e => { e.preventDefault(); act().addPlayer(name, false); setName(''); (document.activeElement as HTMLElement | null)?.blur(); }}>
-            <input id="people-name" value={name} onChange={e => setName(e.target.value)} placeholder="Neuer Spieler" autoComplete="off" maxLength={18} aria-label="Neuer Spielername" />
-            <button type="submit" id="people-add" disabled={!name.trim()}>Hinzufügen</button>
-          </form>
-          {!players.length && <div className="card empty"><p>Noch keine Spieler</p></div>}
-          {players.length > 0 && (
-            <div className="list">
-              {rows.map(({ p, s }) => (
-                <button key={p.id} className="row person-row" onClick={() => act().openProfile(p.id)}>
-                  <Avatar p={p} big />
-                  <span className="t"><b>{p.name}</b><small>{s.played ? `${s.played} ${s.played === 1 ? 'Partie' : 'Partien'}, ${s.wins} ${s.wins === 1 ? 'Sieg' : 'Siege'}` : 'Noch keine Partie'}</small></span>
-                  {s.played > 0 && <span className="perf-badge">{fmtPerf(performance(history, p.id).score)}</span>}
-                  <Chevron />
-                </button>
-              ))}
-            </div>
-          )}
+          {me
+            ? <button className="me-card" id="me-card" onClick={() => act().openProfile(me.id)}>
+                <Avatar p={me} big /><span className="t"><b>{me.name}</b><small>{line(stat(me.id))}</small></span><Chevron />
+              </button>
+            : <button className="me-card" id="me-card" onClick={() => setPick(true)}>
+                <span className="av big me-empty" aria-hidden="true">?</span><span className="t"><b>Dein Profil</b><small>Noch niemand ausgewählt</small></span><Chevron />
+              </button>}
+          <div className="group">
+            <div className="eyebrow">Mitspieler</div>
+            <form className="add-row people-add" onSubmit={e => { e.preventDefault(); act().addPlayer(name, false); setName(''); (document.activeElement as HTMLElement | null)?.blur(); }}>
+              <input id="people-name" value={name} onChange={e => setName(e.target.value)} placeholder="Neuer Spieler" autoComplete="off" maxLength={18} aria-label="Neuer Spielername" />
+              <button type="submit" id="people-add" disabled={!name.trim()}>Hinzufügen</button>
+            </form>
+            {!rows.length && <div className="card empty"><p>Noch keine Spieler</p></div>}
+            {rows.length > 0 && (
+              <div className="list">
+                {rows.map(({ p, s }) => (
+                  <button key={p.id} className="row person-row" onClick={() => act().openProfile(p.id)}>
+                    <Avatar p={p} big />
+                    <span className="t"><b>{p.name}</b><small>{line(s)}</small></span>
+                    {s.played > 0 && <span className="perf-badge">{fmtPerf(performance(history, p.id).score)}</span>}
+                    <Chevron />
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
           <Backup />
         </div>
       </div>
       <TabBar active="people" />
+      {pick && <WhoAmI close={() => setPick(false)} />}
     </section>
+  );
+}
+
+/** Auswahl: Wer bist du? */
+function WhoAmI({ close }: { close: () => void }) {
+  const { players } = useApp();
+  const [name, setName] = useState('');
+  const choose = (id: string) => { act().setSelf(id); close(); };
+  return (
+    <>
+      <div className="scrim" onClick={close} />
+      <div className="bsheet" role="dialog" aria-label="Wer bist du?" id="whoami"><div className="grab" />
+        <div className="sheet-body">
+          <h3>Wer bist du?</h3>
+          {players.length > 0 && <div className="list whoami-list">
+            {players.map(p => <button key={p.id} className="row person-row" onClick={() => choose(p.id)}><Avatar p={p} big /><span className="t"><b>{p.name}</b></span></button>)}
+          </div>}
+          <form className="add-row" onSubmit={async e => { e.preventDefault(); if (!name.trim()) return; await act().addSelf(name); close(); }}>
+            <input id="whoami-name" value={name} onChange={e => setName(e.target.value)} placeholder="Dein Name" autoComplete="off" maxLength={18} aria-label="Dein Name" />
+            <button type="submit" id="whoami-add" disabled={!name.trim()}>Hinzufügen</button>
+          </form>
+        </div>
+      </div>
+    </>
   );
 }
 

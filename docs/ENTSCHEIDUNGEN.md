@@ -416,3 +416,6 @@ Statistik, Rekorde und Verlauf bleiben gleich.
 - Konto und Freunde (Konzept 06.12., `docs/KONTO.md`): freiwillig, Anmeldung mit Apple, Freunde per QR-Code oder Link
   statt Suche. Spielerseite mit „Dein Profil“, Abschnitten Freunde und Lokale Spieler; Freundesprofil mit „Mit dir“
   und „Gesamt“. Version 1.0 erscheint ohne Konto, das Konto folgt danach.
+- Spielerseite (0.11.0): oben „Dein Profil“ (ein Spieler ist „Das bin ich“), darunter „Mitspieler“. Name, Foto, Farbe
+  und Löschen auf einer eigenen Bearbeiten-Seite (im Profil „Bearbeiten“), nicht mehr direkt im Profil. Fotos bleiben
+  auf dem Gerät und werden nicht in Partien kopiert; in der laufenden Partie zählt die Spielerfarbe.
