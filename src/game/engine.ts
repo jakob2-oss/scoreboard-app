@@ -1,3 +1,4 @@
+import { tr, ordinal } from '../i18n';
 import type { Category, Entry, Game, Player, Round, SheetRow, SplitField, Template } from '../model/types';
 import type { Clock } from '../lib/id';
 import { wizardOrder, wizardRounds, wizardScore } from '../rules/wizard';
@@ -218,7 +219,7 @@ export function moveSeat(s: GameState, from: number, to: number, clock: Clock): 
 }
 /** Name der laufenden Phase: „1. Hälfte“, bei zwei Hälften danach „Finale“ */
 export function halfLabel(need: number, h: number): string {
-  return need === 2 && h === 3 ? 'Finale' : `${h}. Hälfte`;
+  return need === 2 && h === 3 ? tr('Finale', 'Final') : tr(`${h}. Hälfte`, `${ordinal(h)} half`);
 }
 /** Schock aus: der Verlierer bekommt sofort alle Deckel und verliert die Hälfte */
 export function schockOut(s: GameState, to: string, clock: Clock): GameState {

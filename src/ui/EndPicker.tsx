@@ -1,3 +1,4 @@
+import { tr } from '../i18n';
 import { useState } from 'react';
 import type { End, Template } from '../model/types';
 
@@ -18,17 +19,17 @@ export function EndPicker({ end, onChange, rounds = 10, points = 100, pointsOk =
   };
   return (
     <div className="field end-pick">
-      <label>Spielende</label>
+      <label>{tr('Spielende', 'Game ends')}</label>
       <div className="seg">
-        <button id="end-none" aria-pressed={kind === 'none'} onClick={() => pick('none')}>Offen</button>
-        <button id="end-rounds" aria-pressed={kind === 'rounds'} onClick={() => pick('rounds')}>Runden</button>
-        {pointsOk && <button id="end-target" aria-pressed={kind === 'target'} onClick={() => pick('target')}>Punkte</button>}
+        <button id="end-none" aria-pressed={kind === 'none'} onClick={() => pick('none')}>{tr('Offen', 'Open')}</button>
+        <button id="end-rounds" aria-pressed={kind === 'rounds'} onClick={() => pick('rounds')}>{tr('Runden', 'Rounds')}</button>
+        {pointsOk && <button id="end-target" aria-pressed={kind === 'target'} onClick={() => pick('target')}>{tr('Punkte', 'Points')}</button>}
       </div>
       {kind !== 'none' && <label className="end-limit">
-        <span>{kind === 'rounds' ? 'Nach' : 'Bei'}</span>
-        <input id="end-value" inputMode="numeric" pattern="[0-9]*" aria-label={kind === 'rounds' ? 'Anzahl Runden' : 'Punkte'} value={text}
+        <span>{kind === 'rounds' ? tr('Nach', 'After') : tr('Bei', 'At')}</span>
+        <input id="end-value" inputMode="numeric" pattern="[0-9]*" aria-label={kind === 'rounds' ? tr('Anzahl Runden', 'Number of rounds') : tr('Punkte', 'Points')} value={text}
           onChange={e => type(e.target.value)} onBlur={() => { if (!(parseInt(text, 10) > 0)) setText(String(value || (kind === 'rounds' ? rounds : points))); }} />
-        <span>{kind === 'rounds' ? 'Runden' : 'Punkten'}</span>
+        <span>{kind === 'rounds' ? tr('Runden', 'rounds') : tr('Punkten', 'points')}</span>
       </label>}
     </div>
   );
@@ -43,9 +44,9 @@ export function Stepper({ id, label, value, min = 1, max = 99, onChange }: { id:
     <div className="card ser-points stepper">
       <div className="pt-row">
         <span className="pt-place">{label}</span>
-        <button className="pt-btn" aria-label={`${label} weniger`} disabled={value <= min} onClick={() => onChange(Math.max(min, value - 1))}>−</button>
+        <button className="pt-btn" aria-label={tr(`${label} weniger`, `${label} less`)} disabled={value <= min} onClick={() => onChange(Math.max(min, value - 1))}>−</button>
         <b className="pt-val" id={id}>{value}</b>
-        <button className="pt-btn" aria-label={`${label} mehr`} disabled={value >= max} onClick={() => onChange(Math.min(max, value + 1))}>+</button>
+        <button className="pt-btn" aria-label={tr(`${label} mehr`, `${label} more`)} disabled={value >= max} onClick={() => onChange(Math.min(max, value + 1))}>+</button>
       </div>
     </div>
   );
@@ -54,7 +55,7 @@ export function Stepper({ id, label, value, min = 1, max = 99, onChange }: { id:
 /** Was je Partie einstellbar ist: Spielende, Leben oder Deckel. Gilt für diese Partie, eigene Spiele merken sich den Wert. */
 export function PlayOptions({ t, rounds, points, onEnd, onParam }: { t: Template; rounds?: number; points?: number; onEnd: (e: End) => void; onParam: (k: string, v: unknown) => void }) {
   if (endEditable(t)) return <EndPicker key={t.key} end={t.end} onChange={onEnd} pointsOk={t.scoring !== 'rank'} rounds={rounds} points={points ?? 500} />;
-  if (t.scoring === 'lives') return <Stepper id="play-lives" label="Leben je Spieler" value={t.params?.lives ?? 3} max={20} onChange={v => onParam('lives', v)} />;
-  if (t.scoring === 'tokens') return <Stepper id="play-tokens" label="Deckel in der Mitte" value={t.params?.tokens ?? 13} min={2} max={40} onChange={v => onParam('tokens', v)} />;
+  if (t.scoring === 'lives') return <Stepper id="play-lives" label={tr('Leben je Spieler', 'Lives per player')} value={t.params?.lives ?? 3} max={20} onChange={v => onParam('lives', v)} />;
+  if (t.scoring === 'tokens') return <Stepper id="play-tokens" label={tr('Deckel in der Mitte', 'Lids in the middle')} value={t.params?.tokens ?? 13} min={2} max={40} onChange={v => onParam('tokens', v)} />;
   return null;
 }

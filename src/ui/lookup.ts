@@ -1,4 +1,4 @@
-import { LOCALE } from '../i18n';
+import { LOCALE, tr } from '../i18n';
 import type { Player } from '../model/types';
 import { GAMES } from '../game/games';
 import { GAME_ART, ownArt } from './art';
@@ -20,7 +20,7 @@ export function iconFor(key: string, name = ''): { icon: string; tint: string } 
 let former: Player[] = [];
 export const registerFormer = (list: Player[]) => { former = list; };
 export const playerOf = (players: Player[], id: string): Pick<Player, 'name' | 'color' | 'photo' | 'self'> =>
-  players.find(p => p.id === id) ?? former.find(p => p.id === id) ?? { name: 'Unbekannt', color: '#c9c6dc' };
+  players.find(p => p.id === id) ?? former.find(p => p.id === id) ?? { name: tr('Unbekannt', 'Unknown'), color: '#c9c6dc' };
 
 export const dateLong = (iso: string) => new Date(iso).toLocaleDateString(LOCALE, { day: 'numeric', month: 'long', year: 'numeric' });
 export const dateShort = (iso: string) => new Date(iso).toLocaleDateString(LOCALE, { day: 'numeric', month: 'short' });
@@ -39,7 +39,7 @@ export function spanOf(dates: string[]): string {
   if (a.toDateString() === b.toDateString()) return dateLong(s[0]);
   const m = (d: Date, y: boolean) => d.toLocaleDateString(LOCALE, y ? { month: 'long', year: 'numeric' } : { month: 'long' });
   if (a.getMonth() === b.getMonth() && a.getFullYear() === b.getFullYear()) return m(a, true);
-  return `${m(a, a.getFullYear() !== b.getFullYear())} bis ${m(b, true)}`;
+  return `${m(a, a.getFullYear() !== b.getFullYear())}${tr(' bis ', ' to ')}${m(b, true)}`;
 }
 
 /** Leistung als Faktor der Erwartung, z. B. „1,6×“ */
@@ -48,5 +48,9 @@ export const fmtPerf = (x: number) => x.toLocaleString(LOCALE, { minimumFraction
 /** Namen als Aufzählung: „Anna“, „Anna und Ben“, „Anna, Ben und Clara“ (ohne Doppelte) */
 export function nameList(list: string[]): string {
   const l = [...new Set(list)];
-  return l.length < 2 ? l.join('') : l.slice(0, -1).join(', ') + ' und ' + l[l.length - 1];
+  return l.length < 2 ? l.join('') : l.slice(0, -1).join(', ') + tr(' und ', ' and ') + l[l.length - 1];
 }
+
+/** Einheit zum Anzeigen (gespeichert wird der deutsche Name, z. B. „Platz“) */
+export const unitName = (u: string): string =>
+  ({ Punkte: tr('Punkte', 'Points'), Platz: tr('Platz', 'Place'), Siegpunkte: tr('Siegpunkte', 'Victory points') } as Record<string, string>)[u] ?? u;

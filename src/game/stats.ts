@@ -1,3 +1,4 @@
+import { isEn, tr } from '../i18n';
 /** Statistik über abgeschlossene Partien. Reine Funktionen, keine Oberfläche. */
 
 export interface HistResult { playerId: string; total: number; place: number; extra?: Record<string, number | boolean> }
@@ -202,15 +203,15 @@ export function duel(list: HistGame[], a: string, b: string, low = false): Duel 
   const sumExtra = (id: string, k: string) => games.reduce((x, g) => x + Number(resultOf(g, id)!.extra?.[k] || 0), 0);
   const has = (k: string) => games.some(g => g.results.some(r => r.extra && k in r.extra));
   const extras: Duel['extras'] = [];
-  if (has('kniffel')) extras.push({ label: 'Kniffel gewürfelt', a: sumExtra(a, 'kniffel'), b: sumExtra(b, 'kniffel') });
-  if (has('bonus')) extras.push({ label: 'Bonus oben', a: sumExtra(a, 'bonus'), b: sumExtra(b, 'bonus') });
+  if (has('kniffel')) extras.push({ label: tr('Kniffel gewürfelt', 'Yahtzees rolled'), a: sumExtra(a, 'kniffel'), b: sumExtra(b, 'kniffel') });
+  if (has('bonus')) extras.push({ label: tr('Bonus oben', 'Upper bonus'), a: sumExtra(a, 'bonus'), b: sumExtra(b, 'bonus') });
   if (has('praes')) {
-    extras.push({ label: 'Präsident', a: sumExtra(a, 'praes'), b: sumExtra(b, 'praes') });
-    extras.push({ label: 'Arschloch', a: sumExtra(a, 'arsch'), b: sumExtra(b, 'arsch'), lowBetter: true });
+    extras.push({ label: tr('Präsident', 'President'), a: sumExtra(a, 'praes'), b: sumExtra(b, 'praes') });
+    extras.push({ label: tr('Arschloch', 'Scum'), a: sumExtra(a, 'arsch'), b: sumExtra(b, 'arsch'), lowBetter: true });
   }
   if (has('hits')) {
     const rate = (id: string) => { const h = bidHits(games, id); return h.rate; };
-    extras.push({ label: 'Ansagen getroffen', a: rate(a), b: rate(b), unit: '%' });
+    extras.push({ label: tr('Ansagen getroffen', 'Bids made'), a: rate(a), b: rate(b), unit: '%' });
   }
   return { shared: games.length, a: side(a, b), b: side(b, a), perGame: [...map.values()].sort((x, y) => y.n - x.n), extras, games };
 }
@@ -234,13 +235,13 @@ export function seriesAwards(list: HistGame[]): Award[] {
   };
   const out: Award[] = [];
   const wins = best(id => games.filter(g => isWin(g, id)).length, 1);
-  if (wins) out.push({ key: 'siege', label: 'Meiste Siege', n: wins.v, unit: '', who: wins.who });
+  if (wins) out.push({ key: 'siege', label: tr('Meiste Siege', 'Most wins'), n: wins.v, unit: '', who: wins.who });
   const streak = best(id => { let c = 0, m = 0; for (const g of games) { const r = resultOf(g, id); if (!r) continue; c = r.place === 1 ? c + 1 : 0; m = Math.max(m, c); } return m; }, 2);
-  if (streak) out.push({ key: 'serie', label: 'Siege in Folge', n: streak.v, unit: '', who: streak.who });
+  if (streak) out.push({ key: 'serie', label: tr('Siege in Folge', 'Wins in a row'), n: streak.v, unit: '', who: streak.who });
   const kinds = best(id => new Set(games.filter(g => isWin(g, id)).map(g => g.key)).size, 2);
-  if (kinds) out.push({ key: 'allround', label: 'Allrounder', n: kinds.v, unit: 'Spiele', who: kinds.who });
+  if (kinds) out.push({ key: 'allround', label: tr('Allrounder', 'All-rounder'), n: kinds.v, unit: tr('Spiele', 'games'), who: kinds.who });
   const last = best(id => games.filter(g => { const r = resultOf(g, id); return !!r && r.place === Math.max(...g.results.map(x => x.place)) && r.place > 1; }).length, 1);
-  if (last) out.push({ key: 'pech', label: 'Pechvogel', n: last.v, unit: last.v === 1 ? 'letzter Platz' : 'letzte Plätze', who: last.who });
+  if (last) out.push({ key: 'pech', label: tr('Pechvogel', 'Unlucky'), n: last.v, unit: last.v === 1 ? tr('letzter Platz', 'last place') : tr('letzte Plätze', 'last places'), who: last.who });
   return out;
 }
 
@@ -287,26 +288,26 @@ export function gameRecords(list: HistGame[], opts: RecordOpts): GameRecord[] {
   };
   if (opts.points && opts.zeroWins) {
     const avg = pickResult((r, rn) => Math.round((r.total / rn) * 10) / 10, (a, b) => a < b);
-    if (avg) out.push({ key: 'avg', label: 'Niedrigster Schnitt', n: avg.n, unit: 'je Runde', who: avg.who, gameId: avg.g.id });
+    if (avg) out.push({ key: 'avg', label: tr('Niedrigster Schnitt', 'Lowest average'), n: avg.n, unit: tr('je Runde', 'per round'), who: avg.who, gameId: avg.g.id });
   }
   if (opts.points && !opts.zeroWins) {
     const top = pick(g => { const w = g.results.find(r => r.place === 1); return w ? w.total : null; }, opts.win === 'high' ? (a, b) => a > b : (a, b) => a < b);
-    if (top && (opts.win === 'low' || top.n > 0)) out.push({ key: 'best', label: opts.win === 'high' ? 'Höchste Punktzahl' : 'Niedrigste Punktzahl', n: top.n, unit: '', who: winners(top.g), gameId: top.g.id });
+    if (top && (opts.win === 'low' || top.n > 0)) out.push({ key: 'best', label: opts.win === 'high' ? tr('Höchste Punktzahl', 'Highest score') : tr('Niedrigste Punktzahl', 'Lowest score'), n: top.n, unit: '', who: winners(top.g), gameId: top.g.id });
   }
   if (opts.points) {
     const gap = pick(g => { const s = [...g.results].sort((a, b) => a.place - b.place); const w = s[0], r2 = s.find(r => r.place > w.place); return r2 ? Math.abs(w.total - r2.total) : null; }, (a, b) => a > b);
-    if (gap && gap.n > 0) out.push({ key: 'margin', label: 'Größter Vorsprung', n: gap.n, unit: 'Punkte', who: winners(gap.g), gameId: gap.g.id });
+    if (gap && gap.n > 0) out.push({ key: 'margin', label: tr('Größter Vorsprung', 'Biggest margin'), n: gap.n, unit: tr('Punkte', 'points'), who: winners(gap.g), gameId: gap.g.id });
   }
   const rn = (g: HistGame) => { const v = Number(g.results[0]?.extra?.rn || 0); return v > 0 ? v : null; };
   const long = pick(rn, (a, b) => a > b);
-  if (long) out.push({ key: 'long', label: 'Längste Partie', n: long.n, unit: long.n === 1 ? 'Runde' : 'Runden', who: winners(long.g), gameId: long.g.id });
+  if (long) out.push({ key: 'long', label: tr('Längste Partie', 'Longest game'), n: long.n, unit: long.n === 1 ? tr('Runde', 'round') : tr('Runden', 'rounds'), who: winners(long.g), gameId: long.g.id });
   if (opts.zeroWins) {
     const rate = pickResult((r, rn) => (r.extra?.wins === undefined ? null : Math.round((Number(r.extra.wins) / rn) * 100)), (a, b) => a > b);
-    if (rate && rate.n > 0) out.push({ key: 'rate', label: 'Höchste Siegquote', n: rate.n, unit: '%', who: rate.who, gameId: rate.g.id });
+    if (rate && rate.n > 0) out.push({ key: 'rate', label: tr('Höchste Siegquote', 'Best win rate'), n: rate.n, unit: '%', who: rate.who, gameId: rate.g.id });
   }
   if (!opts.points) {
     const short = pick(rn, (a, b) => a < b);
-    if (short && short.g !== long?.g) out.push({ key: 'short', label: 'Schnellster Sieg', n: short.n, unit: short.n === 1 ? 'Runde' : 'Runden', who: winners(short.g), gameId: short.g.id });
+    if (short && short.g !== long?.g) out.push({ key: 'short', label: tr('Schnellster Sieg', 'Fastest win'), n: short.n, unit: short.n === 1 ? tr('Runde', 'round') : tr('Runden', 'rounds'), who: winners(short.g), gameId: short.g.id });
   }
   return out;
 }
@@ -332,8 +333,8 @@ const hashOf = (s: string) => [...s].reduce((h, c) => (h * 31 + c.charCodeAt(0))
 export function playerTitles(list: HistGame[], pid: string, names: Record<string, string>): PlayerTitle[] {
   const out: PlayerTitle[] = [];
   const keys = [...new Set(list.map(g => g.key))];
-  const WIN = ['{g}-Ass', '{g}-Profi', 'Schrecken am {g}-Tisch', '{g}-Legende'];
-  const LOSE = ['{g}-Pechvogel', '{g}-Trostpreis', 'Lehrgeld bei {g}'];
+  const WIN = isEn ? ['{g} Ace', '{g} Pro', 'Terror of the {g} table', '{g} Legend'] : ['{g}-Ass', '{g}-Profi', 'Schrecken am {g}-Tisch', '{g}-Legende'];
+  const LOSE = isEn ? ['{g} Jinx', '{g} Consolation Prize', 'Paying Dues at {g}'] : ['{g}-Pechvogel', '{g}-Trostpreis', 'Lehrgeld bei {g}'];
   for (const key of keys) {
     const games = list.filter(g => g.key === key && g.results.length > 1);
     if (games.length < 3 || !games.some(g => resultOf(g, pid))) continue;
@@ -345,26 +346,26 @@ export function playerTitles(list: HistGame[], pid: string, names: Record<string
     const wins = top(id => count(id, isWin), 2);
     if (wins) {
       const pool = wins >= 10 ? WIN : WIN.slice(0, 3);
-      out.push({ title: pool[h % pool.length].replace('{g}', name), reason: `${wins} Siege bei ${name}`, weight: 10 + wins });
+      out.push({ title: pool[h % pool.length].replace('{g}', name), reason: tr(`${wins} Siege bei ${name}`, `${wins} wins at ${name}`), weight: 10 + wins });
     }
     const lasts = top(id => count(id, (g, x) => { const r = resultOf(g, x)!; return r.place > 1 && r.place === Math.max(...g.results.map(y => y.place)); }), 3);
-    if (lasts) out.push({ title: LOSE[h % LOSE.length].replace('{g}', name), reason: `${lasts}× Letzter bei ${name}`, weight: lasts });
+    if (lasts) out.push({ title: LOSE[h % LOSE.length].replace('{g}', name), reason: tr(`${lasts}× Letzter bei ${name}`, `${lasts}× last at ${name}`), weight: lasts });
     // Besondere Titel aus Spielwerten
     const sum = (id: string, k: string) => games.reduce((a, g) => a + Number(resultOf(g, id)?.extra?.[k] || 0), 0);
     const special: [string, string, (n: number) => string, number][] = [
-      ['kniffel', 'Kniffel-Jäger', n => `${n} Kniffel gewürfelt`, 2], ['praes', 'Dauerpräsident', n => `${n}× Präsident`, 4],
-      ['swum', 'Dauerschwimmer', n => `${n}× geschwommen`, 3], ['schock', 'Schock-Magnet', n => `${n}× Schock aus kassiert`, 2]
+      ['kniffel', tr('Kniffel-Jäger', 'Yahtzee Hunter'), n => tr(`${n} Kniffel gewürfelt`, `${n} Yahtzees rolled`), 2], ['praes', tr('Dauerpräsident', 'President for Life'), n => tr(`${n}× Präsident`, `${n}× President`), 4],
+      ['swum', tr('Dauerschwimmer', 'Lifelong Swimmer'), n => tr(`${n}× geschwommen`, `${n}× swimming`), 3], ['schock', tr('Schock-Magnet', 'Schock Magnet'), n => tr(`${n}× Schock aus kassiert`, `${n}× hit by Schock out`), 2]
     ];
     for (const [k, t, r, min] of special) { const v = top(id => sum(id, k), min); if (v) out.push({ title: t, reason: r(v), weight: 5 + v }); }
     if (key === 'wizard') {
       const rate = (id: string) => { const b = bidHits(games, id); return b.rounds >= 20 ? b.rate : 0; };
-      const v = top(rate, 40); if (v) out.push({ title: 'Hellseher', reason: `${v} % Ansagen getroffen`, weight: 8 });
+      const v = top(rate, 40); if (v) out.push({ title: tr('Hellseher', 'Mind Reader'), reason: tr(`${v} % Ansagen getroffen`, `${v}% of bids made`), weight: 8 });
     }
   }
   // Über alle Spiele: wer am meisten mitspielt
   const ids = [...new Set(list.flatMap(g => g.results.map(r => r.playerId)))];
   const played = (id: string) => list.filter(g => resultOf(g, id)).length;
-  if (list.length >= 10 && ids.length > 2 && ids.every(o => o === pid || played(o) < played(pid))) out.push({ title: 'Stammgast', reason: `${played(pid)} Partien`, weight: 3 });
+  if (list.length >= 10 && ids.length > 2 && ids.every(o => o === pid || played(o) < played(pid))) out.push({ title: tr('Stammgast', 'Regular'), reason: tr(`${played(pid)} Partien`, `${played(pid)} games`), weight: 3 });
   return out.sort((a, b) => b.weight - a.weight);
 }
 

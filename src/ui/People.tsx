@@ -23,7 +23,7 @@ export function People() {
     <section className="screen" id="s-people">
       <div className="scroll">
         <div className="gutter page-body">
-          <h1 className="page-title">Spieler</h1>
+          <h1 className="page-title">{tr('Spieler', 'Players')}</h1>
           {me
             ? <button className="me-card" id="me-card" onClick={() => act().openProfile(me.id)}>
                 <Avatar p={me} big /><span className="t"><b>{me.name}</b><small>{line(stat(me.id))}</small></span><Chevron />

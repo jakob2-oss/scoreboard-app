@@ -1,4 +1,4 @@
-import { LOCALE } from '../i18n';
+import { LOCALE, tr } from '../i18n';
 import { gameDef } from './games';
 import type { End, QuickKey, Scoring, Template, Win } from '../model/types';
 import type { Clock } from '../lib/id';
@@ -78,7 +78,7 @@ const clean = <T extends Record<string, unknown>>(o: T) => Object.fromEntries(Ob
 export const defaultFreeConfig = (): FreeConfig => ({ name: '', win: 'high', end: { type: 'none' }, steps: [...DEFAULT_STEPS], save: false, notes: [], mode: 'rounds', unit: 'Punkte', kind: 'points', splitNames: ['', ''], zeroSum: false, keys: [], start: 0, swim: true, halves: 2, phase2: 'pass', family: null });
 
 export function fallbackName(date = new Date()): string {
-  return 'Schnelles Spiel vom ' + date.toLocaleDateString(LOCALE, { day: 'numeric', month: 'numeric' });
+  return tr('Schnelles Spiel vom ', 'Quick game on ') + date.toLocaleDateString(LOCALE, { day: 'numeric', month: 'numeric' });
 }
 
 /** Aus den Einstellungen des freien Spiels eine eigene Vorlage machen (eigener Schlüssel, eigene Statistik). */
@@ -88,7 +88,7 @@ const familyOf = (key: string) => gameDef(key)?.family;
 
 export function copyAsOwn(t: Template, clock: Clock): Template {
   const now = clock.now();
-  return { ...structuredClone(t), key: clock.uid(), version: 1, name: `${t.name} eigen`, custom: true,
+  return { ...structuredClone(t), key: clock.uid(), version: 1, name: tr(`${t.name} eigen`, `My ${t.name}`), custom: true,
     params: { ...structuredClone(t.params ?? {}), base: t.key, ...(familyOf(t.key) ? { family: familyOf(t.key) } : {}) }, createdAt: now, updatedAt: now, lastUsedAt: null };
 }
 

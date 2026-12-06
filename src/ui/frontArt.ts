@@ -1,4 +1,4 @@
-import { LOCALE } from '../i18n';
+import { LOCALE, tr } from '../i18n';
 // Titelseite als SVG (405 × 720, Hochformat 9:16): dieselbe Zeichnung für die Anzeige und das geteilte Bild.
 // Drei Seiten: Zeitung (Klatschblatt), Sport (Tabelle) und Poster. Flach, ohne Konturen.
 import type { FrontPage } from '../game/frontpage';
@@ -124,7 +124,7 @@ function sport(fp: FrontPage, o: FrontLook): string {
     const ry = y + 30 + i * rh + 26, mv = fp.liga?.moves[r.playerId];
     b += `<text x="38" y="${ry}" font-size="15" font-weight="600" fill="${W}" opacity=".7">${places[i]}</text>
       <text x="64" y="${ry}" font-size="17" font-weight="600" fill="${W}">${esc(nm(r.playerId))}</text>
-      ${fp.liga ? `<text x="${FW - 96}" y="${ry}" font-size="14" font-weight="700" fill="${typeof mv === 'number' && mv > 0 ? MINT : typeof mv === 'number' && mv < 0 ? ROSE : W}" text-anchor="end">${mv === 'neu' ? 'neu' : typeof mv === 'number' && mv ? (mv > 0 ? '▲ ' : '▼ ') + Math.abs(mv) : '–'}</text>` : ''}
+      ${fp.liga ? `<text x="${FW - 96}" y="${ry}" font-size="14" font-weight="700" fill="${typeof mv === 'number' && mv > 0 ? MINT : typeof mv === 'number' && mv < 0 ? ROSE : W}" text-anchor="end">${mv === 'neu' ? tr('neu', 'new') : typeof mv === 'number' && mv ? (mv > 0 ? '▲ ' : '▼ ') + Math.abs(mv) : '–'}</text>` : ''}
       <text x="${FW - 38}" y="${ry}" font-size="17" font-weight="700" fill="${W}" text-anchor="end">${fp.liga ? r.points : r.wins}</text>
       ${i < rows.length - 1 ? `<rect x="38" y="${ry + 13}" width="${FW - 76}" height="1" fill="${W}" opacity=".15"/>` : ''}`;
   });

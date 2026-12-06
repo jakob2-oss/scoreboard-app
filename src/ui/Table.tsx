@@ -1,3 +1,4 @@
+import { tr, plural } from '../i18n';
 import { useMemo, useRef, useState } from 'react';
 import { act, useApp } from '../store';
 import { endState, halfLabel, isLives, lifeState, seated, tableRounds, tokenState, type GameState } from '../game/engine';
@@ -24,10 +25,10 @@ export function TableView({ g }: { g: GameState }) {
   const rounds = tableRounds(g).length;
   const scene = useMemo(() => room(n), [n]);
   // Phase in der Mitte: bei Chic auch, ob aus der Mitte genommen oder zurückgespielt wird
-  const step = ts && ts.mode === 'return' ? (ts.phase === 1 ? 'Aus der Mitte' : 'Zurückspielen') : null;
-  const phase = lives ? `Runde ${rounds + 1}` : step ? (ts!.need > 1 ? `${halfLabel(ts!.need, ts!.half)}, ${step}` : step) : halfLabel(ts!.need, ts!.half);
+  const step = ts && ts.mode === 'return' ? (ts.phase === 1 ? tr('Aus der Mitte', 'From the middle') : tr('Zurückspielen', 'Give back')) : null;
+  const phase = lives ? tr(`Runde ${rounds + 1}`, `Round ${rounds + 1}`) : step ? (ts!.need > 1 ? `${halfLabel(ts!.need, ts!.half)}, ${step}` : step) : halfLabel(ts!.need, ts!.half);
   // Die Hälften stehen bei Schocken schon in der Leiste unten, auf dem Tisch nur Runde, Phase oder Spielende
-  const phaseText = done ? 'Spielende' : lives || step ? phase : '', pillW = phaseText.length * 9.2 + 28;
+  const phaseText = done ? tr('Spielende', 'Game over') : lives || step ? phase : '', pillW = phaseText.length * 9.2 + 28;
   const middle = lives ? middleCards(rounds) : stack(ts!.middle);
 
   const stage = useRef<HTMLDivElement>(null);
@@ -86,7 +87,7 @@ export function TableView({ g }: { g: GameState }) {
           const dragging = off?.i === i, target = off && off.i !== i && off.to === i;
           const out = ls ? ls.out[p.id] !== null : !!ts?.out[p.id], swim = ls ? ls.swimming[p.id] : false;
           const hold = ts?.hold[p.id] ?? 0, halves = ts?.halves[p.id] ?? 0;
-          const label = ls ? `${p.name}, ${out ? 'raus' : swim ? 'schwimmt' : `${ls.left[p.id]} Leben`}` : (out ? `${p.name}, raus` : `${p.name}, ${hold} Deckel`);
+          const label = ls ? `${p.name}, ${out ? tr('raus', 'out') : swim ? tr('schwimmt', 'swimming') : plural(ls.left[p.id], 'Leben', 'Leben', 'life', 'lives')}` : (out ? `${p.name}, ${tr('raus', 'out')}` : `${p.name}, ${plural(hold, 'Deckel', 'Deckel', 'lid', 'lids')}`);
           return (
             <button key={p.id} className={'tb-seat' + (dragging ? ' drag' : '') + (target ? ' target' : '') + (out ? ' out' : '') + (swim ? ' swim' : '')}
               style={{ left: `${pos.x / VIEW.w * 100}%`, top: `${pos.y / VIEW.h * 100}%`, ['--c' as string]: p.color,
@@ -98,12 +99,12 @@ export function TableView({ g }: { g: GameState }) {
               <span className="tb-plate">
                 <span className="tb-name">{p.name}</span>
                 {ls ? (
-                  <span className="tb-state">{out ? 'raus' : swim ? 'schwimmt' : `${ls.left[p.id]} Leben`}</span>
+                  <span className="tb-state">{out ? tr('raus', 'out') : swim ? tr('schwimmt', 'swimming') : plural(ls.left[p.id], 'Leben', 'Leben', 'life', 'lives')}</span>
                 ) : (
                   out ? <span className="tb-state">{ts?.gone[p.id] ? 'rausgeschickt' : 'raus'}</span> : <span className="tb-deck"><span className="tb-dk" key={hold} dangerouslySetInnerHTML={{ __html: DECKEL }} /><b>{hold}</b>
                     {halves > 0 && <span className="tb-halves">{Array.from({ length: halves }, (_, k) => <i key={k} />)}</span>}</span>
                 )}
-                {!!ts?.chic[p.id] && <span className="tb-chic">{ts.chic[p.id] > 1 ? `zahlt ${ts.chic[p.id]}×` : 'zahlt'}</span>}
+                {!!ts?.chic[p.id] && <span className="tb-chic">{ts.chic[p.id] > 1 ? tr(`zahlt ${ts.chic[p.id]}×`, `pays ${ts.chic[p.id]}×`) : tr('zahlt', 'pays')}</span>}
               </span>
             </button>
           );
@@ -116,15 +117,15 @@ export function TableView({ g }: { g: GameState }) {
 /** Leiste unter dem Tisch: Rückgängig, bei Schwimmen „Feuer“, bei Schocken die Hälften */
 export function TableDock({ g, canUndo }: { g: GameState; canUndo: boolean }) {
   const s = useApp(), lives = isLives(g), done = !!endState(g)?.done;
-  const undo = <button className="secondary" disabled={!canUndo} onClick={() => act().undo()} aria-label="Rückgängig"><IconUndo /></button>;
-  if (done) return <>{undo}<button className="primary" onClick={() => act().openSheet('result')}>Ergebnis</button></>;
+  const undo = <button className="secondary" disabled={!canUndo} onClick={() => act().undo()} aria-label={tr('Rückgängig', 'Undo')}><IconUndo /></button>;
+  if (done) return <>{undo}<button className="primary" onClick={() => act().openSheet('result')}>{tr('Ergebnis', 'Result')}</button></>;
   if (lives) return s.fireMode
-    ? <><div className="tb-ask">Wer hat Feuer?</div><button className="secondary" onClick={() => act().setFireMode(false)}>Abbrechen</button></>
+    ? <><div className="tb-ask">{tr('Wer hat Feuer?', 'Who has Feuer?')}</div><button className="secondary" onClick={() => act().setFireMode(false)}>{tr('Abbrechen', 'Cancel')}</button></>
     : <>{undo}<button className="secondary wide" id="fire" onClick={() => act().setFireMode(true)}>Feuer</button></>;
   // Chic: Antippen gibt einen Deckel; die Sonderfälle über zwei Knöpfe, danach den Spieler antippen
   if (g.game.rules.params?.chic) return s.chicMode
-    ? <><div className="tb-ask">{s.chicMode === 'out' ? 'Wer hat sich rausgeschickt?' : 'Wer hat Chic aus dem Rohr?'}</div><button className="secondary" onClick={() => act().setChicMode(null)}>Abbrechen</button></>
-    : <>{undo}<button className="secondary chic-btn" id="chic-out" onClick={() => act().setChicMode('out')}>Rausgeschickt</button><button className="secondary chic-btn" id="chic-loss" onClick={() => act().setChicMode('loss')}>Aus dem Rohr</button></>;
+    ? <><div className="tb-ask">{s.chicMode === 'out' ? tr('Wer hat sich rausgeschickt?', 'Who sent themselves out?') : tr('Wer hat Chic aus dem Rohr?', 'Who rolled Chic straight out?')}</div><button className="secondary" onClick={() => act().setChicMode(null)}>{tr('Abbrechen', 'Cancel')}</button></>
+    : <>{undo}<button className="secondary chic-btn" id="chic-out" onClick={() => act().setChicMode('out')}>{tr('Rausgeschickt', 'Sent out')}</button><button className="secondary chic-btn" id="chic-loss" onClick={() => act().setChicMode('loss')}>{tr('Aus dem Rohr', 'Straight out')}</button></>;
   const ts = tokenState(g), players = seated(g);
   const loserOf = (h: number) => {
     // Wer hat die h-te Hälfte verloren? Aus der Reihenfolge der Hälften ablesen
@@ -161,14 +162,14 @@ export function TokenSheet({ g, to }: { g: GameState; to: string }) {
   if (ts.mode === 'return' && ts.phase === 2) return (
     <>
       <div className="scrim" onClick={() => act().closeSheet()} />
-      <div className="bsheet" role="dialog" aria-label={`${p.name} spielt zurück`}>
+      <div className="bsheet" role="dialog" aria-label={tr(`${p.name} spielt zurück`, `${p.name} gives back`)}>
         <div className="grab" />
         <div className="sheet-body">
           <h3>{p.name} spielt zurück</h3>
-          <div className="eyebrow">Noch {ts.hold[to]} Deckel</div>
+          <div className="eyebrow">{tr(`Noch ${ts.hold[to]} Deckel`, `${plural(ts.hold[to], '', '', 'lid', 'lids').trim()} left`)}</div>
           <div className="tk-keys">
             {[1, 2, 3, 4, 5, 6].map(k => <button key={k} id={`tk-${k}`} disabled={k > ts.hold[to]} onClick={() => act().tableGive(k)}>{k}</button>)}
-            <button className="wide" id="tk-all" onClick={() => act().tableGive('all')}>Alle</button>
+            <button className="wide" id="tk-all" onClick={() => act().tableGive('all')}>{tr('Alle', 'All')}</button>
           </div>
         </div>
       </div>
@@ -177,12 +178,12 @@ export function TokenSheet({ g, to }: { g: GameState; to: string }) {
   return (
     <>
       <div className="scrim" onClick={() => act().closeSheet()} />
-      <div className="bsheet" role="dialog" aria-label={`Deckel für ${p.name}`}>
+      <div className="bsheet" role="dialog" aria-label={tr(`Deckel für ${p.name}`, `Lids for ${p.name}`)}>
         <div className="grab" />
         <div className="sheet-body">
           <h3>Deckel für {p.name}</h3>
-          {fromMiddle ? <div className="eyebrow">Noch {ts.middle} in der Mitte</div> : <>
-            <div className="eyebrow">Von</div>
+          {fromMiddle ? <div className="eyebrow">{tr(`Noch ${ts.middle} in der Mitte`, `${ts.middle} left in the middle`)}</div> : <>
+            <div className="eyebrow">{tr('Von', 'From')}</div>
             <div className="tk-from">
               {givers.map(x => <button key={x.id} aria-pressed={from === x.id} onClick={() => setFrom(x.id)}><Avatar p={x} /><span>{x.name}</span><small>{ts.hold[x.id]}</small></button>)}
             </div>
