@@ -128,6 +128,15 @@ Re, Kontra, announcements (No 90, No 60, No 30, Schwarz), Solo, soloist, game va
 | Null | Null 23, Null Hand 35, Null Ouvert 46, Null Ouvert Hand 59 |
 | Verloren | lost: double the game value is deducted |
 | Eingepasst | passed in (everyone passes) |
+| Verloren (Spiel) | going set (loses 2× game value) |
+| Spiele (36 Spiele) | deals (agreed number of deals) |
+| Stufen: Spiel, Hand, Schneider, angesagt, Schwarz, angesagt, Offen | Multipliers: Win, Hand (no Skat), Schneider, Announced, Schwarz, Announced, Open |
+| Spitzen | Matadors (1 to 11) |
+| Augen | card points (61 or more to win) |
+
+Abgleich mit der „Quick Guide: Skat“ (Gather Together Games, von Jakob geschickt): Begriffe passen.
+Abweichung: dort Null ouvert Hand **70**, nach der Internationalen Skatordnung (ISkO) und pagat **59**.
+Die App bleibt bei 59 (offizielle Skatordnung).
 
 ### Binokel (pagat, Wikipedia)
 | Deutsch | Englisch |
