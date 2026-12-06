@@ -16,6 +16,10 @@ export interface Player extends Base {
   color: string;
   linkedUserId?: string | null;
   mergedIntoId?: string | null;
+  /** Foto als kleines JPEG (data:-URL), bleibt auf dem Gerät */
+  photo?: string | null;
+  /** Das bin ich (höchstens ein Spieler) */
+  self?: boolean;
 }
 
 export type Scoring = 'rounds' | 'bids' | 'categories' | 'rank' | 'result' | 'lives' | 'tokens';

@@ -157,7 +157,7 @@ const check = (name, ok, detail = '') => { console.log((ok ? '✓ ' : '✗ ') + 
   check('Detail: Ben vorn', (await text('.bsheet .prow >> nth=0')).includes('Ben'));
   await shot('30-history');
   await p.click('.bsheet .prow >> nth=0'); await p.waitForTimeout(200);
-  check('Profil von Ben: Leistung 2,0× (ein Sieg zu dritt)', (await p.inputValue('#pf-name')) === 'Ben' && (await text('#perf-tile b')) === '2,0×', await text('#perf-tile b'));
+  check('Profil von Ben: Leistung 2,0× (ein Sieg zu dritt)', (await text('#pf-name')) === 'Ben' && (await text('#perf-tile b')) === '2,0×', await text('#perf-tile b'));
   await p.click('.vs-p >> nth=0');
   check('Direktvergleich zeigt gemeinsame Partie', (await text('.duel-head small')) === '1 gemeinsame Partie');
   check('Direktvergleich: Leistung und Revanche', (await raw('.duel-row .eyebrow >> nth=0')) === 'Leistung' && await p.isVisible('.rematch'));
@@ -793,13 +793,33 @@ const check = (name, ok, detail = '') => { console.log((ok ? '✓ ' : '✗ ') + 
   await p.setInputFiles('#backup-file', { name: 'x.json', mimeType: 'application/json', buffer: Buffer.from('{"a":1}') }); await p.waitForTimeout(400);
   check('falsche Datei wird abgelehnt', (await text('.toast')) === 'Diese Datei ist keine Sicherung');
   await shot('48-people-backup');
-  await p.click('.person-row >> text=Clara'); await p.fill('#pf-name', 'Clara M'); await p.press('#pf-name', 'Enter'); await p.waitForTimeout(200);
-  await p.click('[aria-label="Zurück"]');
-  check('Spieler umbenannt', (await text('#s-people')).includes('Clara M'));
-  // Spieler löschen: weg aus der Liste, Name bleibt im Verlauf
+  check('Dein Profil: noch niemand', (await text('#me-card')).includes('Noch niemand ausgewählt'));
   const nPeople = await p.locator('.person-row').count();
-  await p.click('.person-row >> text=Clara M'); await p.click('#player-delete'); await p.click('#player-delete-yes'); await p.waitForTimeout(300);
-  check('Spieler gelöscht', (await p.locator('.person-row').count()) === nPeople - 1 && !(await text('#s-people')).includes('Clara M'));
+  // Bearbeiten: Name, Foto, Farbe, Das bin ich
+  const png = await p.screenshot({ clip: { x: 0, y: 0, width: 80, height: 60 } });
+  await p.click('.person-row >> text=Clara'); await p.click('#pf-edit'); await p.waitForTimeout(200);
+  check('Bearbeiten-Seite offen', await p.isVisible('#s-player-edit') && (await p.inputValue('#pe-name')) === 'Clara');
+  await p.fill('#pe-name', 'Clara M'); await p.press('#pe-name', 'Enter');
+  await p.setInputFiles('#pe-file', { name: 'f.png', mimeType: 'image/png', buffer: png }); await p.waitForTimeout(500);
+  check('Foto gesetzt', await p.isVisible('#s-player-edit .av.photo') && (await text('#pe-photo')) === 'Foto ändern');
+  await p.click('.pe-colors button >> nth=5'); await p.waitForTimeout(100);
+  check('Farbe gewählt', (await p.getAttribute('.pe-colors button >> nth=5', 'aria-checked')) === 'true');
+  await p.check('#pe-self'); await p.waitForTimeout(100);
+  await shot('49-player-edit'); await p.evaluate(() => { document.documentElement.dataset.theme = 'light'; }); await shot('49-player-edit-light'); await p.evaluate(() => { document.documentElement.dataset.theme = 'dark'; });
+  await p.click('[aria-label="Zurück"]'); await p.waitForTimeout(150);
+  check('zurück ins Profil: Dein Profil mit neuem Namen', (await text('#s-profile .top h2')) === 'Dein Profil' && (await text('#pf-name')) === 'Clara M');
+  await p.click('[aria-label="Zurück"]'); await p.waitForTimeout(150);
+  check('Spieler umbenannt und oben als Dein Profil', (await text('#me-card')).includes('Clara M') && (await p.locator('.person-row').count()) === nPeople - 1 && await p.isVisible('#me-card .av.photo'));
+  await shot('50-people-me'); await p.evaluate(() => { document.documentElement.dataset.theme = 'light'; }); await shot('50-people-me-light'); await p.evaluate(() => { document.documentElement.dataset.theme = 'dark'; });
+  // Spieler löschen: weg aus der Liste, Name bleibt im Verlauf
+  await p.click('#me-card'); await p.click('#pf-edit'); await p.click('#player-delete'); await p.click('#player-delete-yes'); await p.waitForTimeout(300);
+  check('Spieler gelöscht', (await p.locator('.person-row').count()) === nPeople - 1 && !(await text('#s-people')).includes('Clara M') && (await text('#me-card')).includes('Dein Profil'));
+  // Wer bist du?
+  await p.click('#me-card'); await p.waitForTimeout(200);
+  check('Auswahl Wer bist du', await p.isVisible('#whoami') && (await p.locator('#whoami .person-row').count()) === nPeople - 1);
+  await shot('51-whoami');
+  await p.click('#whoami .person-row >> nth=0'); await p.waitForTimeout(200);
+  check('ausgewählt: oben als Dein Profil', !(await p.isVisible('#whoami')) && (await p.locator('.person-row').count()) === nPeople - 2);
   await p.click('#tab-history'); await p.click('.hist-row >> nth=0'); await p.waitForTimeout(200);
   check('Name bleibt im Verlauf', (await text('.bsheet .podium')).includes('Clara M'));
   await p.mouse.click(30, 40); await p.click('#tab-people');

@@ -33,6 +33,8 @@ Eine Person am Tisch, **ohne Account**.
 | `name`, `color` | Anzeige |
 | `linkedUserId` | leer; später der Account, der diesen Spieler „übernommen“ hat |
 | `mergedIntoId` | leer; gesetzt, wenn zwei Einträge dieselbe Person sind („Anna“ und „Anna M.“) |
+| `photo` | optional: Foto als kleines JPEG (data:-URL), nur auf dem Gerät und in der Sicherung |
+| `self` | „Das bin ich“, höchstens ein Spieler |
 
 Warum so: Am Tisch muss man jeden in Sekunden anlegen können, ohne Anmeldung. Später kann
 Anna ihren Spieler mit ihrem Account verknüpfen, und ihre ganze Historie gehört ihr.

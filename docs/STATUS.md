@@ -1,6 +1,6 @@
 # Status
 
-Wird am Ende jeder Arbeitseinheit aktualisiert. Stand: 18.11.2026 (Version 0.10.0 live; App Store vorbereitet, es fehlen nur Jakobs Schritte mit Apple-Account, siehe docs/APPSTORE.md)
+Wird am Ende jeder Arbeitseinheit aktualisiert. Stand: 06.12.2026 (Version 0.11.0 mit neuer Spielerseite; App Store vorbereitet, es fehlen nur Jakobs Schritte mit Apple-Account, siehe docs/APPSTORE.md)
 
 ## Fertig
 - **Phase 1:** Grundgerüst, PWA, Deployment auf GitHub Pages (PR #1)
@@ -51,6 +51,9 @@ Wird am Ende jeder Arbeitseinheit aktualisiert. Stand: 18.11.2026 (Version 0.10.
   Gruppen nach Spielart mit Favoriten, Updates in der Homescreen-App. Version 0.9.0.
 
 ## Als Nächstes
+**Konto und Freunde:** Konzept mit Entwürfen in `docs/KONTO.md`, vorgemerkt für den nächsten Schritt nach 1.0.
+Die Vorstufe ohne Server ist gebaut (0.11.0): Fotos, Bearbeiten-Seite, „Dein Profil“.
+
 **Siehe `docs/BACKLOG.md`** (vollständiges Feedback vom 12.11.2026, nach Priorität geordnet).
 
 1. **Paket 2d: Kniffel** (`scoring: 'categories'`, Bonus 35 ab 63) und **Phase 10** (Haken je Runde,

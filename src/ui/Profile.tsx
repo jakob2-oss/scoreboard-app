@@ -17,7 +17,6 @@ const same = (a: TimeFilter, b: TimeFilter) => JSON.stringify(a) === JSON.string
 /** Spielerprofil: Siege, Bilanz, Stärken je Spiel, Direktvergleich, letzte Partien */
 export function Profile() {
   const { profile, players, history, events, templates } = useApp();
-  const [del, setDel] = useState(false);
   if (!profile) return null;
   const me = playerOf(players, profile.id), a = act();
   const mine = filterGames(history, profile.id, 'all', null);
@@ -39,11 +38,12 @@ export function Profile() {
     <section className="screen" id="s-profile">
       <div className="top gutter">
         <button className="icon-btn" onClick={() => a.goBack(() => a.openTab('people'))} aria-label="Zurück"><IconBack /></button>
-        <div className="grow"><h2>Profil</h2></div>
+        <div className="grow"><h2>{me.self ? 'Dein Profil' : 'Profil'}</h2></div>
+        {players.some(p => p.id === profile.id) && <button className="text-btn" id="pf-edit" onClick={() => a.openPlayerEdit(profile.id)}>Bearbeiten</button>}
       </div>
       <div className="scroll">
         <div className="gutter pf-body">
-          <div className="pf-hero"><Avatar p={me} big /><div><h1><input className="pf-name" id="pf-name" key={me.name} defaultValue={me.name} maxLength={18} aria-label="Name" onBlur={e => a.renamePlayer(profile.id, e.target.value)} onKeyDown={e => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur(); }} /></h1><small>{mine.length ? `${mine.length} ${mine.length === 1 ? 'Partie' : 'Partien'}` : 'Noch keine Partie'}</small>
+          <div className="pf-hero"><Avatar p={me} big /><div><h1 id="pf-name">{me.name}</h1><small>{mine.length ? `${mine.length} ${mine.length === 1 ? 'Partie' : 'Partien'}` : 'Noch keine Partie'}</small>
             {titles.length > 0 && <div className="pf-titles">{titles.slice(0, 2).map(t => <span key={t.title}>{t.title}</span>)}</div>}</div></div>
           <TallyBalance pid={profile.id} />
           {mine.length > 0 && <>
@@ -150,13 +150,6 @@ export function Profile() {
               </div>
             </div>
           </>}
-          {players.some(p => p.id === profile.id) && (
-            <div className="menu-list pf-del">
-              {!del
-                ? <button className="warn" id="player-delete" onClick={() => setDel(true)}>Spieler löschen</button>
-                : <div className="confirm-row"><button className="no" onClick={() => setDel(false)}>Abbrechen</button><button className="yes" id="player-delete-yes" onClick={() => a.deletePlayer(profile.id)}>Wirklich löschen</button></div>}
-            </div>
-          )}
         </div>
       </div>
     </section>

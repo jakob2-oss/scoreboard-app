@@ -580,6 +580,35 @@ describe('Laufende Partie beim Neustart', () => {
     a.renamePlayer('id2', 'anne');
     expect(st.get().players[1].name).toBe('Ben');
   });
+  it('ändert Farbe und Foto, das Foto bleibt aus der Partie heraus', async () => {
+    const mem = memRepo(); const st = createStore(mem.repo, testClock(), memPrefs()); const a = st.actions;
+    await a.init(); await a.addPlayer('Anna', false); await a.addPlayer('Ben', false);
+    a.setPlayerPhoto('id1', 'data:image/jpeg;base64,AAAA');
+    a.setPlayerColor('id2', '#bba8e6');
+    expect(st.get().players[0].photo).toBe('data:image/jpeg;base64,AAAA');
+    a.pickTemplate(TPL.free); a.toggleSelect('id1'); a.toggleSelect('id2'); a.start();
+    expect(st.get().game!.players.every(p => !('photo' in p))).toBe(true);
+    a.setPlayerColor('id1', '#97c4e3');
+    expect(seated(st.get().game!)[0].color).toBe('#97c4e3');
+    expect(mem.last()!.players[0].color).toBe('#97c4e3');
+    a.setPlayerPhoto('id1', null);
+    expect(st.get().players[0].photo).toBeNull();
+  });
+  it('markiert genau einen Spieler als „Das bin ich“', async () => {
+    const mem = memRepo(); const st = createStore(mem.repo, testClock(), memPrefs()); const a = st.actions;
+    await a.init(); await a.addPlayer('Anna', false); await a.addPlayer('Ben', false);
+    a.setSelf('id1');
+    expect(st.get().players.filter(p => p.self).map(p => p.name)).toEqual(['Anna']);
+    a.setSelf('id2');
+    expect(st.get().players.filter(p => p.self).map(p => p.name)).toEqual(['Ben']);
+    a.setSelf(null);
+    expect(st.get().players.some(p => p.self)).toBe(false);
+    await a.addSelf('Clara');
+    expect(st.get().players.find(p => p.self)?.name).toBe('Clara');
+    await a.addSelf('anna');
+    expect(st.get().players.find(p => p.self)?.name).toBe('Anna');
+    expect(st.get().players).toHaveLength(3);
+  });
 });
 
 describe('Ende', () => {

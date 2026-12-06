@@ -922,3 +922,23 @@ td.cell.wzc.turn { box-shadow: inset 0 0 0 2px var(--acc-l); background: color-m
   .xs-step { gap: 4px; }
   .xs-pts { font-size: 16px; }
 }
+
+/* Spielerseite: eigenes Profil, Fotos, Bearbeiten */
+.av.photo { background: var(--fill) center / cover no-repeat; }
+.me-card { display: flex; align-items: center; gap: 14px; width: 100%; text-align: left; background: var(--surface); border-radius: var(--r-lg); box-shadow: var(--soft); padding: 14px 16px; }
+.me-card .av.big { width: 56px; height: 56px; font-size: 24px; }
+.me-card .t { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.me-card b { font-size: 20px; font-weight: 600; }
+.me-card small { color: var(--muted); font-size: 14px; }
+.av.me-empty { background: var(--fill); color: var(--muted); }
+.whoami-list { max-height: 46vh; overflow: auto; }
+.pe-body { display: flex; flex-direction: column; gap: 18px; padding-bottom: 28px; }
+.pe-photo { display: flex; flex-direction: column; align-items: center; gap: 6px; padding-top: 4px; }
+.pe-av { border-radius: 50%; }
+.av.huge { width: 112px; height: 112px; font-size: 48px; }
+.pe-photo-btns { display: flex; gap: 8px; }
+.pe-link { color: var(--primary); font-family: var(--f-display); font-weight: 600; font-size: 15px; padding: 8px 10px; }
+.pe-link.muted { color: var(--muted); }
+.pe-colors { display: flex; justify-content: space-between; padding: 4px 2px; }
+.pe-colors button { width: 34px; height: 34px; border-radius: 50%; border: 0; padding: 0; }
+.pe-colors button[aria-checked="true"] { box-shadow: 0 0 0 3px var(--bg), 0 0 0 5px var(--fg); }

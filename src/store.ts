@@ -17,18 +17,18 @@ import {
 import type { Repo } from './db';
 
 /** Was eine Seite ausmacht (für Zurück) */
-const NAV_KEYS = ['screen', 'detail', 'front', 'profile', 'series', 'tally', 'histTab', 'editKey', 'setupTemplate', 'setupEditing', 'template'] as const;
+const NAV_KEYS = ['screen', 'detail', 'front', 'profile', 'editPlayer', 'series', 'tally', 'histTab', 'editKey', 'setupTemplate', 'setupEditing', 'template'] as const;
 type View = Pick<AppState, typeof NAV_KEYS[number]>;
-const viewOf = (s: View): View => ({ screen: s.screen, detail: s.detail, front: s.front, profile: s.profile, series: s.series, tally: s.tally, histTab: s.histTab,
+const viewOf = (s: View): View => ({ screen: s.screen, detail: s.detail, front: s.front, profile: s.profile, editPlayer: s.editPlayer, series: s.series, tally: s.tally, histTab: s.histTab,
   editKey: s.editKey, setupTemplate: s.setupTemplate, setupEditing: s.setupEditing, template: s.template });
-const sigOf = (s: View) => JSON.stringify([s.screen, s.detail, s.front, s.profile?.id, s.series?.id, s.tally, s.histTab, s.editKey, s.setupEditing,
+const sigOf = (s: View) => JSON.stringify([s.screen, s.detail, s.front, s.profile?.id, s.editPlayer, s.series?.id, s.tally, s.histTab, s.editKey, s.setupEditing,
   s.screen === 'gamepage' || s.screen === 'players' ? s.template?.key : null]);
 /** Startseite und Reiter: hier beginnt der Weg neu */
 const ROOTS: string[] = ['home', 'history', 'events', 'people'];
 /** Browser-Verlauf und Wischgeste hören hier mit (src/lib/backnav.ts) */
 const navEvent = (kind: 'push' | 'pop') => { if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent('oina:nav', { detail: kind })); };
 
-export type Screen = 'home' | 'history' | 'events' | 'people' | 'profile' | 'setup' | 'gamepage' | 'players' | 'game' | 'series' | 'tally';
+export type Screen = 'home' | 'history' | 'events' | 'people' | 'profile' | 'playerEdit' | 'setup' | 'gamepage' | 'players' | 'game' | 'series' | 'tally';
 
 /** Filter und Vergleich auf der Profilseite */
 export interface ProfileView { id: string; time: TimeFilter; key: string | null; vs: string[] }
@@ -65,6 +65,8 @@ export interface AppState {
   toast: { text: string; n: number; otter?: boolean } | null;
   history: HistGame[];
   profile: ProfileView | null;
+  /** Spieler auf der Bearbeiten-Seite */
+  editPlayer: string | null;
   /** Geöffnete Partie im Verlauf */
   detail: string | null;
   /** Geöffnete Titelseite: Tag des Abends (eveningOf) */
@@ -104,7 +106,7 @@ export interface AppState {
 
 const initial: AppState = {
   tokenTo: null, fireMode: false, chicMode: null, tallies: [], tally: null, pendingMatch: null, favs: [], bidBar: null,
-  ready: false, screen: 'home', players: [], template: null, pendingSave: false, templates: [], setup: defaultFreeConfig(), selected: [], game: null, undo: [],
+  ready: false, screen: 'home', editPlayer: null, players: [], template: null, pendingSave: false, templates: [], setup: defaultFreeConfig(), selected: [], game: null, undo: [],
   page: -1, edit: null, pad: false, sheet: null, toast: null, history: [], profile: null, detail: null, front: null,
   events: [], histTab: 'games', series: null, editKey: null, setupTemplate: false, setupEditing: false, goneKeys: [], fromOverview: false, parked: [], teamMode: false, teamOf: {}, teamCount: 2, rankRef: null, formerPlayers: []
 };
@@ -156,6 +158,7 @@ export function createStore(repo: Repo, clock: Clock = realClock, prefs: Prefs =
   /** Gemerkte Seite gibt es noch (Partie läuft, Spieler, Serie, Strichliste, Partie im Verlauf nicht gelöscht) */
   const usable = (v: View) => (v.screen !== 'game' || !!state.game)
     && (!v.profile || [...state.players, ...state.formerPlayers].some(p => p.id === v.profile!.id))
+    && (!v.editPlayer || state.players.some(p => p.id === v.editPlayer))
     && (!v.series || state.events.some(e => e.id === v.series!.id)) && (!v.tally || state.tallies.some(t => t.id === v.tally))
     && (!v.detail || state.history.some(h => h.id === v.detail)) && (!v.editKey || state.templates.some(t => t.key === v.editKey));
   let toastN = 0;
@@ -410,7 +413,7 @@ export function createStore(repo: Repo, clock: Clock = realClock, prefs: Prefs =
     /** Neue Partie starten. Eine laufende wird geparkt (leere werden verworfen) und bleibt unter „Laufende Partien“. */
     start() {
       const t = state.template; if (!t) return;
-      const chosen = state.selected.map(id => state.players.find(p => p.id === id)).filter((p): p is Player => !!p);
+      const chosen = state.selected.map(id => state.players.find(p => p.id === id)).filter((p): p is Player => !!p).map(({ photo: _p, self: _s, ...p }) => p);
       if (chosen.length < t.players.min || chosen.length > t.players.max) return;
       const running = state.game;
       if (running) {
@@ -1193,7 +1196,7 @@ export function createStore(repo: Repo, clock: Clock = realClock, prefs: Prefs =
       const t = clock.now(), gone = { ...p, updatedAt: t, deletedAt: t };
       const selected = state.selected.filter(x => x !== id);
       writeLast(readLast().filter(x => x !== id));
-      set({ players: state.players.filter(x => x.id !== id), formerPlayers: [...state.formerPlayers, gone], selected, screen: 'people', profile: null });
+      set({ players: state.players.filter(x => x.id !== id), formerPlayers: [...state.formerPlayers, gone], selected, screen: 'people', profile: null, editPlayer: null });
       repo.savePlayer(gone).catch(() => toast('Speichern auf dem Gerät nicht möglich'));
       toast(`${p.name} gelöscht`);
     },
@@ -1206,6 +1209,39 @@ export function createStore(repo: Repo, clock: Clock = realClock, prefs: Prefs =
       const g = state.game && { ...state.game, players: state.game.players.map(x => (x.id === id ? { ...x, name } : x)) };
       set({ players: state.players.map(x => (x.id === id ? np : x)), game: g });
       repo.savePlayer(np).catch(() => toast('Speichern auf dem Gerät nicht möglich'));
+    },
+    openPlayerEdit(id: string) { set({ screen: 'playerEdit', editPlayer: id }); },
+    /** Farbe ändern (auch in der laufenden Partie) */
+    setPlayerColor(id: string, color: string) {
+      const p = state.players.find(x => x.id === id); if (!p || p.color === color) return;
+      const np = { ...p, color, updatedAt: clock.now() };
+      const g = state.game && { ...state.game, players: state.game.players.map(x => (x.id === id ? { ...x, color } : x)) };
+      set({ players: state.players.map(x => (x.id === id ? np : x)), game: g });
+      repo.savePlayer(np).catch(() => toast('Speichern auf dem Gerät nicht möglich'));
+      if (g) persist(g);
+    },
+    /** Foto setzen oder entfernen */
+    setPlayerPhoto(id: string, photo: string | null) {
+      const p = state.players.find(x => x.id === id); if (!p) return;
+      const np = { ...p, photo, updatedAt: clock.now() };
+      set({ players: state.players.map(x => (x.id === id ? np : x)) });
+      repo.savePlayer(np).catch(() => toast('Speichern auf dem Gerät nicht möglich'));
+    },
+    /** Sich selbst als Spieler markieren (null: niemand) */
+    setSelf(id: string | null) {
+      const t = clock.now();
+      const changed = state.players.filter(p => !!p.self !== (p.id === id)).map(p => ({ ...p, self: p.id === id, updatedAt: t }));
+      if (!changed.length) return;
+      set({ players: state.players.map(p => changed.find(c => c.id === p.id) ?? p) });
+      changed.forEach(p => repo.savePlayer(p).catch(() => toast('Speichern auf dem Gerät nicht möglich')));
+    },
+    /** Neuen Spieler anlegen und gleich als „Das bin ich“ markieren */
+    async addSelf(rawName: string) {
+      const name = rawName.trim().slice(0, 18); if (!name) return;
+      const existing = state.players.find(p => p.name.toLowerCase() === name.toLowerCase());
+      if (!existing) await actions.addPlayer(name, false);
+      const p = state.players.find(x => x.name.toLowerCase() === name.toLowerCase());
+      if (p) actions.setSelf(p.id);
     }
   };
 
