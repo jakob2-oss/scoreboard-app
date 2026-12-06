@@ -413,3 +413,6 @@ Statistik, Rekorde und Verlauf bleiben gleich.
   gestaffelten Punkte (Dreieckszahlen bis 78) und −5 je Fehlwurf. Kein digitaler Nachbau des Zettels.
   Technisch: `params.sheet` (Reihen mit Farbe, Höchstwert, optional fester Wert je Kreuz), eigene Eingabe `XSheet`,
   Kniffel bleibt unberührt.
+- Konto und Freunde (Konzept 06.12., `docs/KONTO.md`): freiwillig, Anmeldung mit Apple, Freunde per QR-Code oder Link
+  statt Suche. Spielerseite mit „Dein Profil“, Abschnitten Freunde und Lokale Spieler; Freundesprofil mit „Mit dir“
+  und „Gesamt“. Version 1.0 erscheint ohne Konto, das Konto folgt danach.
