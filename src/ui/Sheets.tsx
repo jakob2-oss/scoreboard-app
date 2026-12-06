@@ -1,4 +1,4 @@
-import { LOCALE, plural, tr } from '../i18n';
+import { shown, LOCALE, plural, tr } from '../i18n';
 import { forwardRef, useEffect, useState } from 'react';
 import { act, useApp, type Edit } from '../store';
 import { SeriesPicker } from './SeriesPicker';
@@ -88,7 +88,7 @@ export const PadSheet = forwardRef<HTMLDivElement, { g: GameState; edit: Edit; k
                 if (k.op === 'add') a.add(k.v); else if (k.op === 'mul') a.mul(k.v); else if (k.op === 'rest') a.rest(); else a.setValue(k.v);
                 // Wer bei Phase 10 raus ist, hat seine Phase geschafft
                 if (phaseNo > 0 && k.op === 'set' && k.v === 0 && !phaseOk) a.togglePhase();
-              }}>{k.label}</button>)}
+              }}>{shown(k.label)}</button>)}
           </div>
           <div className="keys">
             {d(1)}{d(2)}{d(3)}<button className="key fn" onClick={a.back} aria-label={tr('Löschen', 'Delete')}><IconBackspace /></button>
@@ -121,7 +121,7 @@ export function MenuSheet({ g }: { g: GameState }) {
   const win = g.game.rules.win;
   return (
     <Sheet label={tr('Spielmenü', 'Game menu')}>
-      <h3>{g.game.rules.name}</h3>
+      <h3>{shown(g.game.rules.name)}</h3>
       <div className="field"><label>{tr('Gewinner', 'Winner')}</label>
         <div className="seg">
           <button aria-pressed={win === 'high'} onClick={() => act().setWin('high')}>{tr('Höchste Summe', 'Highest total')}</button>
@@ -170,7 +170,7 @@ export function ResultSheet({ g }: { g: GameState }) {
   const stats = started ? highlights(g) : [];
   // Neue Rekorde: diese Partie gegen den Verlauf desselben Spiels
   const cur: HistGame = {
-    id: g.game.id, key: rules.key, name: rules.name, finishedAt: new Date().toISOString(),
+    id: g.game.id, key: rules.key, name: shown(rules.name), finishedAt: new Date().toISOString(),
     results: rk.flatMap(x => membersOf(g, x.player.id).map(pid => ({ playerId: pid, total: x.total, place: x.place, extra: { rn: playedRounds(g), ...(zeroWins(g) ? { wins: roundWins(g, x.player.id) } : {}) } })))
   };
   const fresh = started ? newRecords(history.filter(h => h.key === rules.key), cur, recordOpts(rules)) : [];
@@ -198,7 +198,7 @@ export function ResultSheet({ g }: { g: GameState }) {
           <div className="v-scene" dangerouslySetInnerHTML={{ __html: scene }} />
         </div>
         <div className="sheet-body">
-          <div className="eyebrow v-meta">{rules.name}, {new Date().toLocaleDateString(LOCALE, { day: 'numeric', month: 'long', year: 'numeric' })}</div>
+          <div className="eyebrow v-meta">{shown(rules.name)}, {new Date().toLocaleDateString(LOCALE, { day: 'numeric', month: 'long', year: 'numeric' })}</div>
           <h3 className="v-title">{loser ? tr(`${loser.name} verliert`, `${loser.name} loses`) : started ? names(winners.map(x => x.player.name)) + (winners.length > 1 || membersOf(g, winners[0].player.id).length > 1 ? tr(' gewinnen', ' win') : tr(' gewinnt', ' wins')) : tr('Noch keine Punkte', 'No points yet')}</h3>
           {line && <p className={'v-quip q-' + level} id="v-quip"><span className="otter-ic" aria-hidden="true" />{line}</p>}
           {started && (

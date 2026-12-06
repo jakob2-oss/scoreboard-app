@@ -1,4 +1,4 @@
-import { tr, ordinal } from '../i18n';
+import { shown, tr, ordinal } from '../i18n';
 import type { Category, Entry, Game, Player, Round, SheetRow, SplitField, Template } from '../model/types';
 import type { Clock } from '../lib/id';
 import { wizardOrder, wizardRounds, wizardScore } from '../rules/wizard';
@@ -236,14 +236,15 @@ export function schockOut(s: GameState, to: string, clock: Clock): GameState {
 /** Rang pro Runde (Arschloch): Reihenfolge des Fertigwerdens ergibt Rolle und Punkte */
 export const isRanks = (s: GameState) => s.game.rules.scoring === 'rank';
 
-export interface Role { name: string; short: string; points: number }
+/** name und short sind feste Schlüssel; label und abbr zum Anzeigen in der gewählten Sprache */
+export interface Role { name: string; short: string; points: number; label: string; abbr: string }
 /** Rolle für Platz 1..n: Präsident, Vize-Präsident, Bürger, Vize-Arschloch, Arschloch */
 export function roleOf(rank: number, n: number): Role {
-  if (rank === 1) return { name: 'Präsident', short: 'P', points: 2 };
-  if (rank === n) return { name: 'Arschloch', short: 'A', points: -2 };
-  if (n >= 4 && rank === 2) return { name: 'Vize-Präsident', short: 'VP', points: 1 };
-  if (n >= 4 && rank === n - 1) return { name: 'Vize-Arschloch', short: 'VA', points: -1 };
-  return { name: 'Bürger', short: 'B', points: 0 };
+  if (rank === 1) return { name: 'Präsident', short: 'P', points: 2, label: tr('Präsident', 'President'), abbr: 'P' };
+  if (rank === n) return { name: 'Arschloch', short: 'A', points: -2, label: tr('Arschloch', 'Scum'), abbr: tr('A', 'S') };
+  if (n >= 4 && rank === 2) return { name: 'Vize-Präsident', short: 'VP', points: 1, label: tr('Vize-Präsident', 'Vice President'), abbr: 'VP' };
+  if (n >= 4 && rank === n - 1) return { name: 'Vize-Arschloch', short: 'VA', points: -1, label: tr('Vize-Arschloch', 'Vice Scum'), abbr: tr('VA', 'VS') };
+  return { name: 'Bürger', short: 'B', points: 0, label: tr('Bürger', 'Neutral'), abbr: tr('B', 'N') };
 }
 /** Platz eines Spielers in einer Runde (Rang-Spiele) */
 export function rankIn(s: GameState, roundId: string, playerId: string): number | null {
@@ -629,7 +630,7 @@ export function bidPhase(s: GameState, roundId: RoundRef): BidField {
 /** Beschriftung eines Feldes */
 export const fieldLabel = (s: GameState, f: BidField, plural = false) => {
   const x = (fieldsOf(s) ?? WIZARD_FIELDS).find(y => y.key === f);
-  return x ? (plural ? x.phase : x.label) : f;
+  return x ? shown(plural ? x.phase : x.label) : f;
 };
 
 /** Wert, mit dem die Runde zusammen 0 ergibt (ohne den eigenen Eintrag) */

@@ -1,3 +1,4 @@
+import { shown } from './i18n';
 import Dexie, { type Table } from 'dexie';
 import type { Entry, Game, GameEvent, Player, Result, Round, Tally, Template } from './model/types';
 import type { HistGame } from './game/stats';
@@ -107,7 +108,7 @@ export function createRepo(db: PzDb): Repo {
       const [results, events] = await Promise.all([db.results.toArray(), db.events.toArray()]);
       const live = new Map(events.filter(e => !e.deletedAt).map(e => [e.id, e.name]));
       return games.map(g => ({
-        id: g.id, key: g.rules.key, name: g.rules.name, finishedAt: g.finishedAt || g.updatedAt,
+        id: g.id, key: g.rules.key, name: shown(g.rules.name), finishedAt: g.finishedAt || g.updatedAt,
         eventId: g.eventId && live.has(g.eventId) ? g.eventId : null,
         occasion: (g.eventId && live.get(g.eventId)) || g.place || null,
         results: results.filter(r => r.gameId === g.id && !r.deletedAt).sort((a, b) => a.place - b.place)

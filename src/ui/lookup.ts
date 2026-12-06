@@ -1,4 +1,4 @@
-import { LOCALE, tr } from '../i18n';
+import { shown, LOCALE, tr } from '../i18n';
 import type { Player } from '../model/types';
 import { GAMES } from '../game/games';
 import { GAME_ART, ownArt } from './art';
@@ -52,5 +52,4 @@ export function nameList(list: string[]): string {
 }
 
 /** Einheit zum Anzeigen (gespeichert wird der deutsche Name, z. B. „Platz“) */
-export const unitName = (u: string): string =>
-  ({ Punkte: tr('Punkte', 'Points'), Platz: tr('Platz', 'Place'), Siegpunkte: tr('Siegpunkte', 'Victory points') } as Record<string, string>)[u] ?? u;
+export const unitName = (u: string): string => shown(u);

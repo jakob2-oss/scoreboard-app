@@ -15,7 +15,7 @@ import { GameIcon } from './GamePage';
 import { FREE_ICON, GAME_ART, ownArt } from './art';
 import { FAMILIES, GAMES, gameDef, type GameDef } from '../game/games';
 import { FREE_TINT } from './Setup';
-import { tr } from '../i18n';
+import { shown, tr } from '../i18n';
 
 /** „Anna, Ben und Clara“ */
 export function names(list: string[]): string {
@@ -76,7 +76,7 @@ export function Home() {
                   {running.map(g => (
                     <button key={g.game.id} className="resume" onClick={() => act().resume(g.game.id)}>
                       <span className="t">
-                        <b>{g.game.rules.name}</b>
+                        <b>{shown(g.game.rules.name)}</b>
                         <small>{isCats(g) || isResultOnly(g) ? tr('Mit', 'With') : tr(`Runde ${currentRoundIndex(g) + 1} mit`, `Round ${currentRoundIndex(g) + 1} with`)} {names(seated(g).map(p => p.name))}</small>
                       </span>
                       <span className="go-pill">{tr('Weiter', 'Resume')}</span>

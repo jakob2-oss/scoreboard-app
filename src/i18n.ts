@@ -42,3 +42,23 @@ export const ordinal = (n: number): string => {
   const t = n % 100, e = n % 10;
   return n + (t >= 11 && t <= 13 ? 'th' : e === 1 ? 'st' : e === 2 ? 'nd' : e === 3 ? 'rd' : 'th');
 };
+
+/**
+ * Gespeicherte Begriffe fester Spiele (Spielname, Kategorien, Reihen, Tasten) bleiben deutsch in den Daten
+ * und werden erst beim Anzeigen übersetzt. So passen alte und neue Partien in beiden Sprachen.
+ */
+const STORED: Record<string, string> = {
+  // Spielnamen
+  Kniffel: 'Yahtzee', Siedler: 'Catan', Arschloch: 'President', 'Rommé': 'Rummy', 'Anderes Spiel': 'Other game',
+  // Yahtzee-Block (Milton Bradley)
+  Einser: 'Aces', Zweier: 'Twos', Dreier: 'Threes', Vierer: 'Fours', 'Fünfer': 'Fives', Sechser: 'Sixes',
+  Dreierpasch: '3 of a kind', Viererpasch: '4 of a kind', 'Kleine Straße': 'Sm. Straight', 'Große Straße': 'Lg. Straight',
+  // Qwixx
+  Rot: 'Red', Gelb: 'Yellow', 'Grün': 'Green', Blau: 'Blue', 'Fehlwürfe': 'Penalties',
+  // Binokel
+  Meldung: 'Meld', Meldungen: 'Melds', Stiche: 'Tricks', Abgehen: 'Concede', Verfehlt: 'Bid missed',
+  // Tasten und Einheiten
+  Raus: 'Out', Ausgleich: 'Balance', Verloren: 'Lost', 'Wer spielt?': 'Who plays?',
+  Punkte: 'Points', Platz: 'Place', Siegpunkte: 'Victory points'
+};
+export const shown = (s: string): string => (isEn ? STORED[s] ?? s : s);

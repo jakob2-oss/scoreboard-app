@@ -1,4 +1,4 @@
-import { tr } from './i18n';
+import { shown, tr } from './i18n';
 import { useSyncExternalStore } from 'react';
 import type { Category, GameEvent, Player, Result, Tally, Template } from './model/types';
 import { haptic } from './lib/device';
@@ -1083,7 +1083,7 @@ export function createStore(repo: Repo, clock: Clock = realClock, prefs: Prefs =
           return membersOf(f, x.player.id).map(pid => ({ id: clock.uid(), createdAt: t, updatedAt: t, gameId: f.game.id, playerId: pid, total: x.total, place: x.place, ...(extra ? { extra: { ...extra, ...(isTeamGame(f) ? { team: 1 } : {}) } } : isTeamGame(f) ? { extra: { team: 1 } } : {}) }));
         });
         repo.saveResults(results).catch(() => toast(tr('Speichern auf dem Gerät nicht möglich', 'Could not save on this device')));
-        const h: HistGame = { id: f.game.id, key: f.game.rules.key, name: f.game.rules.name, finishedAt: t, occasion: ev?.name ?? null, eventId: ev?.id ?? null,
+        const h: HistGame = { id: f.game.id, key: f.game.rules.key, name: shown(f.game.rules.name), finishedAt: t, occasion: ev?.name ?? null, eventId: ev?.id ?? null,
           results: results.map(r => ({ playerId: r.playerId, total: r.total, place: r.place, extra: r.extra })) };
         set({ history: [h, ...state.history] });
         // Turnier: Ergebnis zählt für den Tisch, Sieger rücken vor

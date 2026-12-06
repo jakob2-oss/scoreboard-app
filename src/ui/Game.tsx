@@ -1,4 +1,4 @@
-import { tr, ordinal } from '../i18n';
+import { shown, tr, ordinal } from '../i18n';
 import { Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { unitName } from './lookup';
 import { act, useApp, type Edit } from '../store';
@@ -78,7 +78,7 @@ export function GameScreen() {
     <section className={'screen' + (s.pad ? ' pad-open' : '') + (wizBlock ? ' wz' : '') + (wizBlock && s.bidBar ? ' bidding' : '')} id="s-game" ref={screenRef} style={accentStyle(g.game.rules.key)}>
       <div className="top gutter">
         <button className="icon-btn" onClick={() => act().goHome()} aria-label={tr('Zum Start', 'Home')}><IconBack /></button>
-        <div className="grow"><h2>{g.game.rules.name}</h2></div>
+        <div className="grow"><h2>{shown(g.game.rules.name)}</h2></div>
         <button className="text-btn" onClick={() => act().openSheet('result')}>{tr('Beenden', 'Finish')}</button>
         <button className="icon-btn" onClick={() => act().openSheet('menu')} aria-label={tr('Menü', 'Menu')}><IconDots /></button>
       </div>
@@ -185,7 +185,7 @@ function Board({ g, edit }: { g: GameState; edit: Edit | null }) {
         <tbody>
           {rounds.map((r, ri) => (<Fragment key={r.id}>
             <tr key={r.id} className={isBids(g) && ri === currentRoundIndex(g) ? 'cur' : ''}>
-              {r.cat ? <th className="cat">{r.cat.label}{r.cat.fixed ? <small>{r.cat.fixed} Punkte</small> : null}</th>
+              {r.cat ? <th className="cat">{shown(r.cat.label ?? '')}{r.cat.fixed ? <small>{r.cat.fixed} Punkte</small> : null}</th>
                 : <th className="rn">{ri + 1}{players.some(p => fieldOf(g, r.id, p.id, 'bock') === 1) && <small className="bk">Bock</small>}{players.some(p => fieldOf(g, r.id, p.id, 'restRound') === 1) && <small className="rest">Rest</small>}</th>}
               {players.map(p => {
                 const v = scoreOf(g, r.id, p.id);
@@ -195,7 +195,7 @@ function Board({ g, edit }: { g: GameState; edit: Edit | null }) {
                   const rk2 = rankIn(g, r.id, p.id), role = rk2 === null ? null : roleOf(rk2, players.length);
                   return (
                     <td key={p.id} className={'cell rank' + (role ? ' r-' + role.short.toLowerCase() : ' empty')} onClick={() => act().openPad(r.id, p.id)} aria-label={tr(`${p.name}, Runde ${ri + 1}`, `${p.name}, round ${ri + 1}`)}>
-                      {role && <>{role.short === 'P' ? <RoleIcon kind="p" /> : role.short === 'A' ? <RoleIcon kind="a" /> : role.short}<small>{role.points > 0 ? '+' + role.points : fmt(role.points)}</small></>}
+                      {role && <>{role.short === 'P' ? <RoleIcon kind="p" /> : role.short === 'A' ? <RoleIcon kind="a" /> : role.abbr}<small>{role.points > 0 ? '+' + role.points : fmt(role.points)}</small></>}
                     </td>
                   );
                 }
@@ -238,7 +238,7 @@ function Board({ g, edit }: { g: GameState; edit: Edit | null }) {
                 // Phase 10: geschafft grün hinterlegt; Nummer der Phase, an der gearbeitet wurde
                 const ph = hasPhases(g) && v !== null ? phaseAt(g, ri, p.id) : 0, phOk = ph > 0 && phaseIn(g, r.id, p.id);
                 return <td key={p.id} className={cls + (struck ? ' struck' : '') + (won ? ' won' : '') + (myTurn ? ' myturn' : '') + (ph ? ' ph' + (phOk ? ' ph-ok' : ' ph-no') : '') + (dbl ? ' ph dbl' : '') + (dl ? ' ph decl' : '')}
-                  onClick={() => act().openPad(r.id, p.id)} aria-label={`${p.name}, ${r.cat ? r.cat.label : tr('Runde ', 'round ') + (ri + 1)}${won ? tr(', Rundensieg', ', round won') : ''}${ph ? `, Phase ${ph} ${phOk ? tr('geschafft', 'complete') : tr('nicht geschafft', 'not complete')}` : ''}`}>
+                  onClick={() => act().openPad(r.id, p.id)} aria-label={`${p.name}, ${r.cat ? shown(r.cat.label ?? '') : tr('Runde ', 'round ') + (ri + 1)}${won ? tr(', Rundensieg', ', round won') : ''}${ph ? `, Phase ${ph} ${phOk ? tr('geschafft', 'complete') : tr('nicht geschafft', 'not complete')}` : ''}`}>
                   {ph > 0 && <small className="phb">{ph}</small>}{dbl && <small className="phb dbl">×2</small>}{!!dl && <small className="phb dl">{DEAL_KINDS[dk!]?.[dl - 1]}</small>}{won && <Crown />}{v === null ? '' : struck ? <i className="strike-mark" role="img" aria-label={tr('gestrichen', 'scratched')} /> : fmt(v)}{nts.length > 0 && <small className="nt">{nts.map(([n, x]) => `${n} ${fmt(x!)}`).join(', ')}</small>}</td>;
               })}
             </tr>
@@ -317,7 +317,7 @@ function PlayerPage({ g, p, i, edit }: { g: GameState; p: Player; i: number; edi
         <div className="score-pill"><small>{tr('Punkte', 'Points')}</small><b>{fmt(t[p.id])}</b></div>
       </div>
       {isRanks(g) ? <RankCard g={g} p={p} /> : isBids(g) && ref !== 'new' ? <BidEntry g={g} p={p} roundId={ref} edit={edit} /> : isSplit(g) ? <SplitEntry g={g} p={p} roundRef={ref} edit={edit} /> : <div className="pp-entry">
-        <div>{isResultOnly(g) ? <div className="lbl">{unitName(unitOf(g))}</div> : isCats(g) && ref !== 'new' ? <div className="lbl">{liveRounds(g).find(r => r.id === ref)?.cat?.label}</div> : <div className="lbl">{tr('Runde', 'Round')} {roundNumber(g, ref)}</div>}</div>
+        <div>{isResultOnly(g) ? <div className="lbl">{unitName(unitOf(g))}</div> : isCats(g) && ref !== 'new' ? <div className="lbl">{shown(liveRounds(g).find(r => r.id === ref)?.cat?.label ?? '')}</div> : <div className="lbl">{tr('Runde', 'Round')} {roundNumber(g, ref)}</div>}</div>
         <span className={'val' + (value === null ? ' ph' : '') + (value !== null && value < 0 ? ' neg' : '')}>
           {value === null ? (edit?.buf === '-' ? '−' : isCats(g) ? '–' : '0') : isCats(g) && value === 0 ? '–' : fmt(value)}
         </span>
@@ -349,7 +349,7 @@ function PlayerPage({ g, p, i, edit }: { g: GameState; p: Player; i: number; edi
             if (k > currentRoundIndex(g) && b === null) return null;
             return <button key={r.id} aria-current={r.id === ref} onClick={() => pick(r.id)}><small>R{k + 1} {b ?? '–'}/{t2 ?? '–'}</small><b>{v === null ? '–' : (v > 0 ? '+' : '') + fmt(v)}</b></button>;
           }
-          if (isRanks(g)) { const rk2 = rankIn(g, r.id, p.id); return <button key={r.id} onClick={() => act().openRanks(r.id)}><small>R{k + 1}</small><b>{rk2 === null ? '–' : roleOf(rk2, seated(g).length).short}</b></button>; }
+          if (isRanks(g)) { const rk2 = rankIn(g, r.id, p.id); return <button key={r.id} onClick={() => act().openRanks(r.id)}><small>R{k + 1}</small><b>{rk2 === null ? '–' : roleOf(rk2, seated(g).length).abbr}</b></button>; }
           return <button key={r.id} aria-current={r.id === ref} onClick={() => pick(r.id)}><small>R{k + 1}</small><b>{v === null ? '–' : fmt(v)}</b></button>;
         })}
         {ref === 'new' && <button aria-current="true"><small>R{rounds.length + 1}</small><b>{tr('neu', 'new')}</b></button>}
@@ -665,11 +665,11 @@ function XSheet({ g, edit }: { g: GameState; edit: Edit }) {
               const n = fieldOf(g, ref, p.id, row.key) ?? 0;
               return (
                 <div key={row.key} className="xs-row" data-row={row.key} style={css({ '--c': row.color })}>
-                  <span className="xs-lbl">{row.label}</span>
+                  <span className="xs-lbl">{shown(row.label ?? '')}</span>
                   <div className="xs-step">
-                    <button className="pt-btn" aria-label={tr(`${row.label} weniger`, `${row.label} less`)} disabled={n <= 0} onClick={() => a.setSheet(row.key, n - 1)}>−</button>
+                    <button className="pt-btn" aria-label={tr(`${shown(row.label ?? '')} weniger`, `${shown(row.label ?? '')} less`)} disabled={n <= 0} onClick={() => a.setSheet(row.key, n - 1)}>−</button>
                     <b className="xs-n">{n}</b>
-                    <button className="pt-btn" aria-label={tr(`${row.label} mehr`, `${row.label} more`)} disabled={n >= row.max} onClick={() => a.setSheet(row.key, n + 1)}>+</button>
+                    <button className="pt-btn" aria-label={tr(`${shown(row.label ?? '')} mehr`, `${shown(row.label ?? '')} more`)} disabled={n >= row.max} onClick={() => a.setSheet(row.key, n + 1)}>+</button>
                   </div>
                   <span className={'xs-pts' + (sheetPoints(row, n) < 0 ? ' neg' : '')}>{fmt(sheetPoints(row, n))}</span>
                 </div>
@@ -694,12 +694,12 @@ function CatPickSheet({ g, edit }: { g: GameState; edit: Edit }) {
   return (
     <>
       <div className="scrim" onClick={() => a.closePad()} />
-      <div className="bsheet" id="cat-pick" role="dialog" aria-label={`${p.name}: ${cat?.label}`}>
+      <div className="bsheet" id="cat-pick" role="dialog" aria-label={`${p.name}: ${shown(cat?.label ?? '')}`}>
         <div className="grab" />
         <div className="sheet-body">
           <div className="pad-head">
             <span className="dot" style={{ ['--c' as string]: p.color, width: 14, height: 14 }} />
-            <div className="who"><b>{cat?.label}</b><small>{p.name}</small></div>
+            <div className="who"><b>{shown(cat?.label ?? '')}</b><small>{p.name}</small></div>
             <button className="icon-btn" onClick={a.closePad} aria-label={tr('Schließen', 'Close')}><IconClose /></button>
           </div>
           <div className={'cp-grid' + (choices.length > 6 ? ' many' : '')}>
@@ -748,7 +748,7 @@ function Curve({ g, p }: { g: GameState; p: Player }) {
   const y = (v: number) => padT + (ranks ? (v - lo) / (hi - lo) : 1 - (v - lo) / (hi - lo)) * (H - padT - padB);
   const path = (a: number[]) => a.map((v, k) => `${k ? 'L' : 'M'}${x(k).toFixed(1)} ${y(v).toFixed(1)}`).join('');
   const last = mine[n];
-  const lab = (v: number) => (ranks ? roleOf(v, n0).short : fmt(v));
+  const lab = (v: number) => (ranks ? roleOf(v, n0).abbr : fmt(v));
   return (
     <div className="pp-curve">
       <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`${ranks ? tr('Plätze', 'Places') : tr('Punkteverlauf', 'Score history')} ${tr('von', 'of')} ${p.name}: ${(ranks ? mine : mine.slice(1)).map(lab).join(', ')}`}>
@@ -784,7 +784,7 @@ function Keypad({ g, edit, canUndo }: { g: GameState; edit: Edit; canUndo: boole
       ) : <div className="quick">
         {(isCats(g) ? catKeys(g, edit.ref) : splitKeys ?? quickKeys(g)).map(k => (
           <button key={k.label} className={k.label.length > 3 || ((k.op === 'set' || k.op === 'rest') && k.label.length > 2) ? 'strike wide' : k.v < 0 ? 'strike' : ''}
-            onClick={() => (k.op === 'add' ? a.add(k.v) : k.op === 'mul' ? a.mul(k.v) : k.op === 'rest' ? a.rest() : a.setValue(k.v))}>{k.label}</button>
+            onClick={() => (k.op === 'add' ? a.add(k.v) : k.op === 'mul' ? a.mul(k.v) : k.op === 'rest' ? a.rest() : a.setValue(k.v))}>{shown(k.label)}</button>
         ))}
       </div>}
       <div className="keys pp-keys">
@@ -902,7 +902,7 @@ function CatList({ g, p, current, onPick }: { g: GameState; p: Player; current: 
         return (
           <Fragment key={r.id}>
             <button className="pp-cat" aria-current={r.id === current} onClick={() => onPick(r.id)}>
-              <span>{r.cat?.label}</span><span className={'v' + (v === 0 ? ' struck' : '')}>{v === null ? '' : v === 0 ? <i className="strike-mark" role="img" aria-label={tr('gestrichen', 'scratched')} /> : fmt(v)}</span>
+              <span>{shown(r.cat?.label ?? '')}</span><span className={'v' + (v === 0 ? ' struck' : '')}>{v === null ? '' : v === 0 ? <i className="strike-mark" role="img" aria-label={tr('gestrichen', 'scratched')} /> : fmt(v)}</span>
             </button>
             {b && r.cat?.section === 'up' && rounds[i + 1]?.cat?.section !== 'up' && (
               <div className={'pp-cat calc' + (u.bonus ? ' hit' : '')}><span>Oben {u.sum} von {b.at}</span><span>Bonus {u.bonus ? '+' + u.bonus : '–'}</span></div>
@@ -957,8 +957,8 @@ function CatSheet({ g }: { g: GameState }) {
           <h3>{tr('Kategorien', 'Categories')}</h3>
           <div className="menu-list cat-edit">
             {rounds.map(r => (
-              <div key={r.id} className="cat-row"><span>{r.cat?.label}</span><small>{r.cat?.section === 'up' ? 'oben' : 'unten'}</small>
-                <button aria-label={tr(`${r.cat?.label} entfernen`, `Remove ${r.cat?.label}`)} onClick={() => act().removeCategory(r.id)}>✕</button></div>
+              <div key={r.id} className="cat-row"><span>{shown(r.cat?.label ?? '')}</span><small>{r.cat?.section === 'up' ? 'oben' : 'unten'}</small>
+                <button aria-label={tr(`${shown(r.cat?.label ?? '')} entfernen`, `Remove ${shown(r.cat?.label ?? '')}`)} onClick={() => act().removeCategory(r.id)}>✕</button></div>
             ))}
           </div>
           <form className="cat-add" onSubmit={add}>
@@ -1009,7 +1009,7 @@ function RankCard({ g, p }: { g: GameState; p: Player }) {
   const count = (name: string) => rounds.filter(r => roleOf(rankIn(g, r.id, p.id)!, n).name === name).length;
   return (
     <div className="pp-entry rank-card">
-      <div><div className="lbl">{last ? last.name : tr('Noch keine Rolle', 'No role yet')}</div>
+      <div><div className="lbl">{last ? last.label : tr('Noch keine Rolle', 'No role yet')}</div>
         <small>{rounds.length ? tr(`${count('Präsident')}× Präsident, ${count('Arschloch')}× Arschloch`, `${count('Präsident')}× President, ${count('Arschloch')}× Scum`) : ''}</small></div>
       {last && <span className={'role-badge r-' + last.short.toLowerCase()}>{last.short}</span>}
     </div>
@@ -1035,7 +1035,7 @@ function RankSheet({ g, roundRef }: { g: GameState; roundRef: RoundRef }) {
               return (
                 <button key={p.id} className={'rank-row' + (role ? ' set r-' + role.short.toLowerCase() : '')} onClick={() => act().rankTap(p.id)}>
                   <Avatar p={p} /><span className="nm">{p.name}</span>
-                  {role ? <span className="rl"><small>{r}.</small>{role.name}</span> : <span className="rl ph">–</span>}
+                  {role ? <span className="rl"><small>{r}.</small>{role.label}</span> : <span className="rl ph">–</span>}
                 </button>
               );
             })}
@@ -1059,7 +1059,7 @@ function WinnerSheet({ g, roundRef }: { g: GameState; roundRef: RoundRef }) {
         <div className="grab" />
         <div className="sheet-body">
           <h3>{tr('Runde', 'Round')} {roundNumber(g, roundRef)}</h3>
-          <div className="eyebrow">{g.game.rules.params?.soloPrompt ?? tr('Wer hat gewonnen?', 'Who won?')}</div>
+          <div className="eyebrow">{g.game.rules.params?.soloPrompt ? shown(g.game.rules.params.soloPrompt) : tr('Wer hat gewonnen?', 'Who won?')}</div>
           <div className="rank-list">
             {seated(g).map(p => (
               <button key={p.id} className="rank-row" onClick={() => act().pickWinner(p.id)}><Avatar p={p} /><span className="nm">{p.name}</span></button>
