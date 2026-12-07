@@ -224,3 +224,14 @@ describe('Rekorde und Titel', () => {
     expect(playerTitles(list, 'b', { kniffel: 'Kniffel' })).toEqual([]);
   });
 });
+
+describe('Hauptrivale', () => {
+  it('zieht ein ausgeglichenes Duell einem einseitigen mit gleich vielen Partien vor', async () => {
+    const { mainRival } = await import('./rivals');
+    const games: HistGame[] = [];
+    for (let i = 0; i < 6; i++) games.push(g('b' + i, 'uno', i, [['a', i % 2 ? 1 : 2, 0], ['b', i % 2 ? 2 : 1, 0]]));
+    for (let i = 0; i < 7; i++) games.push(g('c' + i, 'uno', i, [['a', 1, 0], ['c', 2, 0]]));
+    expect(mainRival(games, 'a')?.b).toBe('b');
+    expect(mainRival(games.slice(0, 2), 'a')).toBeNull();
+  });
+});

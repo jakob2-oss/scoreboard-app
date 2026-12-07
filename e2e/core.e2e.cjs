@@ -173,7 +173,7 @@ const check = (name, ok, detail = '') => { console.log((ok ? '✓ ' : '✗ ') + 
   await p.click('.bsheet .prow >> nth=0'); await p.waitForTimeout(200);
   check('Profil von Ben: Leistung 2,0× (ein Sieg zu dritt)', (await text('#pf-name')) === 'Ben' && (await text('#perf-tile b')) === '2,0×', await text('#perf-tile b'));
   await p.click('.vs-p >> nth=0');
-  check('Direktvergleich zeigt gemeinsame Partie', (await text('.duel-head small')) === '1 gemeinsame Partie');
+  check('Direktvergleich zeigt gemeinsames Duell', (await text('.rv-head small')) === '1 Duell' && await p.isVisible('.duel'));
   check('Direktvergleich: Leistung und Revanche', (await raw('.duel-row .eyebrow >> nth=0')) === 'Leistung' && await p.isVisible('.rematch'));
   await shot('31-profile'); await p.evaluate(() => { document.documentElement.dataset.theme = 'light'; }); await shot('31-profile-light'); await p.evaluate(() => { document.documentElement.dataset.theme = 'dark'; });
   await p.click('[aria-label="Zurück"]'); await p.waitForTimeout(200);
@@ -718,8 +718,14 @@ const check = (name, ok, detail = '') => { console.log((ok ? '✓ ' : '✗ ') + 
   check('Partie aus der Serie gelöst', (await text('.bsheet .ser-chips .fchip[aria-pressed="true"]')) === 'Keine');
   await p.mouse.click(30, 40);
   // Direktvergleich mit mehreren Partien, Revanche
-  await p.click('#tab-people'); await p.click('.person-row >> text=Anna'); await p.click('.vs-p >> text=Ben'); await p.waitForTimeout(200);
-  await p.evaluate(() => document.querySelector('.duel').scrollIntoView()); await shot('46-duel');
+  await p.click('#tab-people'); await p.click('.person-row >> text=Anna'); await p.waitForTimeout(200);
+  await shot('45-profile'); await p.evaluate(() => { document.documentElement.dataset.theme = 'light'; }); await shot('45-profile-light');
+  check('Profil: Kreis der Spiele und Form der letzten Partien', await p.isVisible('#pf-pie svg') && (await p.locator('#pf-form .pt').count()) >= 2);
+  await p.evaluate(() => document.querySelector('#pf-top').scrollIntoView()); await shot('45b-profile-light');
+  await p.evaluate(() => { document.documentElement.dataset.theme = 'dark'; });
+  if (await p.isVisible('#rv-swap')) { check('Profil: Rivale mit Vergleichen und Ersetzen', await p.isVisible('#rv-compare')); await p.click('#rv-swap'); }
+  await p.click('.vs-p >> text=Ben'); await p.waitForTimeout(200);
+  await p.evaluate(() => document.querySelector('#pf-rival').scrollIntoView()); await shot('46-duel');
   await p.evaluate(() => { document.documentElement.dataset.theme = 'light'; }); await shot('46-duel-light'); await p.evaluate(() => { document.documentElement.dataset.theme = 'dark'; });
   check('Duell: Leistung als erste Zeile', (await raw('.duel-row .eyebrow >> nth=0')) === 'Leistung');
   check('Duell: mehrere Spiele als eigene Zeilen', (await p.locator('.duel-row').count()) >= 4, String(await p.locator('.duel-row').count()));
