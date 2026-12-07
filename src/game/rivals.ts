@@ -93,3 +93,9 @@ export function newsWeight(n: RivalNews): number {
   const w = { revenge: 7, streak: 4, lead: 6, level: 4, milestone: 5, win: 1 }[n.kind];
   return w + (n.kind === 'revenge' || n.kind === 'streak' ? n.n : 0) + Math.min(3, n.after.shared / 20);
 }
+
+/** Der eine Rivale: viele gemeinsame Partien und ein möglichst ausgeglichenes Duell (ab `min` Duellen) */
+export function mainRival(list: HistGame[], pid: string, min = 3): Rivalry | null {
+  const score = (r: Rivalry) => r.shared * (1 - Math.abs(r.winsA - r.winsB) / Math.max(1, r.shared) / 2);
+  return rivalries(list, min, pid).sort((p, q) => score(q) - score(p) || q.shared - p.shared)[0] ?? null;
+}

@@ -6,6 +6,7 @@ import { BANNERS, bannerOf, seriesChampScene } from './banners';
 import { GameDetail } from './History';
 import { FrontStrip } from './FrontPage';
 import { TournamentSetup, TournamentView } from './Tournament';
+import { champion } from '../game/bracket';
 import { useState } from 'react';
 import { AWARD_ART } from './awardArt';
 import { Avatar } from './Avatar';
@@ -17,6 +18,8 @@ const dec = (n: number) => n.toLocaleString(LOCALE, { maximumFractionDigits: 1 }
 const VALUE: Record<SeriesSort, (r: SeriesRow) => string> = {
   perf: r => fmtPerf(r.perf), points: r => String(r.points), avg: r => dec(r.avg), rate: r => r.rate + ' %'
 };
+
+const kind0 = (e: { kind?: string }) => e.kind ?? 'serie';
 
 /** Bewegung seit dem letzten Spieltag: kleines Dreieck nach oben oder unten, „neu“ für Neue */
 function Move({ m }: { m: number | 'neu' | undefined }) {
@@ -53,9 +56,15 @@ export function Series() {
   const done = !!ev.endedAt && !ev.active && games.length > 0;
   const champ = rows.filter((_, i) => places[i] === 1).map(r => r.playerId);
   const banner = bannerOf(ev.id, ev.banner);
+  const tnChamp = kind0(ev) === 'turnier' && ev.bracket ? champion(ev.bracket) : null;
+  const champTop = !!ev.endedAt && !ev.active && (kind0(ev) === 'turnier' ? !!tnChamp : games.length > 0 && rows.length > 0);
   // Liga: Spieltage, Bewegung seit dem letzten Spieltag, Spieler des Spieltags, Rote Laterne für den Letzten (ab drei)
   const kind = ev.kind ?? 'serie', liga = kind === 'liga';
-  const days = matchdays(games), moves = liga ? tableMoves(games, pts, series.sort) : {}, star = liga && days.length ? dayStar(games, pts) : null;
+  const cuts = liga ? ev.cuts : undefined;
+  const days = matchdays(games, cuts), moves = liga ? tableMoves(games, pts, series.sort, cuts) : {}, star = liga && days.length ? dayStar(games, pts, cuts) : null;
+  // Liga: offener Spieltag lässt sich abschließen (ältere Ligen ohne Schnitte: jederzeit, danach mit Schnitten)
+  const closed = days.filter(d => !d.open).length, openDay = days.find(d => d.open);
+  const canClose = liga && !!ev.active && (!!openDay || (!ev.cuts && games.length > 0));
   const lastPl = Math.max(...places, 0), lanternIds = rows.filter((_, i) => places[i] === lastPl).map(r => r.playerId);
   const lantern = liga && rows.length >= 3 && lanternIds.length === 1 ? lanternIds[0] : null;
   // Teilnehmer: alle, die in einer Partie der Serie mitgespielt haben (Reihenfolge wie die Tabelle)
@@ -63,7 +72,7 @@ export function Series() {
   // Partien nach Tag (Spieltag bei der Liga), antippen zeigt Plätze und Punkte
   const dayList = <>
             {[...days].reverse().map((d, k) => (
-              <div key={d.day} className="group"><div className="eyebrow">{liga ? tr(`Spieltag ${days.length - k}, `, `Matchday ${days.length - k}, `) : ''}{dateShort(d.day + 'T12:00:00')}</div>
+              <div key={d.day + k} className="group"><div className="eyebrow">{liga ? tr(`Spieltag ${days.length - k}, `, `Matchday ${days.length - k}, `) : ''}{d.open ? tr('läuft', 'in progress') : dateShort(d.day + 'T12:00:00')}</div>
                 <div className="list">
                   {[...d.games].reverse().map(h => {
                     const ic = iconFor(h.key, h.name);
@@ -87,7 +96,10 @@ export function Series() {
       </div>
       <div className="scroll">
         <div className="gutter pf-body">
-          <div className="ser-banner" dangerouslySetInnerHTML={{ __html: banner.svg }} />
+          {/* Abgeschlossen: oben das Siegerbild statt des Banners */}
+          {champTop
+            ? <div className="ser-banner ser-banner-champ" id="series-champ-top" dangerouslySetInnerHTML={{ __html: seriesChampScene() }} />
+            : <div className="ser-banner" dangerouslySetInnerHTML={{ __html: banner.svg }} />}
           <div className="ser-hero">
             {ev.active && <span className="ser-badge">{tr('Läuft', 'Running')}</span>}
             <h1>{ev.name}</h1>
@@ -97,12 +109,12 @@ export function Series() {
             </div>}
           </div>
           {done && kind !== 'turnier' && champ.length > 0 && <div className="ser-champ-card">
-            <div className="ser-trophy" dangerouslySetInnerHTML={{ __html: seriesChampScene() }} />
             <div className="ser-champ">{names(champ)} {liga ? (champ.length > 1 ? tr('holen den Titel', 'take the title') : tr('holt den Titel', 'takes the title')) : (champ.length > 1 ? tr('gewinnen die Serie', 'win the series') : tr('gewinnt die Serie', 'wins the series'))}</div>
             {lantern && <div className="ser-lantern"><Lantern />{tr('Rote Laterne für ', 'Lanterne rouge for ')}{playerOf(players, lantern).name}</div>}
           </div>}
           {ev.active
-            ? <button className="secondary ser-end" id="series-end" onClick={() => a.endEvent(ev.id)}>{ev.kind === 'turnier' ? tr('Turnier beenden', 'End tournament') : ev.kind === 'liga' ? tr('Liga beenden', 'End league') : tr('Serie beenden', 'End series')}</button>
+            ? <>{canClose && <button className="primary ser-end" id="matchday-close" onClick={() => a.closeMatchday(ev.id)}>{tr(`Spieltag ${days.length} abschließen`, `Close matchday ${days.length}`)}</button>}
+              <button className="secondary ser-end" id="series-end" onClick={() => a.endEvent(ev.id)}>{ev.kind === 'turnier' ? tr('Turnier beenden', 'End tournament') : ev.kind === 'liga' ? tr('Liga beenden', 'End league') : tr('Serie beenden', 'End series')}</button></>
             : <button className="secondary ser-end" id="series-resume" onClick={() => a.resumeEvent(ev.id)}>{ev.endedAt ? tr('Fortsetzen', 'Continue') : tr('Starten', 'Start')}</button>}
           <FrontStrip eventId={ev.id} />
           {awards.length > 0 && <div className="group"><div className="eyebrow">{tr('Auszeichnungen', 'Awards')}</div>
@@ -117,7 +129,7 @@ export function Series() {
               ))}
             </div>
           </div>}
-          {kind === 'turnier' && (ev.bracket ? <TournamentView ev={ev} /> : <TournamentSetup ev={ev} />)}
+          {kind === 'turnier' && (ev.bracket ? <TournamentView ev={ev} trophy={!champTop} /> : <TournamentSetup ev={ev} />)}
           {kind === 'turnier' && dayList}
           {kind !== 'turnier' && rows.length > 0 && <>
             {star && <div className="ser-star" id="series-star">
@@ -126,7 +138,7 @@ export function Series() {
               <span className="t"><small>{tr('Spieler des Spieltags', 'Player of the matchday')}</small><b>{playerOf(players, star.playerId).name}</b>
                 <span>{tr(`${star.points} Punkte, ${star.wins} ${star.wins === 1 ? 'Sieg' : 'Siege'} am ${dateShort(star.day + 'T12:00:00')}`, `${star.points} points, ${star.wins} ${star.wins === 1 ? 'win' : 'wins'} on ${dateShort(star.day + 'T12:00:00')}`)}</span></span>
             </div>}
-            <div className="eyebrow ser-table-h">{liga ? tr(`Tabelle nach Spieltag ${days.length}`, `Table after matchday ${days.length}`) : tr('Tabelle', 'Table')}</div>
+            <div className="eyebrow ser-table-h">{liga && closed ? tr(`Tabelle nach Spieltag ${closed}`, `Table after matchday ${closed}`) : tr('Tabelle', 'Table')}</div>
             <div className="seg" role="group" aria-label={tr('Wertung', 'Ranking')}>
               <button id="sort-perf" aria-pressed={series.sort === 'perf'} onClick={() => a.setSeriesSort('perf')}>{tr('Leistung', 'Performance')}</button>
               <button id="sort-points" aria-pressed={series.sort === 'points'} onClick={() => a.setSeriesSort('points')}>{tr('Punkte', 'Points')}</button>

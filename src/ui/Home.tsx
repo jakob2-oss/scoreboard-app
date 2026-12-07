@@ -8,8 +8,8 @@ import { act, useApp } from '../store';
 import { describeTemplate } from '../game/templates';
 import type { Template } from '../model/types';
 import { currentRoundIndex, seated, isCats, isResultOnly } from '../game/engine';
-import { toggleTheme, useTheme } from '../useTheme';
-import { Chevron, IconMoon, IconSun } from './icons';
+import { Chevron, IconGear } from './icons';
+import { SettingsSheet } from './Settings';
 import { TabBar } from './TabBar';
 import { GameIcon } from './GamePage';
 import { FREE_ICON, GAME_ART, ownArt } from './art';
@@ -38,7 +38,7 @@ export function Home() {
     const next = closed.includes(id) ? closed.filter(x => x !== id) : [...closed, id];
     setClosed(next); try { localStorage.setItem('pz:closed', JSON.stringify(next)); } catch { /* privater Modus */ }
   };
-  const theme = useTheme();
+  const [settings, setSettings] = useState(false);
   return (
     <section className="screen" id="s-home">
       <div className="scroll">
@@ -56,8 +56,8 @@ export function Home() {
                   <circle className="hb-f hb-f3" cx="150" cy="30" r="46" />
                 </g>
               </svg>
-              <button className="icon-btn hb-theme" onClick={toggleTheme} aria-label={theme === 'dark' ? tr('Helles Design', 'Light mode') : tr('Dunkles Design', 'Dark mode')}>
-                {theme === 'dark' ? <IconSun /> : <IconMoon />}
+              <button className="icon-btn hb-theme" id="open-settings" onClick={() => setSettings(true)} aria-label={tr('Einstellungen', 'Settings')}>
+                <IconGear />
               </button>
               <h1 className="wordmark" aria-label="Oina no?"><span className="w1">OINA</span><span className="w2">NO?</span></h1>
               <div className="hb-ill" dangerouslySetInnerHTML={{ __html: heroSvg }} />
@@ -101,14 +101,20 @@ export function Home() {
               </div>
             ) : <>
             {/* Oben: Schnelles Spiel (Zettel ohne Vorlage) und die Favoriten */}
-            <Section id="favs" title={tr('Favoriten', 'Favorites')} count={favGames.length + favOwn.length} open={isOpen('favs')} onToggle={toggle}>
-              <button className="row tpl" id="new-free" onClick={() => act().openSetup()}>
-                <GameIcon icon={FREE_ICON} tint={FREE_TINT} />
-                <span className="t"><b>{tr('Schnelles Spiel', 'Quick game')}</b></span>
-                <Chevron />
+            <Section id="favs" title={tr('Favoriten', 'Favorites')} count={favGames.length + favOwn.length} open={isOpen('favs')} onToggle={toggle} grid>
+              <button className="fav-tile" id="new-free" onClick={() => act().openSetup()}>
+                <GameIcon icon={FREE_ICON} tint={FREE_TINT} /><b>{tr('Schnelles Spiel', 'Quick game')}</b>
               </button>
-              {favGames.map(d => <GameRow key={d.template.key} d={d} />)}
-              {favOwn.map(t => <OwnRow key={t.key} t={t} />)}
+              {favGames.map(d => (
+                <button key={d.template.key} className="fav-tile" data-game={d.template.key} onClick={() => act().openGame(d.template)}>
+                  <GameIcon icon={GAME_ART[d.template.key].icon} tint={d.tint} /><b>{d.template.name}</b>
+                </button>
+              ))}
+              {favOwn.map(t => { const ic = ownArt(t.key, t.name, t.params); return (
+                <button key={t.key} className="fav-tile" data-own={t.key} onClick={() => act().editTemplate(t)}>
+                  <GameIcon icon={ic.icon} tint={ic.tint} /><b>{t.name}</b>
+                </button>
+              ); })}
             </Section>
             {FAMILIES.map(f => {
               const fixed = GAMES.filter(d => d.family === f.id), own = templates.filter(t => familyOf(t) === f.id);
@@ -136,6 +142,7 @@ export function Home() {
         </div>
       </div>
       <TabBar active="home" />
+      {settings && <SettingsSheet onClose={() => setSettings(false)} />}
     </section>
   );
 }
@@ -201,14 +208,14 @@ function GameRow({ d }: { d: GameDef }) {
 }
 
 /** Aufklappbare Gruppe mit Zahl der Spiele */
-function Section({ id, title, count, open, onToggle, listId, children }: { id: string; title: string; count: number; open: boolean; onToggle: (id: string) => void; listId?: string; children: React.ReactNode }) {
+function Section({ id, title, count, open, onToggle, listId, grid, children }: { id: string; title: string; count: number; open: boolean; onToggle: (id: string) => void; listId?: string; grid?: boolean; children: React.ReactNode }) {
   return (
     <div className={'group grp' + (open ? ' open' : '')}>
       <button className="grp-head" id={`grp-${id}`} aria-expanded={open} onClick={() => onToggle(id)}>
         <span className="eyebrow">{title}</span>{count > 0 && <span className="grp-count">{count}</span>}
         <svg className="grp-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10l5 5 5-5" /></svg>
       </button>
-      {open && <div className="list" id={listId}>{children}</div>}
+      {open && <div className={grid ? 'fav-grid' : 'list'} id={listId}>{children}</div>}
     </div>
   );
 }

@@ -25,6 +25,19 @@ const check = (name, ok, detail = '') => { console.log((ok ? '✓ ' : '✗ ') + 
     if (process.env.STORE) { await p.addStyleTag({ content: '.toast{display:none!important}' }); await p.waitForTimeout(700); }
     await p.screenshot({ path: `${SHOTS}/${n}.png` });
   };
+  // STORE_EN=1 (mit STORE und SHOTS): an den Stellen der Store-Bilder dieselben Daten zusätzlich auf Englisch zeigen.
+  // Eine zweite Seite im selben Kontext liest die gleiche Datenbank; die Sprache gilt nur, solange sie offen ist.
+  const enShot = async (n, nav) => {
+    if (!SHOTS || !process.env.STORE_EN) return;
+    const q = await c.newPage();
+    await q.addInitScript(() => localStorage.setItem('pz:lang', 'en'));
+    await q.goto(URL); await q.waitForSelector('.wordmark');
+    await q.evaluate(t => { if (t) document.documentElement.dataset.theme = t; }, await p.evaluate(() => document.documentElement.dataset.theme || ''));
+    await nav(q);
+    await q.addStyleTag({ content: '.toast{display:none!important}' }); await q.waitForTimeout(900);
+    await q.screenshot({ path: `${SHOTS}/en-${n}.png` });
+    await q.evaluate(() => localStorage.removeItem('pz:lang')); await q.close();
+  };
   const typeNum = async n => { for (const d of String(n)) await p.click(`.pp-keys .key >> text="${d}"`); };
 
   await p.goto(URL); await p.waitForSelector('.wordmark');
@@ -32,9 +45,9 @@ const check = (name, ok, detail = '') => { console.log((ok ? '✓ ' : '✗ ') + 
   await p.evaluate(() => localStorage.setItem('pz:quip', 'brav'));
   check('Startseite lädt', true);
   check('keine laufende Partie am Anfang', !(await p.isVisible('.resume')));
-  check('20 Einträge (17 Spiele, Schnelles Spiel, Erstellen, Neue Strichliste), noch keine eigenen Spiele', (await p.locator('.row.tpl').count()) === 20 && (await p.locator('#my-games .row[data-own]').count()) === 0);
-  check('Schnelles Spiel oben, ein Knopf zum Erstellen', (await raw('#grp-favs + .list')).includes('Schnelles Spiel') && (await p.locator('#new-own').count()) === 1 && !(await raw('#s-home')).includes('Anderes Spiel'));
-  await shot('01-home');
+  check('20 Einträge (17 Spiele, Schnelles Spiel, Erstellen, Neue Strichliste), noch keine eigenen Spiele', (await p.locator('.row.tpl').count()) + (await p.locator('.fav-tile').count()) === 20 && (await p.locator('#my-games .row[data-own]').count()) === 0);
+  check('Schnelles Spiel oben, ein Knopf zum Erstellen', (await raw('#grp-favs + .fav-grid')).includes('Schnelles Spiel') && (await p.locator('#new-own').count()) === 1 && !(await raw('#s-home')).includes('Anderes Spiel'));
+  await shot('01-home'); await enShot('1-start', async () => {});
 
   // Eigene Vorlage erstellen
   await p.click('#new-own');
@@ -140,6 +153,7 @@ const check = (name, ok, detail = '') => { console.log((ok ? '✓ ' : '✗ ') + 
   await p.click('.menu-list >> text=Beenden und speichern');
   check('Ergebnis zeigt Ben vorn', (await text('.bsheet h3')) === 'Ben gewinnt');
   await shot('07-result-dark');
+  check('Eine volle Runde: noch kein Verlauf', !(await p.isVisible('#race-chart')));
   await p.click('.victory .pad-actions .secondary');
   check('Weiterspielen schließt die Siegerseite', !(await p.isVisible('.victory')));
   await p.click('#s-game .text-btn');
@@ -159,7 +173,7 @@ const check = (name, ok, detail = '') => { console.log((ok ? '✓ ' : '✗ ') + 
   await p.click('.bsheet .prow >> nth=0'); await p.waitForTimeout(200);
   check('Profil von Ben: Leistung 2,0× (ein Sieg zu dritt)', (await text('#pf-name')) === 'Ben' && (await text('#perf-tile b')) === '2,0×', await text('#perf-tile b'));
   await p.click('.vs-p >> nth=0');
-  check('Direktvergleich zeigt gemeinsame Partie', (await text('.duel-head small')) === '1 gemeinsame Partie');
+  check('Direktvergleich zeigt gemeinsames Duell', (await text('.rv-head small')) === '1 Duell' && await p.isVisible('.duel'));
   check('Direktvergleich: Leistung und Revanche', (await raw('.duel-row .eyebrow >> nth=0')) === 'Leistung' && await p.isVisible('.rematch'));
   await shot('31-profile'); await p.evaluate(() => { document.documentElement.dataset.theme = 'light'; }); await shot('31-profile-light'); await p.evaluate(() => { document.documentElement.dataset.theme = 'dark'; });
   await p.click('[aria-label="Zurück"]'); await p.waitForTimeout(200);
@@ -308,20 +322,22 @@ const check = (name, ok, detail = '') => { console.log((ok ? '✓ ' : '✗ ') + 
   check('Kniffel: Bonus zeigt, wie viel bis 63 fehlt', (await raw('tr.bonus td >> nth=0')) === '63');
   check('Kniffel: Zug von Anna', (await raw('#round-go')).includes('Anna'));
   await p.click('#round-go'); await p.waitForTimeout(500);
+  check('Kniffel: keine Einzelseiten, Zug öffnet Annas Zettel', (await p.locator('.pp-tab').count()) === 0 && await p.isVisible('#cat-turn') && (await p.locator('#cat-turn .pp-cat').count()) >= 13);
   await shot('31-kniffel-page');
+  await p.click('#cat-turn .pp-cat >> text=Einser'); await p.waitForTimeout(400);
   check('Kniffel: Einser bietet 1 bis 5 statt Zahlenfeld', (await p.locator('.cp-grid button').count()) === 5 && !(await p.isVisible('.pp-keys')));
   await p.click('.cp-grid >> text="3"'); await p.waitForTimeout(500);
-  check('Kniffel: nach Annas Zug ist Ben dran', (await page()) === 1);
-  await p.click('.pp-cat >> text=Dreierpasch'); await p.waitForTimeout(200);
+  check('Kniffel: nach Annas Zug ist Ben dran', (await text('td[aria-label="Anna, Einser"]')) === '3' && (await raw('#round-go')).includes('Ben'));
+  await p.click('#round-go'); await p.waitForTimeout(400);
+  await p.click('#cat-turn .pp-cat >> text=Dreierpasch'); await p.waitForTimeout(300);
   check('Kniffel: Dreierpasch bietet 5 bis 30', (await p.locator('.cp-grid button').count()) === 26);
   await shot('31b-kniffel-pasch');
   await p.click('#cat-strike'); await p.waitForTimeout(500);
-  await p.click('.pp-tab[aria-label="Überblick"]'); await p.waitForTimeout(400);
   check('Kniffel: gestrichenes Feld als Strich, offene Felder leer', (await p.locator('td.struck .strike-mark').count()) === 1 && (await p.locator('.grid.cats td.cell.empty').first().textContent()) === '');
   const turnName = (await raw('#round-go')).replace('Zug von ', '');
   check('Kniffel: Spalte dessen, der dran ist, getönt', (await p.locator('td.myturn').count()) > 0 && (await p.locator(`td.myturn[aria-label^="${turnName},"]`).count()) === (await p.locator('td.myturn').count()), turnName);
   await p.click('td[aria-label="Clara, Kniffel"]'); await p.waitForTimeout(400);
-  check('Kniffel: Feld im Block öffnet Auswahl direkt im Block', await p.isVisible('#cat-pick') && (await p.locator('#cat-pick .cp-grid button').count()) === 1 && (await page()) === -1);
+  check('Kniffel: Feld im Block öffnet Auswahl direkt im Block', await p.isVisible('#cat-pick') && (await p.locator('#cat-pick .cp-grid button').count()) === 1 && (await p.locator('.pp-tab').count()) === 0);
   await shot('31c-kniffel-pick');
   await p.click('#cat-pick .cp-grid button'); await p.waitForTimeout(500);
   check('Kniffel: eingetragen, Auswahl zu', !(await p.isVisible('#cat-pick')) && (await text('td[aria-label="Clara, Kniffel"]')) === '50' && (await raw('tr.calc >> text=Summe unten')).length > 0);
@@ -330,7 +346,7 @@ const check = (name, ok, detail = '') => { console.log((ok ? '✓ ' : '✗ ') + 
     && await p.evaluate(() => getComputedStyle(document.querySelector('#cat-pick .cp-grid')).gridTemplateColumns.split(' ').length === 5));
   await shot('31e-kniffel-chance');
   await p.click('#cat-pick [aria-label="Schließen"]'); await p.waitForTimeout(300);
-  await shot('31d-kniffel-ov');
+  await shot('31d-kniffel-ov'); await enShot('2-yahtzee', async q => { await q.click('.resume'); await q.waitForTimeout(400); });
   await p.goto(URL); await p.waitForTimeout(600);
   await p.click('.resume'); await p.waitForTimeout(300);
   await p.click('#s-game [aria-label="Menü"]'); await p.click('#open-cats');
@@ -434,9 +450,17 @@ const check = (name, ok, detail = '') => { console.log((ok ? '✓ ' : '✗ ') + 
   check('Arschloch: Runde verteilt, Letzter automatisch', !(await p.isVisible('.rank-list')) && (await p.locator('td.cell.rank.r-a').count()) === 1 && (await p.locator('td.cell.rank.r-p').count()) === 1);
   await p.click('#round-go'); for (const nm of finish) { if (await p.isVisible('.rank-list')) await p.click(`.rank-row >> text=${nm}`); } await p.waitForTimeout(300);
   await shot('36e-arschloch-ov');
+  await enShot('4-winner', async q => { await q.click('.resume'); await q.waitForTimeout(400); await q.click('#s-game .text-btn'); await q.waitForTimeout(600); });
   await p.click('#s-game .text-btn'); await p.waitForTimeout(400);
   check('Arschloch: Siegerseite mit Rollen-Statistik', (await raw('.v-stats')).includes('Präsident'));
   await shot('36f-arschloch-victory');
+  check('Arschloch: Verlauf aller Spieler in einem Bild', (await p.locator('#race-chart path.ln').count()) === (await p.locator('.v-step, .prow').count()));
+  await p.locator('#race-chart').scrollIntoViewIfNeeded(); await p.waitForTimeout(200); await shot('36g-arschloch-race');
+  const th0 = await p.evaluate(() => document.documentElement.dataset.theme); await p.evaluate(() => { document.documentElement.dataset.theme = 'light'; }); await shot('36g-arschloch-race-light'); await p.evaluate(t => { document.documentElement.dataset.theme = t; }, th0);
+  const rb = await p.locator('#race-chart svg').boundingBox();
+  await p.mouse.click(rb.x + rb.width * .4, rb.y + rb.height / 2); await p.waitForTimeout(150);
+  check('Verlauf: Antippen zeigt den Stand der Runde', (await raw('#race-tip')).startsWith('Runde'));
+  await shot('36h-arschloch-race-tip');
   await p.click('.victory .pad-actions .secondary');
   await p.click('#s-game [aria-label="Menü"]'); await p.click('.menu-list .warn'); await p.click('.confirm-row .yes'); await p.waitForTimeout(300);
 
@@ -528,8 +552,8 @@ const check = (name, ok, detail = '') => { console.log((ok ? '✓ ' : '✗ ') + 
   await p.click('.tpl-back'); await p.waitForTimeout(150);
   check('Favoriten stehen oben', await p.isVisible('#grp-favs') && (await p.locator('.grp >> nth=0').getAttribute('class')).includes('open') && (await raw('.grp >> nth=0')).includes('Kniffel'));
   await shot('01c-home-favs');
-  await p.click('#grp-favs ~ .list [data-game="kniffel"]'); await p.click('#fav-toggle'); await p.click('.tpl-back'); await p.waitForTimeout(150);
-  check('Favorit wieder gelöst', !(await raw('#grp-favs + .list')).includes('Kniffel') && (await raw('#grp-favs + .list')).includes('Schnelles Spiel'));
+  await p.click('#grp-favs ~ .fav-grid [data-game="kniffel"]'); await p.click('#fav-toggle'); await p.click('.tpl-back'); await p.waitForTimeout(150);
+  check('Favorit wieder gelöst', !(await raw('#grp-favs + .fav-grid')).includes('Kniffel') && (await raw('#grp-favs + .fav-grid')).includes('Schnelles Spiel'));
 
   // Tisch-Modus: Schwimmen (Leben) und Schocken (Deckel)
   await p.click('[data-game="schwimmen"]'); await shot('37a-schwimmen'); await p.click('#quick-start'); await p.waitForTimeout(300);
@@ -576,7 +600,7 @@ const check = (name, ok, detail = '') => { console.log((ok ? '✓ ' : '✗ ') + 
   check('Schocken: Spieler hat 3, Mitte 10', (await seat(0).getAttribute('aria-label')).endsWith('3 Deckel') && (await raw('.tb-count')) === '10');
   await seat(1).click(); await p.click('#tk-schock'); await p.waitForTimeout(200);
   check('Schocken: Schock aus verliert die Hälfte, alles zurück in die Mitte', (await p.locator('.tb-half.lost').count()) === 1 && (await raw('.tb-count')) === '13' && (await p.locator('.tb-phase').count()) === 0);
-  await shot('37f-schocken-tisch');
+  await shot('37f-schocken-tisch'); await enShot('3-schocken', async q => { await q.click('.resume'); await q.waitForTimeout(400); });
   await p.click('#s-game [aria-label="Menü"]'); await p.click('.menu-list .warn'); await p.click('.confirm-row .yes'); await p.waitForTimeout(300);
 
   // Chic: rausschicken und Chic aus dem Rohr
@@ -682,8 +706,9 @@ const check = (name, ok, detail = '') => { console.log((ok ? '✓ ' : '✗ ') + 
   check('Startseite zeigt die laufende Serie', await p.isVisible('#series-live'));
   await p.click('#series-live'); await p.waitForTimeout(150);
   await p.click('#series-end'); await p.waitForTimeout(250);
-  check('Serie beendet: Abschluss mit Otter, Sieger und Auszeichnungen', await p.isVisible('.ser-trophy') && (await raw('.ser-champ')).endsWith('die Serie') && (await raw('.ser-awards')).includes('Meiste Siege'));
-  await shot('42c-series-done'); await p.evaluate(() => document.querySelector('.ser-awards').scrollIntoView({ block: 'center' })); await shot('42d-series-awards'); await p.evaluate(() => { document.documentElement.dataset.theme = 'light'; }); await shot('42d-series-awards-light'); await p.evaluate(() => { document.documentElement.dataset.theme = 'dark'; document.querySelector('#s-series .scroll').scrollTo(0, 0); });
+  check('Serie beendet: Siegerbild oben statt Banner, Sieger und Auszeichnungen', await p.isVisible('#series-champ-top svg') && !(await p.isVisible('.ser-champ-card .ser-trophy')) && (await raw('.ser-champ')).endsWith('die Serie') && (await raw('.ser-awards')).includes('Meiste Siege'));
+  await shot('42c-series-done'); await p.evaluate(() => document.querySelector('.ser-awards').scrollIntoView({ block: 'center' })); await shot('42d-series-awards');
+  await enShot('6-series', async q => { await q.click('#tab-events'); await q.click('.series-row'); await q.waitForTimeout(300); await q.evaluate(() => { const f = document.querySelector('#series-fronts') || document.querySelector('.ser-awards'); f.scrollIntoView({ block: 'start' }); document.querySelector('#s-series .scroll').scrollBy(0, -40); }); }); await p.evaluate(() => { document.documentElement.dataset.theme = 'light'; }); await shot('42d-series-awards-light'); await p.evaluate(() => { document.documentElement.dataset.theme = 'dark'; document.querySelector('#s-series .scroll').scrollTo(0, 0); });
   await p.evaluate(() => { document.documentElement.dataset.theme = 'light'; }); await shot('42c-series-done-light'); await p.evaluate(() => { document.documentElement.dataset.theme = 'dark'; });
   await p.click('[aria-label="Zurück"]'); await p.waitForTimeout(100);
   check('zurück auf die Startseite, von der die Serie geöffnet wurde', await p.isVisible('#s-home') && !(await p.isVisible('#series-live')));
@@ -693,8 +718,14 @@ const check = (name, ok, detail = '') => { console.log((ok ? '✓ ' : '✗ ') + 
   check('Partie aus der Serie gelöst', (await text('.bsheet .ser-chips .fchip[aria-pressed="true"]')) === 'Keine');
   await p.mouse.click(30, 40);
   // Direktvergleich mit mehreren Partien, Revanche
-  await p.click('#tab-people'); await p.click('.person-row >> text=Anna'); await p.click('.vs-p >> text=Ben'); await p.waitForTimeout(200);
-  await p.evaluate(() => document.querySelector('.duel').scrollIntoView()); await shot('46-duel');
+  await p.click('#tab-people'); await p.click('.person-row >> text=Anna'); await p.waitForTimeout(200);
+  await shot('45-profile'); await p.evaluate(() => { document.documentElement.dataset.theme = 'light'; }); await shot('45-profile-light');
+  check('Profil: Kreis der Spiele und Form der letzten Partien', await p.isVisible('#pf-pie svg') && (await p.locator('#pf-form .pt').count()) >= 2);
+  await p.evaluate(() => document.querySelector('#pf-top').scrollIntoView()); await shot('45b-profile-light');
+  await p.evaluate(() => { document.documentElement.dataset.theme = 'dark'; });
+  if (await p.isVisible('#rv-swap')) { check('Profil: Rivale mit Vergleichen und Ersetzen', await p.isVisible('#rv-compare')); await p.click('#rv-swap'); }
+  await p.click('.vs-p >> text=Ben'); await p.waitForTimeout(200);
+  await p.evaluate(() => document.querySelector('#pf-rival').scrollIntoView()); await shot('46-duel');
   await p.evaluate(() => { document.documentElement.dataset.theme = 'light'; }); await shot('46-duel-light'); await p.evaluate(() => { document.documentElement.dataset.theme = 'dark'; });
   check('Duell: Leistung als erste Zeile', (await raw('.duel-row .eyebrow >> nth=0')) === 'Leistung');
   check('Duell: mehrere Spiele als eigene Zeilen', (await p.locator('.duel-row').count()) >= 4, String(await p.locator('.duel-row').count()));
@@ -823,11 +854,21 @@ const check = (name, ok, detail = '') => { console.log((ok ? '✓ ' : '✗ ') + 
   const head = await p.textContent('#front-page svg');
   check('Titelseite ohne Sternchen und Platzhalter', !/[*{}]|undefined|NaN/.test(head), head);
   await shot('front-page');
+  await enShot('5-front-page', async q => {
+    if (await q.isVisible('#front-strip')) await q.click('#front-strip .front-mini');
+    else { await q.click('#tab-events'); await q.click('.series-row'); await q.waitForTimeout(200); await q.click('#series-fronts .front-thumb'); }
+    await q.waitForTimeout(300); await q.click('[data-variant=zeitung]');
+  });
   await p.click('.front-top .icon-btn');
   await p.goto(URL); await p.waitForSelector('.wordmark');
 
-  // Sicherung speichern und wieder einlesen
-  await p.click('#tab-people');
+  // Einstellungen auf der Startseite: Darstellung, Sprache, Sicherung
+  await p.click('#open-settings'); await p.waitForTimeout(200);
+  check('Einstellungen: Darstellung, Sprache und Daten', await p.isVisible('#settings #theme-seg') && await p.isVisible('#settings #lang-seg') && await p.isVisible('#settings #backup-save'));
+  await p.click('#theme-light'); await p.waitForTimeout(100);
+  check('Einstellungen: Hell gewählt', (await p.evaluate(() => document.documentElement.dataset.theme)) === 'light');
+  await shot('48a-settings');
+  await p.click('#theme-dark'); await p.waitForTimeout(100);
   const [dl] = await Promise.all([p.waitForEvent('download'), p.click('#backup-save')]);
   check('Sicherung als Datei', dl.suggestedFilename().startsWith('oina-no-') && (await text('#backup-save small')).startsWith('Zuletzt am'));
   await p.setInputFiles('#backup-file', await dl.path()); await p.waitForTimeout(500);
@@ -835,6 +876,9 @@ const check = (name, ok, detail = '') => { console.log((ok ? '✓ ' : '✗ ') + 
   await p.setInputFiles('#backup-file', { name: 'x.json', mimeType: 'application/json', buffer: Buffer.from('{"a":1}') }); await p.waitForTimeout(400);
   check('falsche Datei wird abgelehnt', (await text('.toast')) === 'Diese Datei ist keine Sicherung');
   await shot('48-people-backup');
+  await p.click('.scrim', { position: { x: 20, y: 20 } }); await p.waitForTimeout(200);
+  await p.click('#tab-people'); await p.waitForTimeout(150);
+  check('Spieler-Reiter ohne Sprache und Sicherung', !(await p.isVisible('#lang-seg')) && !(await p.isVisible('#backup-save')));
   check('Dein Profil: noch niemand', (await text('#me-card')).includes('Noch niemand ausgewählt'));
   const nPeople = await p.locator('.person-row').count();
   // Bearbeiten: Name, Foto, Farbe, Das bin ich

@@ -84,17 +84,17 @@ export function GameScreen() {
       </div>
 
       {isTable(g) ? <TableView g={g} /> : isResultOnly(g) ? <ResultBoard g={g} edit={s.pad ? s.edit : null} /> : <div className="sheet-wrap pp-mode">
-        <div className="pp-tabs gutter" role="tablist">
+        {!isCats(g) && <div className="pp-tabs gutter" role="tablist">
           <button className="pp-tab" role="tab" aria-label={tr('Überblick', 'Overview')} aria-current={s.page === -1} onClick={() => act().goPage(-1)}><IconGrid /></button>
           {players.map((p, i) => (
             <button key={p.id} className="pp-tab" role="tab" aria-label={p.name} aria-current={s.page === i}
               style={css({ '--c': p.color })} onClick={() => act().goPage(i)}><span className="dot" /></button>
           ))}
-        </div>
+        </div>}
         <div className="pp-swipe" ref={swipe} onScroll={onScroll}>
           <section className="pp-page ov" aria-label={tr('Überblick', 'Overview')}><div className="ov-scroll">
             <Board g={g} edit={s.pad ? s.edit : null} /></div></section>
-          {players.map((p, i) => (
+          {!isCats(g) && players.map((p, i) => (
             <section key={p.id} className="pp-page gutter" aria-label={p.name} style={css({ '--c': p.color })}>
               <PlayerPage g={g} p={p} i={i} edit={s.page === i ? s.edit : null} />
             </section>
@@ -129,6 +129,7 @@ export function GameScreen() {
       {s.sheet === 'winner' && s.rankRef && <WinnerSheet g={g} roundRef={s.rankRef} />}
       {s.sheet === 'tokens' && s.tokenTo && <TokenSheet key={s.tokenTo} g={g} to={s.tokenTo} />}
       {s.sheet === 'catpick' && s.edit && <CatPickSheet g={g} edit={s.edit} />}
+      {s.sheet === 'catturn' && s.edit && <CatTurnSheet g={g} playerId={s.edit.playerId} />}
       {s.sheet === 'xsheet' && s.edit && <XSheet g={g} edit={s.edit} />}
       {s.sheet === 'bidder' && s.rankRef && <BidderSheet g={g} roundRef={s.rankRef} />}
       {s.sheet === 'ender' && s.rankRef && <EnderSheet g={g} roundRef={s.rankRef} />}
@@ -178,7 +179,7 @@ function Board({ g, edit }: { g: GameState; edit: Edit | null }) {
           <tr>
             <th className="corner">{blockMode ? <MiniHand cards={handCards(g)} /> : (g.game.rules.params?.base ?? g.game.rules.key) === 'binokel' ? <BinokelMark /> : '#'}</th>
             {players.map((p, i) => (
-              <th key={p.id} onClick={() => act().goPage(i)}><div className="pn"><Avatar p={p} /><span>{p.name}</span>{hasPhases(g) && <small className="ph-n">Phase {Math.min(phasesDone(g, p.id) + 1, 10)}</small>}{dealer?.id === p.id && <i className="dealer-tag" role="img" aria-label={tr(`${p.name} gibt`, `${p.name} deals`)} />}</div></th>
+              <th key={p.id} onClick={isCats(g) ? undefined : () => act().goPage(i)}><div className="pn"><Avatar p={p} /><span>{p.name}</span>{hasPhases(g) && <small className="ph-n">Phase {Math.min(phasesDone(g, p.id) + 1, 10)}</small>}{dealer?.id === p.id && <i className="dealer-tag" role="img" aria-label={tr(`${p.name} gibt`, `${p.name} deals`)} />}</div></th>
             ))}
           </tr>
         </thead>
@@ -288,7 +289,7 @@ function OverviewDock({ g, canUndo }: { g: GameState; canUndo: boolean }) {
   return (
     <>
       <button className="secondary" disabled={!canUndo} onClick={() => act().undo()} aria-label={tr('Rückgängig', 'Undo')}><IconUndo /></button>
-      {blockEntry(g) && step.kind !== 'result' && <button className="secondary mode-btn" id="mode-switch" onClick={() => act().switchEntry(g.game.rules.key)}>{entryMode(g.game.rules.key) === 'block' ? tr('Einzeln', 'One by one') : tr('Im Block', 'Whole round')}</button>}
+      {blockEntry(g) && !isCats(g) && step.kind !== 'result' && <button className="secondary mode-btn" id="mode-switch" onClick={() => act().switchEntry(g.game.rules.key)}>{entryMode(g.game.rules.key) === 'block' ? tr('Einzeln', 'One by one') : tr('Im Block', 'Whole round')}</button>}
       {isResultOnly(g)
         ? <button className="primary" id="evaluate" disabled={step.kind !== 'result'} onClick={() => act().openSheet('result')}>{tr('Auswerten', 'Evaluate')}</button>
         : step.kind === 'result'
@@ -709,6 +710,28 @@ function CatPickSheet({ g, edit }: { g: GameState; edit: Edit }) {
             {cur !== null && <button className="secondary" id="cat-clear" onClick={() => { a.clear(); a.next(); }}>{tr('Leeren', 'Clear')}</button>}
             <button className="cp-strike" id="cat-strike" aria-pressed={cur === 0} onClick={() => a.pick(0)}>{tr('Streichen', 'Scratch')}</button>
           </div>
+        </div>
+      </div>
+    </>
+  );
+}
+
+/** Kniffel: Zettel dessen, der dran ist; Kategorie antippen öffnet die Werte */
+function CatTurnSheet({ g, playerId }: { g: GameState; playerId: string }) {
+  const p = seated(g).find(x => x.id === playerId)!;
+  const a = act();
+  return (
+    <>
+      <div className="scrim" onClick={() => a.closePad()} />
+      <div className="bsheet" id="cat-turn" role="dialog" aria-label={p.name} style={css({ '--c': p.color })}>
+        <div className="grab" />
+        <div className="sheet-body">
+          <div className="pad-head">
+            <span className="dot" style={{ ['--c' as string]: p.color, width: 14, height: 14 }} />
+            <div className="who"><b>{p.name}</b></div>
+            <button className="icon-btn" onClick={a.closePad} aria-label={tr('Schließen', 'Close')}><IconClose /></button>
+          </div>
+          <CatList g={g} p={p} current={defaultRef(g, p.id)} onPick={r => { if (r !== 'new') a.openPad(r, p.id); }} />
         </div>
       </div>
     </>

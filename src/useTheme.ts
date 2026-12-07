@@ -30,3 +30,13 @@ export function toggleTheme() {
 export function useTheme(): Theme {
   return useSyncExternalStore(l => { listeners.add(l); return () => listeners.delete(l); }, current);
 }
+
+/** Wahl im Einstellungsblatt: hell, dunkel oder wie das System (null) */
+export function setTheme(t: Theme | null) {
+  if (t) document.documentElement.dataset.theme = t; else delete document.documentElement.dataset.theme;
+  try { if (t) localStorage.setItem(KEY, t); else localStorage.removeItem(KEY); } catch { /* privater Modus */ }
+  listeners.forEach(l => l());
+}
+export function useThemeChoice(): Theme | null {
+  return useSyncExternalStore(l => { listeners.add(l); return () => listeners.delete(l); }, stored);
+}

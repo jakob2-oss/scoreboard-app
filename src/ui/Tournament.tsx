@@ -1,4 +1,4 @@
-import { tr } from '../i18n';
+import { shown, tr } from '../i18n';
 import { useMemo, useState } from 'react';
 import { act, useApp } from '../store';
 import { advanceOf, champion, createBracket, plannedRounds, roundName, winsNeeded, type Bracket, type Match } from '../game/bracket';
@@ -11,6 +11,9 @@ import { seriesChampScene } from './banners';
 
 const shuffle = <T,>(a: T[]) => { const b = [...a]; for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [b[i], b[j]] = [b[j], b[i]]; } return b; };
 
+/** Spiele für Turniere: feste Spiele mit Spielart und eigene Spiele */
+const gamesFor = (templates: Template[]): Template[] => [...GAMES.filter(d => d.family).map(d => d.template), ...templates];
+
 /** Turnier anlegen: Teilnehmer, Format (Duelle oder Tische), Paarung (auslosen oder von Hand), Vorschau der ersten Runde */
 export function TournamentSetup({ ev }: { ev: GameEvent }) {
   const { players } = useApp();
@@ -19,8 +22,12 @@ export function TournamentSetup({ ev }: { ev: GameEvent }) {
   const [size, setSize] = useState(4), [adv, setAdv] = useState(2), [bestOf, setBestOf] = useState(1);
   const [manual, setManual] = useState(false);
   const [seed, setSeed] = useState(0);
+  // Ein Spiel für das ganze Turnier oder freie Wahl je Tisch
+  const { templates } = useApp();
+  const [one, setOne] = useState(false), [game, setGame] = useState<string | null>(null);
+  const allGames = gamesFor(templates);
   const order = useMemo(() => (manual ? sel : shuffle(sel)), [sel, manual, seed]);
-  const opts = { size: tables ? size : 2, advance: tables ? adv : 1, bestOf: tables ? 1 : bestOf };
+  const opts = { size: tables ? size : 2, advance: tables ? adv : 1, bestOf: tables ? 1 : bestOf, game: one ? game : null };
   const preview = sel.length >= 2 ? createBracket(order, opts, (() => { let n = 0; return () => 'p' + (++n); })()) : null;
   const tap = (id: string) => setSel(s => (s.includes(id) ? s.filter(x => x !== id) : [...s, id]));
   const [name, setName] = useState('');
@@ -57,6 +64,15 @@ export function TournamentSetup({ ev }: { ev: GameEvent }) {
         : <div className="seg" role="group" aria-label="Best of">
           {[1, 3, 5].map(n => <button key={n} id={`tn-bo-${n}`} aria-pressed={bestOf === n} onClick={() => setBestOf(n)}>{n === 1 ? tr('Eine Partie', 'One game') : `Best of ${n}`}</button>)}
         </div>}
+      <div className="seg" role="group" aria-label={tr('Spiel', 'Game')}>
+        <button id="tn-free" aria-pressed={!one} onClick={() => setOne(false)}>{tr('Spiel je Tisch', 'Game per table')}</button>
+        <button id="tn-one" aria-pressed={one} onClick={() => setOne(true)}>{tr('Ein Spiel für alle', 'One game for all')}</button>
+      </div>
+      {one && <div className="tn-games" id="tn-one-games">
+        {allGames.map(t => { const ic = iconFor(t.params?.base ?? t.key, t.name); return (
+          <button key={t.key} className="tn-game" aria-pressed={game === t.key} onClick={() => setGame(t.key)}><GameIcon icon={ic.icon} tint={ic.tint} /><span>{shown(t.name)}</span></button>
+        ); })}
+      </div>}
       <div className="seg" role="group" aria-label={tr('Paarung', 'Pairing')}>
         <button id="tn-draw" aria-pressed={!manual} onClick={() => setManual(false)}>{tr('Auslosen', 'Random draw')}</button>
         <button id="tn-manual" aria-pressed={manual} onClick={() => setManual(true)}>{tr('Von Hand', 'Manual')}</button>
@@ -67,13 +83,13 @@ export function TournamentSetup({ ev }: { ev: GameEvent }) {
         </div>
         {!manual && <button className="text-btn" id="tn-shuffle" onClick={() => setSeed(x => x + 1)}>{tr('Neu mischen', 'Shuffle again')}</button>}
       </div>}
-      <button className="primary" id="tn-start" disabled={sel.length < 2} onClick={() => act().bracketCreate(ev.id, order, opts)}>{tr('Turnier starten', 'Start tournament')}</button>
+      <button className="primary" id="tn-start" disabled={sel.length < 2 || (one && !game)} onClick={() => act().bracketCreate(ev.id, order, opts)}>{tr('Turnier starten', 'Start tournament')}</button>
     </div>
   );
 }
 
 /** Turnierbaum: Runden nebeneinander, Tische mit Spielern und Siegen; offene Tische lassen sich spielen oder von Hand entscheiden */
-export function TournamentView({ ev }: { ev: GameEvent }) {
+export function TournamentView({ ev, trophy = true }: { ev: GameEvent; trophy?: boolean }) {
   const { players } = useApp();
   const b = ev.bracket!;
   const [open, setOpen] = useState<string | null>(null);
@@ -82,7 +98,7 @@ export function TournamentView({ ev }: { ev: GameEvent }) {
   return (
     <>
       {champ && <div className="ser-champ-card" id="tn-champ">
-        <div className="ser-trophy" dangerouslySetInnerHTML={{ __html: seriesChampScene() }} />
+        {trophy && <div className="ser-trophy" dangerouslySetInnerHTML={{ __html: seriesChampScene() }} />}
         <div className="ser-champ">{playerOf(players, champ).name}{tr(' gewinnt das Turnier', ' wins the tournament')}</div>
       </div>}
       <div className="tn-tree" id="tn-tree">
@@ -132,7 +148,8 @@ function MatchSheet({ ev, b, m, title, onClose }: { ev: GameEvent; b: Bracket; m
   const { players, templates } = useApp();
   const need = advanceOf(b, m);
   const [win, setWin] = useState<string[]>(m.winners ?? []);
-  const games: Template[] = [...GAMES.filter(d => d.family).map(d => d.template), ...templates].filter(t => t.players.min <= m.players.length && t.players.max >= m.players.length);
+  const fixedGame = b.game ? gamesFor(templates).find(t => t.key === b.game) : undefined;
+  const games: Template[] = fixedGame ? [fixedGame] : gamesFor(templates).filter(t => t.players.min <= m.players.length && t.players.max >= m.players.length);
   const tap = (id: string) => setWin(w => (w.includes(id) ? w.filter(x => x !== id) : [...w, id].slice(-need)));
   return (
     <>

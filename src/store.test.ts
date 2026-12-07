@@ -257,6 +257,25 @@ describe('Kniffel im Block', () => {
   });
 });
 
+describe('Kniffel ohne Spielerseiten', () => {
+  it('Zug öffnet die Kategorien des Spielers, auch ohne Block-Einstellung; keine Einzelseiten', async () => {
+    const mem = memRepo(); const st = createStore(mem.repo, testClock(), memPrefs()); const a = st.actions;
+    await a.init(); a.openGame(GAMES.find(g => g.template.key === 'kniffel')!.template); a.toPlayers();
+    for (const n of ['A', 'B']) await a.addPlayer(n);
+    a.start();
+    a.roundGo();
+    expect(st.get()).toMatchObject({ sheet: 'catturn', page: -1, edit: { playerId: 'id1' } });
+    const einser = liveRounds(st.get().game!)[0];
+    a.openPad(einser.id, 'id1');
+    expect(st.get()).toMatchObject({ sheet: 'catpick', page: -1 });
+    a.pick(4);
+    expect(st.get()).toMatchObject({ sheet: null, page: -1, edit: null });
+    a.goPage(1);
+    expect(st.get().page).toBe(-1);
+    expect(totals(st.get().game!)).toEqual({ id1: 4, id2: 0 });
+  });
+});
+
 describe('Binokel im Block', () => {
   async function binokel() {
     const mem = memRepo(); const st = createStore(mem.repo, testClock(), { ...memPrefs(), getMode: () => 'block' as const }); const a = st.actions;

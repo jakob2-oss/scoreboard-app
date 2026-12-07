@@ -6,7 +6,8 @@ import { tr } from '../i18n';
  */
 export interface Match { id: string; players: string[]; games: string[]; wins: Record<string, number>; winners: string[] | null; bye?: boolean }
 export interface BracketRound { matches: Match[] }
-export interface Bracket { size: number; advance: number; bestOf: number; rounds: BracketRound[] }
+/** game: Schlüssel des Spiels, wenn das ganze Turnier nur ein Spiel spielt */
+export interface Bracket { size: number; advance: number; bestOf: number; rounds: BracketRound[]; game?: string }
 
 /** Tische einer Runde aus der Reihenfolge; ist die Runde klein genug, ist es der Finaltisch (nur einer kommt weiter) */
 function makeRound(order: string[], size: number, uid: () => string): BracketRound {
@@ -18,9 +19,9 @@ function makeRound(order: string[], size: number, uid: () => string): BracketRou
   return { matches: tables.map(p => ({ id: uid(), players: p, games: [], wins: {}, winners: p.length === 1 ? p : null, bye: p.length === 1 })) };
 }
 
-export function createBracket(order: string[], o: { size: number; advance: number; bestOf: number }, uid: () => string): Bracket {
+export function createBracket(order: string[], o: { size: number; advance: number; bestOf: number; game?: string | null }, uid: () => string): Bracket {
   const size = Math.max(2, o.size), advance = size === 2 ? 1 : Math.min(Math.max(1, o.advance), size - 1);
-  return { size, advance, bestOf: size === 2 ? o.bestOf : 1, rounds: [makeRound(order, size, uid)] };
+  return { size, advance, bestOf: size === 2 ? o.bestOf : 1, rounds: [makeRound(order, size, uid)], ...(o.game ? { game: o.game } : {}) };
 }
 
 /** Wie viele an einem Tisch weiterkommen: im Finale einer, sonst die eingestellte Zahl */

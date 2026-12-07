@@ -1,10 +1,11 @@
 import { plural, tr } from '../i18n';
 import { useState } from 'react';
 import { act, useApp } from '../store';
-import { DEFAULT_POINTS, seriesTable } from '../game/stats';
+import { DEFAULT_POINTS, seriesPlaces, seriesTable } from '../game/stats';
+import { champion } from '../game/bracket';
 import type { GameEvent } from '../model/types';
 import { Avatar } from './Avatar';
-import { Chevron } from './icons';
+import { Chevron, Crown } from './icons';
 import { playerOf, recentEvents, spanOf } from './lookup';
 import { TabBar } from './TabBar';
 import { bannerOf } from './banners';
@@ -44,7 +45,12 @@ export function Events() {
       <div className="scroll">
         <div className="gutter page-body">
           <h1 className="page-title">{tr('Serien', 'Series')}</h1>
-          {lives.map((e, i) => <LiveSeries key={e.id} ev={e} first={i === 0} />)}
+          {lives.length > 0 && <div className="group">
+            <div className="eyebrow">{tr('Aktuell', 'Current')}</div>
+            {lives.map((e, i) => <LiveSeries key={e.id} ev={e} first={i === 0} />)}
+          </div>}
+          <div className="group">
+          <div className="eyebrow">{tr('Neu', 'New')}</div>
           {!live || adding
             ? <form className="ser-start-wrap" onSubmit={start}>
               <div className="seg" role="group" aria-label={tr('Art', 'Type')}>
@@ -56,17 +62,26 @@ export function Events() {
               </div>
             </form>
             : <button className="secondary ser-new" id="series-create" onClick={() => setAdding(true)}>{tr('Neue Serie', 'New series')}</button>}
+          </div>
           {others.length > 0 && <div className="group">
             <div className="eyebrow">{tr('Frühere', 'Earlier')}</div>
             <div className="list">
               {others.map(e => {
                 const games = history.filter(h => h.eventId === e.id);
-                const table = seriesTable(games, e.points ?? DEFAULT_POINTS);
+                const table = seriesTable(games, e.points ?? DEFAULT_POINTS), places = seriesPlaces(table, 'perf');
+                // Sieger mit Krone (nur abgeschlossen), danach die übrigen Teilnehmer
+                const tn = e.kind === 'turnier' && e.bracket ? champion(e.bracket) : null;
+                const champs = !e.endedAt ? [] : e.kind === 'turnier' ? (tn ? [tn] : []) : table.filter((_, i) => places[i] === 1).map(r => r.playerId);
+                const rest = table.map(r => r.playerId).filter(id => !champs.includes(id));
                 return (
                   <button key={e.id} className="row series-row" onClick={() => act().openSeries(e.id)}>
                     <span className="ser-bicon" dangerouslySetInnerHTML={{ __html: bannerOf(e.id, e.banner).svg }} />
                     <span className="t"><b>{e.name}</b><small>{games.length ? `${plural(games.length, 'Partie', 'Partien', 'game', 'games')}, ${spanOf(games.map(g => g.finishedAt))}` : tr('Noch keine Partien', 'No games yet')}</small></span>
-                    <span className="win-stack ser-stack">{table.slice(0, 4).map(r => <Avatar key={r.playerId} p={playerOf(players, r.playerId)} />)}</span>
+                    <span className="win-stack ser-stack">
+                      {champs.slice(0, 3).map(id => <span key={id} className="ser-champ-av" aria-label={tr(`Sieger: ${playerOf(players, id).name}`, `Winner: ${playerOf(players, id).name}`)}><Crown /><Avatar p={playerOf(players, id)} /></span>)}
+                      {rest.slice(0, champs.length ? 3 : 4).map(id => <Avatar key={id} p={playerOf(players, id)} />)}
+                      {rest.length > (champs.length ? 3 : 4) && <span className="ser-more">+{rest.length - (champs.length ? 3 : 4)}</span>}
+                    </span>
                     <Chevron />
                   </button>
                 );

@@ -3,6 +3,14 @@
 Wird am Ende jeder Arbeitseinheit aktualisiert. Stand: 06.12.2026 (Version 0.12.0 auf Deutsch und Englisch; App Store vorbereitet, es fehlen nur Jakobs Schritte mit Apple-Account, siehe docs/APPSTORE.md)
 
 ## Fertig
+- **Notizen vom 06.12.** (Version 0.12.0)
+  - Startseite: Zahnrad statt Hell/Dunkel. Darin Darstellung (automatisch, hell, dunkel), Sprache und Datensicherung (`src/ui/Settings.tsx`); der Reiter Spieler zeigt nur noch Spieler
+  - Favoriten als große Kacheln (drei je Reihe)
+  - Serien-Reiter gegliedert in Aktuell, Neu und Frühere; frühere Serien zeigen den Sieger mit Krone und die Teilnehmer
+  - Abgeschlossene Serie: Siegerbild oben statt Banner
+  - Liga: Spieltage werden mit „Spieltag n abschließen“ beendet (`GameEvent.cuts`, `matchdays(list, cuts)`); ältere Ligen zählen bis zum ersten Abschluss nach Kalendertag
+  - Turnier: „Ein Spiel für alle“ legt ein Spiel für jeden Tisch fest (`Bracket.game`)
+  - Kniffel: schmalere Namensspalte, breitere und etwas höhere Eintragungsfelder; bis vier Spieler ohne Seitwärts-Wischen
 - **Kniffel, Serien und Turnier** (06.12., in 0.12.0)
   - Kniffel: Chance mit Auswahl 5 bis 30 wie die Päsche, Auswahlraster immer fünf Zahlen je Reihe
   - Kniffel anpassen: eigener Kategorien-Editor (`src/ui/CatEditor.tsx`) statt Schnelltasten. Je Kategorie Name, oben oder unten,
@@ -16,7 +24,7 @@ Wird am Ende jeder Arbeitseinheit aktualisiert. Stand: 06.12.2026 (Version 0.12.
   - Begriffe je Spiel aus den Originalanleitungen (`docs/GLOSSAR.md`); Yahtzee mit Zeile Yahtzee Bonus
   - Otter-Sprüche und Titelseite mit eigenen englischen Fassungen; `public/help.html`, `public/privacy.html`; Store-Texte in `docs/APPSTORE.md`
   - Prüfung: `npm run e2e:en` startet jedes Spiel auf Englisch und meldet übrig gebliebenes Deutsch
-  - Offen: Kamera- und Foto-Hinweis von iOS noch deutsch (braucht `en.lproj/InfoPlist.strings` im Xcode-Projekt), englische Store-Bilder
+  - iOS-Hinweis für Kamera und Fotos auf Deutsch und Englisch (`InfoPlist.strings`), englische Store-Bilder in `docs/store/en/`
 - **Phase 1:** Grundgerüst, PWA, Deployment auf GitHub Pages (PR #1)
 - **Phase 2, Paket 1:** Spieler & Partie-Kern (PR #2)
   - Überblick als Spielbrett, Spielerseiten zum Wischen, Ziffernblock, Rückgängig
@@ -63,6 +71,13 @@ Wird am Ende jeder Arbeitseinheit aktualisiert. Stand: 06.12.2026 (Version 0.12.
 - **12.11. (später):** Name „Oina no?“, Würfel-Icon, Revanche-Knopf, Verlierer-Otter, Chic (zweite Phase „Zurück in die Mitte“),
   Serien als eigener Reiter (starten, beenden, Abschlussseite mit Auszeichnungen), Startseite als Banner mit Suche,
   Gruppen nach Spielart mit Favoriten, Updates in der Homescreen-App. Version 0.9.0.
+
+- **07.12.:** Kniffel ohne Spielerseiten: nur der Zettel, „Zug von …“ öffnet die Kategorien des Spielers (`catturn`),
+  Feld antippen öffnet die Werte. Am Spielende ein gemeinsames Verlaufsbild aller Spieler (`src/ui/RaceChart.tsx`):
+  Punkte als laufende Summe, Phase 10 als Treppe der Phasen; Kniffel, Ergebnis- und Tischspiele ohne Verlauf.
+- **07.12.:** Spielerseite nach Jakobs Skizze: Titel oben rechts (antippen zeigt Gründe), Filter, Kennzahlen,
+  Ring der gespielten Spiele und Form der letzten zehn, beste Spiele aufklappbar, ein Rivale (`mainRival`) mit
+  Vergleichen und Ersetzen, Strichlisten und letzte Partien unten.
 
 ## Als Nächstes
 **Konto und Freunde:** Konzept mit Entwürfen in `docs/KONTO.md`, vorgemerkt für den nächsten Schritt nach 1.0.

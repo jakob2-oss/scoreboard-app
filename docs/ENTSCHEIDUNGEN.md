@@ -432,3 +432,24 @@ als Vorschaubild auf der Serienseite und nicht mehr im Verlauf. So gibt es Titel
 ## Eigene Kniffel-Varianten (06.12.2026)
 Kopien von Kniffel bearbeiten ihre Kategorien direkt (Name, Hälfte, Wertung, Reihenfolge, Bonus). Gespeichert wird in
 `params.categories`; jede neue Partie legt ihre Zeilen daraus an. Laufende Partien behalten ihre Kategorien.
+
+## Spieltage von Hand abschließen (07.12.2026)
+Eine Liga zählt Spieltage nicht mehr nach Kalendertag, sondern bis zum Knopf „Spieltag n abschließen“.
+Gespeichert werden die Zeitpunkte (`cuts`); eine Partie gehört zum ersten Abschluss nach ihr, spätere zum offenen Spieltag.
+Spieler des Spieltags kommt vom letzten abgeschlossenen Spieltag. Ältere Ligen ohne `cuts` behalten die Tage, bis zum ersten Abschluss.
+
+## Einstellungen auf der Startseite (07.12.2026)
+Sprache, Darstellung und Datensicherung gehören nicht zu den Spielern. Sie liegen hinter dem Zahnrad auf der Startseite.
+Das Menü einer Partie behält den schnellen Wechsel zwischen hell und dunkel.
+
+## Kniffel nur als Zettel, Verlauf am Spielende (07.12.2026)
+Bei Kniffel gibt es keine Einzelseiten je Spieler mehr und keinen Umschalter „Einzeln“. Eingetragen wird nur über den Zettel.
+Am Ende von Rundenspielen zeigt das Ergebnis den Verlauf aller Spieler in einem Bild, ab zwei vollen Runden.
+Was gezeigt wird, hängt vom Spiel ab: laufende Summe der Punkte, bei Phase 10 die geschafften Phasen.
+Kniffel (Reihenfolge der Kategorien ist frei), Ergebnis- und Tischspiele zeigen keinen Verlauf.
+
+## Spielerseite mit einem Rivalen (07.12.2026)
+Statt einer Liste von Rivalen und einem getrennten Direktvergleich gibt es eine Karte: der Rivale mit vielen gemeinsamen
+Partien und möglichst ausgeglichenem Duell (ab drei Duellen), darunter „Vergleichen“ und „Ersetzen“.
+Ohne Rivalen steht gleich die Auswahl da. Der Ring der Spiele nutzt eine feste, auf Farbenblindheit geprüfte Reihenfolge
+(`--pie-1` bis `--pie-4`), ab fünf Spielen werden die übrigen zu „Andere“.
