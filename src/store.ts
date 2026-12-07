@@ -53,7 +53,7 @@ export interface AppState {
   page: number;
   edit: Edit | null;
   pad: boolean;
-  sheet: 'menu' | 'result' | 'cats' | 'notes' | 'ranks' | 'winner' | 'tokens' | 'tricks' | 'catpick' | 'bidder' | 'ender' | 'deal' | 'skat' | 'rest' | 'xsheet' | null;
+  sheet: 'menu' | 'result' | 'cats' | 'notes' | 'ranks' | 'winner' | 'tokens' | 'tricks' | 'catpick' | 'bidder' | 'ender' | 'deal' | 'skat' | 'rest' | 'xsheet' | 'catturn' | null;
   /** Tisch-Modus: Wer bekommt Deckel (Schocken), Feuer-Auswahl aktiv (Schwimmen) */
   tokenTo: string | null;
   fireMode: boolean;
@@ -451,7 +451,8 @@ export function createStore(repo: Repo, clock: Clock = realClock, prefs: Prefs =
     /** Seite wechseln; optional mit festem Ziel (Runde), sonst Standardziel des Spielers. */
     goPage(i: number, ref?: RoundRef, field?: BidField) {
       const g = state.game; if (!g) return;
-      if (i < 0) { set({ page: -1, edit: null }); return; }
+      // Kniffel: nur der Zettel, keine Spielerseiten
+      if (i < 0 || isCats(g)) { set({ page: -1, edit: null }); return; }
       const p = seated(g)[i]; if (!p) return;
       // Rang-Spiele: Spielerseite zeigt nur Rollen und Verlauf, Eingabe über die Verteilung
       if (isRanks(g)) { set({ page: i, pad: false, edit: null }); return; }
@@ -659,6 +660,8 @@ export function createStore(repo: Repo, clock: Clock = realClock, prefs: Prefs =
         }
         set({ page: -1, pad: true, sheet: null, fromOverview: false, edit: makeEdit(g, step.ref, seated(g)[step.playerIndex].id, step.field) }); return;
       }
+      // Kniffel: Kategorien dessen, der dran ist
+      if (isCats(g)) { set({ sheet: 'catturn', pad: false, page: -1, edit: makeEdit(g, step.ref, seated(g)[step.playerIndex].id) }); return; }
       // Qwixx: Wertungszettel des ersten Spielers ohne Ergebnis
       if (sheetOf(g) && step.ref !== 'new') { actions.openPad(step.ref, seated(g)[step.playerIndex].id); return; }
       // Doppelkopf und Schafkopf im Block: ein Blatt für die ganze Runde
@@ -970,20 +973,17 @@ export function createStore(repo: Repo, clock: Clock = realClock, prefs: Prefs =
         if (isSplit(g) && blockEntry(g) && modeOf(g.game.rules.key) === 'block') { set({ pad: true, page: -1, edit: makeEdit(g, ref, playerId), fromOverview: true }); return; }
         actions.goPage(seated(g).findIndex(p => p.id === playerId), ref); return;
       }
-      // Kniffel: Auswahl auf der Spielerseite, danach zurück zum Überblick
+      // Kniffel: Auswahl über dem Zettel
       if (isCats(g)) {
-        // Im Block: Auswahl der Werte direkt über dem Block; freie Felder (eigene ohne Vorgabe) mit dem Ziffernblock
-        if (blockEntry(g) && modeOf(g.game.rules.key) === 'block') {
-          const cat = liveRounds(g).find(r => r.id === ref)?.cat;
-          if (catChoices(cat)) set({ sheet: 'catpick', pad: false, page: -1, edit: makeEdit(g, ref, playerId), fromOverview: true });
-          else set({ sheet: null, pad: true, page: -1, edit: makeEdit(g, ref, playerId), fromOverview: true });
-          return;
-        }
-        actions.goPage(seated(g).findIndex(p => p.id === playerId), ref); set({ fromOverview: true }); return;
+        // Auswahl der Werte direkt über dem Zettel; freie Felder (eigene ohne Vorgabe) mit dem Ziffernblock
+        const cat = liveRounds(g).find(r => r.id === ref)?.cat;
+        if (catChoices(cat)) set({ sheet: 'catpick', pad: false, page: -1, edit: makeEdit(g, ref, playerId), fromOverview: true });
+        else set({ sheet: null, pad: true, page: -1, edit: makeEdit(g, ref, playerId), fromOverview: true });
+        return;
       }
       set({ pad: true, edit: makeEdit(g, ref, playerId) });
     },
-    closePad() { set({ pad: false, edit: null, fromOverview: false, sheet: state.sheet === 'catpick' ? null : state.sheet }); },
+    closePad() { set({ pad: false, edit: null, fromOverview: false, sheet: state.sheet === 'catpick' || state.sheet === 'catturn' ? null : state.sheet }); },
     /** Kniffel im Block: nach einem Eintrag sagen, wer dran ist (nur wenn der Zug gewechselt hat) */
     catDone(e: Edit): string | null {
       const g = state.game; if (!g || !e.dirty) return null;

@@ -441,3 +441,9 @@ Spieler des Spieltags kommt vom letzten abgeschlossenen Spieltag. Ältere Ligen 
 ## Einstellungen auf der Startseite (07.12.2026)
 Sprache, Darstellung und Datensicherung gehören nicht zu den Spielern. Sie liegen hinter dem Zahnrad auf der Startseite.
 Das Menü einer Partie behält den schnellen Wechsel zwischen hell und dunkel.
+
+## Kniffel nur als Zettel, Verlauf am Spielende (07.12.2026)
+Bei Kniffel gibt es keine Einzelseiten je Spieler mehr und keinen Umschalter „Einzeln“. Eingetragen wird nur über den Zettel.
+Am Ende von Rundenspielen zeigt das Ergebnis den Verlauf aller Spieler in einem Bild, ab zwei vollen Runden.
+Was gezeigt wird, hängt vom Spiel ab: laufende Summe der Punkte, bei Phase 10 die geschafften Phasen.
+Kniffel (Reihenfolge der Kategorien ist frei), Ergebnis- und Tischspiele zeigen keinen Verlauf.

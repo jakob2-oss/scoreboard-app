@@ -72,6 +72,10 @@ Wird am Ende jeder Arbeitseinheit aktualisiert. Stand: 06.12.2026 (Version 0.12.
   Serien als eigener Reiter (starten, beenden, Abschlussseite mit Auszeichnungen), Startseite als Banner mit Suche,
   Gruppen nach Spielart mit Favoriten, Updates in der Homescreen-App. Version 0.9.0.
 
+- **07.12.:** Kniffel ohne Spielerseiten: nur der Zettel, „Zug von …“ öffnet die Kategorien des Spielers (`catturn`),
+  Feld antippen öffnet die Werte. Am Spielende ein gemeinsames Verlaufsbild aller Spieler (`src/ui/RaceChart.tsx`):
+  Punkte als laufende Summe, Phase 10 als Treppe der Phasen; Kniffel, Ergebnis- und Tischspiele ohne Verlauf.
+
 ## Als Nächstes
 **Konto und Freunde:** Konzept mit Entwürfen in `docs/KONTO.md`, vorgemerkt für den nächsten Schritt nach 1.0.
 Die Vorstufe ohne Server ist gebaut (0.11.0): Fotos, Bearbeiten-Seite, „Dein Profil“.

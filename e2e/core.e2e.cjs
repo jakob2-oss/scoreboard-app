@@ -153,6 +153,7 @@ const check = (name, ok, detail = '') => { console.log((ok ? '✓ ' : '✗ ') + 
   await p.click('.menu-list >> text=Beenden und speichern');
   check('Ergebnis zeigt Ben vorn', (await text('.bsheet h3')) === 'Ben gewinnt');
   await shot('07-result-dark');
+  check('Eine volle Runde: noch kein Verlauf', !(await p.isVisible('#race-chart')));
   await p.click('.victory .pad-actions .secondary');
   check('Weiterspielen schließt die Siegerseite', !(await p.isVisible('.victory')));
   await p.click('#s-game .text-btn');
@@ -321,20 +322,22 @@ const check = (name, ok, detail = '') => { console.log((ok ? '✓ ' : '✗ ') + 
   check('Kniffel: Bonus zeigt, wie viel bis 63 fehlt', (await raw('tr.bonus td >> nth=0')) === '63');
   check('Kniffel: Zug von Anna', (await raw('#round-go')).includes('Anna'));
   await p.click('#round-go'); await p.waitForTimeout(500);
+  check('Kniffel: keine Einzelseiten, Zug öffnet Annas Zettel', (await p.locator('.pp-tab').count()) === 0 && await p.isVisible('#cat-turn') && (await p.locator('#cat-turn .pp-cat').count()) >= 13);
   await shot('31-kniffel-page');
+  await p.click('#cat-turn .pp-cat >> text=Einser'); await p.waitForTimeout(400);
   check('Kniffel: Einser bietet 1 bis 5 statt Zahlenfeld', (await p.locator('.cp-grid button').count()) === 5 && !(await p.isVisible('.pp-keys')));
   await p.click('.cp-grid >> text="3"'); await p.waitForTimeout(500);
-  check('Kniffel: nach Annas Zug ist Ben dran', (await page()) === 1);
-  await p.click('.pp-cat >> text=Dreierpasch'); await p.waitForTimeout(200);
+  check('Kniffel: nach Annas Zug ist Ben dran', (await text('td[aria-label="Anna, Einser"]')) === '3' && (await raw('#round-go')).includes('Ben'));
+  await p.click('#round-go'); await p.waitForTimeout(400);
+  await p.click('#cat-turn .pp-cat >> text=Dreierpasch'); await p.waitForTimeout(300);
   check('Kniffel: Dreierpasch bietet 5 bis 30', (await p.locator('.cp-grid button').count()) === 26);
   await shot('31b-kniffel-pasch');
   await p.click('#cat-strike'); await p.waitForTimeout(500);
-  await p.click('.pp-tab[aria-label="Überblick"]'); await p.waitForTimeout(400);
   check('Kniffel: gestrichenes Feld als Strich, offene Felder leer', (await p.locator('td.struck .strike-mark').count()) === 1 && (await p.locator('.grid.cats td.cell.empty').first().textContent()) === '');
   const turnName = (await raw('#round-go')).replace('Zug von ', '');
   check('Kniffel: Spalte dessen, der dran ist, getönt', (await p.locator('td.myturn').count()) > 0 && (await p.locator(`td.myturn[aria-label^="${turnName},"]`).count()) === (await p.locator('td.myturn').count()), turnName);
   await p.click('td[aria-label="Clara, Kniffel"]'); await p.waitForTimeout(400);
-  check('Kniffel: Feld im Block öffnet Auswahl direkt im Block', await p.isVisible('#cat-pick') && (await p.locator('#cat-pick .cp-grid button').count()) === 1 && (await page()) === -1);
+  check('Kniffel: Feld im Block öffnet Auswahl direkt im Block', await p.isVisible('#cat-pick') && (await p.locator('#cat-pick .cp-grid button').count()) === 1 && (await p.locator('.pp-tab').count()) === 0);
   await shot('31c-kniffel-pick');
   await p.click('#cat-pick .cp-grid button'); await p.waitForTimeout(500);
   check('Kniffel: eingetragen, Auswahl zu', !(await p.isVisible('#cat-pick')) && (await text('td[aria-label="Clara, Kniffel"]')) === '50' && (await raw('tr.calc >> text=Summe unten')).length > 0);
@@ -451,6 +454,13 @@ const check = (name, ok, detail = '') => { console.log((ok ? '✓ ' : '✗ ') + 
   await p.click('#s-game .text-btn'); await p.waitForTimeout(400);
   check('Arschloch: Siegerseite mit Rollen-Statistik', (await raw('.v-stats')).includes('Präsident'));
   await shot('36f-arschloch-victory');
+  check('Arschloch: Verlauf aller Spieler in einem Bild', (await p.locator('#race-chart path.ln').count()) === (await p.locator('.v-step, .prow').count()));
+  await p.locator('#race-chart').scrollIntoViewIfNeeded(); await p.waitForTimeout(200); await shot('36g-arschloch-race');
+  const th0 = await p.evaluate(() => document.documentElement.dataset.theme); await p.evaluate(() => { document.documentElement.dataset.theme = 'light'; }); await shot('36g-arschloch-race-light'); await p.evaluate(t => { document.documentElement.dataset.theme = t; }, th0);
+  const rb = await p.locator('#race-chart svg').boundingBox();
+  await p.mouse.click(rb.x + rb.width * .4, rb.y + rb.height / 2); await p.waitForTimeout(150);
+  check('Verlauf: Antippen zeigt den Stand der Runde', (await raw('#race-tip')).startsWith('Runde'));
+  await shot('36h-arschloch-race-tip');
   await p.click('.victory .pad-actions .secondary');
   await p.click('#s-game [aria-label="Menü"]'); await p.click('.menu-list .warn'); await p.click('.confirm-row .yes'); await p.waitForTimeout(300);
 
