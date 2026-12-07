@@ -178,6 +178,9 @@ export interface GameEvent extends Base {
   kind?: 'serie' | 'liga' | 'turnier';
   /** Turnier: Baum mit Runden und Tischen; fehlt, solange es noch nicht ausgelost ist */
   bracket?: import('../game/bracket').Bracket | null;
+  /** Liga: Zeitpunkte, an denen ein Spieltag abgeschlossen wurde; Partien danach gehören zum offenen Spieltag.
+   *  Fehlt: Spieltage nach Kalendertag (ältere Ligen) */
+  cuts?: ISODate[];
 }
 
 /** Ein Strich auf einer Strichliste: für Seite 0 (a) oder 1 (b), optional mit Notiz beim Anlegen und beim Streichen */

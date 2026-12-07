@@ -117,16 +117,29 @@ export function seriesTable(list: HistGame[], pts: number[], sort: SeriesSort = 
 /** Kalendertag (Ortszeit) einer Partie, z. B. „2026-11-14“ */
 const dayOf = (iso: string) => { const d = new Date(iso); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 /** Spieltage einer Serie: jeder Kalendertag mit Partien, in zeitlicher Reihenfolge */
-export function matchdays(list: HistGame[]): { day: string; games: HistGame[] }[] {
-  const map = new Map<string, HistGame[]>();
-  for (const g of [...list].sort((a, b) => a.finishedAt.localeCompare(b.finishedAt))) {
-    const d = dayOf(g.finishedAt); map.set(d, [...(map.get(d) ?? []), g]);
+/**
+ * Spieltage einer Liga. Mit cuts: abgeschlossen zu diesen Zeitpunkten (eine Partie gehört zum ersten Schnitt, der nicht vor ihr liegt),
+ * Partien nach dem letzten Schnitt bilden den offenen Spieltag. Ohne cuts: je Kalendertag, alle abgeschlossen.
+ */
+export function matchdays(list: HistGame[], cuts?: string[]): { day: string; games: HistGame[]; open?: boolean }[] {
+  const sorted = [...list].sort((a, b) => a.finishedAt.localeCompare(b.finishedAt));
+  if (cuts) {
+    const cs = [...cuts].sort(), slot = (g: HistGame) => { const i = cs.findIndex(c => g.finishedAt <= c); return i < 0 ? cs.length : i; };
+    const by = new Map<number, HistGame[]>();
+    for (const g of sorted) by.set(slot(g), [...(by.get(slot(g)) ?? []), g]);
+    return [...by.entries()].map(([k, games]) => ({ day: dayOf(games[0].finishedAt), games, ...(k === cs.length ? { open: true } : {}) }));
   }
+  const map = new Map<string, HistGame[]>();
+  for (const g of sorted) { const d = dayOf(g.finishedAt); map.set(d, [...(map.get(d) ?? []), g]); }
   return [...map.entries()].map(([day, games]) => ({ day, games }));
 }
+/** Schnitte für das Abschließen eines Spieltags: bestehende oder (ältere Ligen) das Ende jedes Kalendertags */
+export function cutsOf(list: HistGame[], cuts?: string[]): string[] {
+  return cuts ? [...cuts] : matchdays(list).map(d => d.games[d.games.length - 1].finishedAt);
+}
 /** Bewegung in der Tabelle seit dem letzten Spieltag: positiv = aufgestiegen; neu = erst am letzten Spieltag dabei */
-export function tableMoves(list: HistGame[], pts: number[], sort: SeriesSort): Record<string, number | 'neu'> {
-  const days = matchdays(list); if (days.length < 2) return {};
+export function tableMoves(list: HistGame[], pts: number[], sort: SeriesSort, cuts?: string[]): Record<string, number | 'neu'> {
+  const days = matchdays(list, cuts); if (days.length < 2) return {};
   const before = new Set(days[days.length - 1].games.map(g => g.id));
   const prevRows = seriesTable(list.filter(g => !before.has(g.id)), pts, sort), prevPl = seriesPlaces(prevRows, sort);
   const rows = seriesTable(list, pts, sort), pl = seriesPlaces(rows, sort);
@@ -135,8 +148,9 @@ export function tableMoves(list: HistGame[], pts: number[], sort: SeriesSort): R
   return out;
 }
 /** Spieler des (letzten) Spieltags: meiste Platzpunkte an diesem Tag, bei Gleichstand mehr Siege */
-export function dayStar(list: HistGame[], pts: number[]): { playerId: string; points: number; wins: number; day: string; index: number } | null {
-  const days = matchdays(list); const last = days[days.length - 1]; if (!last) return null;
+export function dayStar(list: HistGame[], pts: number[], cuts?: string[]): { playerId: string; points: number; wins: number; day: string; index: number } | null {
+  // Spieler des Spieltags: vom letzten abgeschlossenen Spieltag
+  const days = matchdays(list, cuts).filter(d => !d.open); const last = days[days.length - 1]; if (!last) return null;
   const rows = seriesTable(last.games, pts, 'points');
   const top = rows.sort((a, b) => b.points - a.points || b.wins - a.wins)[0];
   return top && top.points > 0 ? { playerId: top.playerId, points: top.points, wins: top.wins, day: last.day, index: days.length } : null;

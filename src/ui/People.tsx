@@ -1,8 +1,6 @@
-import { shareFile } from '../lib/native';
-import { useRef, useState } from 'react';
-import { EN_READY, LANG, plural, setLang, tr } from '../i18n';
+import { useState } from 'react';
+import { plural, tr } from '../i18n';
 import { act, useApp } from '../store';
-import { dateLong } from './lookup';
 import { summary, filterGames, performance } from '../game/stats';
 import { fmtPerf } from './lookup';
 import { Avatar } from './Avatar';
@@ -51,14 +49,6 @@ export function People() {
               </div>
             )}
           </div>
-          {(EN_READY || LANG === 'en') && <div className="group">
-            <div className="eyebrow">{tr('Sprache', 'Language')}</div>
-            <div className="seg" id="lang-seg">
-              <button aria-pressed={LANG === 'de'} onClick={() => LANG !== 'de' && setLang('de')}>Deutsch</button>
-              <button aria-pressed={LANG === 'en'} onClick={() => LANG !== 'en' && setLang('en')}>English</button>
-            </div>
-          </div>}
-          <Backup />
         </div>
       </div>
       <TabBar active="people" />
@@ -88,41 +78,5 @@ function WhoAmI({ close }: { close: () => void }) {
         </div>
       </div>
     </>
-  );
-}
-
-const LAST = 'pz:lastBackup';
-/** Sicherung als Datei speichern oder einlesen */
-function Backup() {
-  const file = useRef<HTMLInputElement>(null);
-  const [last, setLast] = useState(() => { try { return localStorage.getItem(LAST); } catch { return null; } });
-  const save = async () => {
-    const text = await act().exportData();
-    const name = `oina-no-${new Date().toISOString().slice(0, 10)}.json`;
-    try {
-      await shareFile(new Blob([text], { type: 'application/json' }), name, 'Oina no?');
-      const t = new Date().toISOString();
-      try { localStorage.setItem(LAST, t); } catch { /* egal */ }
-      setLast(t);
-    } catch { /* Teilen abgebrochen */ }
-  };
-  const load = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const f = e.target.files?.[0]; if (!f) return;
-    await act().importData(await f.text());
-    e.target.value = '';
-  };
-  return (
-    <div className="group">
-      <div className="eyebrow">{tr('Daten', 'Data')}</div>
-      <div className="list">
-        <button className="row" id="backup-save" onClick={save}>
-          <span className="t"><b>{tr('Sicherung speichern', 'Save backup')}</b><small>{last ? tr(`Zuletzt am ${dateLong(last)}`, `Last saved ${dateLong(last)}`) : tr('Noch nie gesichert', 'Never backed up')}</small></span>
-        </button>
-        <button className="row" id="backup-load" onClick={() => file.current?.click()}>
-          <span className="t"><b>{tr('Sicherung einlesen', 'Restore backup')}</b></span>
-        </button>
-      </div>
-      <input ref={file} id="backup-file" type="file" accept="application/json,.json" hidden onChange={load} />
-    </div>
   );
 }

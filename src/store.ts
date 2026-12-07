@@ -6,7 +6,7 @@ import { entryMode, setEntryMode, quipLevel, type EntryMode, type QuipLevel } fr
 import { quip, type QuipEvent } from './game/quips';
 import { champion, createBracket, findMatch, recordGame, setWinners, type Bracket } from './game/bracket';
 import { addMark, createTally, noteLast, noteMark, removeMark, settle, undoMark } from './game/tally';
-import { type HistGame, type SeriesSort, type TimeFilter } from './game/stats';
+import { cutsOf, matchdays, type HistGame, type SeriesSort, type TimeFilter } from './game/stats';
 import { configOf, copyAsOwn, defaultFreeConfig, makeFreeTemplate, updateFreeTemplate, type FreeConfig } from './game/templates';
 import { realClock, type Clock } from './lib/id';
 import { gameDef } from './game/games';
@@ -696,7 +696,7 @@ export function createStore(repo: Repo, clock: Clock = realClock, prefs: Prefs =
     closeBidBar() { set({ bidBar: null }); },
     // ---------- Turnier
     /** Turnier auslosen bzw. in der gesetzten Reihenfolge anlegen */
-    bracketCreate(eventId: string, order: string[], o: { size: number; advance: number; bestOf: number }) {
+    bracketCreate(eventId: string, order: string[], o: { size: number; advance: number; bestOf: number; game?: string | null }) {
       const e = state.events.find(x => x.id === eventId); if (!e || order.length < 2) return;
       actions.updateEventRaw({ ...e, bracket: createBracket(order, o, clock.uid), updatedAt: clock.now() });
       haptic('success'); toast(tr('Turnier gestartet', 'Tournament started'));
@@ -1126,7 +1126,7 @@ export function createStore(repo: Repo, clock: Clock = realClock, prefs: Prefs =
     /** Serie starten (Spieleabend, Urlaub …): läuft, bis sie beendet wird; neue Partien gehören dazu */
     startEvent(name: string, kind: GameEvent['kind'] = 'serie'): GameEvent | null {
       const e0 = actions.createEvent(name); if (!e0) return null;
-      const e = { ...e0, kind };
+      const e = { ...e0, kind, ...(kind === 'liga' ? { cuts: [] } : {}) };
       if (kind !== 'serie') actions.updateEventRaw(e);
       actions.resumeEvent(e.id);
       return state.events.find(x => x.id === e.id) ?? e;
@@ -1139,6 +1139,15 @@ export function createStore(repo: Repo, clock: Clock = realClock, prefs: Prefs =
       set({ events });
       for (const e of events.filter(x => x.updatedAt === t)) repo.saveEvent(e).catch(() => toast(tr('Speichern auf dem Gerät nicht möglich', 'Could not save on this device')));
       try { localStorage.setItem('pz:lastEvent', id); } catch { /* egal */ }
+    },
+    /** Liga: den laufenden Spieltag abschließen; folgende Partien zählen zum nächsten */
+    closeMatchday(id: string) {
+      const old = state.events.find(e => e.id === id); if (!old) return;
+      const games = state.history.filter(h => h.eventId === id);
+      const e = { ...old, cuts: [...cutsOf(games, old.cuts), clock.now()], updatedAt: clock.now() };
+      set({ events: state.events.map(x => (x.id === id ? e : x)) });
+      repo.saveEvent(e).catch(() => toast(tr('Speichern auf dem Gerät nicht möglich', 'Could not save on this device')));
+      toast(tr(`Spieltag ${matchdays(games, e.cuts).length} abgeschlossen`, `Matchday ${matchdays(games, e.cuts).length} closed`));
     },
     /** Serie beenden: sie bekommt ihre Abschlussseite */
     endEvent(id: string) {

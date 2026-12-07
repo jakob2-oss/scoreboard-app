@@ -45,8 +45,8 @@ const check = (name, ok, detail = '') => { console.log((ok ? '✓ ' : '✗ ') + 
   await p.evaluate(() => localStorage.setItem('pz:quip', 'brav'));
   check('Startseite lädt', true);
   check('keine laufende Partie am Anfang', !(await p.isVisible('.resume')));
-  check('20 Einträge (17 Spiele, Schnelles Spiel, Erstellen, Neue Strichliste), noch keine eigenen Spiele', (await p.locator('.row.tpl').count()) === 20 && (await p.locator('#my-games .row[data-own]').count()) === 0);
-  check('Schnelles Spiel oben, ein Knopf zum Erstellen', (await raw('#grp-favs + .list')).includes('Schnelles Spiel') && (await p.locator('#new-own').count()) === 1 && !(await raw('#s-home')).includes('Anderes Spiel'));
+  check('20 Einträge (17 Spiele, Schnelles Spiel, Erstellen, Neue Strichliste), noch keine eigenen Spiele', (await p.locator('.row.tpl').count()) + (await p.locator('.fav-tile').count()) === 20 && (await p.locator('#my-games .row[data-own]').count()) === 0);
+  check('Schnelles Spiel oben, ein Knopf zum Erstellen', (await raw('#grp-favs + .fav-grid')).includes('Schnelles Spiel') && (await p.locator('#new-own').count()) === 1 && !(await raw('#s-home')).includes('Anderes Spiel'));
   await shot('01-home'); await enShot('1-start', async () => {});
 
   // Eigene Vorlage erstellen
@@ -542,8 +542,8 @@ const check = (name, ok, detail = '') => { console.log((ok ? '✓ ' : '✗ ') + 
   await p.click('.tpl-back'); await p.waitForTimeout(150);
   check('Favoriten stehen oben', await p.isVisible('#grp-favs') && (await p.locator('.grp >> nth=0').getAttribute('class')).includes('open') && (await raw('.grp >> nth=0')).includes('Kniffel'));
   await shot('01c-home-favs');
-  await p.click('#grp-favs ~ .list [data-game="kniffel"]'); await p.click('#fav-toggle'); await p.click('.tpl-back'); await p.waitForTimeout(150);
-  check('Favorit wieder gelöst', !(await raw('#grp-favs + .list')).includes('Kniffel') && (await raw('#grp-favs + .list')).includes('Schnelles Spiel'));
+  await p.click('#grp-favs ~ .fav-grid [data-game="kniffel"]'); await p.click('#fav-toggle'); await p.click('.tpl-back'); await p.waitForTimeout(150);
+  check('Favorit wieder gelöst', !(await raw('#grp-favs + .fav-grid')).includes('Kniffel') && (await raw('#grp-favs + .fav-grid')).includes('Schnelles Spiel'));
 
   // Tisch-Modus: Schwimmen (Leben) und Schocken (Deckel)
   await p.click('[data-game="schwimmen"]'); await shot('37a-schwimmen'); await p.click('#quick-start'); await p.waitForTimeout(300);
@@ -696,7 +696,7 @@ const check = (name, ok, detail = '') => { console.log((ok ? '✓ ' : '✗ ') + 
   check('Startseite zeigt die laufende Serie', await p.isVisible('#series-live'));
   await p.click('#series-live'); await p.waitForTimeout(150);
   await p.click('#series-end'); await p.waitForTimeout(250);
-  check('Serie beendet: Abschluss mit Otter, Sieger und Auszeichnungen', await p.isVisible('.ser-trophy') && (await raw('.ser-champ')).endsWith('die Serie') && (await raw('.ser-awards')).includes('Meiste Siege'));
+  check('Serie beendet: Siegerbild oben statt Banner, Sieger und Auszeichnungen', await p.isVisible('#series-champ-top svg') && !(await p.isVisible('.ser-champ-card .ser-trophy')) && (await raw('.ser-champ')).endsWith('die Serie') && (await raw('.ser-awards')).includes('Meiste Siege'));
   await shot('42c-series-done'); await p.evaluate(() => document.querySelector('.ser-awards').scrollIntoView({ block: 'center' })); await shot('42d-series-awards');
   await enShot('6-series', async q => { await q.click('#tab-events'); await q.click('.series-row'); await q.waitForTimeout(300); await q.evaluate(() => { const f = document.querySelector('#series-fronts') || document.querySelector('.ser-awards'); f.scrollIntoView({ block: 'start' }); document.querySelector('#s-series .scroll').scrollBy(0, -40); }); }); await p.evaluate(() => { document.documentElement.dataset.theme = 'light'; }); await shot('42d-series-awards-light'); await p.evaluate(() => { document.documentElement.dataset.theme = 'dark'; document.querySelector('#s-series .scroll').scrollTo(0, 0); });
   await p.evaluate(() => { document.documentElement.dataset.theme = 'light'; }); await shot('42c-series-done-light'); await p.evaluate(() => { document.documentElement.dataset.theme = 'dark'; });
@@ -846,8 +846,13 @@ const check = (name, ok, detail = '') => { console.log((ok ? '✓ ' : '✗ ') + 
   await p.click('.front-top .icon-btn');
   await p.goto(URL); await p.waitForSelector('.wordmark');
 
-  // Sicherung speichern und wieder einlesen
-  await p.click('#tab-people');
+  // Einstellungen auf der Startseite: Darstellung, Sprache, Sicherung
+  await p.click('#open-settings'); await p.waitForTimeout(200);
+  check('Einstellungen: Darstellung, Sprache und Daten', await p.isVisible('#settings #theme-seg') && await p.isVisible('#settings #lang-seg') && await p.isVisible('#settings #backup-save'));
+  await p.click('#theme-light'); await p.waitForTimeout(100);
+  check('Einstellungen: Hell gewählt', (await p.evaluate(() => document.documentElement.dataset.theme)) === 'light');
+  await shot('48a-settings');
+  await p.click('#theme-dark'); await p.waitForTimeout(100);
   const [dl] = await Promise.all([p.waitForEvent('download'), p.click('#backup-save')]);
   check('Sicherung als Datei', dl.suggestedFilename().startsWith('oina-no-') && (await text('#backup-save small')).startsWith('Zuletzt am'));
   await p.setInputFiles('#backup-file', await dl.path()); await p.waitForTimeout(500);
@@ -855,6 +860,9 @@ const check = (name, ok, detail = '') => { console.log((ok ? '✓ ' : '✗ ') + 
   await p.setInputFiles('#backup-file', { name: 'x.json', mimeType: 'application/json', buffer: Buffer.from('{"a":1}') }); await p.waitForTimeout(400);
   check('falsche Datei wird abgelehnt', (await text('.toast')) === 'Diese Datei ist keine Sicherung');
   await shot('48-people-backup');
+  await p.click('.scrim', { position: { x: 20, y: 20 } }); await p.waitForTimeout(200);
+  await p.click('#tab-people'); await p.waitForTimeout(150);
+  check('Spieler-Reiter ohne Sprache und Sicherung', !(await p.isVisible('#lang-seg')) && !(await p.isVisible('#backup-save')));
   check('Dein Profil: noch niemand', (await text('#me-card')).includes('Noch niemand ausgewählt'));
   const nPeople = await p.locator('.person-row').count();
   // Bearbeiten: Name, Foto, Farbe, Das bin ich

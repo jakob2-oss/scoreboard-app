@@ -160,7 +160,7 @@ export interface FrontPage {
   variant: 'zeitung' | 'sport' | 'poster';
 }
 
-export interface FrontOpts { level: QuipLevel; names: Record<string, string>; events?: { id: string; name: string; kind?: string; points?: number[] }[];
+export interface FrontOpts { level: QuipLevel; names: Record<string, string>; events?: { id: string; name: string; kind?: string; points?: number[]; cuts?: string[] }[];
   /** intern: ohne Blick auf den Vorabend */
   inner?: boolean }
 
@@ -341,8 +341,8 @@ export function frontPage(all: HistGame[], day: string, o: FrontOpts): FrontPage
   const ev = evId ? o.events?.find(e => e.id === evId && e.kind === 'liga') : undefined;
   if (ev && counts.get(ev.id)! * 2 >= G) {
     const games = upto.filter(g => g.eventId === ev.id), pts = ev.points ?? DEFAULT_POINTS;
-    const rows = seriesTable(games, pts, 'points'), moves = tableMoves(games, pts, 'points'), ds = dayStar(games, pts);
-    liga = { eventId: ev.id, name: ev.name, matchday: matchdays(games).length, rows, places: seriesPlaces(rows, 'points'), moves, star: ds?.playerId ?? null };
+    const rows = seriesTable(games, pts, 'points'), moves = tableMoves(games, pts, 'points', ev.cuts), ds = dayStar(games, pts, ev.cuts);
+    liga = { eventId: ev.id, name: ev.name, matchday: matchdays(games, ev.cuts).length, rows, places: seriesPlaces(rows, 'points'), moves, star: ds?.playerId ?? null };
     const lead = rows[0], mv = lead ? moves[lead.playerId] : 0, LN = lead ? nm(lead.playerId) : '';
     if (lead && typeof mv === 'number' && mv > 0) add('leader', 12, lead.playerId, E('Tabelle', 'Standings'), E({
       brav: [`${LN} übernimmt die *Tabellenspitze*`], frech: [`${LN} stürmt an die *Spitze*`, `Neuer Tabellenführer: *${LN}*`], atzig: [`${LN}. *Ganz oben.*`]

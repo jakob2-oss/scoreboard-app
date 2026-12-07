@@ -3,6 +3,14 @@
 Wird am Ende jeder Arbeitseinheit aktualisiert. Stand: 06.12.2026 (Version 0.12.0 auf Deutsch und Englisch; App Store vorbereitet, es fehlen nur Jakobs Schritte mit Apple-Account, siehe docs/APPSTORE.md)
 
 ## Fertig
+- **Notizen vom 06.12.** (Version 0.12.0)
+  - Startseite: Zahnrad statt Hell/Dunkel. Darin Darstellung (automatisch, hell, dunkel), Sprache und Datensicherung (`src/ui/Settings.tsx`); der Reiter Spieler zeigt nur noch Spieler
+  - Favoriten als große Kacheln (drei je Reihe)
+  - Serien-Reiter gegliedert in Aktuell, Neu und Frühere; frühere Serien zeigen den Sieger mit Krone und die Teilnehmer
+  - Abgeschlossene Serie: Siegerbild oben statt Banner
+  - Liga: Spieltage werden mit „Spieltag n abschließen“ beendet (`GameEvent.cuts`, `matchdays(list, cuts)`); ältere Ligen zählen bis zum ersten Abschluss nach Kalendertag
+  - Turnier: „Ein Spiel für alle“ legt ein Spiel für jeden Tisch fest (`Bracket.game`)
+  - Kniffel: schmalere Namensspalte, breitere und etwas höhere Eintragungsfelder; bis vier Spieler ohne Seitwärts-Wischen
 - **Kniffel, Serien und Turnier** (06.12., in 0.12.0)
   - Kniffel: Chance mit Auswahl 5 bis 30 wie die Päsche, Auswahlraster immer fünf Zahlen je Reihe
   - Kniffel anpassen: eigener Kategorien-Editor (`src/ui/CatEditor.tsx`) statt Schnelltasten. Je Kategorie Name, oben oder unten,

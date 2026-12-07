@@ -432,3 +432,12 @@ als Vorschaubild auf der Serienseite und nicht mehr im Verlauf. So gibt es Titel
 ## Eigene Kniffel-Varianten (06.12.2026)
 Kopien von Kniffel bearbeiten ihre Kategorien direkt (Name, Hälfte, Wertung, Reihenfolge, Bonus). Gespeichert wird in
 `params.categories`; jede neue Partie legt ihre Zeilen daraus an. Laufende Partien behalten ihre Kategorien.
+
+## Spieltage von Hand abschließen (07.12.2026)
+Eine Liga zählt Spieltage nicht mehr nach Kalendertag, sondern bis zum Knopf „Spieltag n abschließen“.
+Gespeichert werden die Zeitpunkte (`cuts`); eine Partie gehört zum ersten Abschluss nach ihr, spätere zum offenen Spieltag.
+Spieler des Spieltags kommt vom letzten abgeschlossenen Spieltag. Ältere Ligen ohne `cuts` behalten die Tage, bis zum ersten Abschluss.
+
+## Einstellungen auf der Startseite (07.12.2026)
+Sprache, Darstellung und Datensicherung gehören nicht zu den Spielern. Sie liegen hinter dem Zahnrad auf der Startseite.
+Das Menü einer Partie behält den schnellen Wechsel zwischen hell und dunkel.
