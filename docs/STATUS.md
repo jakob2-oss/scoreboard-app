@@ -77,7 +77,7 @@ Wird am Ende jeder Arbeitseinheit aktualisiert. Stand: 06.12.2026 (Version 0.12.
   Punkte als laufende Summe, Phase 10 als Treppe der Phasen; Kniffel, Ergebnis- und Tischspiele ohne Verlauf.
 - **07.12.:** Spielerseite nach Jakobs Skizze: Titel oben rechts (antippen zeigt Gründe), Filter, Kennzahlen,
   Ring der gespielten Spiele und Form der letzten zehn, beste Spiele aufklappbar, ein Rivale (`mainRival`) mit
-  Vergleichen und Ersetzen, Strichlisten und letzte Partien unten.
+  Vergleichen und Wechseln, Strichlisten und letzte Partien unten.
 
 ## Als Nächstes
 **Konto und Freunde:** Konzept mit Entwürfen in `docs/KONTO.md`, vorgemerkt für den nächsten Schritt nach 1.0.

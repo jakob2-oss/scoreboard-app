@@ -723,7 +723,7 @@ const check = (name, ok, detail = '') => { console.log((ok ? '✓ ' : '✗ ') + 
   check('Profil: Kreis der Spiele und Form der letzten Partien', await p.isVisible('#pf-pie svg') && (await p.locator('#pf-form .pt').count()) >= 2);
   await p.evaluate(() => document.querySelector('#pf-top').scrollIntoView()); await shot('45b-profile-light');
   await p.evaluate(() => { document.documentElement.dataset.theme = 'dark'; });
-  if (await p.isVisible('#rv-swap')) { check('Profil: Rivale mit Vergleichen und Ersetzen', await p.isVisible('#rv-compare')); await p.click('#rv-swap'); }
+  if (await p.isVisible('#rv-swap')) { check('Profil: Rivale mit Vergleichen und Wechseln', await p.isVisible('#rv-compare') && (await raw('#pf-rival .eyebrow')) === 'Rivale' && (await raw('#rv-swap')) === 'Wechseln'); await p.click('#rv-swap'); }
   await p.click('.vs-p >> text=Ben'); await p.waitForTimeout(200);
   await p.evaluate(() => document.querySelector('#pf-rival').scrollIntoView()); await shot('46-duel');
   await p.evaluate(() => { document.documentElement.dataset.theme = 'light'; }); await shot('46-duel-light'); await p.evaluate(() => { document.documentElement.dataset.theme = 'dark'; });

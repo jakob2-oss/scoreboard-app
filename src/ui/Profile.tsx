@@ -112,7 +112,7 @@ export function Profile() {
               </div>
             )}
             {others.length > 0 && (
-              <div className="group" id="pf-rival"><div className="eyebrow">{rival && oneId === rival.b && !profile.vs.length ? tr('Rivale', 'Rival') : tr('Vergleich', 'Comparison')}</div>
+              <div className="group" id="pf-rival"><div className="eyebrow">{vsIds.length > 1 ? tr('Rivalen', 'Rivals') : tr('Rivale', 'Rival')}</div>
                 <div className="card">
                   {one && oneDuel && (
                     <div className="rv-head">
@@ -123,7 +123,7 @@ export function Profile() {
                   )}
                   {vsIds.length > 0 && <div className="rv-acts">
                     <button className="secondary" id="rv-compare" aria-pressed={cmp} onClick={() => setCmp(!cmp)}>{tr('Vergleichen', 'Compare')}</button>
-                    <button className="secondary" id="rv-swap" aria-pressed={pick} onClick={() => setPick(!pick)}>{tr('Ersetzen', 'Replace')}</button>
+                    <button className="secondary" id="rv-swap" aria-pressed={pick} onClick={() => setPick(!pick)}>{tr('Wechseln', 'Switch')}</button>
                   </div>}
                   {(pick || !vsIds.length) && <div className="vs-pick">
                     {others.map(o => (

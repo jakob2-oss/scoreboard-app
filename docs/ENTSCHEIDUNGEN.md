@@ -450,6 +450,6 @@ Kniffel (Reihenfolge der Kategorien ist frei), Ergebnis- und Tischspiele zeigen 
 
 ## Spielerseite mit einem Rivalen (07.12.2026)
 Statt einer Liste von Rivalen und einem getrennten Direktvergleich gibt es eine Karte: der Rivale mit vielen gemeinsamen
-Partien und möglichst ausgeglichenem Duell (ab drei Duellen), darunter „Vergleichen“ und „Ersetzen“.
+Partien und möglichst ausgeglichenem Duell (ab drei Duellen), darunter „Vergleichen“ und „Wechseln“.
 Ohne Rivalen steht gleich die Auswahl da. Der Ring der Spiele nutzt eine feste, auf Farbenblindheit geprüfte Reihenfolge
 (`--pie-1` bis `--pie-4`), ab fünf Spielen werden die übrigen zu „Andere“.
