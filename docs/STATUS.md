@@ -3,6 +3,14 @@
 Wird am Ende jeder Arbeitseinheit aktualisiert. Stand: 06.12.2026 (Version 0.12.0 auf Deutsch und Englisch; App Store vorbereitet, es fehlen nur Jakobs Schritte mit Apple-Account, siehe docs/APPSTORE.md)
 
 ## Fertig
+- **Spiele-Durchgang nach Anleitung** (08.12.)
+  - `e2e/games.e2e.cjs` spielt alle 18 Spiele bis zum Ende nach den Regeln, rechnet die Summen nach und sucht im Englischen
+    deutsche Wörter (`npm run e2e:games`, einzeln mit `GAME=skat LANG=en`); beide Sprachen bestanden
+  - Ziffernblock: nach einer Plus-Taste zählt die getippte Zahl dazu (+50 +20, dann 3 ergibt 73 statt 703)
+  - Schafkopf: Laufende springen von 0 auf 3 (Wenz auf 2, höchstens 4)
+  - Yahtzee Bonus ist eine Zusatzzeile ohne eigenen Zug und fürs Spielende nicht nötig
+  - Monopoly und andere Platz-Spiele: Platz nur noch einmal je Zeile
+  - Englisch: Skat-Farben, Matadors, Schocken-Würfe, Deckel-Blatt, Spielende-Texte, Hinweise und „bid“ bei Wizard übersetzt
 - **Notizen vom 06.12.** (Version 0.12.0)
   - Startseite: Zahnrad statt Hell/Dunkel. Darin Darstellung (automatisch, hell, dunkel), Sprache und Datensicherung (`src/ui/Settings.tsx`); der Reiter Spieler zeigt nur noch Spieler
   - Favoriten als große Kacheln (drei je Reihe)

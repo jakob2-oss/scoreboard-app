@@ -109,7 +109,7 @@ GAMES.push(
         { label: 'Vierer', section: 'up', quick: mult(4) }, { label: 'Fünfer', section: 'up', quick: mult(5) }, { label: 'Sechser', section: 'up', quick: mult(6) },
         { label: 'Dreierpasch', section: 'low', range: [5, 30] }, { label: 'Viererpasch', section: 'low', range: [5, 30] }, { label: 'Full House', section: 'low', fixed: 25 },
         { label: 'Kleine Straße', section: 'low', fixed: 30 }, { label: 'Große Straße', section: 'low', fixed: 40 }, { label: 'Kniffel', section: 'low', fixed: 50 },
-        { label: 'Chance', section: 'low', range: [5, 30] }, ...(isEn ? [{ label: 'Yahtzee Bonus', section: 'low' as const, quick: mult(100) }] : [])] } },
+        { label: 'Chance', section: 'low', range: [5, 30] }, ...(isEn ? [{ label: 'Yahtzee Bonus', section: 'low' as const, quick: mult(100), extra: true }] : [])] } },
     points: [[tr('Pro Zug', 'Each turn'), tr('bis zu drei Würfe, dann ein Feld ausfüllen', 'up to three rolls, then fill in one box')], [tr('Oben', 'Upper section'), tr('nur die passenden Augen zählen', 'only matching dice count')], [tr('Bonus', 'Bonus'), tr('35 Punkte ab 63 oben', '35 points for 63 or more in the upper section')], [tr('Kategorien', 'Categories'), tr('im Menü der Partie anpassbar', 'adjustable in the game menu')], ...(isEn ? [['Yahtzee Bonus', '100 for each extra Yahtzee'] as [string, string]] : [])],
     acc: '#3fb39b', tint: '#dff1ee', text: '', example: [['3×', tr('Vierer', 'Fours')], ['12', tr('Punkte', 'points')], ['+35', tr('ab 63 oben', '63 or more upper')]]
   },
@@ -189,9 +189,9 @@ GAMES.push({
   template: { key: 'skat', version: 1, name: 'Skat', scoring: 'rounds', win: 'high', end: { type: 'none' }, players: { min: 3, max: 4 },
     params: { winnerOnly: true, soloPrompt: 'Wer spielt?', dealer: true, block: true, skatCalc: true,
       quick: [{ label: 'Null 23', op: 'set', v: 23 }, { label: 'Null Hand 35', op: 'set', v: 35 }, { label: 'Null ouvert 46', op: 'set', v: 46 }, times('Verloren', -2)] } },
-  points: [[tr('Reizen', 'Bidding'), tr('wer am höchsten reizt, spielt allein', 'the highest bidder plays alone')], [tr('Spielwert', 'Game value'), tr('Grundwert mal Spitzen und Stufen', 'base value times Spitzen and multipliers')], [tr('Grundwerte', 'Base values'), 'Karo 9, Herz 10, Pik 11, Kreuz 12, Grand 24'],
+  points: [[tr('Reizen', 'Bidding'), tr('wer am höchsten reizt, spielt allein', 'the highest bidder plays alone')], [tr('Spielwert', 'Game value'), tr('Grundwert mal Spitzen und Stufen', 'base value times matadors and multipliers')], [tr('Grundwerte', 'Base values'), tr('Karo 9, Herz 10, Pik 11, Kreuz 12, Grand 24', 'Diamonds 9, Hearts 10, Spades 11, Clubs 12, Grand 24')],
     ['Null', tr('23, Hand 35, ouvert 46, ouvert Hand 59', '23, Hand 35, Ouvert 46, Ouvert Hand 59')], [tr('Verloren', 'Lost'), tr('doppelter Spielwert wird abgezogen', 'double the game value is deducted')], [tr('Eingepasst', 'Passed in'), tr('alle passen, niemand schreibt', 'everyone passes, nobody scores')]],
-  acc: '#5b5a8f', tint: '#e4e3f2', text: '', example: [['Kreuz', tr('Grundwert 12', 'base value 12')], ['×3', tr('mit 2, Spiel 3', 'with 2, game 3')], ['36', tr('Punkte', 'points')]],
+  acc: '#5b5a8f', tint: '#e4e3f2', text: '', example: [[tr('Kreuz', 'Clubs'), tr('Grundwert 12', 'base value 12')], ['×3', tr('mit 2, Spiel 3', 'with 2, game 3')], ['36', tr('Punkte', 'points')]],
   endOptions: [{ label: tr('36 Spiele', '36 deals'), end: { type: 'rounds', value: 36 } }, { label: tr('48 Spiele', '48 deals'), end: { type: 'rounds', value: 48 } }, { label: tr('Offen', 'Open'), end: { type: 'none' } }]
 });
 

@@ -82,6 +82,19 @@ describe('Ablauf einer Runde', () => {
     expect(totals(st.get().game!).id1).toBe(0);
   });
 
+  it('nach einer Plus-Taste wird die getippte Zahl dazugezählt (Uno: +50 +20, dann 3)', async () => {
+    const { st, a } = await setup('free', ['A']);
+    a.roundGo();
+    a.add(50); a.add(20); type(a, 3);
+    expect(totals(st.get().game!).id1).toBe(73);
+    a.digit(5);
+    expect(totals(st.get().game!).id1).toBe(105);
+    a.back();
+    expect(totals(st.get().game!).id1).toBe(73);
+    a.back();
+    expect(totals(st.get().game!).id1).toBe(70);
+  });
+
   it('ersetzt beim ersten Tippen einen vorhandenen Wert', async () => {
     const { st, a } = await setup('free', ['A']);
     const r0 = liveRounds(st.get().game!)[0].id;

@@ -240,7 +240,7 @@ function Board({ g, edit }: { g: GameState; edit: Edit | null }) {
                 const ph = hasPhases(g) && v !== null ? phaseAt(g, ri, p.id) : 0, phOk = ph > 0 && phaseIn(g, r.id, p.id);
                 return <td key={p.id} className={cls + (struck ? ' struck' : '') + (won ? ' won' : '') + (myTurn ? ' myturn' : '') + (ph ? ' ph' + (phOk ? ' ph-ok' : ' ph-no') : '') + (dbl ? ' ph dbl' : '') + (dl ? ' ph decl' : '')}
                   onClick={() => act().openPad(r.id, p.id)} aria-label={`${p.name}, ${r.cat ? shown(r.cat.label ?? '') : tr('Runde ', 'round ') + (ri + 1)}${won ? tr(', Rundensieg', ', round won') : ''}${ph ? `, Phase ${ph} ${phOk ? tr('geschafft', 'complete') : tr('nicht geschafft', 'not complete')}` : ''}`}>
-                  {ph > 0 && <small className="phb">{ph}</small>}{dbl && <small className="phb dbl">×2</small>}{!!dl && <small className="phb dl">{DEAL_KINDS[dk!]?.[dl - 1]}</small>}{won && <Crown />}{v === null ? '' : struck ? <i className="strike-mark" role="img" aria-label={tr('gestrichen', 'scratched')} /> : fmt(v)}{nts.length > 0 && <small className="nt">{nts.map(([n, x]) => `${n} ${fmt(x!)}`).join(', ')}</small>}</td>;
+                  {ph > 0 && <small className="phb">{ph}</small>}{dbl && <small className="phb dbl">×2</small>}{!!dl && <small className="phb dl">{shown(DEAL_KINDS[dk!]?.[dl - 1] ?? '')}</small>}{won && <Crown />}{v === null ? '' : struck ? <i className="strike-mark" role="img" aria-label={tr('gestrichen', 'scratched')} /> : fmt(v)}{nts.length > 0 && <small className="nt">{nts.map(([n, x]) => `${n} ${fmt(x!)}`).join(', ')}</small>}</td>;
               })}
             </tr>
             {r.cat?.section === 'up' && rounds[ri + 1]?.cat?.section !== 'up' && g.game.rules.params?.bonus && (<>
@@ -389,7 +389,7 @@ function ResultBoard({ g, edit }: { g: GameState; edit: Edit | null }) {
             <button key={p.id} className={'res-row' + (v === null ? ' open' : '') + (active ? ' active' : '')} data-player={p.name} onClick={() => tap(p.id)}>
               <span className="res-pl">{v === null ? '' : placeOf(v)}</span>
               <Avatar p={p} /><span className="nm">{p.name}</span>
-              <span className={'res-v' + (v === null ? ' ph' : '')}>{v === null ? (byPlace ? '' : '–') : byPlace ? tr(`${v}. Platz`, `${ordinal(v)} place`) : fmt(v)}</span>
+              {!byPlace && <span className={'res-v' + (v === null ? ' ph' : '')}>{v === null ? '–' : fmt(v)}</span>}
             </button>
           );
         })}
@@ -425,6 +425,8 @@ function DealSheet({ g, roundRef }: { g: GameState; roundRef: RoundRef }) {
   const [schneider, setSchneider] = useState(false), [schwarz, setSchwarz] = useState(false), [lauf, setLauf] = useState(0);
   const [bockAdd, setBockAdd] = useState(false);
   const maxDecl = doko ? 2 : kind === 0 ? 2 : 1;
+  // Laufende zählen erst ab drei (beim Wenz ab zwei, dort höchstens vier Unter)
+  const laufMin = kind === 1 ? 2 : 3, laufMax = kind === 1 ? 4 : 8;
   const tap = (id: string) => setDecl(d => d.includes(id) ? d.filter(x => x !== id) : [...d, id].slice(-maxDecl));
   const solo = decl.length === 1;
   const v = doko ? value : schafkopfValue(kind === 0 ? tarifSau : tarifSolo, tarifSau, { schneider, schwarz, laufende: lauf });
@@ -438,7 +440,7 @@ function DealSheet({ g, roundRef }: { g: GameState; roundRef: RoundRef }) {
         <div className="sheet-body">
           <h3>{tr('Runde', 'Round')} {roundNumber(g, roundRef)}{bock && <span className="deal-bock">Bock</span>}</h3>
           {!doko && <div className="seg" role="group" aria-label={tr('Spielart', 'Game type')}>
-            {DEAL_KINDS.schafkopf.map((k, i) => <button key={k} id={`kind-${i}`} aria-pressed={kind === i} onClick={() => { setKind(i); setDecl(d => d.slice(0, i === 0 ? 2 : 1)); }}>{['Sauspiel', 'Wenz', 'Solo'][i]}</button>)}
+            {DEAL_KINDS.schafkopf.map((k, i) => <button key={k} id={`kind-${i}`} aria-pressed={kind === i} onClick={() => { setKind(i); setDecl(d => d.slice(0, i === 0 ? 2 : 1)); setLauf(0); }}>{['Sauspiel', 'Wenz', 'Solo'][i]}</button>)}
           </div>}
           <div className="eyebrow">{doko ? 'Re' : kind === 0 ? tr('Spieler und Partner', 'Player and partner') : tr('Wer spielt?', 'Who plays?')}</div>
           <div className="deal-who">
@@ -456,9 +458,9 @@ function DealSheet({ g, roundRef }: { g: GameState; roundRef: RoundRef }) {
             </div>
             <div className="gebot-row deal-row">
               <span className="lbl">Laufende</span>
-              <button className="step" aria-label={tr('1 weniger', '1 less')} onClick={() => setLauf(x => Math.max(0, x - 1))}>−</button>
+              <button className="step" aria-label={tr('1 weniger', '1 less')} onClick={() => setLauf(x => (x <= laufMin ? 0 : x - 1))}>−</button>
               <b id="deal-lauf">{lauf}</b>
-              <button className="step" aria-label={tr('1 mehr', '1 more')} onClick={() => setLauf(x => Math.min(8, x + 1))}>+</button>
+              <button className="step" aria-label={tr('1 mehr', '1 more')} onClick={() => setLauf(x => Math.min(laufMax, Math.max(laufMin, x + 1)))}>+</button>
             </div>
           </>}
           {doko && !!rules.params?.bock && <label className="switch-row"><input type="checkbox" id="bock-add" checked={bockAdd} onChange={e => setBockAdd(e.target.checked)} /><span className="t"><b>{tr('Bock danach', 'Bock afterwards')}</b></span></label>}
@@ -502,14 +504,14 @@ function SkatSheet({ g, roundRef }: { g: GameState; roundRef: RoundRef }) {
             {players.filter(p => p.id !== dealer).map(p => <button key={p.id} className="deal-p" aria-pressed={who === p.id} onClick={() => setWho(p.id)}><Avatar p={p} /><span>{p.name}</span></button>)}
           </div>
           <div className="skat-games">
-            {SKAT_GAMES.map((sg, i) => <button key={sg.label} id={`sg-${i}`} aria-pressed={game === i} onClick={() => { setGame(i); setSpitzen(s0 => Math.min(s0, i === 4 ? 4 : 11)); }}>{sg.label}<b>{sg.base}</b></button>)}
+            {SKAT_GAMES.map((sg, i) => <button key={sg.label} id={`sg-${i}`} aria-pressed={game === i} onClick={() => { setGame(i); setSpitzen(s0 => Math.min(s0, i === 4 ? 4 : 11)); }}>{shown(sg.label)}<b>{sg.base}</b></button>)}
           </div>
           {!nul && <>
             <div className="gebot-row deal-row">
-              <span className="lbl">Spitzen</span>
-              <button className="step" aria-label={tr('Spitzen weniger', 'Fewer Spitzen')} onClick={() => setSpitzen(v => Math.max(1, v - 1))}>−</button>
+              <span className="lbl">{tr('Spitzen', 'Matadors')}</span>
+              <button className="step" aria-label={tr('Spitzen weniger', 'Fewer matadors')} onClick={() => setSpitzen(v => Math.max(1, v - 1))}>−</button>
               <b id="skat-spitzen">{spitzen}</b>
-              <button className="step" aria-label={tr('Spitzen mehr', 'More Spitzen')} onClick={() => setSpitzen(v => Math.min(maxSp, v + 1))}>+</button>
+              <button className="step" aria-label={tr('Spitzen mehr', 'More matadors')} onClick={() => setSpitzen(v => Math.min(maxSp, v + 1))}>+</button>
             </div>
             <div className="deal-extra skat-extra">
               {tog('hand', 'Hand')}{tog('schneider', 'Schneider')}{tog('schneiderAn', tr('Schneider angesagt', 'Schneider announced'))}

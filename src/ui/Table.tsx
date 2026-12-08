@@ -1,4 +1,4 @@
-import { tr, plural } from '../i18n';
+import { tr, plural, shown } from '../i18n';
 import { useMemo, useRef, useState } from 'react';
 import { act, useApp } from '../store';
 import { endState, halfLabel, isLives, lifeState, seated, tableRounds, tokenState, type GameState } from '../game/engine';
@@ -165,7 +165,7 @@ export function TokenSheet({ g, to }: { g: GameState; to: string }) {
       <div className="bsheet" role="dialog" aria-label={tr(`${p.name} spielt zurück`, `${p.name} gives back`)}>
         <div className="grab" />
         <div className="sheet-body">
-          <h3>{p.name} spielt zurück</h3>
+          <h3>{tr(`${p.name} spielt zurück`, `${p.name} gives back`)}</h3>
           <div className="eyebrow">{tr(`Noch ${ts.hold[to]} Deckel`, `${plural(ts.hold[to], '', '', 'lid', 'lids').trim()} left`)}</div>
           <div className="tk-keys">
             {[1, 2, 3, 4, 5, 6].map(k => <button key={k} id={`tk-${k}`} disabled={k > ts.hold[to]} onClick={() => act().tableGive(k)}>{k}</button>)}
@@ -181,7 +181,7 @@ export function TokenSheet({ g, to }: { g: GameState; to: string }) {
       <div className="bsheet" role="dialog" aria-label={tr(`Deckel für ${p.name}`, `Lids for ${p.name}`)}>
         <div className="grab" />
         <div className="sheet-body">
-          <h3>Deckel für {p.name}</h3>
+          <h3>{tr(`Deckel für ${p.name}`, `Lids for ${p.name}`)}</h3>
           {fromMiddle ? <div className="eyebrow">{tr(`Noch ${ts.middle} in der Mitte`, `${ts.middle} left in the middle`)}</div> : <>
             <div className="eyebrow">{tr('Von', 'From')}</div>
             <div className="tk-from">
@@ -191,8 +191,8 @@ export function TokenSheet({ g, to }: { g: GameState; to: string }) {
           <div className="tk-keys">
             {/* Schocken: Würfe mit ihrem Deckelwert; Chic (zurück in die Mitte): Deckelzahl direkt, ohne Schock aus */}
             {chic ? [1, 2, 3, 4, 5, 6].map(k => <button key={k} id={`tk-${k}`} disabled={!ready} onClick={() => act().tableGive(k, from)}>{k}</button>)
-              : THROWS.map(([label, k, id]) => <button key={id} id={id} className="tk-throw" disabled={!ready} onClick={() => act().tableGive(k, from, label)}>{label}<b>{k}</b></button>)}
-            {!chic && <button className="wide" id="tk-schock" onClick={() => act().tableGive('schock')}>Schock aus</button>}
+              : THROWS.map(([label, k, id]) => <button key={id} id={id} className="tk-throw" disabled={!ready} onClick={() => act().tableGive(k, from, label)}>{shown(label)}<b>{k}</b></button>)}
+            {!chic && <button className="wide" id="tk-schock" onClick={() => act().tableGive('schock')}>{shown('Schock aus')}</button>}
           </div>
         </div>
       </div>

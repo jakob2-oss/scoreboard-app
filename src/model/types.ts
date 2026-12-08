@@ -136,7 +136,8 @@ export interface Game extends Base {
 /** Kniffel-Kategorie. quick: erlaubte Werte, fixed: fester Wert, range: Augensumme von bis (Pasch). Ohne alles: freie Eingabe. */
 /** Reihe eines Wertungszettels: ohne `per` zählen Kreuze als Dreieckszahl (1, 3, 6, 10 …), mit `per` je Kreuz fest (Fehlwurf −5) */
 export interface SheetRow { key: string; label: string; color: string; max: number; per?: number }
-export interface Category { label: string; section: 'up' | 'low'; fixed?: number; quick?: number[]; range?: [number, number] }
+/** extra: Zusatzzeile ohne eigenen Zug (Yahtzee Bonus), zählt nicht fürs Spielende */
+export interface Category { label: string; section: 'up' | 'low'; fixed?: number; quick?: number[]; range?: [number, number]; extra?: boolean }
 
 export interface Round extends Base { gameId: string; index: number; cat?: Category }
 

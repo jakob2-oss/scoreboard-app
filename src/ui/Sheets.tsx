@@ -24,6 +24,9 @@ import { Avatar } from './Avatar';
 import { IconBackspace, IconClose } from './icons';
 import type { QuickKey } from '../model/types';
 
+/** Kategorie fester Spiele (Kniffel) in der Anzeigesprache */
+const shownCat = (s?: string) => (s ? shown(s) : undefined);
+
 const numOf = (buf: string) => (buf === '' || buf === '-' ? null : parseInt(buf, 10));
 
 function Sheet({ label, children }: { label: string; children: React.ReactNode }) {
@@ -70,7 +73,7 @@ export const PadSheet = forwardRef<HTMLDivElement, { g: GameState; edit: Edit; k
       <div className="sheet-body">
         <div className="pad-head">
           <span className="dot" style={{ ['--c' as string]: p.color, width: 14, height: 14 }} />
-          <div className="who"><b>{p.name}</b><small>{liveRounds(g).find(r => r.id === edit.ref)?.cat?.label ?? (fs ? tr(`${fieldLabel(g, edit.field!)} in Runde ${roundNumber(g, edit.ref)}`, `${fieldLabel(g, edit.field!)} in round ${roundNumber(g, edit.ref)}`) : isResultOnly(g) ? unitName(unitOf(g)) : tr(`Runde ${roundNumber(g, edit.ref)}`, `Round ${roundNumber(g, edit.ref)}`))}</small></div>
+          <div className="who"><b>{p.name}</b><small>{shownCat(liveRounds(g).find(r => r.id === edit.ref)?.cat?.label) ?? (fs ? tr(`${fieldLabel(g, edit.field!)} in Runde ${roundNumber(g, edit.ref)}`, `${fieldLabel(g, edit.field!)} in round ${roundNumber(g, edit.ref)}`) : isResultOnly(g) ? unitName(unitOf(g)) : tr(`Runde ${roundNumber(g, edit.ref)}`, `Round ${roundNumber(g, edit.ref)}`))}</small></div>
           {keys && display}
           <button className="icon-btn" onClick={a.closePad} aria-label={tr('Ziffernblock schließen', 'Close keypad')}><IconClose /></button>
         </div>

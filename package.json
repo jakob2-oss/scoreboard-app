@@ -11,7 +11,8 @@
     "test": "vitest run",
     "typecheck": "tsc -b",
     "e2e": "node e2e/core.e2e.cjs",
-    "e2e:en": "node e2e/en.e2e.cjs"
+    "e2e:en": "node e2e/en.e2e.cjs",
+    "e2e:games": "node e2e/games.e2e.cjs"
   },
   "dependencies": {
     "@capacitor/core": "8.6.0",
