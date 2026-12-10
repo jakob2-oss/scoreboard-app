@@ -6,7 +6,7 @@ Wird am Ende jeder Arbeitseinheit aktualisiert. Stand: 06.12.2026 (Version 0.12.
 - **App-Store-Prüfung vorbereitet** (10.12.)
   - Privacy Manifest für das iPhone-Projekt (Datei-Zeitstempel und UserDefaults), sonst lehnt App Store Connect den Upload ab
   - `docs/APPSTORE.md`: Altersfreigabe (selten derbe Sprache und Alkohol, voraussichtlich 13+), Hinweis für die Prüfer,
-    Stichwörter und Werbetexte ohne fremde Marken, neuer Abschnitt „Updates“
+    neuer Abschnitt „Updates“
 - **Spiele-Durchgang nach Anleitung** (08.12.)
   - `e2e/games.e2e.cjs` spielt alle 18 Spiele bis zum Ende nach den Regeln, rechnet die Summen nach und sucht im Englischen
     deutsche Wörter (`npm run e2e:games`, einzeln mit `GAME=skat LANG=en`); beide Sprachen bestanden

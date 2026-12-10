@@ -42,7 +42,7 @@ Stand 18.11.2026. Alles, wofür Jakob nicht gebraucht wird, ist erledigt. Offen 
 **Kategorie:** Unterhaltung, zweite Kategorie Brettspiele
 
 **Werbetext** (170 Zeichen):
-Schluss mit Zettel und Stift. Schafkopf, Skat, Schocken, Rommé und eure eigenen Spiele: eintragen, rechnen lassen, Sieger feiern.
+Schluss mit Zettel und Stift. Wizard, Kniffel, Schafkopf, Schocken und eure eigenen Spiele: eintragen, rechnen lassen, Sieger feiern.
 
 **Beschreibung:**
 Oina no? ist der Punktezettel für euren Spieleabend.
@@ -58,7 +58,7 @@ Serien über mehrere Abende, Turniere, Profile mit Bilanz und Direktvergleich un
 Alles bleibt auf eurem Gerät. Kein Konto, keine Werbung, keine Datensammlung.
 
 **Stichwörter** (100 Zeichen):
-punkte,spieleabend,kartenspiel,würfelspiel,punktezettel,schafkopf,doppelkopf,skat,schocken,rommé
+punkte,spieleabend,kartenspiel,würfel,wizard,kniffel,schafkopf,doppelkopf,skat,schocken,rommé,zähler
 
 **Support-URL:** https://jakob2-oss.github.io/scoreboard-app/hilfe.html
 **Datenschutz-URL:** https://jakob2-oss.github.io/scoreboard-app/datenschutz.html
@@ -83,7 +83,7 @@ Kamera- und Fotohinweis: `ios/App/App/de.lproj` und `en.lproj/InfoPlist.strings`
 **Subtitle** (30 Zeichen): Keep score on game night
 
 **Promotional Text** (170 Zeichen):
-No more pen and paper. Rummy, Skat, Schocken and your own games: enter scores, let the app do the math, celebrate the winner.
+No more pen and paper. Wizard, Yahtzee, Phase 10, Skat, Schocken and your own games: enter scores, let the app do the math, celebrate the winner.
 
 **Description:**
 Oina no? is the score sheet for your game night.
@@ -99,7 +99,7 @@ Series over several nights, tournaments, profiles with records and head-to-head 
 Everything stays on your device. No account, no ads, no data collection.
 
 **Keywords** (100 Zeichen):
-score,scorekeeper,scoresheet,score pad,game night,card game,dice game,skat,rummy,tally,points
+score,scorekeeper,game night,card game,dice,wizard,yahtzee,phase 10,skat,rummy,tally,points
 
 **Support URL:** https://jakob2-oss.github.io/scoreboard-app/help.html
 **Privacy Policy URL:** https://jakob2-oss.github.io/scoreboard-app/privacy.html
@@ -107,8 +107,9 @@ score,scorekeeper,scoresheet,score pad,game night,card game,dice game,skat,rummy
 ## Bei der Prüfung beachten
 - Apple lehnt Apps ab, die nur eine Webseite zeigen (Richtlinie 4.2). Dagegen sprechen: läuft komplett offline,
   natives Teilen und Vibration, keine Anmeldung. Bei einer Ablehnung gezielt nachbessern.
-- Markennamen (Wizard, Kniffel, Yahtzee, Uno, Phase 10 …) stehen nur als Spielnamen in der App, nicht in den
-  Stichwörtern (Richtlinie 2.3.7 verbietet fremde Marken dort). Auch in Untertitel und Werbetext keine Marken; in der Beschreibung ist das Nennen der unterstützten Spiele üblich.
+- Markennamen (Wizard, Kniffel, Yahtzee, Phase 10) stehen bewusst in Stichwörtern und Werbetext (Entscheidung Jakob).
+  Richtlinie 2.3.7 erlaubt fremde Marken dort eigentlich nicht. Beanstandet Apple das, die Stichwörter ohne Marken
+  neu fassen: punkte,spieleabend,kartenspiel,würfelspiel,punktezettel,schafkopf,doppelkopf,skat,schocken,rommé
 - **Hinweis für die Prüfer** (App Review, Notizen): „Punktezettel für Spieleabende. Funktioniert komplett offline,
   kein Login nötig. Alle Daten bleiben auf dem Gerät. Zum Ausprobieren: Startseite, Wizard antippen, Spieler wählen.“
 - Privacy Manifest (`ios/App/App/PrivacyInfo.xcprivacy`): Datei-Zeitstempel (Filesystem-Plugin) und UserDefaults.
