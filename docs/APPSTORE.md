@@ -13,6 +13,8 @@ Stand 18.11.2026. Alles, wofür Jakob nicht gebraucht wird, ist erledigt. Offen 
 - Hilfe (Support-URL): https://jakob2-oss.github.io/scoreboard-app/hilfe.html
 - Workflow `.github/workflows/ios.yml`: baut, signiert und lädt zu TestFlight hoch (nur von Hand gestartet)
 - Store-Bilder 6,9 Zoll (1320 × 2868) in `docs/store/`
+- Kopfzeile der Produktseite (5244 × 2950, PNG, ohne Text außer dem Namen, für beide Sprachen): `docs/store/kopfzeile.png`,
+  Vorlage `assets/store/kopfzeile.html` (gerendert im Browser mit 2622 × 1475 und doppelter Auflösung). Gilt auch für die Suchergebnisse.
 - Umzug der Daten aus der Browser-Version: Reiter Spieler, Daten, „Sicherung speichern“, in der App „Sicherung einlesen“
 
 ## Schritte für Jakob (alles am iPhone möglich)
