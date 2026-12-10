@@ -194,6 +194,18 @@ describe('Kniffel, Phase 10 und Nullsumme', () => {
     liveRounds(s).forEach(r => { for (const pid of ['p0', 'p1']) if (scoreOf(s, r.id, pid) === null) s = setScore(s, r.id, pid, 0, c).state; });
     expect(endState(s)).not.toBeNull();
   });
+
+  it('Yahtzee Bonus ist eine Zusatzzeile: kein eigener Zug, fürs Ende nicht nötig', () => {
+    const c = testClock();
+    const t = { ...kn(), params: { ...kn().params, categories: [...kn().params!.categories!, { label: 'Yahtzee Bonus', section: 'low' as const, quick: [100], extra: true }] } };
+    let s = createGame(t, players('Ann', 'Ben'), c);
+    const extra = liveRounds(s).find(r => r.cat?.extra)!;
+    s = setScore(s, extra.id, 'p0', 100, c).state;
+    expect(catTurn(s)).toBe(0);
+    liveRounds(s).filter(r => !r.cat?.extra).forEach(r => { for (const pid of ['p0', 'p1']) s = setScore(s, r.id, pid, 0, c).state; });
+    expect(endState(s)?.done).toBe(true);
+    expect(totals(s).p0).toBe(100);
+  });
   it('fügt Kategorien hinzu und entfernt sie samt Werten', () => {
     const c = testClock();
     let s = createGame(kn(), players('Ann'), c);

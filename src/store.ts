@@ -35,7 +35,8 @@ export type Screen = 'home' | 'history' | 'events' | 'people' | 'profile' | 'pla
 export interface ProfileView { id: string; time: TimeFilter; key: string | null; vs: string[] }
 
 /** Aktive Eingabe: Ziel (Runde × Spieler) und der Text im Ziffernblock. */
-export interface Edit { ref: RoundRef; playerId: string; buf: string; fresh: boolean; dirty: boolean; field?: BidField }
+/** base/typed: nach einer Plus-Schnelltaste tippt man einen weiteren Summanden (+50 +20, dann 3 ergibt 73) */
+export interface Edit { ref: RoundRef; playerId: string; buf: string; fresh: boolean; dirty: boolean; field?: BidField; base?: number; typed?: string }
 
 export interface AppState {
   ready: boolean;
@@ -789,7 +790,7 @@ export function createStore(repo: Repo, clock: Clock = realClock, prefs: Prefs =
       if (id !== 'new') ng = setField(ng, id, seated(g)[0].id, 'restRound', 1, clock);
       haptic('success');
       set({ game: ng, undo: [...state.undo.slice(-99), g], sheet: null }); persist(ng);
-      toast('Reststeine verrechnet');
+      toast(tr('Reststeine verrechnet', 'Unplayed tiles scored'));
     },
     /** Skat: Alleinspieler, Spielart und Wert aus dem Rechner, gewonnen oder verloren */
     setSkat(o: { player: string; game: number; value: number; won: boolean }) {
@@ -800,8 +801,8 @@ export function createStore(repo: Repo, clock: Clock = realClock, prefs: Prefs =
       ng = setField(ng, id as string, o.player, 'decl', o.game + 1, clock);
       haptic('tap');
       set({ game: ng, undo: [...state.undo.slice(-99), g], sheet: null, rankRef: null }); persist(ng);
-      if (o.won) toast(`${SKAT_GAMES[o.game].label} gewonnen`);
-      else say('skatLost', seated(ng).find(p => p.id === o.player)!.name, `${SKAT_GAMES[o.game].label} verloren`);
+      if (o.won) toast(tr(`${SKAT_GAMES[o.game].label} gewonnen`, `${shown(SKAT_GAMES[o.game].label)} won`));
+      else say('skatLost', seated(ng).find(p => p.id === o.player)!.name, tr(`${SKAT_GAMES[o.game].label} verloren`, `${shown(SKAT_GAMES[o.game].label)} lost`));
     },
     /** Doppelkopf und Schafkopf: Runde aus Spielern, Art, Wert und Ausgang; die App verteilt die Nullsumme */
     setDeal(o: { declarers: string[]; kind: number; value: number; won: boolean; bockAdd?: boolean }) {
@@ -936,7 +937,7 @@ export function createStore(repo: Repo, clock: Clock = realClock, prefs: Prefs =
         const fs = fieldsOf(g)!, full = roundFull(g, e.ref), firstDone = bidPhase(g, e.ref) === fs[1].key;
         set({ page: -1, edit: null, pad: false });
         if (full) toast(tr(`Runde ${roundNumber(g, e.ref)} komplett`, `Round ${roundNumber(g, e.ref)} complete`));
-        else if (e.field === fs[0].key && firstDone) toast(`${fieldLabel(g, fs[0].key, true)} komplett`);
+        else if (e.field === fs[0].key && firstDone) toast(tr(`${fieldLabel(g, fs[0].key, true)} komplett`, `${fieldLabel(g, fs[0].key, true)} complete`));
         return;
       }
       // Kniffel: jeder trägt in ein Feld seiner Wahl ein, dann ist der Nächste dran
@@ -948,7 +949,7 @@ export function createStore(repo: Repo, clock: Clock = realClock, prefs: Prefs =
           return;
         }
         if (i < players.length - 1) { actions.goPage(i + 1); return; }
-        set({ page: -1, edit: null }); toast('Zug fertig'); return;
+        set({ page: -1, edit: null }); toast(tr('Zug fertig', 'Turn done')); return;
       }
       if (i < players.length - 1) {
         const ref = e.ref;
@@ -997,19 +998,27 @@ export function createStore(repo: Repo, clock: Clock = realClock, prefs: Prefs =
     // ---------- Ziffernblock
     digit(d: number) {
       const e = state.edit; if (!e) return;
+      if (e.base !== undefined) {
+        const typed = (e.typed ?? '') + d; if (typed.length > 5) return;
+        writeBuf({ ...e, typed, buf: String(e.base + parseInt(typed, 10)), fresh: false }); return;
+      }
       let buf = e.fresh ? (e.buf.startsWith('-') ? '-' : '') : e.buf;
       if (buf.replace('-', '').length >= 6) return;
       buf = (buf === '0' ? '' : buf === '-0' ? '-' : buf) + d;
       writeBuf({ ...e, buf, fresh: false });
     },
-    mul(n: number) { const e = state.edit; if (!e) return; writeBuf({ ...e, buf: String((numOf(e.buf) ?? 0) * n), fresh: false }); },
-    setValue(n: number) { const e = state.edit; if (!e) return; writeBuf({ ...e, buf: String(n), fresh: true }); },
+    mul(n: number) { const e = state.edit; if (!e) return; writeBuf({ ...e, buf: String((numOf(e.buf) ?? 0) * n), fresh: false, base: undefined, typed: undefined }); },
+    setValue(n: number) { const e = state.edit; if (!e) return; writeBuf({ ...e, buf: String(n), fresh: true, base: undefined, typed: undefined }); },
     /** Nullsumme: Wert so setzen, dass die Runde 0 ergibt */
-    rest() { const g = state.game, e = state.edit; if (!g || !e) return; writeBuf({ ...e, buf: String(restOf(g, e.ref, e.playerId)), fresh: true }); },
-    add(n: number) { const e = state.edit; if (!e) return; writeBuf({ ...e, buf: String((numOf(e.buf) ?? 0) + n), fresh: false }); },
-    sign() { const e = state.edit; if (!e) return; writeBuf({ ...e, buf: e.buf.startsWith('-') ? e.buf.slice(1) : '-' + e.buf, fresh: false }); },
-    back() { const e = state.edit; if (!e) return; writeBuf({ ...e, buf: e.fresh ? '' : e.buf.slice(0, -1), fresh: false }); },
-    clear() { const e = state.edit; if (!e) return; writeBuf({ ...e, buf: '', fresh: false }); },
+    rest() { const g = state.game, e = state.edit; if (!g || !e) return; writeBuf({ ...e, buf: String(restOf(g, e.ref, e.playerId)), fresh: true, base: undefined, typed: undefined }); },
+    add(n: number) { const e = state.edit; if (!e) return; const v = (numOf(e.buf) ?? 0) + n; writeBuf({ ...e, buf: String(v), fresh: false, base: v, typed: '' }); },
+    sign() { const e = state.edit; if (!e) return; writeBuf({ ...e, buf: e.buf.startsWith('-') ? e.buf.slice(1) : '-' + e.buf, fresh: false, base: undefined, typed: undefined }); },
+    back() {
+      const e = state.edit; if (!e) return;
+      if (e.base !== undefined && e.typed) { const typed = e.typed.slice(0, -1); writeBuf({ ...e, typed, buf: String(e.base + (typed ? parseInt(typed, 10) : 0)), fresh: false }); return; }
+      writeBuf({ ...e, buf: e.fresh ? '' : e.buf.slice(0, -1), fresh: false, base: undefined, typed: undefined });
+    },
+    clear() { const e = state.edit; if (!e) return; writeBuf({ ...e, buf: '', fresh: false, base: undefined, typed: undefined }); },
 
     undo() {
       const g = state.game; if (!g || !state.undo.length) return;

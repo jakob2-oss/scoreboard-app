@@ -67,7 +67,7 @@ export function TricksSheet({ g, roundId: ref }: { g: GameState; roundId: string
             const sc = v === undefined ? null : wizardScore(bid, v);
             return (
               <div key={p.id} className="wz-row">
-                <div className="wz-nm"><Avatar p={p} /><b>{p.name}</b><small>sagte {bid}</small>
+                <div className="wz-nm"><Avatar p={p} /><b>{p.name}</b><small>{tr(`sagte ${bid}`, `bid ${bid}`)}</small>
                   {sc !== null && <span className={'wz-res' + (sc < 0 ? ' neg' : '')}>{sc > 0 ? '+' : ''}{fmt(sc)}</span>}</div>
                 <div className="wz-pick" style={{ gridTemplateColumns: `repeat(${Math.min(cards + 1, 7)}, 1fr)` }}>
                   {Array.from({ length: cards + 1 }, (_, n) => (

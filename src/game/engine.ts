@@ -308,8 +308,10 @@ export function phaseIn(s: GameState, roundId: string, playerId: string): boolea
 }
 
 /** Kniffel: wer ist dran? Erster Spieler mit den wenigsten ausgefüllten Feldern. */
+/** Zusatzzeile ohne eigenen Zug (ältere Partien erkennt man am Namen) */
+export const isExtraCat = (r: Round) => !!r.cat?.extra || r.cat?.label === 'Yahtzee Bonus';
 export function catTurn(s: GameState): number {
-  const rounds = liveRounds(s);
+  const rounds = liveRounds(s).filter(r => !isExtraCat(r));
   const cnt = seated(s).map(p => rounds.filter(r => scoreOf(s, r.id, p.id) !== null).length);
   return cnt.indexOf(Math.min(...cnt));
 }
@@ -524,22 +526,22 @@ export function endState(s: GameState): EndState | null {
     const ls = lifeState(s);
     if (seated(s).length < 2 || ls.alive.length > 1) return null;
     const w = seated(s).find(p => p.id === ls.alive[0]);
-    return { done: true, text: w ? `${w.name} bleibt übrig` : 'Alle sind raus' };
+    return { done: true, text: w ? tr(`${w.name} bleibt übrig`, `${w.name} is the last one left`) : tr('Alle sind raus', 'Everyone is out') };
   }
   if (isTokens(s)) {
     const ts = tokenState(s);
-    return ts.loser ? { done: true, text: `${seated(s).find(p => p.id === ts.loser)?.name} verliert die Partie` } : null;
+    return ts.loser ? { done: true, text: tr(`${seated(s).find(p => p.id === ts.loser)?.name} verliert die Partie`, `${seated(s).find(p => p.id === ts.loser)?.name} loses the game`) } : null;
   }
-  if (isCats(s)) return rounds.length && rounds.every(r => roundFull(s, r.id)) ? { done: true, text: 'Alle Felder ausgefüllt' } : null;
+  if (isCats(s)) return rounds.length && rounds.every(r => isExtraCat(r) || roundFull(s, r.id)) ? { done: true, text: tr('Alle Felder ausgefüllt', 'All boxes filled') } : null;
   if (hasPhases(s)) {
     const fin = seated(s).filter(p => phasesDone(s, p.id) >= 10);
     if (!fin.length) return null;
     const last = rounds[rounds.length - 1], full = !!last && roundFull(s, last.id);
-    return { done: full, text: `${fin.map(p => p.name).join(', ')} ${fin.length > 1 ? 'haben' : 'hat'} Phase 10 geschafft` + (full ? '' : '. Runde noch zu Ende eintragen') };
+    return { done: full, text: tr(`${fin.map(p => p.name).join(', ')} ${fin.length > 1 ? 'haben' : 'hat'} Phase 10 geschafft`, `${fin.map(p => p.name).join(', ')} completed phase 10`) + (full ? '' : tr('. Runde noch zu Ende eintragen', '. Finish entering the round')) };
   }
   if (end.type === 'rounds') {
     const done = rounds.length >= end.value && rounds.slice(0, end.value).every(r => roundFull(s, r.id));
-    return done ? { done: true, text: `${end.value} ${end.value === 1 ? 'Runde' : 'Runden'} gespielt` } : null;
+    return done ? { done: true, text: tr(`${end.value} ${end.value === 1 ? 'Runde' : 'Runden'} gespielt`, `${end.value} ${end.value === 1 ? 'round' : 'rounds'} played`) } : null;
   }
   if (end.type === 'target') {
     const t = totals(s);
@@ -547,7 +549,7 @@ export function endState(s: GameState): EndState | null {
     if (!hit.length) return null;
     const last = rounds[rounds.length - 1];
     const full = !!last && roundFull(s, last.id);
-    return { done: full, text: `${hit.map(p => p.name).join(', ')} über ${end.value}` + (full ? '' : '. Runde noch zu Ende eintragen') };
+    return { done: full, text: tr(`${hit.map(p => p.name).join(', ')} bei ${end.value}`, `${hit.map(p => p.name).join(', ')} reached ${end.value}`) + (full ? '' : tr('. Runde noch zu Ende eintragen', '. Finish entering the round')) };
   }
   return null;
 }
@@ -580,7 +582,7 @@ export function nextStep(s: GameState): NextStep {
   const rounds = liveRounds(s);
   const players = seated(s);
   if (isCats(s)) {
-    const pi = catTurn(s), open = rounds.find(r => scoreOf(s, r.id, players[pi].id) === null);
+    const pi = catTurn(s), open = rounds.find(r => !isExtraCat(r) && scoreOf(s, r.id, players[pi].id) === null);
     return open ? { kind: 'round', ref: open.id, roundNo: 0, playerIndex: pi } : { kind: 'result' };
   }
   const i = rounds.findIndex(r => !roundFull(s, r.id));

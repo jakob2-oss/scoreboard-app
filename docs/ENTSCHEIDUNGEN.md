@@ -450,6 +450,15 @@ Kniffel (Reihenfolge der Kategorien ist frei), Ergebnis- und Tischspiele zeigen 
 
 ## Spielerseite mit einem Rivalen (07.12.2026)
 Statt einer Liste von Rivalen und einem getrennten Direktvergleich gibt es eine Karte: der Rivale mit vielen gemeinsamen
-Partien und möglichst ausgeglichenem Duell (ab drei Duellen), darunter „Vergleichen“ und „Ersetzen“.
+Partien und möglichst ausgeglichenem Duell (ab drei Duellen), darunter „Vergleichen“ und „Wechseln“.
 Ohne Rivalen steht gleich die Auswahl da. Der Ring der Spiele nutzt eine feste, auf Farbenblindheit geprüfte Reihenfolge
 (`--pie-1` bis `--pie-4`), ab fünf Spielen werden die übrigen zu „Andere“.
+
+## Spiele-Durchgang nach Anleitung (08.12.2026)
+- Ziffernblock: Plus-Tasten addieren, danach getippte Ziffern bilden einen weiteren Summanden. So lassen sich
+  Kartenwerte zusammenzählen (Uno: Joker +50, Aktionskarte +20, dann die 3). Mal-Tasten, Vorzeichen und Festwerte beenden das.
+- Schafkopf: Laufende zählen erst ab drei (Wenz ab zwei); der Zähler bietet kleinere Werte gar nicht an.
+- Yahtzee Bonus (nur Englisch) ist eine Zusatzzeile (`Category.extra`): wird neben dem normalen Zug eingetragen,
+  verbraucht keinen Zug und muss fürs Spielende nicht gefüllt sein. Ältere Partien erkennt die App am Namen.
+- Platz-Spiele ohne Zettel (Monopoly, eigene): die Zeile zeigt den Platz nur links als Zahl, nicht noch einmal rechts.
+

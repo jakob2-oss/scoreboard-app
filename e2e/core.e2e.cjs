@@ -302,12 +302,12 @@ const check = (name, ok, detail = '') => { console.log((ok ? '✓ ' : '✗ ') + 
   check('Monopoly: Endwertung ohne Zettel, Auswerten noch aus', await p.isVisible('.res-board') && !(await p.isVisible('table.grid')) && await p.isDisabled('#evaluate'));
   check('Monopoly: kein Untertitel', (await p.locator('#s-game .top .sub').count()) === 0);
   await p.click('.res-row[data-player="Ben"]'); await p.waitForTimeout(200);
-  check('Monopoly: erster Tipp ist Platz 1, Treppchen wächst', (await raw('.res-row[data-player="Ben"] .res-v')) === '1. Platz' && (await p.locator('.res-podium .rp:not(.empty)').count()) === 1);
+  check('Monopoly: erster Tipp ist Platz 1, Treppchen wächst', (await raw('.res-row[data-player="Ben"] .res-pl')) === '1' && (await p.locator('.res-podium .rp:not(.empty)').count()) === 1);
   await shot('21-monopoly-entry');
   await p.click('.res-row[data-player="Anna"]'); await p.waitForTimeout(300);
   check('Monopoly: letzter Platz ergibt sich, Rangliste sortiert', (await p.locator('.res-row .nm').allTextContents()).join() === 'Ben,Anna,Clara' && !(await p.isDisabled('#evaluate')));
   await p.click('.res-row[data-player="Anna"]'); await p.waitForTimeout(200);
-  check('Monopoly: nochmal tippen nimmt den Platz zurück', (await p.locator('.res-row.open').count()) === 1 && (await raw('.res-row[data-player="Clara"] .res-v')) === '2. Platz');
+  check('Monopoly: nochmal tippen nimmt den Platz zurück', (await p.locator('.res-row.open').count()) === 1 && (await raw('.res-row[data-player="Clara"] .res-pl')) === '2');
   await p.click('.res-row[data-player="Anna"]'); await p.waitForTimeout(300);
   await shot('22-monopoly-ov');
   await p.click('#evaluate');
@@ -723,7 +723,7 @@ const check = (name, ok, detail = '') => { console.log((ok ? '✓ ' : '✗ ') + 
   check('Profil: Kreis der Spiele und Form der letzten Partien', await p.isVisible('#pf-pie svg') && (await p.locator('#pf-form .pt').count()) >= 2);
   await p.evaluate(() => document.querySelector('#pf-top').scrollIntoView()); await shot('45b-profile-light');
   await p.evaluate(() => { document.documentElement.dataset.theme = 'dark'; });
-  if (await p.isVisible('#rv-swap')) { check('Profil: Rivale mit Vergleichen und Ersetzen', await p.isVisible('#rv-compare')); await p.click('#rv-swap'); }
+  if (await p.isVisible('#rv-swap')) { check('Profil: Rivale mit Vergleichen und Wechseln', await p.isVisible('#rv-compare') && (await raw('#pf-rival .eyebrow')) === 'Rivale' && (await raw('#rv-swap')) === 'Wechseln'); await p.click('#rv-swap'); }
   await p.click('.vs-p >> text=Ben'); await p.waitForTimeout(200);
   await p.evaluate(() => document.querySelector('#pf-rival').scrollIntoView()); await shot('46-duel');
   await p.evaluate(() => { document.documentElement.dataset.theme = 'light'; }); await shot('46-duel-light'); await p.evaluate(() => { document.documentElement.dataset.theme = 'dark'; });

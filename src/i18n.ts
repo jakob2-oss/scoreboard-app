@@ -57,6 +57,8 @@ const STORED: Record<string, string> = {
   Rot: 'Red', Gelb: 'Yellow', 'Grün': 'Green', Blau: 'Blue', 'Fehlwürfe': 'Penalties',
   // Binokel
   Meldung: 'Meld', Meldungen: 'Melds', Stiche: 'Tricks', Abgehen: 'Concede', Verfehlt: 'Bid missed',
+  // Skat-Farben (ISkO englisch), Schocken-Würfe
+  Karo: 'Diamonds', Herz: 'Hearts', Pik: 'Spades', Kreuz: 'Clubs', 'Straße': 'Straight', Zahl: 'Number', 'Schock aus': 'Schock out',
   // Tasten und Einheiten
   Raus: 'Out', Ausgleich: 'Balance', Verloren: 'Lost', 'Wer spielt?': 'Who plays?',
   Punkte: 'Points', Platz: 'Place', Siegpunkte: 'Victory points'
