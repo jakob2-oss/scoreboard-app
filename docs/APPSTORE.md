@@ -8,6 +8,7 @@ Stand 18.11.2026. Alles, wofür Jakob nicht gebraucht wird, ist erledigt. Offen 
 - In der App: Teilen über das iPhone-Menü, Vibration, Statusleiste passend zum Design, Zurück-Wischen
 - Schrift Jost in der App (kein Google Fonts), keine Verbindung zu Dritten
 - App-Icon (1024 px, ohne Transparenz) und Startbild hell und dunkel, Vorlagen in `assets/`
+- Privacy Manifest `ios/App/App/PrivacyInfo.xcprivacy` (Datei-Zeitstempel, UserDefaults)
 - Datenschutz: https://jakob2-oss.github.io/scoreboard-app/datenschutz.html
 - Hilfe (Support-URL): https://jakob2-oss.github.io/scoreboard-app/hilfe.html
 - Workflow `.github/workflows/ios.yml`: baut, signiert und lädt zu TestFlight hoch (nur von Hand gestartet)
@@ -41,7 +42,7 @@ Stand 18.11.2026. Alles, wofür Jakob nicht gebraucht wird, ist erledigt. Offen 
 **Kategorie:** Unterhaltung, zweite Kategorie Brettspiele
 
 **Werbetext** (170 Zeichen):
-Schluss mit Zettel und Stift. Wizard, Kniffel, Schafkopf, Schocken und eure eigenen Spiele: eintragen, rechnen lassen, Sieger feiern.
+Schluss mit Zettel und Stift. Schafkopf, Skat, Schocken, Rommé und eure eigenen Spiele: eintragen, rechnen lassen, Sieger feiern.
 
 **Beschreibung:**
 Oina no? ist der Punktezettel für euren Spieleabend.
@@ -57,14 +58,16 @@ Serien über mehrere Abende, Turniere, Profile mit Bilanz und Direktvergleich un
 Alles bleibt auf eurem Gerät. Kein Konto, keine Werbung, keine Datensammlung.
 
 **Stichwörter** (100 Zeichen):
-punkte,spieleabend,kartenspiel,würfel,wizard,kniffel,schafkopf,doppelkopf,skat,schocken,rommé,zähler
+punkte,spieleabend,kartenspiel,würfelspiel,punktezettel,schafkopf,doppelkopf,skat,schocken,rommé
 
 **Support-URL:** https://jakob2-oss.github.io/scoreboard-app/hilfe.html
 **Datenschutz-URL:** https://jakob2-oss.github.io/scoreboard-app/datenschutz.html
 
 **App-Datenschutz:** „Keine Daten erhoben“
 
-**Altersfreigabe:** alle Fragen „Nein“ bzw. „Keine“ (kein Glücksspiel um Geld, keine Inhalte von Nutzern, kein Web-Zugang). Ergebnis 4+.
+**Altersfreigabe:** „Vulgäre Sprache oder derber Humor“ und „Alkohol, Tabak, Drogen (Hinweise)“ jeweils **selten oder schwach**
+(Spiel „Arschloch“, freche Otter-Sprüche, Trinkspiele Schocken und Chic). Alles andere „Nein“ bzw. „Keine“: kein Glücksspiel
+um Geld, keine Inhalte von Nutzern, kein Web-Zugang, kein Teilen des Standorts. Ergebnis voraussichtlich 13+.
 
 **Exportvorschriften:** in `Info.plist` gesetzt (keine eigene Verschlüsselung), Apple fragt nicht mehr nach.
 
@@ -80,7 +83,7 @@ Kamera- und Fotohinweis: `ios/App/App/de.lproj` und `en.lproj/InfoPlist.strings`
 **Subtitle** (30 Zeichen): Keep score on game night
 
 **Promotional Text** (170 Zeichen):
-No more pen and paper. Wizard, Yahtzee, Phase 10, Skat, Schocken and your own games: enter scores, let the app do the math, celebrate the winner.
+No more pen and paper. Rummy, Skat, Schocken and your own games: enter scores, let the app do the math, celebrate the winner.
 
 **Description:**
 Oina no? is the score sheet for your game night.
@@ -96,7 +99,7 @@ Series over several nights, tournaments, profiles with records and head-to-head 
 Everything stays on your device. No account, no ads, no data collection.
 
 **Keywords** (100 Zeichen):
-score,scorekeeper,game night,card game,dice,wizard,yahtzee,phase 10,skat,rummy,tally,points
+score,scorekeeper,scoresheet,score pad,game night,card game,dice game,skat,rummy,tally,points
 
 **Support URL:** https://jakob2-oss.github.io/scoreboard-app/help.html
 **Privacy Policy URL:** https://jakob2-oss.github.io/scoreboard-app/privacy.html
@@ -104,5 +107,29 @@ score,scorekeeper,game night,card game,dice,wizard,yahtzee,phase 10,skat,rummy,t
 ## Bei der Prüfung beachten
 - Apple lehnt Apps ab, die nur eine Webseite zeigen (Richtlinie 4.2). Dagegen sprechen: läuft komplett offline,
   natives Teilen und Vibration, keine Anmeldung. Bei einer Ablehnung gezielt nachbessern.
-- Markennamen (Wizard, Kniffel, Uno …) stehen nur als Spielnamen in der App. Falls Apple das beanstandet,
-  die Stichwörter ohne Marken neu fassen.
+- Markennamen (Wizard, Kniffel, Yahtzee, Uno, Phase 10 …) stehen nur als Spielnamen in der App, nicht in den
+  Stichwörtern (Richtlinie 2.3.7 verbietet fremde Marken dort). Auch in Untertitel und Werbetext keine Marken; in der Beschreibung ist das Nennen der unterstützten Spiele üblich.
+- **Hinweis für die Prüfer** (App Review, Notizen): „Punktezettel für Spieleabende. Funktioniert komplett offline,
+  kein Login nötig. Alle Daten bleiben auf dem Gerät. Zum Ausprobieren: Startseite, Wizard antippen, Spieler wählen.“
+- Privacy Manifest (`ios/App/App/PrivacyInfo.xcprivacy`): Datei-Zeitstempel (Filesystem-Plugin) und UserDefaults.
+  Kommt ein neues Plugin dazu, prüfen, ob es Gründe verlangt; sonst lehnt App Store Connect den Upload ab (ITMS-91053).
+
+## Updates
+- **Ablauf:** PR mergen, Workflow „iPhone-App zu TestFlight“ starten, in TestFlight ausprobieren, dann in
+  App Store Connect eine **neue Version** anlegen (z. B. 0.13.0), den Build wählen, „Neuerungen“ auf Deutsch und
+  Englisch ausfüllen, einreichen. Jedes Update wird wieder geprüft, meist in ein bis zwei Tagen.
+- **Versionsnummer:** kommt aus `package.json`. Vor jedem Update erhöhen, sonst lehnt App Store Connect eine schon
+  freigegebene Nummer ab. Die Build-Nummer zählt der Workflow selbst hoch.
+- **Neuerungen-Text:** kurz und konkret, gleiche Regeln wie in der App (keine Werbesprüche).
+- **Phasenweise Veröffentlichung** einschalten: verteilt ein Update über sieben Tage, lässt sich bei einem Fehler anhalten.
+- **Bestehende Daten:** Updates dürfen gespeicherte Partien nie verlieren. Änderungen an der Datenbank nur mit
+  Dexie-Versionssprung und Migration, vorher mit einer alten Sicherung testen.
+- **Apple-Vorgaben ändern sich jährlich:** Seit 28.04.2026 müssen Uploads mit Xcode 26 und iOS-26-SDK gebaut sein
+  (der Workflow nimmt immer das neueste stabile Xcode). Für April 2027 wird iOS-27-SDK und mindestens iOS 15 erwartet,
+  die App zielt schon auf iOS 15. Regelmäßig developer.apple.com/news/upcoming-requirements ansehen.
+- **Altersfreigabe und Angaben** prüfen, wenn Apple neue Fragen einführt (zuletzt 2026: Stufen 13+, 16+, 18+ und
+  neue Inhaltsangaben). Unbeantwortete Fragen sperren das Einreichen von Updates.
+- **Vereinbarungen:** Neue Bedingungen im Developer-Account müssen akzeptiert sein, sonst schlägt der Upload fehl.
+- **Mitgliedschaft** (99 € im Jahr) verlängern: läuft sie aus, verschwindet die App aus dem Store.
+- **Neue Funktionen mit Daten** (Konto, Online-Sync, Analyse, Werbung) ändern die Angaben zum App-Datenschutz
+  und die Datenschutzseite. Vor so einer Änderung beides anpassen.

@@ -462,3 +462,9 @@ Ohne Rivalen steht gleich die Auswahl da. Der Ring der Spiele nutzt eine feste, 
   verbraucht keinen Zug und muss fürs Spielende nicht gefüllt sein. Ältere Partien erkennt die App am Namen.
 - Platz-Spiele ohne Zettel (Monopoly, eigene): die Zeile zeigt den Platz nur links als Zahl, nicht noch einmal rechts.
 
+## App-Store-Prüfung (10.12.2026)
+- Altersfreigabe nicht 4+: Spielname „Arschloch“, freche Otter-Sprüche und Trinkspiele werden als „selten oder schwach“
+  angegeben. Lieber eine ehrliche höhere Stufe als eine Ablehnung wegen falscher Angaben.
+- Keine fremden Marken (Wizard, Kniffel, Yahtzee, Phase 10, Uno) in Stichwörtern, Untertitel und Werbetext.
+- Eigenes Privacy Manifest im iPhone-Projekt, weil das Filesystem-Plugin keines mitbringt.
+
