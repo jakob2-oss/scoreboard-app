@@ -7,13 +7,17 @@ import { tr } from '../i18n';
  * Die nächste Runde entsteht, sobald alle Tische der laufenden Runde entschieden sind.
  */
 /** pts: Platzsumme je Spieler (nur in der Gruppenphase) */
-export interface Match { id: string; players: string[]; games: string[]; wins: Record<string, number>; winners: string[] | null; bye?: boolean; group?: boolean; pts?: Record<string, number> }
+export interface Match { id: string; players: string[]; games: string[]; wins: Record<string, number>; winners: string[] | null; bye?: boolean; group?: boolean; pts?: Record<string, number>; tier?: number }
 export interface BracketRound { matches: Match[] }
 /** Gruppenphase: Zahl der Gruppen, Partien je Gruppe, Weiterkommende je Gruppe */
 export interface GroupStage { count: number; games: number; advance: number }
-/** game: Schlüssel des Spiels, wenn das ganze Turnier nur ein Spiel spielt */
-export interface Bracket { size: number; advance: number; bestOf: number; rounds: BracketRound[]; game?: string; groups?: GroupStage }
-export interface BracketOpts { size: number; advance: number; bestOf: number; game?: string | null; groups?: GroupStage | null }
+/**
+ * game: Schlüssel des Spiels, wenn das ganze Turnier nur ein Spiel spielt.
+ * places: alle Plätze ausspielen. Wer in einer K.-o.-Runde verliert, spielt in einem eigenen Baum um die
+ * folgenden Plätze weiter (tier am Tisch: bester Platz, um den dieser Baum spielt). placed: feste Plätze.
+ */
+export interface Bracket { size: number; advance: number; bestOf: number; rounds: BracketRound[]; game?: string; groups?: GroupStage; places?: boolean; placed?: Record<string, number> }
+export interface BracketOpts { size: number; advance: number; bestOf: number; game?: string | null; groups?: GroupStage | null; places?: boolean }
 
 /** Tische einer Runde aus der Reihenfolge; ist die Runde klein genug, ist es der Finaltisch (nur einer kommt weiter) */
 function makeRound(order: string[], size: number, uid: () => string): BracketRound {
@@ -27,7 +31,7 @@ function makeRound(order: string[], size: number, uid: () => string): BracketRou
 
 export function createBracket(order: string[], o: BracketOpts, uid: () => string): Bracket {
   const size = Math.max(2, o.size), advance = size === 2 ? 1 : Math.min(Math.max(1, o.advance), size - 1);
-  const base = { size, advance, bestOf: size === 2 ? o.bestOf : 1, ...(o.game ? { game: o.game } : {}) };
+  const base = { size, advance, bestOf: size === 2 ? o.bestOf : 1, ...(o.game ? { game: o.game } : {}), ...(o.places && size === 2 ? { places: true, placed: {} } : {}) };
   if (o.groups && order.length >= 4) {
     const count = Math.min(Math.max(1, o.groups.count), Math.floor(order.length / 2));
     const groups: GroupStage = { count, games: Math.max(1, o.groups.games), advance: Math.max(1, o.groups.advance) };
@@ -67,6 +71,7 @@ export const advanceOf = (b: Bracket, m: Match) => (isFinal(b, m) ? 1 : Math.min
 export const isFinal = (b: Bracket, m: Match) => { const r = b.rounds[b.rounds.length - 1]; return r.matches.length === 1 && r.matches[0].id === m.id; };
 export const findMatch = (b: Bracket, id: string) => b.rounds.flatMap(r => r.matches).find(m => m.id === id);
 export const champion = (b: Bracket): string | null => {
+  if (b.places) return Object.keys(b.placed ?? {}).find(id => b.placed![id] === 1) ?? null;
   const r = b.rounds[b.rounds.length - 1], m = r.matches[0];
   return r.matches.length === 1 && m.winners?.length === 1 && !m.bye ? m.winners[0] : null;
 };
@@ -77,9 +82,33 @@ export const winsNeeded = (b: Bracket) => Math.floor(b.bestOf / 2) + 1;
 function advanceRounds(b: Bracket, uid: () => string): Bracket {
   const last = b.rounds[b.rounds.length - 1];
   if (last.matches.some(m => !m.winners)) return b;
+  if (b.places && !last.matches[0].group) return advancePlaces(b, uid);
   const next = last.matches[0].group ? seedsAfterGroups(b) : last.matches.flatMap(m => m.winners!);
   if (next.length <= 1) return b;
   return { ...b, rounds: [...b.rounds, makeRound(next, b.size, uid)] };
+}
+
+/** Alle Plätze ausspielen: je Baum gehen die Sieger weiter, die Verlierer bilden einen Baum um die nächsten Plätze */
+function advancePlaces(b: Bracket, uid: () => string): Bracket {
+  const last = b.rounds[b.rounds.length - 1], placed = { ...b.placed }, matches: Match[] = [];
+  const tiers = [...new Set(last.matches.map(m => m.tier ?? 1))].sort((x, y) => x - y);
+  const branch = (ids: string[], lo: number) => {
+    if (ids.length === 1) placed[ids[0]] = lo;
+    else if (ids.length > 1) matches.push(...makeRound(ids, b.size, uid).matches.map(m => ({ ...m, tier: lo })));
+  };
+  for (const lo of tiers) {
+    const ms = last.matches.filter(m => (m.tier ?? 1) === lo);
+    const w = ms.flatMap(m => m.winners!), l = ms.flatMap(m => m.players.filter(id => !m.winners!.includes(id)));
+    branch(w, lo); branch(l, lo + w.length);
+  }
+  return { ...b, placed, rounds: matches.length ? [...b.rounds, { matches }] : b.rounds };
+}
+
+/** Name eines Platzierungstisches: „Spiel um Platz 3“ oder „Platz 5 bis 8“; leer im Hauptbaum */
+export function tierName(r: BracketRound, m: Match): string | null {
+  const lo = m.tier ?? 1; if (lo === 1) return null;
+  const n = r.matches.filter(x => (x.tier ?? 1) === lo).reduce((a, x) => a + x.players.length, 0);
+  return n <= 2 ? tr(`Spiel um Platz ${lo}`, `Match for place ${lo}`) : tr(`Platz ${lo} bis ${lo + n - 1}`, `Places ${lo} to ${lo + n - 1}`);
 }
 
 /** Eine gespielte Partie zählt für einen Tisch: Duell nach Siegen (Best of), Tisch nach den Plätzen dieser Partie */
@@ -156,10 +185,11 @@ export interface Standing { playerId: string; place: number; reach: number; wins
 export function standings(b: Bracket): Standing[] {
   const champ = champion(b), reach: Record<string, number> = {}, wins: Record<string, number> = {}, gpos: Record<string, number> = {};
   b.rounds.forEach((r, ri) => r.matches.forEach(m => {
-    m.players.forEach(id => { reach[id] = ri; wins[id] = (wins[id] ?? 0) + (m.wins[id] ?? 0); });
+    m.players.forEach(id => { if ((m.tier ?? 1) === 1) reach[id] = ri; wins[id] = (wins[id] ?? 0) + (m.wins[id] ?? 0); });
     if (m.group) groupTable(m).forEach((id, k) => { gpos[id] = k; });
   }));
-  const key = (id: string) => (id === champ ? 1e6 : reach[id] * 100 - (reach[id] === 0 && b.groups ? gpos[id] ?? 0 : 0));
+  const exact = (id: string) => b.placed?.[id];
+  const key = (id: string) => (exact(id) ? 2e6 - exact(id)! : id === champ ? 1e6 : reach[id] * 100 - (reach[id] === 0 && b.groups ? gpos[id] ?? 0 : 0));
   const ids = Object.keys(reach).sort((x, y) => key(y) - key(x) || (wins[y] ?? 0) - (wins[x] ?? 0));
   return ids.map(id => ({ playerId: id, place: 1 + ids.filter(o => key(o) > key(id)).length, reach: reach[id], wins: wins[id] ?? 0 }));
 }

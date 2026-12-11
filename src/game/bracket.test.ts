@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { champion, createBracket, plannedRounds, standings, recordGame, roundName, setWinners } from './bracket';
+import { champion, createBracket, plannedRounds, standings, tierName, recordGame, roundName, setWinners } from './bracket';
 
 const uidGen = () => { let n = 0; return () => 'm' + (++n); };
 const win = (a: string, b: string) => [{ playerId: a, place: 1 }, { playerId: b, place: 2 }];
@@ -88,5 +88,29 @@ describe('Turnier im K.-o.-System', () => {
     expect(st.slice(0, 4).map(x => [x.playerId, x.place])).toEqual([['b', 1], ['a', 2], ['c', 3], ['d', 3]]);
     expect(st.find(x => x.playerId === 'b')!.wins).toBe(3);
     expect(st.slice(4).map(x => [x.playerId, x.place])).toEqual([['e', 5], ['f', 5], ['g', 7], ['h', 7]]);
+  });
+  it('Alle Plätze ausspielen: Verlierer spielen um Platz 3, 5 und 7', () => {
+    const uid = uidGen();
+    let b = createBracket(['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'], { size: 2, advance: 1, bestOf: 1, places: true }, uid);
+    const play = (ri: number) => { for (const m of b.rounds[ri].matches) b = recordGame(b, m.id, 'g' + m.id, win(m.players[0], m.players[1]), uid); };
+    play(0);
+    expect(b.rounds[1].matches.map(m => [m.tier, m.players])).toEqual([[1, ['a', 'c']], [1, ['e', 'g']], [5, ['b', 'd']], [5, ['f', 'h']]]);
+    expect(tierName(b.rounds[1], b.rounds[1].matches[2])).toBe('Platz 5 bis 8');
+    play(1);
+    expect(b.rounds[2].matches.map(m => [m.tier, m.players])).toEqual([[1, ['a', 'e']], [3, ['c', 'g']], [5, ['b', 'f']], [7, ['d', 'h']]]);
+    expect(tierName(b.rounds[2], b.rounds[2].matches[1])).toBe('Spiel um Platz 3');
+    expect(champion(b)).toBeNull();
+    play(2);
+    expect(b.rounds).toHaveLength(3);
+    expect(champion(b)).toBe('a');
+    expect(standings(b).map(x => `${x.place} ${x.playerId}`)).toEqual(['1 a', '2 e', '3 c', '4 g', '5 b', '6 f', '7 d', '8 h']);
+    expect(roundName(b, 1, 8)).toBe('Halbfinale');
+  });
+  it('Alle Plätze ausspielen bei ungerader Zahl: Freilos auch im Verliererbaum', () => {
+    const uid = uidGen();
+    let b = createBracket(['a', 'b', 'c', 'd', 'e', 'f'], { size: 2, advance: 1, bestOf: 1, places: true }, uid);
+    for (let k = 0; k < 6 && b.rounds[b.rounds.length - 1].matches.some(m => !m.winners); k++)
+      for (const m of b.rounds[b.rounds.length - 1].matches) if (!m.winners) b = recordGame(b, m.id, 'g' + m.id, win(m.players[0], m.players[1]), uid);
+    expect(standings(b).map(x => x.place).sort()).toEqual([1, 2, 3, 4, 5, 6]);
   });
 });

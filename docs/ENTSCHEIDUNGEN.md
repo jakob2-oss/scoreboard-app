@@ -496,4 +496,6 @@ Ohne Rivalen steht gleich die Auswahl da. Der Ring der Spiele nutzt eine feste, 
   ist beim nächsten Turnier wieder voreingestellt (nur auf dem Gerät).
 - Endstand: Wer in derselben K.-o.-Runde ausscheidet, teilt sich den Platz; in der Gruppenphase entscheidet der Gruppenplatz.
 - Löschen einer Serie entfernt nur die Serie; die Partien bleiben im Verlauf und in der Statistik.
+- Alle Plätze ausspielen: Verliererbäume laufen in denselben Runden wie der Hauptbaum, das Turnier wird also nicht länger.
+  Nur bei Duellen (auch nach der Gruppenphase), nicht bei Tischen. Wer in der Gruppenphase ausscheidet, spielt nicht um Plätze.
 

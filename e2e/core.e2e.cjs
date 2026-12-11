@@ -988,6 +988,23 @@ const check = (name, ok, detail = '') => { console.log((ok ? '✓ ' : '✗ ') + 
   await p.reload(); await p.waitForSelector('.wordmark'); await p.click('#tab-events'); await p.waitForTimeout(200);
   check('bleibt nach Neuladen gelöscht', !(await text('#s-events')).includes('Gruppenturnier'));
 
+  // Duelle mit allen Plätzen: Spiel um Platz 3
+  if (await p.isVisible('#series-create')) await p.click('#series-create');
+  await p.click('#kind-turnier'); await p.fill('#series-name', 'Platzturnier'); await p.click('#series-start'); await p.waitForTimeout(300);
+  for (const n of ['Ana', 'Ben', 'Cem', 'Dora']) await p.click(`#tn-setup .chip >> text="${n}"`);
+  await p.click('#tn-manual'); await p.click('#tn-duel'); await p.click('#tn-places'); await p.waitForTimeout(100);
+  check('Plätze: Schaubild mit Spiel um Platz 3', (await p.getAttribute('#tn-diagram svg', 'viewBox')) === '0 0 240 106');
+  await p.click('#tn-start'); await p.waitForTimeout(300);
+  const duel = async (ri, mi, who) => { await p.click(`.tn-round >> nth=${ri} >> .tn-match >> nth=${mi}`); await p.click(`#tn-match .chip >> text=${who}`); await p.click('#tn-set'); await p.waitForTimeout(200); };
+  await duel(0, 0, 'Ana'); await duel(0, 1, 'Dora');
+  check('Plätze: Spiel um Platz 3 neben dem Finale', (await text('.tn-round >> nth=1')).includes('Spiel um Platz 3'));
+  await shot('52h-tn-third');
+  await duel(1, 0, 'Dora'); await duel(1, 1, 'Ben');
+  const stand2 = await p.evaluate(() => [...document.querySelectorAll('#tn-standings .prow')].map(r => r.querySelector('.place').textContent + ' ' + r.querySelector('.nm').firstChild.textContent).join(', '));
+  check('Plätze: Endstand 1 bis 4', stand2 === '1 Dora, 2 Ana, 3 Ben, 4 Cem', stand2);
+  await p.click('#series-settings-open'); await p.waitForTimeout(250); await p.evaluate(() => document.querySelector('#series-delete').scrollIntoView());
+  await p.click('#series-delete'); await p.click('#series-delete-yes'); await p.waitForTimeout(300);
+
   // Feedback
   await p.goto(URL); await p.waitForSelector('.wordmark');
   await p.click('#feedback'); await p.fill('#feedback-text', 'Testnachricht'); await shot('49-feedback'); await p.click('#feedback-send'); await p.waitForTimeout(300);
