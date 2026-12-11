@@ -275,7 +275,8 @@ function Board({ g, edit }: { g: GameState; edit: Edit | null }) {
               const isLead = lead.includes(p.id);
               return (
                 <td key={p.id} className={isLead ? 'lead' : ''} style={css({ '--c': p.color, '--on': onColor(p.color) })}>
-                  <div className="tt"><span className="tot">{fmt(t[p.id])}</span><span className="meta">{isLead && <Crown />}{meta}</span></div>
+                  <div className="tt"><span className="tot">{fmt(t[p.id])}</span><span className="meta">{isLead && <Crown />}{meta}</span>
+                    {end.type === 'target' && end.value > 0 && <span className="goal" aria-hidden="true"><i style={{ width: `${Math.max(0, Math.min(100, t[p.id] / end.value * 100))}%` }} /></span>}</div>
                 </td>
               );
             })}

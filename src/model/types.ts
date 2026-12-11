@@ -26,7 +26,7 @@ export type Scoring = 'rounds' | 'bids' | 'categories' | 'rank' | 'result' | 'li
 export type Win = 'high' | 'low';
 export type End =
   | { type: 'none' }
-  | { type: 'target'; value: number }
+  | { type: 'target'; value: number; /** nach Erreichen noch eine ganze Runde */ extra?: boolean }
   | { type: 'rounds'; value: number }
   | { type: 'categories' };
 
@@ -175,6 +175,8 @@ export interface GameEvent extends Base {
   points?: number[];
   /** Banner-Motiv (Index in BANNERS); fehlt: ergibt sich aus der ID */
   banner?: number | null;
+  /** Eigenes Foto als Banner (JPEG als data:-URL, bleibt auf dem Gerät); hat Vorrang vor dem Motiv */
+  bannerPhoto?: string | null;
   /** Art: Serie (einfache Tabelle), Liga (Spieltage, Bewegung, Rote Laterne) oder Turnier (K.-o.-System) */
   kind?: 'serie' | 'liga' | 'turnier';
   /** Turnier: Baum mit Runden und Tischen; fehlt, solange es noch nicht ausgelost ist */

@@ -8,7 +8,7 @@ import { Avatar } from './Avatar';
 import { Chevron, Crown } from './icons';
 import { playerOf, recentEvents, spanOf } from './lookup';
 import { TabBar } from './TabBar';
-import { bannerOf } from './banners';
+import { bannerHtml } from './banners';
 
 /** Laufende Serie als Karte: Name, Partien und wer führt (Startseite und Reiter Serien) */
 export function LiveSeries({ ev, first = true }: { ev: GameEvent; first?: boolean }) {
@@ -18,7 +18,7 @@ export function LiveSeries({ ev, first = true }: { ev: GameEvent; first?: boolea
   const lead = top ? playerOf(players, top.playerId) : null;
   return (
     <button className="ser-live" id={first ? 'series-live' : undefined} data-series={ev.name} onClick={() => act().openSeries(ev.id)}>
-      <span className="ser-bicon" dangerouslySetInnerHTML={{ __html: bannerOf(ev.id, ev.banner).svg }} />
+      <span className="ser-bicon" dangerouslySetInnerHTML={{ __html: bannerHtml(ev) }} />
       <span className="t"><small>{tr('Läuft', 'Running')}</small><b>{ev.name}</b>
         <span className="sub">{games.length ? plural(games.length, 'Partie', 'Partien', 'game', 'games') + (lead ? tr(`, ${lead.name} führt`, `, ${lead.name} leads`) : '') : tr('Noch keine Partien', 'No games yet')}</span></span>
       {lead && <Avatar p={lead} />}
@@ -75,7 +75,7 @@ export function Events() {
                 const rest = table.map(r => r.playerId).filter(id => !champs.includes(id));
                 return (
                   <button key={e.id} className="row series-row" onClick={() => act().openSeries(e.id)}>
-                    <span className="ser-bicon" dangerouslySetInnerHTML={{ __html: bannerOf(e.id, e.banner).svg }} />
+                    <span className="ser-bicon" dangerouslySetInnerHTML={{ __html: bannerHtml(e) }} />
                     <span className="t"><b>{e.name}</b><small>{games.length ? `${plural(games.length, 'Partie', 'Partien', 'game', 'games')}, ${spanOf(games.map(g => g.finishedAt))}` : tr('Noch keine Partien', 'No games yet')}</small></span>
                     <span className="win-stack ser-stack">
                       {champs.slice(0, 3).map(id => <span key={id} className="ser-champ-av" aria-label={tr(`Sieger: ${playerOf(players, id).name}`, `Winner: ${playerOf(players, id).name}`)}><Crown /><Avatar p={playerOf(players, id)} /></span>)}

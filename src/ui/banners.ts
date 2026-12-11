@@ -79,6 +79,11 @@ export function bannerOf(id: string, choice?: number | null): { i: number; svg: 
   return { i, svg: `<svg class="ser-banner-svg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${b.svg}</svg>` };
 }
 
+/** Banner einer Serie als HTML: eigenes Foto, sonst das Motiv */
+export function bannerHtml(ev: { id: string; banner?: number | null; bannerPhoto?: string | null }): string {
+  return ev.bannerPhoto && ev.bannerPhoto.startsWith('data:image/') ? `<img class="ser-banner-img" src="${ev.bannerPhoto.replace(/"/g, '')}" alt="" />` : bannerOf(ev.id, ev.banner).svg;
+}
+
 /** Siegerbild einer Serie: Nacht mit Feuerwerk, der Otter mit Sonnenbrille und Pokal auf der Schulter */
 export function seriesChampScene(): string {
   const burst = (x: number, y: number, r: number, c: string) => Array.from({ length: 12 }, (_, k) => {

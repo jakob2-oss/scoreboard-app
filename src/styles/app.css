@@ -1055,3 +1055,14 @@ td.cell.wzc.turn { box-shadow: inset 0 0 0 2px var(--acc-l); background: color-m
 #pf-top .row.more .t { text-align: center; }
 .pie-legend em { font-style: normal; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
 .seats-done { width: 100%; margin-top: 16px; }
+/* Ziel-Spiele: Balken unten in der Summe, füllt sich bis zum Limit */
+.grid tfoot .goal { display: block; align-self: stretch; height: 5px; margin: 5px 8px 0; border-radius: 3px; background: color-mix(in srgb, var(--on, #fff) 22%, transparent); overflow: hidden; }
+.grid tfoot .goal i { display: block; height: 100%; border-radius: 3px; background: var(--on, #fff); opacity: .8; transition: width .4s ease; }
+@media (prefers-reduced-motion: reduce) { .grid tfoot .goal i { transition: none; } }
+.end-extra { margin-top: 10px; }
+/* Banner oben: antippen öffnet die Motive und das eigene Foto */
+button.ser-banner { display: block; width: 100%; padding: 0; border: 0; background: none; cursor: pointer; }
+.ser-banner-img, .ser-bicon .ser-banner-img, .ser-bphoto img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.ser-banners-top { grid-template-columns: repeat(6, 1fr); margin: -4px 0 14px; }
+.ser-bphoto { display: grid; place-items: center; background: var(--surface); color: var(--muted); }
+.ser-bphoto svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linejoin: round; }

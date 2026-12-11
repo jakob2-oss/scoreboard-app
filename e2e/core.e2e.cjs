@@ -615,11 +615,11 @@ const check = (name, ok, detail = '') => { console.log((ok ? '✓ ' : '✗ ') + 
   check('Chic: aus dem Rohr zahlt, Spiel läuft weiter', (await raw('.toast')).includes('zahlt die Runde') && (await p.locator('.tb-chic').count()) === 1);
   await shot('37h-chic-tisch');
   // Otter: Regler im Menü, frecher Spruch statt sachlicher Meldung
-  await p.click('#s-game [aria-label="Menü"]'); await p.click('#quip-frech'); await p.mouse.click(195, 160); await p.waitForTimeout(200);
+  await p.click('#s-game [aria-label="Menü"]'); await p.click('#quip-frech'); await p.mouse.click(195, 40); await p.waitForTimeout(200);
   await p.click('#chic-loss'); await seat(2).click(); await p.waitForTimeout(200);
   check('Otter: frecher Spruch mit Otterkopf', await p.isVisible('.toast.otter .otter-ic') && !(await raw('.toast')).endsWith('zahlt die Runde'));
   await shot('37i-otter-toast');
-  await p.click('#s-game [aria-label="Menü"]'); await p.click('#quip-brav'); await p.mouse.click(195, 160); await p.waitForTimeout(200);
+  await p.click('#s-game [aria-label="Menü"]'); await p.click('#quip-brav'); await p.mouse.click(195, 40); await p.waitForTimeout(200);
   await p.click('#s-game [aria-label="Menü"]'); await p.click('.menu-list .warn'); await p.click('.confirm-row .yes'); await p.waitForTimeout(300);
   // Schwimmen: nur der Erste darf schwimmen
   await p.click('[data-game="schwimmen"]');
@@ -682,8 +682,13 @@ const check = (name, ok, detail = '') => { console.log((ok ? '✓ ' : '✗ ') + 
   check('Serie: Spiel zeigt alle Partien mit Plätzen und Punkten', await p.isVisible('#ser-kind .podium') && (await p.locator('#ser-kind .prow .pts').count()) >= 2);
   await shot('41c-series-kind');
   await p.mouse.click(195, 120); await p.waitForTimeout(300);
-  await p.click('#banner-2'); await p.waitForTimeout(150);
+  await p.click('#banner-edit'); await p.waitForTimeout(150); await p.click('#banner-2'); await p.waitForTimeout(150);
   check('Serie: Banner wählbar', (await p.getAttribute('#banner-2', 'aria-pressed')) === 'true');
+  await p.setInputFiles('#s-series input[type=file]', require('path').join(__dirname, '../docs/store/kopfzeile.png')); await p.waitForTimeout(600);
+  check('Serie: eigenes Foto als Banner', await p.isVisible('#banner-edit img.ser-banner-img') && (await p.getAttribute('#banner-photo', 'aria-pressed')) === 'true');
+  await shot('41b-series-banner-photo');
+  await p.click('#banner-2'); await p.waitForTimeout(150); await p.click('#banner-edit'); await p.waitForTimeout(150);
+  check('Serie: Motiv ersetzt das Foto wieder', !(await p.isVisible('#banner-edit img')));
   check('Serie: Leistung ist Standard', (await p.getAttribute('#sort-perf', 'aria-pressed')) === 'true' && (await text('.ser-table .prow .pts >> nth=0')).endsWith('×'));
   await shot('41-series');
   await p.evaluate(() => { document.documentElement.dataset.theme = 'light'; }); await shot('41-series-light'); await p.evaluate(() => { document.documentElement.dataset.theme = 'dark'; });

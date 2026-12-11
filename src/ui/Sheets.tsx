@@ -23,6 +23,7 @@ import { toggleTheme, useTheme } from '../useTheme';
 import { Avatar } from './Avatar';
 import { IconBackspace, IconClose } from './icons';
 import type { QuickKey } from '../model/types';
+import { EndPicker, endEditable } from './EndPicker';
 
 /** Kategorie fester Spiele (Kniffel) in der Anzeigesprache */
 const shownCat = (s?: string) => (s ? shown(s) : undefined);
@@ -132,6 +133,7 @@ export function MenuSheet({ g }: { g: GameState }) {
           <button aria-pressed={win === 'low'} onClick={() => act().setWin('low')}>{tr('Niedrigste Summe', 'Lowest total')}</button>
         </div>
       </div>
+      {endEditable(g.game.rules) && <EndPicker end={g.game.rules.end} onChange={e => act().setEnd(e)} pointsOk={g.game.rules.scoring !== 'rank'} points={g.game.rules.end.type === 'target' ? g.game.rules.end.value : 500} />}
       <div className="menu-list">
         <button onClick={toggleTheme}>{tr('Design', 'Theme')} <small>{theme === 'dark' ? tr('Dunkel', 'Dark') : tr('Hell', 'Light')}</small></button>
         {blockEntry(g) && g.game.rules.scoring !== 'categories' && <button id="toggle-mode" onClick={() => act().setEntryMode(g.game.rules.key, entryMode(g.game.rules.key) === 'block' ? 'simple' : 'block')}>{tr('Eintragen', 'Entry')} <small>{entryMode(g.game.rules.key) === 'block' ? tr('Im Block', 'Whole round') : tr('Einzeln', 'One by one')}</small></button>}

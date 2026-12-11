@@ -469,3 +469,13 @@ Ohne Rivalen steht gleich die Auswahl da. Der Ring der Spiele nutzt eine feste, 
   steht in `docs/APPSTORE.md`, falls Apple es beanstandet.
 - Eigenes Privacy Manifest im iPhone-Projekt, weil das Filesystem-Plugin keines mitbringt.
 
+
+## Limit während der Partie, letzte Runde, Banner (11.12.2026)
+- Ziel-Spiele zeigen unter der Summe einen schmalen Balken in der Textfarbe der Spielerfarbe; „noch 180“ bleibt als Zahl.
+  Auf den Spielerseiten kein Balken.
+- „Danach noch eine Runde“ ist eine Ergänzung zum Punkteziel: Die Runde, in der jemand das Ziel erreicht, wird fertig
+  eingetragen, dann folgt eine ganze weitere Runde. Gewinner ist danach die beste Summe, nicht automatisch, wer das Ziel erreicht hat.
+- Spielende ist im Spielmenü änderbar, mit Rückgängig. Nicht bei Wizard, Kniffel, Phase 10, Ergebnis- und Tischspielen.
+- Reihenfolge am Tisch ist im Spielmenü änderbar; der Geber ergibt sich danach aus der neuen Reihenfolge.
+- Banner: Auswahl direkt unter dem Banner (antippen), nicht mehr unten auf der Seite. Eigenes Foto hat Vorrang,
+  ein Motiv ersetzt es wieder. Das Foto bleibt auf dem Gerät und ist in der Sicherung enthalten.
