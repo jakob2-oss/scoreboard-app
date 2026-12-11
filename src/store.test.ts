@@ -42,8 +42,21 @@ async function setup(tplKey = 'free', names = ['Anna', 'Ben', 'Clara']) {
 const type = (a: ReturnType<typeof createStore>['actions'], n: number) => String(n).split('').forEach(d => a.digit(+d));
 
 describe('Ablauf einer Runde', () => {
-  it('startet im Überblick und führt Spieler für Spieler zurück zum Überblick', async () => {
+  it('trägt ohne Spielerseiten direkt im Zettel ein, Spieler für Spieler', async () => {
+    const { st, a } = await setup();
+    a.roundGo();
+    expect(st.get()).toMatchObject({ page: -1, pad: true, edit: { playerId: 'id1' } });
+    type(a, 12); a.next();
+    expect(st.get()).toMatchObject({ page: -1, pad: true, edit: { playerId: 'id2' } });
+    type(a, 7); a.next(); type(a, 30); a.next();
+    expect(st.get()).toMatchObject({ page: -1, pad: false });
+    expect(st.get().toast?.text).toBe('Runde 1 komplett');
+    expect(totals(st.get().game!)).toEqual({ id1: 12, id2: 7, id3: 30 });
+  });
+
+  it('mit Spielerseiten: startet im Überblick und führt Spieler für Spieler zurück zum Überblick', async () => {
     const { st, a, mem } = await setup();
+    a.togglePages();
     expect(st.get().screen).toBe('game');
     expect(st.get().page).toBe(-1);
     a.roundGo();
@@ -793,7 +806,7 @@ describe('Feste Spiele', () => {
     expect(totals(st.get().game!)).toEqual({ id1: 0, id2: 50, id3: 10 });
     a.switchEntry('romme');
     expect(mode).toBe('simple');
-    expect(st.get()).toMatchObject({ pad: false, page: 0 });
+    expect(st.get()).toMatchObject({ pad: true, page: -1, edit: { playerId: 'id1' } });
   });
   it('Wizard-Ansageleiste wandert nicht in die nächste Partie (Rommé)', async () => {
     const mem = memRepo(); const st = createStore(mem.repo, testClock(), { ...memPrefs(), getMode: () => 'block' }); const a = st.actions;

@@ -220,6 +220,10 @@ body { margin: 0; }
 .plus-ic { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; background: var(--fill); font-family: var(--f-display); font-size: 24px; font-weight: 500; color: var(--muted); flex: none; }
 .new-own .t b { font-weight: 500; }
 .own-actions { margin-top: 14px; }
+.motifs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.motif { aspect-ratio: 1; border-radius: 16px; background: var(--surface); box-shadow: var(--soft); padding: 10px; display: grid; place-items: center; }
+.motif svg { width: 100%; height: 100%; }
+.motif[aria-pressed="true"] { background: var(--seg-on); box-shadow: 0 0 0 3px var(--primary); }
 .look-colors { display: flex; gap: 10px; flex-wrap: wrap; }
 .look-c { width: 38px; height: 38px; border-radius: 50%; border: 0; display: grid; place-items: center; }
 .look-c[aria-pressed="true"]::after { content: ''; width: 14px; height: 14px; border-radius: 50%; background: #fff; }
@@ -331,7 +335,9 @@ td.cell.rank small { display: block; font-size: 11px; font-weight: 600; opacity:
 
 /* ---------- Erstellungsmodus: Wertung, eigene Tasten ---------- */
 .split-names { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
-.key-add { display: grid; grid-template-columns: minmax(0, 1fr) auto 64px; gap: 8px; }
+.key-add { display: grid; grid-template-columns: minmax(0, 1fr) auto 40px 64px; gap: 8px; }
+.key-add .key-sign { border-radius: 12px; background: var(--fill); font-size: 20px; font-weight: 600; color: var(--fg); }
+.key-add .key-sign[aria-pressed="true"] { background: var(--primary); color: var(--on-primary); }
 .key-add input, .split-names input { min-width: 0; width: 100%; }
 .key-add .key-op button { min-width: 32px; padding: 0 6px; }
 .key-add button[type="submit"] { grid-column: 1 / -1; }

@@ -1,15 +1,17 @@
-import { plural, shown, tr } from '../i18n';
+import { shown, tr } from '../i18n';
 import { useMemo, useState } from 'react';
 import { act, useApp } from '../store';
-import { advanceOf, champion, createBracket, groupLetter, groupTable, plannedRounds, roundName, standings, tierName, winsNeeded, type Bracket, type Match } from '../game/bracket';
+import { advanceOf, canReset, champion, createBracket, groupLetter, groupTable, plannedRounds, roundName, standings, tierName, winsNeeded, type Bracket, type Match } from '../game/bracket';
 import { GAMES } from '../game/games';
 import type { GameEvent, Template } from '../model/types';
 import { Avatar } from './Avatar';
 import { Crown } from './icons';
 import { GameIcon } from './GamePage';
-import { iconFor, nameList, playerOf } from './lookup';
+import { fmtPerf, iconFor, nameList, playerOf } from './lookup';
+import { DEFAULT_POINTS, seriesTable } from '../game/stats';
 import { seriesChampScene } from './banners';
 import { Diagram } from './Diagrams';
+import { GameDetail } from './History';
 
 const shuffle = <T,>(a: T[]) => { const b = [...a]; for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [b[i], b[j]] = [b[j], b[i]]; } return b; };
 
@@ -68,7 +70,7 @@ export function TournamentSetup({ ev }: { ev: GameEvent }) {
       <div className="seg" role="group" aria-label={tr('Format', 'Format')}>
         <button id="tn-duel" aria-pressed={format === 'duel'} onClick={() => setFormat('duel')}>{tr('Duelle', 'Duels')}</button>
         <button id="tn-tables" aria-pressed={tables} onClick={() => setFormat('tables')}>{tr('Tische', 'Tables')}</button>
-        <button id="tn-groups" aria-pressed={groups} onClick={() => setFormat('groups')}>{tr('Gruppen', 'Groups')}</button>
+        <button id="tn-groups" aria-pressed={groups} onClick={() => setFormat('groups')}>{tr('Gruppenphase', 'Group stage')}</button>
       </div>
       <Diagram kind={format} id="tn-diagram" places={!tables && places} />
       {groups && <div className="card ser-points">
@@ -111,15 +113,18 @@ export function TournamentSetup({ ev }: { ev: GameEvent }) {
 
 /** Turnierbaum: Runden nebeneinander, Tische mit Spielern und Siegen; offene Tische lassen sich spielen oder von Hand entscheiden */
 export function TournamentView({ ev, trophy = true }: { ev: GameEvent; trophy?: boolean }) {
-  const { players } = useApp();
+  const { players, history } = useApp();
   const b = ev.bracket!;
-  const [open, setOpen] = useState<string | null>(null);
+  const [open, setOpen0] = useState<string | null>(null), [game, setGame] = useState<string | null>(null);
+  // Entschiedener Tisch mit genau einer gespielten Partie: direkt die Partie zeigen
+  const setOpen = setOpen0;
+  const shownGame = game ? history.find(h => h.id === game) : undefined;
   const total = b.rounds[0].matches.reduce((a, m) => a + m.players.length, 0);
   const champ = champion(b), m = open ? b.rounds.flatMap(r => r.matches).find(x => x.id === open) : undefined;
   return (
     <>
       {champ && <div className="ser-champ-card" id="tn-champ">
-        {trophy && <div className="ser-trophy" dangerouslySetInnerHTML={{ __html: seriesChampScene() }} />}
+        {trophy && <div className="ser-trophy" dangerouslySetInnerHTML={{ __html: seriesChampScene({ name: playerOf(players, champ).name, color: playerOf(players, champ).color }) }} />}
         <div className="ser-champ">{playerOf(players, champ).name}{tr(' gewinnt das Turnier', ' wins the tournament')}</div>
       </div>}
       <div className="tn-tree" id="tn-tree">
@@ -139,7 +144,8 @@ export function TournamentView({ ev, trophy = true }: { ev: GameEvent; trophy?: 
           );
         })}
       </div>
-      {m && <MatchSheet ev={ev} b={b} m={m} title={m.group ? tr(`Gruppe ${groupLetter(b.rounds[0].matches.indexOf(m))}`, `Group ${groupLetter(b.rounds[0].matches.indexOf(m))}`) : tierName(b.rounds.find(r => r.matches.includes(m))!, m) ?? roundName(b, b.rounds.findIndex(r => r.matches.includes(m)), total)} onClose={() => setOpen(null)} />}
+      {shownGame && <GameDetail h={shownGame} onClose={() => setGame(null)} />}
+      {m && <MatchSheet ev={ev} b={b} m={m} onGame={id => { setOpen0(null); setGame(id); }} title={m.group ? tr(`Gruppe ${groupLetter(b.rounds[0].matches.indexOf(m))}`, `Group ${groupLetter(b.rounds[0].matches.indexOf(m))}`) : tierName(b.rounds.find(r => r.matches.includes(m))!, m) ?? roundName(b, b.rounds.findIndex(r => r.matches.includes(m)), total)} onClose={() => setOpen0(null)} />}
     </>
   );
 }
@@ -172,8 +178,9 @@ function MatchCard({ b, m, label, onOpen }: { b: Bracket; m: Match; label?: stri
 }
 
 /** Ein Tisch: Spiel wählen und starten, oder Sieger von Hand eintragen */
-function MatchSheet({ ev, b, m, title, onClose }: { ev: GameEvent; b: Bracket; m: Match; title: string; onClose: () => void }) {
-  const { players, templates } = useApp();
+function MatchSheet({ ev, b, m, title, onClose, onGame }: { ev: GameEvent; b: Bracket; m: Match; title: string; onClose: () => void; onGame: (id: string) => void }) {
+  const { players, templates, history } = useApp();
+  const played = m.games.map(id => history.find(h => h.id === id)).filter((h): h is NonNullable<typeof h> => !!h);
   const need = advanceOf(b, m);
   const [win, setWin] = useState<string[]>(m.winners ?? []);
   const fixedGame = b.game ? gamesFor(templates).find(t => t.key === b.game) : undefined;
@@ -188,6 +195,14 @@ function MatchSheet({ ev, b, m, title, onClose }: { ev: GameEvent; b: Bracket; m
         <div className="sheet-body">
           <h3>{title}</h3>
           <div className="eyebrow">{nameList(m.players.map(id => playerOf(players, id).name))}{m.group ? tr(`, Partie ${Math.min(m.games.length + 1, b.groups!.games)} von ${b.groups!.games}`, `, game ${Math.min(m.games.length + 1, b.groups!.games)} of ${b.groups!.games}`) : ''}{!m.group && b.bestOf > 1 && m.players.length === 2 ? tr(`, Best of ${b.bestOf}, ${winsNeeded(b)} Siege nötig`, `, best of ${b.bestOf}, ${winsNeeded(b)} wins needed`) : ''}</div>
+          {played.length > 0 && <div className="list tn-played" id="tn-played">
+            {played.map(h => { const ic = iconFor(h.key, h.name); return (
+              <button key={h.id} className="row ser-game" onClick={() => onGame(h.id)}>
+                <GameIcon icon={ic.icon} tint={ic.tint} /><span className="t"><b>{h.name}</b></span>
+                <span className="win-stack">{h.results.filter(r => r.place === 1).slice(0, 2).map(w => <Avatar key={w.playerId} p={playerOf(players, w.playerId)} />)}</span>
+              </button>
+            ); })}
+          </div>}
           {!m.winners && fixedGame && <button className="primary tn-play" id="tn-play-default" onClick={() => { onClose(); act().bracketPlay(ev.id, m.id, fixedGame); }}>{tr(`${shown(fixedGame.name)} spielen`, `Play ${shown(fixedGame.name)}`)}</button>}
           {!m.winners && fixedGame && !more && <button className="text-btn" id="tn-other-game" onClick={() => setMore(true)}>{tr('Anderes Spiel', 'Other game')}</button>}
           {!m.winners && more && <div className="tn-games">
@@ -195,9 +210,14 @@ function MatchSheet({ ev, b, m, title, onClose }: { ev: GameEvent; b: Bracket; m
               <button key={t.key} className="tn-game" onClick={() => { onClose(); act().bracketPlay(ev.id, m.id, t); }}><GameIcon icon={ic.icon} tint={ic.tint} /><span>{shown(t.name)}</span></button>
             ); })}
           </div>}
-          <div className="eyebrow">{need > 1 ? tr(`Die ${need} Besten von Hand`, `Pick the top ${need} by hand`) : tr('Sieger von Hand', 'Pick the winner by hand')}</div>
-          <div className="chips">{m.players.map(id => <button key={id} className="chip" aria-pressed={win.includes(id)} onClick={() => tap(id)}>{playerOf(players, id).name}</button>)}</div>
-          <div className="pad-actions"><button className="secondary" id="tn-set" disabled={win.length !== need} onClick={() => { act().bracketWinners(ev.id, m.id, win); onClose(); }}>{tr('Eintragen', 'Enter')}</button></div>
+          {!m.winners && <>
+            <div className="eyebrow">{need > 1 ? tr(`Die ${need} Besten von Hand`, `Pick the top ${need} by hand`) : tr('Sieger von Hand', 'Pick the winner by hand')}</div>
+            <div className="chips">{m.players.map(id => <button key={id} className="chip" aria-pressed={win.includes(id)} onClick={() => tap(id)}>{playerOf(players, id).name}</button>)}</div>
+            <div className="pad-actions"><button className="secondary" id="tn-set" disabled={win.length !== need} onClick={() => { act().bracketWinners(ev.id, m.id, win); onClose(); }}>{tr('Eintragen', 'Enter')}</button></div>
+          </>}
+          {(m.winners || m.games.length > 0) && canReset(b, m.id) && <div className="menu-list hist-del">
+            <button className="warn" id="tn-reset" onClick={() => act().bracketReset(ev.id, m.id)}>{tr('Ergebnis zurücknehmen', 'Undo result')}</button>
+          </div>}
         </div>
       </div>
     </>
@@ -219,7 +239,9 @@ export function DefaultGamePicker({ ev }: { ev: GameEvent }) {
 
 /** Abgeschlossenes Turnier: Endstand mit erreichter Runde und gewonnenen Partien */
 export function TournamentStandings({ ev }: { ev: GameEvent }) {
-  const { players } = useApp();
+  const { players, history } = useApp();
+  // Leistung über alle Turnierpartien (wie in der Serie); bei Ergebnissen von Hand bleibt sie leer
+  const perf = Object.fromEntries(seriesTable(history.filter(h => h.eventId === ev.id), DEFAULT_POINTS, 'perf').map(r => [r.playerId, r]));
   const b = ev.bracket; if (!b || !champion(b) || b.rounds[b.rounds.length - 1].matches.some(m => !m.winners)) return null;
   const total = b.rounds[0].matches.reduce((a, m) => a + m.players.length, 0);
   const st = standings(b);
@@ -232,11 +254,38 @@ export function TournamentStandings({ ev }: { ev: GameEvent }) {
             <button key={x.playerId} className={'prow' + (x.place === 1 ? ' win' : '')} onClick={() => act().openProfile(x.playerId)}>
               <span className="place">{x.place}</span><Avatar p={p} />
               <span className="nm">{p.name}<small>{roundName(b, x.reach, total)}</small></span>
-              {x.place === 1 && <Crown />}{x.wins > 0 && <span className="pts">{plural(x.wins, 'Sieg', 'Siege', 'win', 'wins')}</span>}
+              {x.place === 1 && <Crown />}{perf[x.playerId]?.played > 0 && <span className="pts">{fmtPerf(perf[x.playerId].perf)}</span>}
             </button>
           );
         })}
       </div>
+    </div>
+  );
+}
+
+/** Format eines laufenden Turniers: gilt für offene Tische und die nächsten Runden */
+export function FormatEditor({ ev }: { ev: GameEvent }) {
+  const b = ev.bracket; if (!b) return null;
+  const a = act(), set = (p: Parameters<typeof a.bracketFormat>[1]) => a.bracketFormat(ev.id, p);
+  const groupOpen = !!b.groups && b.rounds.length === 1;
+  const row = (label: string, v: number, min: number, max: number, id: string, on: (n: number) => void) => (
+    <div className="pt-row"><span className="pt-place">{label}</span>
+      <button className="pt-btn" aria-label={tr(`${label} weniger`, `${label} fewer`)} disabled={v <= min} onClick={() => on(v - 1)}>−</button>
+      <b className="pt-val" id={id}>{v}</b>
+      <button className="pt-btn" aria-label={tr(`${label} mehr`, `${label} more`)} disabled={v >= max} onClick={() => on(v + 1)}>+</button></div>
+  );
+  if (champion(b)) return null;
+  return (
+    <div className="group"><div className="eyebrow">{tr('Format', 'Format')}</div>
+      <div className="card ser-points" id="tn-format">
+        {groupOpen && row(tr('Partien je Gruppe', 'Games per group'), b.groups!.games, 1, 9, 'tnf-ggames', n => set({ groupGames: n }))}
+        {groupOpen && row(tr('Kommen weiter', 'Advance'), b.groups!.advance, 1, Math.max(1, Math.min(...b.rounds[0].matches.map(m => m.players.length)) - 1), 'tnf-gadv', n => set({ groupAdvance: n }))}
+        {row(tr('Am Tisch', 'Per table'), b.size, 2, 8, 'tnf-size', n => set({ size: n }))}
+        {b.size > 2 && row(tr('Kommen weiter', 'Advance'), b.advance, 1, b.size - 1, 'tnf-adv', n => set({ advance: n }))}
+      </div>
+      {b.size === 2 && <div className="seg" role="group" aria-label="Best of">
+        {[1, 3, 5].map(n => <button key={n} id={`tnf-bo-${n}`} aria-pressed={b.bestOf === n} onClick={() => set({ bestOf: n })}>{n === 1 ? tr('Eine Partie', 'One game') : `Best of ${n}`}</button>)}
+      </div>}
     </div>
   );
 }

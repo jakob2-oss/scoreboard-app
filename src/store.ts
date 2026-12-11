@@ -2,9 +2,9 @@ import { shown, tr } from './i18n';
 import { useSyncExternalStore } from 'react';
 import type { Category, End, GameEvent, Player, Result, Tally, Template } from './model/types';
 import { haptic } from './lib/device';
-import { entryMode, setEntryMode, quipLevel, type EntryMode, type QuipLevel } from './lib/modes';
+import { entryMode, setEntryMode, playerPages, setPlayerPages, quipLevel, type EntryMode, type QuipLevel } from './lib/modes';
 import { quip, type QuipEvent } from './game/quips';
-import { champion, createBracket, findMatch, recordGame, setWinners, type Bracket, type BracketOpts } from './game/bracket';
+import { champion, createBracket, findMatch, reconfigure, recordGame, resetMatch, setWinners, type Bracket, type BracketOpts, type BracketPatch } from './game/bracket';
 import { addMark, createTally, noteLast, noteMark, removeMark, settle, undoMark } from './game/tally';
 import { cutsOf, matchdays, type HistGame, type SeriesSort, type TimeFilter } from './game/stats';
 import { configOf, copyAsOwn, defaultFreeConfig, makeFreeTemplate, updateFreeTemplate, type FreeConfig } from './game/templates';
@@ -12,7 +12,7 @@ import { realClock, type Clock } from './lib/id';
 import { gameDef } from './game/games';
 import { PLAYER_COLORS, pastel } from './lib/color';
 import {
-  isRanks, rankIn, setOrder, setEnd, isDoubled, forbiddenBid, restScores, enderOf, skatScores, SKAT_GAMES, dealScores, bockLeft, dealerOf, sendOut, chicLoss, blockEntry, catChoices, gebotOf, zeroWins, roundWins, playedRounds, bidTurn, isTable, isLives, loseLife, fire, giveTokens, schockOut, returnTokens, tokenState, lifeState, moveSeat, createTeamGame, membersOf, playsIn, isTeamGame, notesOf, noteKey, isNoteField, setNotes, upperSum, bidPhase, fieldsOf, hasFields, isSplit, fieldLabel, restOf, addRound, addCategory, isCats, phaseIn, removeCategory, setPhase, anyScore, ranking, createGame, isResultOnly, sheetOf, fieldOf, inputOrder, isBids, setField, defaultRef, finish, liveRounds, nextStep, restore, roundFull, roundNumber, scoreOf, seated, setScore, setWin,
+  isRanks, needsPages, rankIn, setOrder, setEnd, isDoubled, forbiddenBid, restScores, enderOf, skatScores, SKAT_GAMES, dealScores, bockLeft, dealerOf, sendOut, chicLoss, blockEntry, catChoices, gebotOf, zeroWins, roundWins, playedRounds, bidTurn, isTable, isLives, loseLife, fire, giveTokens, schockOut, returnTokens, tokenState, lifeState, moveSeat, createTeamGame, membersOf, playsIn, isTeamGame, notesOf, noteKey, isNoteField, setNotes, upperSum, bidPhase, fieldsOf, hasFields, isSplit, fieldLabel, restOf, addRound, addCategory, isCats, phaseIn, removeCategory, setPhase, anyScore, ranking, createGame, isResultOnly, sheetOf, fieldOf, inputOrder, isBids, setField, defaultRef, finish, liveRounds, nextStep, restore, roundFull, roundNumber, scoreOf, seated, setScore, setWin,
   type BidField, type GameState, type RoundRef
 } from './game/engine';
 import type { Repo } from './db';
@@ -78,6 +78,8 @@ export interface AppState {
   /** Strichlisten zwischen zwei Personen; tally: die geöffnete */
   tallies: Tally[];
   tally: string | null;
+  /** Spielerseiten zum Wischen statt Eingabe direkt im Zettel */
+  pages: boolean;
   /** Turnier: Tisch, für den die nächste gestartete Partie zählt */
   pendingMatch: { eventId: string; matchId: string } | null;
   /** Verlauf: Partien oder Serien */
@@ -107,7 +109,7 @@ export interface AppState {
 }
 
 const initial: AppState = {
-  tokenTo: null, fireMode: false, chicMode: null, tallies: [], tally: null, pendingMatch: null, favs: [], bidBar: null,
+  tokenTo: null, fireMode: false, chicMode: null, tallies: [], tally: null, pages: false, pendingMatch: null, favs: [], bidBar: null,
   ready: false, screen: 'home', editPlayer: null, players: [], template: null, pendingSave: false, templates: [], setup: defaultFreeConfig(), selected: [], game: null, undo: [],
   page: -1, edit: null, pad: false, sheet: null, toast: null, history: [], profile: null, detail: null, front: null,
   events: [], histTab: 'games', series: null, editKey: null, setupTemplate: false, setupEditing: false, goneKeys: [], fromOverview: false, parked: [], teamMode: false, teamOf: {}, teamCount: 2, rankRef: null, formerPlayers: []
@@ -118,14 +120,14 @@ export interface Prefs { getLast(): string[]; setLast(ids: string[]): void; getF
   /** Eingabe je Spiel; ohne: einfache Eingabe */
   getMode?(key: string): EntryMode; setMode?(key: string, mode: EntryMode): void;
   /** Wie frech der Otter kommentiert; ohne: brav */
-  getQuip?(): QuipLevel }
+  getQuip?(): QuipLevel; getPages?(): boolean; setPages?(on: boolean): void }
 const LAST_KEY = 'pz:lastPlayers';
 export const browserPrefs: Prefs = {
   getLast: () => { try { return JSON.parse(localStorage.getItem(LAST_KEY) || '[]'); } catch { return []; } },
   setLast: ids => { try { localStorage.setItem(LAST_KEY, JSON.stringify(ids)); } catch { /* privater Modus */ } },
   getFavs: () => { try { return JSON.parse(localStorage.getItem('pz:favs') || '[]'); } catch { return []; } },
   setFavs: keys => { try { localStorage.setItem('pz:favs', JSON.stringify(keys)); } catch { /* privater Modus */ } },
-  getMode: entryMode, setMode: setEntryMode, getQuip: quipLevel
+  getMode: entryMode, setMode: setEntryMode, getQuip: quipLevel, getPages: playerPages, setPages: setPlayerPages
 };
 
 /** Teams sind möglich bei normalen Rundenspielen und Endwertungen (nicht Wizard, Kniffel, Phase 10) */
@@ -181,6 +183,8 @@ export function createStore(repo: Repo, clock: Clock = realClock, prefs: Prefs =
     return zero ? { e: 'roundZero', name: zero.name } : null;
   };
 
+  /** Spiele mit Feldern je Runde oder Rollen brauchen die Spielerseiten immer */
+  const pagesOn = (g: GameState) => state.pages || needsPages(g);
   const names = (l: string[]) => (l.length < 2 ? l.join('') : l.slice(0, -1).join(', ') + tr(' und ', ' and ') + l[l.length - 1]);
   /** Turnier, zu dem eine Partie gehört (über ihren Tisch) */
   const tournamentOf = (g: GameState | null) => (g?.game.matchId ? state.events.find(e => e.bracket && findMatch(e.bracket, g.game.matchId!))?.id ?? null : null);
@@ -282,7 +286,7 @@ export function createStore(repo: Repo, clock: Clock = realClock, prefs: Prefs =
         const tallies = (await repo.loadTallies?.()) ?? [];
         // Nach einem Update mitten in einer Partie gleich wieder in die Partie (main.tsx setzt die Marke vor dem Neuladen)
         let back = false; try { back = sessionStorage.getItem('pz:resumeGame') === '1'; sessionStorage.removeItem('pz:resumeGame'); } catch { /* egal */ }
-        set({ ready: true, players, game: g, parked, templates, history: named(history, templates), events, goneKeys, formerPlayers, tallies, favs: prefs.getFavs?.() ?? [], ...(back && g ? { screen: 'game' as const } : {}) });
+        set({ ready: true, players, game: g, parked, templates, history: named(history, templates), events, goneKeys, formerPlayers, tallies, favs: prefs.getFavs?.() ?? [], pages: prefs.getPages?.() ?? false, ...(back && g ? { screen: 'game' as const } : {}) });
       } catch {
         set({ ready: true });
         toast(tr('Gerätespeicher nicht verfügbar, Daten gehen beim Schließen verloren', 'Device storage unavailable, data will be lost when closing'));
@@ -463,6 +467,8 @@ export function createStore(repo: Repo, clock: Clock = realClock, prefs: Prefs =
       // Kniffel: nur der Zettel, keine Spielerseiten
       if (i < 0 || isCats(g)) { set({ page: -1, edit: null }); return; }
       const p = seated(g)[i]; if (!p) return;
+      // Ohne Spielerseiten: Ziffernblock direkt im Zettel
+      if (!pagesOn(g)) { set({ page: -1, pad: true, fromOverview: false, edit: makeEdit(g, ref ?? defaultRef(g, p.id), p.id, field) }); return; }
       // Rang-Spiele: Spielerseite zeigt nur Rollen und Verlauf, Eingabe über die Verteilung
       if (isRanks(g)) { set({ page: i, pad: false, edit: null }); return; }
       set({ page: i, pad: false, fromOverview: false, edit: makeEdit(g, ref ?? defaultRef(g, p.id), p.id, field) });
@@ -723,6 +729,20 @@ export function createStore(repo: Repo, clock: Clock = realClock, prefs: Prefs =
       set({ template: structuredClone(t), selected: m.players.filter(id => state.players.some(p => p.id === id)), teamMode: false, teamOf: {}, pendingSave: false, pendingMatch: { eventId, matchId } });
       actions.start();
     },
+    /** Format während des Turniers ändern (Tischgröße, Weiterkommende, Best of, Gruppenphase) */
+    bracketFormat(eventId: string, patch: BracketPatch) {
+      const e = state.events.find(x => x.id === eventId); if (!e?.bracket) return;
+      const b = reconfigure(e.bracket, patch, clock.uid);
+      actions.updateEventRaw({ ...e, bracket: b, updatedAt: clock.now() });
+      actions.bracketToast(e.bracket, b);
+    },
+    /** Ergebnis eines Tisches zurücknehmen (nur solange keine spätere Runde darauf aufbaut) */
+    bracketReset(eventId: string, matchId: string) {
+      const e = state.events.find(x => x.id === eventId); if (!e?.bracket) return;
+      const b = resetMatch(e.bracket, matchId); if (b === e.bracket) return;
+      actions.updateEventRaw({ ...e, bracket: b, updatedAt: clock.now() });
+      toast(tr('Ergebnis zurückgenommen', 'Result undone'));
+    },
     /** Standardspiel des Turniers setzen oder aufheben */
     bracketGame(eventId: string, key: string | null) {
       const e = state.events.find(x => x.id === eventId); if (!e?.bracket) return;
@@ -915,6 +935,12 @@ export function createStore(repo: Repo, clock: Clock = realClock, prefs: Prefs =
       set({ game: ng, undo: [...state.undo.slice(-99), g], sheet: null, rankRef: null }); persist(ng);
       toast(tr(`Runde ${roundNumber(ng, ref)} eingetragen`, `Round ${roundNumber(ng, ref)} entered`));
     },
+    /** Spielerseiten an oder aus (gilt für alle Spiele, gemerkt auf dem Gerät) */
+    togglePages() {
+      const on = !state.pages; prefs.setPages?.(on);
+      set({ pages: on, page: -1, pad: false, edit: null, sheet: null });
+      toast(on ? tr('Spielerseiten an', 'Player pages on') : tr('Eingabe im Zettel', 'Entry on the sheet'));
+    },
     /** Umschalten zwischen Block und manueller Eingabe pro Spieler; geht direkt dort weiter, wo man war */
     switchEntry(key: string) {
       const g = state.game; if (!g) return;
@@ -978,8 +1004,7 @@ export function createStore(repo: Repo, clock: Clock = realClock, prefs: Prefs =
       const no = roundNumber(g, e.ref);
       const done = e.ref !== 'new' && roundFull(g, e.ref);
       const moment = done ? roundMoment(g, e.ref as string) : null;
-      if (state.pad) { set({ pad: false, edit: null }); if (moment) say(moment.e, moment.name, null); return; }
-      set({ page: -1, edit: null });
+      set(state.pad ? { pad: false, edit: null } : { page: -1, edit: null });
       if (moment) say(moment.e, moment.name, tr(`Runde ${no} komplett`, `Round ${no} complete`));
       else if (done) toast(isResultOnly(g) ? tr('Ergebnis komplett', 'Result complete') : tr(`Runde ${no} komplett`, `Round ${no} complete`));
     },

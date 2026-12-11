@@ -6,7 +6,7 @@ import { BANNERS, bannerHtml, bannerOf, seriesChampScene } from './banners';
 import { bannerFromFile } from '../lib/photo';
 import { GameDetail } from './History';
 import { FrontStrip } from './FrontPage';
-import { DefaultGamePicker, TournamentSetup, TournamentStandings, TournamentView } from './Tournament';
+import { DefaultGamePicker, FormatEditor, TournamentSetup, TournamentStandings, TournamentView } from './Tournament';
 import { champion } from '../game/bracket';
 import { useRef, useState } from 'react';
 import type { GameEvent } from '../model/types';
@@ -66,6 +66,9 @@ export function Series() {
   const champ = rows.filter((_, i) => places[i] === 1).map(r => r.playerId);
   const banner = bannerOf(ev.id, ev.banner);
   const tnChamp = kind0(ev) === 'turnier' && ev.bracket ? champion(ev.bracket) : null;
+  // Der Otter krönt den Sieger, wenn es genau einen gibt
+  const champId = kind0(ev) === 'turnier' ? tnChamp : champ.length === 1 ? champ[0] : null;
+  const crowned = champId ? { name: playerOf(players, champId).name, color: playerOf(players, champId).color } : undefined;
   const champTop = !!ev.endedAt && !ev.active && (kind0(ev) === 'turnier' ? !!tnChamp : games.length > 0 && rows.length > 0);
   // Liga: Spieltage, Bewegung seit dem letzten Spieltag, Spieler des Spieltags, Rote Laterne für den Letzten (ab drei)
   const kind = ev.kind ?? 'serie', liga = kind === 'liga';
@@ -101,14 +104,14 @@ export function Series() {
     <section className="screen" id="s-series">
       <div className="top gutter">
         <button className="icon-btn" onClick={() => a.goBack(a.closeSeries)} aria-label={tr('Zurück', 'Back')}><IconBack /></button>
-        <div className="grow"><h2>{ev.kind === 'turnier' ? tr('Turnier', 'Tournament') : ev.kind === 'liga' ? tr('Liga', 'League') : tr('Serie', 'Series')}</h2></div>
+        <div className="grow"><h2>{ev.kind === 'turnier' && ev.bracket?.groups ? tr('Turnier mit Gruppenphase', 'Tournament with group stage') : ev.kind === 'turnier' ? tr('Turnier', 'Tournament') : ev.kind === 'liga' ? tr('Liga', 'League') : tr('Serie', 'Series')}</h2></div>
         <button className="icon-btn" id="series-settings-open" onClick={() => setSettings(true)} aria-label={tr('Einstellungen', 'Settings')}><IconGear /></button>
       </div>
       <div className="scroll">
         <div className="gutter pf-body">
           {/* Abgeschlossen: oben das Siegerbild statt des Banners */}
           {champTop
-            ? <div className="ser-banner ser-banner-champ" id="series-champ-top" dangerouslySetInnerHTML={{ __html: seriesChampScene() }} />
+            ? <div className="ser-banner ser-banner-champ" id="series-champ-top" dangerouslySetInnerHTML={{ __html: seriesChampScene(crowned) }} />
             : <button className="ser-banner" id="banner-edit" aria-label={tr('Banner ändern', 'Change banner')} onClick={() => setSettings(true)} dangerouslySetInnerHTML={{ __html: bannerHtml(ev) }} />}
           <div className="ser-hero">
             {ev.active && <span className="ser-badge">{tr('Läuft', 'Running')}</span>}
@@ -248,6 +251,7 @@ export function Series() {
                 </div>
               </div>
             </div>}
+            {kind === 'turnier' && ev.bracket && <FormatEditor ev={ev} />}
             {kind === 'turnier' && ev.bracket && <div className="group"><div className="eyebrow">{tr('Standardspiel', 'Default game')}</div><DefaultGamePicker ev={ev} /></div>}
             <DeleteSeries id={ev.id} kind={kind} />
           </div>

@@ -1,6 +1,7 @@
 import { tr } from '../i18n';
 import { GAMES } from '../game/games';
 import { pastel } from '../lib/color';
+import type { Look, Motif } from '../model/types';
 // Illustrationen für Spielseiten (flach, geometrisch, eigene Zeichnungen). Siehe docs/DESIGN.md.
 const st = (x: number, y: number, r: number) =>
   `M${x} ${y - r}l${r * .3} ${r * .7} ${r * .7} ${r * .3}-${r * .7} ${r * .3}-${r * .3} ${r * .7}-${r * .3}-${r * .7}-${r * .7}-${r * .3} ${r * .7}-${r * .3}z`;
@@ -365,26 +366,74 @@ const darker = (hex: string, f: number) => {
 };
 const hash = (s: string) => [...s].reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) >>> 0, 7);
 /** Aussehen eines eigenen Spiels: gewählt oder aus dem Schlüssel abgeleitet */
-export function lookOf(key: string, look?: { color: string; pattern: string }) {
+export function lookOf(key: string, look?: Look) {
   const h = hash(key);
-  return { color: look?.color ?? DOTS[h % DOTS.length], pattern: (look?.pattern ?? LOOK_PATTERNS[(h >> 3) % LOOK_PATTERNS.length]) as Pattern };
+  return { color: look?.color ?? DOTS[h % DOTS.length], pattern: (look?.pattern ?? LOOK_PATTERNS[(h >> 3) % LOOK_PATTERNS.length]) as Pattern, motif: look?.motif, photo: look?.photo ?? null };
 }
 const initial = (name: string) => (name.trim()[0] || '?').toUpperCase().replace(/[<>&"]/g, '?');
-export function customArt(key: string, name: string, look?: { color: string; pattern: string }) {
-  const { color, pattern } = lookOf(key, look), ink = darker(color, .62), L = initial(name);
-  const icon = ICON(`<g transform="rotate(-8 32 32)"><rect x="13" y="12" width="38" height="42" rx="10" fill="${darker(color, .88)}"/><rect x="13" y="10" width="38" height="40" rx="10" fill="#fffaf2"/>
-    <text x="32" y="40" text-anchor="middle" font-family="Jost, sans-serif" font-weight="700" font-size="24" fill="${ink}">${L}</text></g><circle cx="52" cy="14" r="4" fill="${color}"/>`);
-  const sheet = `<g transform="translate(195 136) rotate(-6)"><rect x="-62" y="-72" width="124" height="150" rx="16" fill="${darker(color, .9)}"/>
+
+/** Motive für eigene Spiele, je im 64er-Feld; c: gewählte Farbe */
+export const MOTIFS: Motif[] = ['zettel', 'karten', 'wuerfel', 'pokal', 'krone', 'figur', 'herz', 'deckel'];
+export const MOTIF_NAMES: Record<Motif, string> = {
+  zettel: tr('Zettel', 'Sheet'), karten: tr('Karten', 'Cards'), wuerfel: tr('Würfel', 'Dice'), pokal: tr('Pokal', 'Trophy'),
+  krone: tr('Krone', 'Crown'), figur: tr('Figur', 'Pawn'), herz: tr('Herz', 'Heart'), deckel: tr('Deckel', 'Lids')
+};
+/** Motiv passend zur Spielart, solange keins gewählt ist */
+export function motifFor(params?: { family?: string; lives?: unknown; tokens?: unknown; resultOnly?: unknown; categories?: unknown; split?: unknown; rank?: unknown }): Motif {
+  if (!params) return 'zettel';
+  if (params.family === 'karten') return 'karten';
+  if (params.family === 'wuerfel') return 'wuerfel';
+  if (params.family === 'brett') return 'figur';
+  if (params.categories) return 'wuerfel';
+  if (params.lives) return 'herz';
+  if (params.tokens) return 'deckel';
+  if (params.resultOnly) return 'pokal';
+  if (params.rank) return 'krone';
+  if (params.split) return 'karten';
+  return 'zettel';
+}
+function motifSvg(m: Motif, c: string, L: string): string {
+  const ink = darker(c, .62), deep = darker(c, .86), paper = '#fffaf2';
+  switch (m) {
+    case 'karten': return `<g transform="rotate(-14 32 40)"><rect x="12" y="12" width="28" height="38" rx="5" fill="${deep}"/><rect x="12" y="10" width="28" height="38" rx="5" fill="${paper}"/><circle cx="26" cy="29" r="6" fill="${c}"/></g>
+      <g transform="rotate(10 32 40)"><rect x="26" y="14" width="28" height="38" rx="5" fill="${deep}"/><rect x="26" y="12" width="28" height="38" rx="5" fill="${paper}"/><path d="M40 24l6 7-6 7-6-7z" fill="${c}"/></g>`;
+    case 'wuerfel': return `<rect x="10" y="14" width="34" height="34" rx="9" fill="${deep}"/><rect x="10" y="12" width="34" height="34" rx="9" fill="${paper}"/>
+      ${[[19, 21], [35, 21], [27, 29], [19, 37], [35, 37]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="3.2" fill="${ink}"/>`).join('')}
+      <g transform="rotate(16 46 44)"><rect x="34" y="34" width="20" height="20" rx="6" fill="${c}"/><circle cx="40" cy="40" r="2" fill="${paper}"/><circle cx="48" cy="48" r="2" fill="${paper}"/></g>`;
+    case 'pokal': return `<circle cx="17" cy="22" r="7" fill="${deep}"/><circle cx="17" cy="22" r="3.5" fill="${paper}"/><circle cx="47" cy="22" r="7" fill="${deep}"/><circle cx="47" cy="22" r="3.5" fill="${paper}"/>
+      <path d="M17 12h30c0 18-6 26-15 26s-15-8-15-26z" fill="${c}"/><rect x="28" y="37" width="8" height="8" fill="${deep}"/><rect x="21" y="44" width="22" height="7" rx="3" fill="${c}"/>
+      <text x="32" y="29" text-anchor="middle" font-family="Jost, sans-serif" font-weight="700" font-size="12" fill="${paper}">1</text>`;
+    case 'krone': return `<path d="M12 44l-3-24 12 9 11-15 11 15 12-9-3 24z" fill="${c}"/><rect x="11" y="42" width="42" height="9" rx="3.5" fill="${deep}"/>
+      <circle cx="9" cy="18" r="3.5" fill="${c}"/><circle cx="32" cy="12" r="3.5" fill="${c}"/><circle cx="55" cy="18" r="3.5" fill="${c}"/><circle cx="32" cy="46.5" r="2.6" fill="${paper}"/>`;
+    case 'figur': return `<ellipse cx="32" cy="53" rx="16" ry="4" fill="${deep}"/><path d="M17 52c0-8 6-12 10-14-4-4-5-10-2-15h14c3 5 2 11-2 15 4 2 10 6 10 14z" fill="${c}"/>
+      <circle cx="32" cy="18" r="10" fill="${c}"/><circle cx="29" cy="15" r="3" fill="${paper}" opacity=".5"/>`;
+    case 'herz': return `<path d="M32 52C14 40 9 31 9 23a11 11 0 0 1 23-4 11 11 0 0 1 23 4c0 8-5 17-23 29z" fill="${c}"/><path d="M17 20a6 6 0 0 1 8-3" stroke="${paper}" stroke-width="3" stroke-linecap="round" fill="none" opacity=".6"/>`;
+    case 'deckel': return [0, 1, 2, 3].map(k => `<ellipse cx="32" cy="${48 - k * 7}" rx="20" ry="6.5" fill="${k % 2 ? deep : paper}"/><ellipse cx="32" cy="${46 - k * 7}" rx="20" ry="6.5" fill="${k % 2 ? paper : c}"/>`).join('');
+    default: return `<g transform="rotate(-8 32 32)"><rect x="13" y="12" width="38" height="42" rx="10" fill="${darker(c, .88)}"/><rect x="13" y="10" width="38" height="40" rx="10" fill="${paper}"/>
+      <text x="32" y="40" text-anchor="middle" font-family="Jost, sans-serif" font-weight="700" font-size="24" fill="${ink}">${L}</text></g><circle cx="52" cy="14" r="4" fill="${c}"/>`;
+  }
+}
+/** Eigenes Foto als Szene (füllt das Bild, Mitte bleibt sichtbar) */
+const photoScene = (src: string) => `<svg class="scene" viewBox="0 0 390 300" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><image href="${src.replace(/"/g, '')}" width="390" height="300" preserveAspectRatio="xMidYMid slice"/></svg>`;
+
+export function customArt(key: string, name: string, look?: Look, kindMotif: Motif = 'zettel') {
+  const { color, pattern, motif = kindMotif, photo } = lookOf(key, look), L = initial(name);
+  const icon = ICON(motifSvg(motif, color, L));
+  const sheet = motif === 'zettel' ? `<g transform="translate(195 136) rotate(-6)"><rect x="-62" y="-72" width="124" height="150" rx="16" fill="${darker(color, .9)}"/>
     <rect x="-62" y="-76" width="124" height="150" rx="16" fill="#fffaf2"/><path d="M-62-60a16 16 0 0 1 16-16h92a16 16 0 0 1 16 16v14h-124z" fill="${color}"/>
     <text x="0" y="-52" text-anchor="middle" font-family="Jost, sans-serif" font-weight="700" font-size="18" fill="#fffaf2">${L}</text>
-    ${[0, 1, 2, 3].map(r => `<rect x="-42" y="${-28 + r * 22}" width="${[60, 72, 48, 66][r]}" height="7" rx="3.5" fill="${mix(color, .55)}"/><circle cx="${36}" cy="${-24 + r * 22}" r="5" fill="${DOTS[(hash(key) + r) % DOTS.length]}"/>`).join('')}</g>`;
-  const scene = sky(mix(color, .72), mix(color, .82), mix(color, .5), '#f5d58c', pattern) + sheet + '</g></svg>';
+    ${[0, 1, 2, 3].map(r => `<rect x="-42" y="${-28 + r * 22}" width="${[60, 72, 48, 66][r]}" height="7" rx="3.5" fill="${mix(color, .55)}"/><circle cx="${36}" cy="${-24 + r * 22}" r="5" fill="${DOTS[(hash(key) + r) % DOTS.length]}"/>`).join('')}</g>`
+    : `<g transform="translate(195 140) scale(3.1) translate(-32 -32)">${motifSvg(motif, color, L)}</g>`;
+  const scene = photo ? photoScene(photo) : sky(mix(color, .72), mix(color, .82), mix(color, .5), '#f5d58c', pattern) + sheet.replace(/#[0-9a-f]{6}/gi, m => (motif === 'zettel' ? m : pastel(m))) + '</g></svg>';
   return { icon: icon.replace(/#[0-9a-f]{6}/gi, m => pastel(m)), scene, tint: mix(color, .7) };
 }
 
 /** Bild eines eigenen Spiels: Kopien fester Spiele behalten das Originalbild, bis Farbe oder Muster gewählt werden */
-export function ownArt(key: string, name: string, params?: { look?: { color: string; pattern: string }; base?: string }) {
+export function ownArt(key: string, name: string, params?: { look?: Look; base?: string } & Parameters<typeof motifFor>[0], kind?: Motif) {
   const base = params?.base, def = base ? GAMES.find(g => g.template.key === base) : undefined;
   if (base && !params?.look && GAME_ART[base] && def) return { icon: GAME_ART[base].icon, scene: GAME_ART[base].scene, tint: def.tint };
-  return customArt(key, name, params?.look);
+  return customArt(key, name, params?.look, kind ?? motifFor(params));
 }
+
+/** Kleines Icon eines Motivs für die Auswahl */
+export const motifIcon = (m: Motif, color: string, name: string) => ICON(motifSvg(m, color, initial(name))).replace(/#[0-9a-f]{6}/gi, x => pastel(x));

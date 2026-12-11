@@ -1,6 +1,6 @@
 import { LOCALE, plural, tr } from '../i18n';
 import { gameDef } from './games';
-import type { Category, End, QuickKey, Scoring, Template, Win } from '../model/types';
+import type { Category, End, Look, QuickKey, Scoring, Template, Win } from '../model/types';
 import type { Clock } from '../lib/id';
 
 /** Mögliche Zählschritte im freien Spiel; höchstens drei gleichzeitig (sechs Tasten). */
@@ -18,7 +18,7 @@ export interface FreeConfig {
   /** Notizfelder neben den Punkten */
   notes: string[];
   /** Aussehen eigener Spiele */
-  look?: { color: string; pattern: string };
+  look?: Look;
   /** Rundenspiel oder Endwertung (nur das Ergebnis am Ende) */
   mode: 'rounds' | 'result';
   /** Endwertung: gewertet nach Punkten oder Platz */

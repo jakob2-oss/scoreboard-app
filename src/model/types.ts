@@ -85,7 +85,7 @@ export interface TemplateParams {
   /** Notizfelder neben den Punkten (z. B. „Längste Straße“), zählen nicht zur Summe */
   notes?: string[];
   /** Aussehen eigener Spiele: Farbe und Muster der Szene */
-  look?: { color: string; pattern: string };
+  look?: Look;
   /** Kopie eines festen Spiels: Schlüssel des Originals (für Bild und Regeltexte) */
   base?: string;
   /** Nur das Endergebnis wird notiert (eine einzige Eingabe je Spieler), z. B. Siedler oder Monopoly */
@@ -200,3 +200,8 @@ export interface Tally extends Base {
   /** Zeitpunkte, an denen ausgeglichen wurde; gezählt wird nach dem letzten */
   settled?: ISODate[];
 }
+
+/** Motiv eines eigenen Spiels (Icon und Bild) */
+export type Motif = 'zettel' | 'karten' | 'wuerfel' | 'pokal' | 'krone' | 'figur' | 'herz' | 'deckel';
+/** Aussehen eines eigenen Spiels: Farbe, Muster der Szene, Motiv, eigenes Foto als Bild */
+export interface Look { color: string; pattern: string; motif?: Motif; photo?: string | null }

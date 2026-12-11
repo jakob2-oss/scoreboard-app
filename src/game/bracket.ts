@@ -88,20 +88,51 @@ function advanceRounds(b: Bracket, uid: () => string): Bracket {
   return { ...b, rounds: [...b.rounds, makeRound(next, b.size, uid)] };
 }
 
+/** Aufteilung einer entschiedenen Runde: je Baum Sieger (gleicher Baum) und Verlierer (Baum um die nächsten Plätze) */
+function branches(r: BracketRound): { lo: number; ids: string[] }[] {
+  const out: { lo: number; ids: string[] }[] = [];
+  for (const lo of [...new Set(r.matches.map(m => m.tier ?? 1))].sort((x, y) => x - y)) {
+    const ms = r.matches.filter(m => (m.tier ?? 1) === lo);
+    const w = ms.flatMap(m => m.winners!), l = ms.flatMap(m => m.players.filter(id => !m.winners!.includes(id)));
+    out.push({ lo, ids: w }, { lo: lo + w.length, ids: l });
+  }
+  return out;
+}
+
 /** Alle Plätze ausspielen: je Baum gehen die Sieger weiter, die Verlierer bilden einen Baum um die nächsten Plätze */
 function advancePlaces(b: Bracket, uid: () => string): Bracket {
   const last = b.rounds[b.rounds.length - 1], placed = { ...b.placed }, matches: Match[] = [];
-  const tiers = [...new Set(last.matches.map(m => m.tier ?? 1))].sort((x, y) => x - y);
-  const branch = (ids: string[], lo: number) => {
+  for (const { lo, ids } of branches(last)) {
     if (ids.length === 1) placed[ids[0]] = lo;
     else if (ids.length > 1) matches.push(...makeRound(ids, b.size, uid).matches.map(m => ({ ...m, tier: lo })));
-  };
-  for (const lo of tiers) {
-    const ms = last.matches.filter(m => (m.tier ?? 1) === lo);
-    const w = ms.flatMap(m => m.winners!), l = ms.flatMap(m => m.players.filter(id => !m.winners!.includes(id)));
-    branch(w, lo); branch(l, lo + w.length);
   }
   return { ...b, placed, rounds: matches.length ? [...b.rounds, { matches }] : b.rounds };
+}
+
+/** Feste Plätze aus den Runden, aus denen schon weitergespielt wurde (nach dem Zurücknehmen neu berechnet) */
+function placedOf(rounds: BracketRound[]): Record<string, number> {
+  const placed: Record<string, number> = {};
+  rounds.slice(0, -1).forEach(r => { if (!r.matches[0]?.group) for (const { lo, ids } of branches(r)) if (ids.length === 1) placed[ids[0]] = lo; });
+  return placed;
+}
+
+/**
+ * Ergebnis eines Tisches zurücknehmen geht nur, solange nichts darauf aufbaut: Alle späteren Runden sind noch
+ * ohne Partie und ohne Sieger (Freilose zählen nicht). Sonst erst die spätere Runde zurücknehmen.
+ */
+export function canReset(b: Bracket, matchId: string): boolean {
+  const ri = b.rounds.findIndex(r => r.matches.some(m => m.id === matchId)), m = findMatch(b, matchId);
+  if (!m || m.bye || (!m.winners && !m.games.length)) return false;
+  return b.rounds.slice(ri + 1).every(r => r.matches.every(x => x.bye || (!x.winners && !x.games.length)));
+}
+/** Tisch wieder offen: Partien, Siege und Sieger weg, die darauf aufgebauten leeren Runden ebenso */
+export function resetMatch(b: Bracket, matchId: string): Bracket {
+  if (!canReset(b, matchId)) return b;
+  const ri = b.rounds.findIndex(r => r.matches.some(m => m.id === matchId));
+  const rounds = b.rounds.slice(0, ri + 1).map((r, k) => (k < ri ? r : {
+    matches: r.matches.map(m => (m.id === matchId ? { ...m, games: [], wins: {}, winners: null, ...(m.group ? { pts: {} } : {}) } : m))
+  }));
+  return { ...b, rounds, ...(b.places ? { placed: placedOf(rounds) } : {}) };
 }
 
 /** Name eines Platzierungstisches: „Spiel um Platz 3“ oder „Platz 5 bis 8“; leer im Hauptbaum */
@@ -192,4 +223,24 @@ export function standings(b: Bracket): Standing[] {
   const key = (id: string) => (exact(id) ? 2e6 - exact(id)! : id === champ ? 1e6 : reach[id] * 100 - (reach[id] === 0 && b.groups ? gpos[id] ?? 0 : 0));
   const ids = Object.keys(reach).sort((x, y) => key(y) - key(x) || (wins[y] ?? 0) - (wins[x] ?? 0));
   return ids.map(id => ({ playerId: id, place: 1 + ids.filter(o => key(o) > key(id)).length, reach: reach[id], wins: wins[id] ?? 0 }));
+}
+
+export interface BracketPatch { size?: number; advance?: number; bestOf?: number; groupGames?: number; groupAdvance?: number }
+/**
+ * Format während des Turniers ändern: Tischgröße und Weiterkommende gelten ab der nächsten Runde,
+ * Best of und Partien je Gruppe sofort. Offene Tische, die danach schon entschieden sind, werden entschieden.
+ */
+export function reconfigure(b0: Bracket, p: BracketPatch, uid: () => string): Bracket {
+  const size = Math.min(8, Math.max(2, p.size ?? b0.size));
+  const advance = size === 2 ? 1 : Math.min(Math.max(1, p.advance ?? b0.advance), size - 1);
+  const groups = b0.groups ? { ...b0.groups, games: Math.max(1, p.groupGames ?? b0.groups.games), advance: Math.max(1, p.groupAdvance ?? b0.groups.advance) } : undefined;
+  const b: Bracket = { ...b0, size, advance, bestOf: p.bestOf ?? b0.bestOf, ...(groups ? { groups } : {}) };
+  const last = b.rounds[b.rounds.length - 1];
+  const matches = last.matches.map(m => {
+    if (m.winners) return m;
+    if (m.group) return m.games.length >= b.groups!.games ? { ...m, winners: groupTable(m).slice(0, advanceOf(b, m)) } : m;
+    if (m.players.length === 2) { const w = m.players.find(id => (m.wins[id] ?? 0) >= winsNeeded(b)); return w ? { ...m, winners: [w] } : m; }
+    return m;
+  });
+  return advanceRounds({ ...b, rounds: [...b.rounds.slice(0, -1), { matches }] }, uid);
 }

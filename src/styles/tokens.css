@@ -4,6 +4,7 @@
 :root {
   --bg: #f3f0ea; --surface: #ffffff;
   --fill: rgba(46, 43, 79, .05); --fill-2: rgba(46, 43, 79, .10); --sep: rgba(46, 43, 79, .09);
+  --seg-track: rgba(46, 43, 79, .09); --seg-on: #ffffff;
   --edge: transparent; --ink: #2e2b4f;
   --fg: #2e2b4f; --muted: #7c7896; --faint: #d6d2e0;
   --primary: #4644a6; --on-primary: #ffffff;
@@ -25,6 +26,7 @@
   :root:not([data-theme="light"]) {
     --bg: #272748; --surface: #33335c;
     --fill: rgba(255, 255, 255, .07); --fill-2: rgba(255, 255, 255, .13); --sep: rgba(255, 255, 255, .08);
+    --seg-track: rgba(0, 0, 0, .18); --seg-on: #50508f;
     --ink: #1b1b33; --fg: #f7eedc; --muted: #a9a6c8; --faint: #4f4e7c;
     --primary: #f07a4f; --on-primary: #ffffff; --sun: #f3b847; --on-sun: #2b2236; --sky: #5fb3c9;
     --good: #6fcf97; --danger: #ff8a7a; --scrim: rgba(0, 0, 0, .6);
@@ -38,6 +40,7 @@
 :root[data-theme="dark"] {
   --bg: #272748; --surface: #33335c;
   --fill: rgba(255, 255, 255, .07); --fill-2: rgba(255, 255, 255, .13); --sep: rgba(255, 255, 255, .08);
+    --seg-track: rgba(0, 0, 0, .18); --seg-on: #50508f;
   --ink: #1b1b33; --fg: #f7eedc; --muted: #a9a6c8; --faint: #4f4e7c;
   --primary: #f07a4f; --on-primary: #ffffff; --sun: #f3b847; --on-sun: #2b2236; --sky: #5fb3c9;
   --good: #6fcf97; --danger: #ff8a7a; --scrim: rgba(0, 0, 0, .6);
