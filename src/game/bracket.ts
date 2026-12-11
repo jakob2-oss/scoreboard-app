@@ -2,12 +2,18 @@ import { tr } from '../i18n';
 /**
  * Turnier im K.-o.-System. Duelle (Tischgröße 2, Best of 1, 3 oder 5) oder Tische mit mehreren Spielern,
  * von denen die Besten weiterkommen (eine Partie je Tisch). Reine Funktionen, keine Oberfläche.
+ * Mit Gruppenphase: zuerst spielt jede Gruppe gemeinsam eine feste Zahl Partien, die kleinste Platzsumme
+ * gewinnt; die Besten jeder Gruppe gehen über Kreuz in den K.-o.-Baum.
  * Die nächste Runde entsteht, sobald alle Tische der laufenden Runde entschieden sind.
  */
-export interface Match { id: string; players: string[]; games: string[]; wins: Record<string, number>; winners: string[] | null; bye?: boolean }
+/** pts: Platzsumme je Spieler (nur in der Gruppenphase) */
+export interface Match { id: string; players: string[]; games: string[]; wins: Record<string, number>; winners: string[] | null; bye?: boolean; group?: boolean; pts?: Record<string, number> }
 export interface BracketRound { matches: Match[] }
+/** Gruppenphase: Zahl der Gruppen, Partien je Gruppe, Weiterkommende je Gruppe */
+export interface GroupStage { count: number; games: number; advance: number }
 /** game: Schlüssel des Spiels, wenn das ganze Turnier nur ein Spiel spielt */
-export interface Bracket { size: number; advance: number; bestOf: number; rounds: BracketRound[]; game?: string }
+export interface Bracket { size: number; advance: number; bestOf: number; rounds: BracketRound[]; game?: string; groups?: GroupStage }
+export interface BracketOpts { size: number; advance: number; bestOf: number; game?: string | null; groups?: GroupStage | null }
 
 /** Tische einer Runde aus der Reihenfolge; ist die Runde klein genug, ist es der Finaltisch (nur einer kommt weiter) */
 function makeRound(order: string[], size: number, uid: () => string): BracketRound {
@@ -19,13 +25,45 @@ function makeRound(order: string[], size: number, uid: () => string): BracketRou
   return { matches: tables.map(p => ({ id: uid(), players: p, games: [], wins: {}, winners: p.length === 1 ? p : null, bye: p.length === 1 })) };
 }
 
-export function createBracket(order: string[], o: { size: number; advance: number; bestOf: number; game?: string | null }, uid: () => string): Bracket {
+export function createBracket(order: string[], o: BracketOpts, uid: () => string): Bracket {
   const size = Math.max(2, o.size), advance = size === 2 ? 1 : Math.min(Math.max(1, o.advance), size - 1);
-  return { size, advance, bestOf: size === 2 ? o.bestOf : 1, rounds: [makeRound(order, size, uid)], ...(o.game ? { game: o.game } : {}) };
+  const base = { size, advance, bestOf: size === 2 ? o.bestOf : 1, ...(o.game ? { game: o.game } : {}) };
+  if (o.groups && order.length >= 4) {
+    const count = Math.min(Math.max(1, o.groups.count), Math.floor(order.length / 2));
+    const groups: GroupStage = { count, games: Math.max(1, o.groups.games), advance: Math.max(1, o.groups.advance) };
+    // Reihum verteilen, damit die Gruppen gleich groß sind
+    const members: string[][] = Array.from({ length: count }, () => []);
+    order.forEach((id, i) => members[i % count].push(id));
+    const matches = members.map(p => ({ id: uid(), players: p, games: [], wins: {}, winners: null, group: true, pts: {} }));
+    return { ...base, groups, rounds: [{ matches }] };
+  }
+  return { ...base, rounds: [makeRound(order, size, uid)] };
+}
+
+/** Name einer Gruppe: A, B, C … */
+export const groupLetter = (i: number) => String.fromCharCode(65 + i);
+
+/** Wie viele aus allen Gruppen in den K.-o.-Baum gehen */
+const qualifiers = (b: Bracket) => b.rounds[0].matches.reduce((a, m) => a + (b.rounds[0].matches.length === 1 ? 1 : Math.min(b.groups!.advance, m.players.length - 1)), 0);
+
+/** Tabelle einer Gruppe: kleinste Platzsumme zuerst, bei Gleichstand mehr Siege, sonst Reihenfolge der Auslosung */
+export function groupTable(m: Match): string[] {
+  return m.players.map((id, i) => ({ id, i })).sort((x, y) => (m.pts?.[x.id] ?? 0) - (m.pts?.[y.id] ?? 0) || (m.wins[y.id] ?? 0) - (m.wins[x.id] ?? 0) || x.i - y.i).map(x => x.id);
+}
+
+/** Setzliste nach der Gruppenphase: erst alle Gruppensieger, dann alle Zweiten …; bei Duellen spielt der Beste gegen den Schwächsten, so treffen sich Spieler einer Gruppe erst spät */
+function seedsAfterGroups(b: Bracket): string[] {
+  const ms = b.rounds[0].matches, tiers = Math.max(...ms.map(m => m.winners?.length ?? 0));
+  const s: string[] = [];
+  for (let r = 0; r < tiers; r++) for (const m of ms) if (m.winners![r]) s.push(m.winners![r]);
+  if (b.size !== 2) return s;
+  const out: string[] = [], rest = s.length % 2 ? s.slice(1) : s;
+  for (let i = 0; i < rest.length / 2; i++) out.push(rest[i], rest[rest.length - 1 - i]);
+  return s.length % 2 ? [...out, s[0]] : out;   // ungerade: der Beste bekommt das Freilos
 }
 
 /** Wie viele an einem Tisch weiterkommen: im Finale einer, sonst die eingestellte Zahl */
-export const advanceOf = (b: Bracket, m: Match) => (isFinal(b, m) ? 1 : Math.min(b.advance, m.players.length - 1) || 1);
+export const advanceOf = (b: Bracket, m: Match) => (isFinal(b, m) ? 1 : Math.min(m.group ? b.groups!.advance : b.advance, m.players.length - 1) || 1);
 export const isFinal = (b: Bracket, m: Match) => { const r = b.rounds[b.rounds.length - 1]; return r.matches.length === 1 && r.matches[0].id === m.id; };
 export const findMatch = (b: Bracket, id: string) => b.rounds.flatMap(r => r.matches).find(m => m.id === id);
 export const champion = (b: Bracket): string | null => {
@@ -39,7 +77,7 @@ export const winsNeeded = (b: Bracket) => Math.floor(b.bestOf / 2) + 1;
 function advanceRounds(b: Bracket, uid: () => string): Bracket {
   const last = b.rounds[b.rounds.length - 1];
   if (last.matches.some(m => !m.winners)) return b;
-  const next = last.matches.flatMap(m => m.winners!);
+  const next = last.matches[0].group ? seedsAfterGroups(b) : last.matches.flatMap(m => m.winners!);
   if (next.length <= 1) return b;
   return { ...b, rounds: [...b.rounds, makeRound(next, b.size, uid)] };
 }
@@ -52,6 +90,14 @@ export function recordGame(b: Bracket, matchId: string, gameId: string, places: 
   const wins = { ...m0.wins };
   mine.filter(p => p.place === 1).forEach(p => { wins[p.playerId] = (wins[p.playerId] ?? 0) + 1; });
   let winners: string[] | null = null;
+  if (m0.group) {
+    // Gruppe: Plätze aufsummieren; wer fehlt, zählt als Letzter. Nach der letzten Partie stehen die Weiterkommenden fest
+    const pts = { ...m0.pts };
+    m0.players.forEach(id => { pts[id] = (pts[id] ?? 0) + (mine.find(p => p.playerId === id)?.place ?? m0.players.length); });
+    const games = [...m0.games, gameId], m = { ...m0, games, wins, pts, winners: null as string[] | null };
+    if (games.length >= b.groups!.games) m.winners = groupTable(m).slice(0, advanceOf(b, m0));
+    return setRound(b, matchId, m, uid);
+  }
   if (m0.players.length === 2) {
     // Duell: wer zuerst die nötigen Siege hat (Best of 1, 3, 5)
     const w = m0.players.find(id => (wins[id] ?? 0) >= winsNeeded(b)); if (w) winners = [w];
@@ -78,6 +124,10 @@ function setRound(b: Bracket, matchId: string, m: Match, uid: () => string): Bra
 
 /** Name einer Runde vom Ende her: Finale, Halbfinale, Viertelfinale, Achtelfinale, sonst „Runde n“ */
 export function roundName(b: Bracket, i: number, players: number): string {
+  if (b.groups) {
+    if (i === 0) return tr('Gruppenphase', 'Group stage');
+    i--; players = qualifiers(b);
+  }
   // Wie viele Runden es insgesamt geben wird, ergibt sich aus Spielerzahl, Tischgröße und Weiterkommenden
   let n = players, total = 1;
   while (n > b.size) { n = Math.ceil(n / b.size) * b.advance; total++; if (total > 20) break; }
@@ -88,10 +138,28 @@ export function roundName(b: Bracket, i: number, players: number): string {
 
 /** Erwartete Spielerzahl je Runde (für leere Plätze im Baum): bis einer übrig ist */
 export function plannedRounds(b: Bracket, players: number): number[] {
+  if (b.groups) { const q = qualifiers(b); return q > 1 ? [players, ...plannedRounds({ ...b, groups: undefined }, q)] : [players]; }
   const out = [players]; let n = players;
   while (n > 1 && out.length < 20) {
     n = n <= b.size ? 1 : b.size === 2 ? Math.ceil(n / 2) : Math.ceil(n / b.size) * b.advance;
     if (n > 1) out.push(n);
   }
   return out;
+}
+
+export interface Standing { playerId: string; place: number; reach: number; wins: number }
+/**
+ * Endstand eines Turniers: der Sieger vorn, dann wer am weitesten kam. Wer in derselben K.-o.-Runde
+ * ausschied, teilt sich den Platz; in der Gruppenphase entscheidet zusätzlich der Platz in der Gruppe.
+ * reach: Index der letzten erreichten Runde. wins: gewonnene Partien im ganzen Turnier.
+ */
+export function standings(b: Bracket): Standing[] {
+  const champ = champion(b), reach: Record<string, number> = {}, wins: Record<string, number> = {}, gpos: Record<string, number> = {};
+  b.rounds.forEach((r, ri) => r.matches.forEach(m => {
+    m.players.forEach(id => { reach[id] = ri; wins[id] = (wins[id] ?? 0) + (m.wins[id] ?? 0); });
+    if (m.group) groupTable(m).forEach((id, k) => { gpos[id] = k; });
+  }));
+  const key = (id: string) => (id === champ ? 1e6 : reach[id] * 100 - (reach[id] === 0 && b.groups ? gpos[id] ?? 0 : 0));
+  const ids = Object.keys(reach).sort((x, y) => key(y) - key(x) || (wins[y] ?? 0) - (wins[x] ?? 0));
+  return ids.map(id => ({ playerId: id, place: 1 + ids.filter(o => key(o) > key(id)).length, reach: reach[id], wins: wins[id] ?? 0 }));
 }

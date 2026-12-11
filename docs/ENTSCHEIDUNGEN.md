@@ -487,3 +487,13 @@ Ohne Rivalen steht gleich die Auswahl da. Der Ring der Spiele nutzt eine feste, 
   und keine Bewegung. Anlass: Sebbl führte mit einer Partie und 2,0× vor Jakob mit 15 Partien.
 - „Beste Partien zählen“: nur die besten X Platzpunkte zählen für Punkte und Schnitt; Leistung bleibt über alle Partien.
 - Beim Turnier gibt es nur Banner und Name.
+
+## Turnier: Gruppen, Standardspiel, Endstand; Löschen (11.12.2026)
+- Gruppenphase: Eine Gruppe spielt gemeinsam an einem Tisch (passt zu den meisten Spielen der App), keine Jeder-gegen-jeden-Duelle.
+  Wertung nach Platzsumme, bei Gleichstand mehr Siege, dann Auslosung. Wer bei einer Partie fehlt, zählt als Letzter.
+  Danach K.-o. über Kreuz (A1 gegen B2, B1 gegen A2), damit sich Spieler einer Gruppe erst spät wieder treffen.
+- Standardspiel ersetzt „Ein Spiel für alle“: Es ist vorausgewählt, schließt andere Spiele aber nicht aus. Das zuletzt gewählte
+  ist beim nächsten Turnier wieder voreingestellt (nur auf dem Gerät).
+- Endstand: Wer in derselben K.-o.-Runde ausscheidet, teilt sich den Platz; in der Gruppenphase entscheidet der Gruppenplatz.
+- Löschen einer Serie entfernt nur die Serie; die Partien bleiben im Verlauf und in der Statistik.
+

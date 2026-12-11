@@ -934,8 +934,62 @@ const check = (name, ok, detail = '') => { console.log((ok ? '✓ ' : '✗ ') + 
 
   await p.click('#my-games .row[data-own] >> nth=0'); await p.click('#quick-start');
 
-  // Feedback
+  // Turnier mit Gruppenphase, danach löschen
   await p.click('#s-game [aria-label="Zurück"]').catch(() => undefined); await p.goto(URL); await p.waitForSelector('.wordmark');
+  await p.click('#tab-events'); await p.waitForTimeout(200);
+  if (await p.isVisible('#series-create')) await p.click('#series-create');
+  check('Schaubild zur Serienart', await p.isVisible('#kind-diagram svg'));
+  await p.click('#kind-turnier'); await p.fill('#series-name', 'Gruppenturnier'); await shot('52a-kind-diagram'); await p.click('#series-start'); await p.waitForTimeout(300);
+  for (const n of ['Ana', 'Ben', 'Cem', 'Dora', 'Eli', 'Finn', 'Gil', 'Hanna']) {
+    await p.fill('#tn-add-name', n); await p.click('.add-row button[type=submit]'); await p.waitForTimeout(80);
+  }
+  await p.click('#tn-manual'); await p.click('#tn-groups'); await p.waitForTimeout(150);
+  check('Schaubild zum Format', await p.isVisible('#tn-diagram svg'));
+  check('Gruppen: zwei Gruppen vorgeschlagen', (await text('#tn-gcount')) === '2' && (await text('#tn-gadv')) === '2');
+  await p.click('#tn-ggames ~ .pt-btn'); // 4 Partien
+  await p.click('[aria-label="Partien je Gruppe weniger"]'); await p.click('[aria-label="Partien je Gruppe weniger"]'); // 2
+  check('Gruppen: Vorschau mit Gruppe A und B', (await text('.tn-preview')).includes('Gruppe A') && (await text('.tn-preview')).includes('Gruppe B'));
+  await shot('52b-tn-groups-setup'); await p.evaluate(() => { document.documentElement.dataset.theme = 'light'; }); await shot('52g-tn-setup-light'); await p.evaluate(() => { document.documentElement.dataset.theme = 'dark'; });
+  await p.click('#tn-start'); await p.waitForTimeout(300);
+  check('Gruppenphase im Baum', /Gruppenphase/i.test(await text('#tn-tree')) && (await p.locator('.tn-match.grp').count()) === 2);
+  check('Gruppe zeigt Partie 1 von 2', (await text('.tn-match.grp >> nth=0')).includes('Partie 1 von 2'));
+  // Aus dem Turnier gestartete Partie führt zurück ins Turnier
+  await p.click('.tn-match.grp >> nth=0'); await p.click('#tn-match .tn-game >> nth=0'); await p.waitForTimeout(300);
+  check('Turnier: Partie startet', await p.isVisible('#s-game'));
+  await p.click('#s-game [aria-label="Zum Turnier"]'); await p.waitForTimeout(250);
+  check('Turnier: Zurück führt ins Turnier', await p.isVisible('#s-series #tn-tree'));
+  check('Turnier: laufende Partie mit Weiter', (await text('.tn-match.grp >> nth=0')).includes('Weiter'));
+  await shot('52d-tn-running');
+  await p.click('.tn-match.grp >> nth=0'); await p.waitForTimeout(250);
+  check('Turnier: Weiter öffnet die Partie', await p.isVisible('#s-game'));
+  await p.click('#s-game [aria-label="Menü"]'); await p.click('.bsheet button.warn >> text=Partie verwerfen'); await p.click('.confirm-row .yes'); await p.waitForTimeout(250);
+  check('Turnier: Verwerfen führt ins Turnier', await p.isVisible('#s-series #tn-tree'));
+  // Gruppe A: Ana Cem Eli Gil; Gruppe B: Ben Dora Finn Hanna (von Hand gesetzt, reihum verteilt)
+  await p.click('.tn-match.grp >> nth=0'); await p.click('#tn-match .chip >> text=Eli'); await p.click('#tn-match .chip >> text=Ana'); await p.click('#tn-set'); await p.waitForTimeout(200);
+  await p.click('.tn-match.grp >> nth=1'); await p.click('#tn-match .chip >> text=Ben'); await p.click('#tn-match .chip >> text=Finn'); await p.click('#tn-set'); await p.waitForTimeout(200);
+  const ko1 = await p.evaluate(() => { const r = [...document.querySelectorAll('.tn-round')][1]; return r.querySelector('.eyebrow').textContent + ': ' + [...r.querySelectorAll('.tn-match')].map(m => [...m.querySelectorAll('.nm')].map(n => n.textContent).join(' ')).join(', '); });
+  check('K.-o. über Kreuz: A1 gegen B2, B1 gegen A2', ko1 === 'Halbfinale: Eli Finn, Ben Ana', ko1);
+  await shot('52c-tn-groups-tree');
+  // Halbfinale und Finale von Hand, dann Endstand
+  const byHand = async (i, who) => { await p.click(`.tn-round >> nth=${i[0]} >> .tn-match >> nth=${i[1]}`); await p.click(`#tn-match .chip >> text=${who}`); await p.click('#tn-set'); await p.waitForTimeout(200); };
+  await byHand([1, 0], 'Eli'); await byHand([1, 1], 'Ana'); await byHand([2, 0], 'Ana');
+  const stand = await p.evaluate(() => [...document.querySelectorAll('#tn-standings .prow')].map(r => r.querySelector('.place').textContent + ' ' + r.querySelector('.nm').firstChild.textContent).join(', '));
+  check('Turnier: Endstand', stand.startsWith('1 Ana, 2 Eli, 3 ') && stand.split(', ').length === 8, stand);
+  await p.evaluate(() => document.querySelector('#tn-standings').scrollIntoView({ block: 'center' })); await shot('52e-tn-standings'); await p.evaluate(() => { document.documentElement.dataset.theme = 'light'; }); await shot('52f-tn-standings-light'); await p.evaluate(() => { document.documentElement.dataset.theme = 'dark'; });
+  await p.click('#series-settings-open'); await p.waitForTimeout(250);
+  check('Turnier: Standardspiel in den Einstellungen', await p.isVisible('#tn-default-games'));
+  await p.click('#tn-default-games .tn-game >> nth=1'); await p.waitForTimeout(100);
+  check('Turnier: Standardspiel gewählt', (await p.locator('#tn-default-games [aria-pressed=true]').count()) === 1);
+  await p.mouse.click(195, 40); await p.waitForTimeout(250);
+  // Löschen
+  await p.click('#series-settings-open'); await p.waitForTimeout(250); await p.evaluate(() => document.querySelector('#series-delete').scrollIntoView());
+  await p.click('#series-delete'); await p.click('#series-delete-yes'); await p.waitForTimeout(300);
+  check('Turnier gelöscht', await p.isVisible('#s-events') && !(await text('#s-events')).includes('Gruppenturnier'));
+  await p.reload(); await p.waitForSelector('.wordmark'); await p.click('#tab-events'); await p.waitForTimeout(200);
+  check('bleibt nach Neuladen gelöscht', !(await text('#s-events')).includes('Gruppenturnier'));
+
+  // Feedback
+  await p.goto(URL); await p.waitForSelector('.wordmark');
   await p.click('#feedback'); await p.fill('#feedback-text', 'Testnachricht'); await shot('49-feedback'); await p.click('#feedback-send'); await p.waitForTimeout(300);
   check('Feedback: Text kopiert, wenn Teilen fehlt', (await text('.toast')) === 'Text kopiert');
   check('Feedback enthält Version', (await p.evaluate(() => navigator.clipboard.readText())).includes('Oina no? '));

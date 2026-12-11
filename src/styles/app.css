@@ -1070,3 +1070,8 @@ button.ser-banner { display: block; width: 100%; padding: 0; border: 0; backgrou
 .ser-table .prow.short { opacity: .45; }
 .ser-table .prow.short .pts { font-weight: 500; }
 #series-settings .pt-val { min-width: 44px; text-align: center; }
+/* Schaubilder für Serienart und Turnierformat */
+.diagram { background: var(--surface); border-radius: var(--r); box-shadow: var(--soft); padding: 10px 12px; margin: 10px 0; }
+.diagram svg { display: block; width: 100%; height: auto; max-height: 92px; }
+.tn-gname { font-size: 12px; font-weight: 700; color: var(--muted); padding: 0 4px 2px; }
+.ser-start-wrap .diagram, .tn-setup .diagram { margin: 0; }

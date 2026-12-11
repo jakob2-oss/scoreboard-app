@@ -3,6 +3,13 @@
 Wird am Ende jeder Arbeitseinheit aktualisiert. Stand: 06.12.2026 (Version 0.12.0 auf Deutsch und Englisch; App Store vorbereitet, es fehlen nur Jakobs Schritte mit Apple-Account, siehe docs/APPSTORE.md)
 
 ## Fertig
+- **Turnier-Ausbau und Löschen** (11.12.)
+  - Serien, Ligen und Turniere lassen sich in den Einstellungen löschen; ihre Partien bleiben im Verlauf ohne Serie (`deleteEvent`, weich über `deletedAt`)
+  - Turnierformat „Gruppen“: Gruppen spielen gemeinsam eine feste Zahl Partien, kleinste Platzsumme vorn; die Besten gehen über Kreuz in K.-o.-Duelle (`bracket.ts`: `groups`, `groupTable`)
+  - Schaubilder unter der Wahl Serie, Liga, Turnier und unter dem Turnierformat (`src/ui/Diagrams.tsx`)
+  - Aus dem Turnier gestartete Partien: Zurück, Speichern und Verwerfen führen ins Turnier; ein laufender Tisch zeigt „Weiter“
+  - Standardspiel statt „Ein Spiel für alle“: im Tisch vorausgewählt, anderes Spiel bleibt möglich, in den Einstellungen änderbar, für das nächste Turnier gemerkt
+  - Abgeschlossenes Turnier: Endstand mit erreichter Runde und gewonnenen Partien (`standings`), dazu die gespielten Spiele
 - **Einstellungen je Serie** (11.12.): Zahnrad oben rechts oder Banner antippen öffnet Banner (Motiv oder Foto), Name, Platzpunkte und Wertung.
   Wertung: „Mindestens Partien“ (darunter ausgegraut ohne Platz am Ende der Tabelle) und „Beste Partien zählen“
   (nur die besten X Partien für Punkte und Schnitt). Logik in `seriesTable(…, opts)`, Felder `minGames`, `bestOf` an der Serie.

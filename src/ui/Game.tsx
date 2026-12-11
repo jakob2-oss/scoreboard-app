@@ -78,7 +78,7 @@ export function GameScreen() {
   return (
     <section className={'screen' + (s.pad ? ' pad-open' : '') + (wizBlock ? ' wz' : '') + (wizBlock && s.bidBar ? ' bidding' : '')} id="s-game" ref={screenRef} style={accentStyle(g.game.rules.key)}>
       <div className="top gutter">
-        <button className="icon-btn" onClick={() => act().goHome()} aria-label={tr('Zum Start', 'Home')}><IconBack /></button>
+        <button className="icon-btn" onClick={() => act().leaveGame()} aria-label={g.game.matchId ? tr('Zum Turnier', 'To tournament') : tr('Zum Start', 'Home')}><IconBack /></button>
         <div className="grow"><h2>{shown(g.game.rules.name)}</h2></div>
         <button className="text-btn" onClick={() => act().openSheet('result')}>{tr('Beenden', 'Finish')}</button>
         <button className="icon-btn" onClick={() => act().openSheet('menu')} aria-label={tr('Menü', 'Menu')}><IconDots /></button>
