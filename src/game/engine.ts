@@ -846,3 +846,6 @@ export function restore(current: GameState, prev: GameState, clock: Clock): Game
   };
   return { ...prev, game: { ...prev.game, updatedAt: t }, rounds: merge(current.rounds, prev.rounds), entries: merge(current.entries, prev.entries) };
 }
+
+/** Spiele mit Feldern je Runde (Ansage und Stiche, Meldung und Stiche) oder Rollen brauchen die Spielerseiten immer */
+export function needsPages(s: GameState): boolean { return hasFields(s) || isRanks(s); }

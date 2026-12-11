@@ -193,3 +193,23 @@ export function standings(b: Bracket): Standing[] {
   const ids = Object.keys(reach).sort((x, y) => key(y) - key(x) || (wins[y] ?? 0) - (wins[x] ?? 0));
   return ids.map(id => ({ playerId: id, place: 1 + ids.filter(o => key(o) > key(id)).length, reach: reach[id], wins: wins[id] ?? 0 }));
 }
+
+export interface BracketPatch { size?: number; advance?: number; bestOf?: number; groupGames?: number; groupAdvance?: number }
+/**
+ * Format während des Turniers ändern: Tischgröße und Weiterkommende gelten ab der nächsten Runde,
+ * Best of und Partien je Gruppe sofort. Offene Tische, die danach schon entschieden sind, werden entschieden.
+ */
+export function reconfigure(b0: Bracket, p: BracketPatch, uid: () => string): Bracket {
+  const size = Math.min(8, Math.max(2, p.size ?? b0.size));
+  const advance = size === 2 ? 1 : Math.min(Math.max(1, p.advance ?? b0.advance), size - 1);
+  const groups = b0.groups ? { ...b0.groups, games: Math.max(1, p.groupGames ?? b0.groups.games), advance: Math.max(1, p.groupAdvance ?? b0.groups.advance) } : undefined;
+  const b: Bracket = { ...b0, size, advance, bestOf: p.bestOf ?? b0.bestOf, ...(groups ? { groups } : {}) };
+  const last = b.rounds[b.rounds.length - 1];
+  const matches = last.matches.map(m => {
+    if (m.winners) return m;
+    if (m.group) return m.games.length >= b.groups!.games ? { ...m, winners: groupTable(m).slice(0, advanceOf(b, m)) } : m;
+    if (m.players.length === 2) { const w = m.players.find(id => (m.wins[id] ?? 0) >= winsNeeded(b)); return w ? { ...m, winners: [w] } : m; }
+    return m;
+  });
+  return advanceRounds({ ...b, rounds: [...b.rounds.slice(0, -1), { matches }] }, uid);
+}

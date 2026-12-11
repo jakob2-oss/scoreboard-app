@@ -15,7 +15,7 @@ import { rivalStory } from '../game/frontpage';
 import { findMatch } from '../game/bracket';
 import { RecordCards, recordOpts } from './Records';
 import { names } from './Home';
-import { isResultOnly, unitOf, hasPhases, phasesDone, phaseIn, liveRounds, fieldsOf, fieldOf, fieldLabel, gebotOf, isNoteField, anyScore, ranking, roundNumber, scoreOf, seated, totals, type GameState, membersOf, isLives, isTokens, tokenState, playedRounds, blockEntry, zeroWins, roundWins } from '../game/engine';
+import { isResultOnly, needsPages, isTable, isCats as isCatsS, unitOf, hasPhases, phasesDone, phaseIn, liveRounds, fieldsOf, fieldOf, fieldLabel, gebotOf, isNoteField, anyScore, ranking, roundNumber, scoreOf, seated, totals, type GameState, membersOf, isLives, isTokens, tokenState, playedRounds, blockEntry, zeroWins, roundWins } from '../game/engine';
 import { fmt, onColor } from '../lib/color';
 import { RaceChart } from './RaceChart';
 import { stepsOf } from '../game/templates';
@@ -124,6 +124,7 @@ export function MenuSheet({ g }: { g: GameState }) {
   const theme = useTheme();
   const [confirm, setConfirm] = useState(false);
   const win = g.game.rules.win;
+  const { pages } = useApp();
   return (
     <Sheet label={tr('Spielmenü', 'Game menu')}>
       <h3>{shown(g.game.rules.name)}</h3>
@@ -135,6 +136,7 @@ export function MenuSheet({ g }: { g: GameState }) {
       </div>
       {endEditable(g.game.rules) && <EndPicker end={g.game.rules.end} onChange={e => act().setEnd(e)} pointsOk={g.game.rules.scoring !== 'rank'} points={g.game.rules.end.type === 'target' ? g.game.rules.end.value : 500} />}
       <div className="menu-list">
+        {!needsPages(g) && !isCatsS(g) && !isTable(g) && !isResultOnly(g) && <button id="toggle-pages" onClick={() => act().togglePages()}>{tr('Spielerseiten', 'Player pages')} <small>{pages ? tr('An', 'On') : tr('Aus', 'Off')}</small></button>}
         <button onClick={toggleTheme}>{tr('Design', 'Theme')} <small>{theme === 'dark' ? tr('Dunkel', 'Dark') : tr('Hell', 'Light')}</small></button>
         {blockEntry(g) && g.game.rules.scoring !== 'categories' && <button id="toggle-mode" onClick={() => act().setEntryMode(g.game.rules.key, entryMode(g.game.rules.key) === 'block' ? 'simple' : 'block')}>{tr('Eintragen', 'Entry')} <small>{entryMode(g.game.rules.key) === 'block' ? tr('Im Block', 'Whole round') : tr('Einzeln', 'One by one')}</small></button>}
         <button id="toggle-haptic" onClick={() => { setHapticOn(!buzz); setBuzz(!buzz); if (!buzz) haptic(); }}>{tr('Vibration', 'Haptics')} <small>{buzz ? tr('An', 'On') : tr('Aus', 'Off')}</small></button>
@@ -173,7 +175,7 @@ export function ResultSheet({ g }: { g: GameState }) {
   // Ergebnisspiele: eigene Szenen (Siedler auf der Insel, Monopoly im Geldregen, eigene auf der Bühne)
   const base = rules.params?.base ?? rules.key;
   const scene = isTokens(g) && tokenState(g).loser ? loserRoom(icon, 'deckel')
-    : isResultOnly(g) ? themeRoom(base === 'siedler' ? 'insel' : base === 'monopoly' ? 'geld' : 'buehne') : trophyRoom(icon);
+    : isResultOnly(g) ? themeRoom(base === 'siedler' ? 'insel' : base === 'monopoly' ? 'geld' : 'buehne') : trophyRoom(icon, undefined, winners.length === 1 ? { name: winners[0].player.name, color: winners[0].player.color } : undefined);
   const stats = started ? highlights(g) : [];
   // Neue Rekorde: diese Partie gegen den Verlauf desselben Spiels
   const cur: HistGame = {

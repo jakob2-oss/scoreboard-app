@@ -77,8 +77,39 @@ export function otter(o: { sad?: boolean; prop?: string; tear?: boolean; shades?
   </g>`;
 }
 
-/** Trophäenzimmer für die Siegerseite. icon: Icon des Spiels (wird gerahmt an die Wand gehängt) */
-export function trophyRoom(icon: string, ribbon = tr('GEWONNEN', 'WINNER')): string { return room(icon, ribbon, otter(), true, ''); }
+export interface Crowned { name: string; color: string }
+const esc = (t: string) => t.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
+/** Helligkeit für die Schrift auf der Spielerfarbe */
+const onColor = (hex: string) => { const n = parseInt(hex.replace('#', '').slice(0, 6), 16); return ((n >> 16) * 299 + ((n >> 8) & 255) * 587 + (n & 255) * 114) / 1000 > 160 ? '#2e2b4f' : '#ffffff'; };
+/**
+ * Krönung: links der Sieger als Spielfigur in seiner Farbe, rechts der Otter, der ihm die Krone aufsetzt.
+ * Ursprung: Mitte zwischen beiden auf dem Boden, Höhe wie der Otter allein.
+ */
+export function crowning(w: Crowned): string {
+  const c = /^#[0-9a-f]{6}$/i.test(w.color) ? w.color : '#ef7a5c', ink = onColor(c), init = esc([...w.name.trim()][0]?.toUpperCase() ?? '?');
+  const pawn = `<g transform="translate(-50 0)">
+    <ellipse cx="0" cy="0" rx="34" ry="6" fill="#000" opacity=".12"/>
+    <path d="M-34 0C-34-14-24-22-16-26-24-34-26-46-20-56H20C26-46 24-34 16-26 24-22 34-14 34 0z" fill="${c}"/>
+    <path d="M10-56H20C26-46 24-34 16-26 24-22 34-14 34 0H22C24-14 16-22 8-26 14-34 16-46 10-56z" fill="#000" opacity=".1"/>
+    <circle cy="-82" r="30" fill="${c}"/><circle cx="9" cy="-80" r="27" fill="#000" opacity=".06"/>
+    <text y="-71" text-anchor="middle" font-family="Jost, sans-serif" font-weight="700" font-size="30" fill="${ink}">${init}</text>
+  </g>`;
+  // Krone schwebt knapp über dem Kopf, leicht schräg, die Pfote des Otters hält sie von rechts
+  const crown = `<g transform="translate(-48 -128) rotate(-10)" class="vo-crown">
+    <path d="M-27 10l-5-26 15 12 17-22 17 22 15-12-5 26z" fill="${C.gold}"/>
+    <path d="M0-26l17 22 15-12-3 14c-8 2-20-2-29-24z" fill="${C.goldDark}" opacity=".35"/>
+    <rect x="-28" y="5" width="56" height="11" rx="4" fill="${C.goldDark}"/>
+    <circle cx="-32" cy="-17" r="3.6" fill="${C.gold}"/><circle cx="0" cy="-27" r="4" fill="${C.gold}"/><circle cx="32" cy="-17" r="3.6" fill="${C.gold}"/>
+    <circle cx="-14" cy="10.5" r="3" fill="#86cbb8"/><ellipse cx="0" cy="10.5" rx="4" ry="3.4" fill="#f3a98f"/><circle cx="14" cy="10.5" r="3" fill="#97c4e3"/>
+  </g>`;
+  const arm = `<path d="M30-96C12-108-2-118-12-124" stroke="${C.bodyDark}" stroke-width="15" stroke-linecap="round" fill="none"/>
+    <path d="M30-96C12-108-2-118-12-124" stroke="${C.body}" stroke-width="10" stroke-linecap="round" fill="none"/>
+    <circle cx="-14" cy="-125" r="9" fill="${C.bodyDark}"/><circle cx="-19" cy="-130" r="2.2" fill="${C.body}"/><circle cx="-21" cy="-124" r="2.2" fill="${C.body}"/>`;
+  return `${pawn}<g transform="translate(58 0) scale(.8)">${otter({ hat: 'none', prop: '' })}</g>${arm}${crown}`;
+}
+
+/** Trophäenzimmer für die Siegerseite. icon: Icon des Spiels (wird gerahmt an die Wand gehängt). Mit Sieger: der Otter krönt ihn */
+export function trophyRoom(icon: string, ribbon = tr('GEWONNEN', 'WINNER'), winner?: Crowned): string { return room(icon, ribbon, winner ? crowning(winner) : otter(), true, ''); }
 
 /** Verlierer-Varianten: der Otter ist traurig, das Zimmer gedämpft, kein Konfetti */
 export type LoserLook = 'regen' | 'rechnung' | 'deckel' | 'loeffel';

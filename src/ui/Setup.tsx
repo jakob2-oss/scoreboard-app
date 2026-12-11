@@ -291,6 +291,7 @@ export function Setup() {
               <div className="seg key-op">
                 {([['add', '+'], ['set', '='], ['mul', '×']] as const).map(([op, l]) => <button type="button" key={op} aria-pressed={keyOp === op} onClick={() => setKeyOp(op)}>{l}</button>)}
               </div>
+              <button type="button" className="key-sign" id="key-sign" aria-pressed={keyVal.startsWith('-')} aria-label={tr('Vorzeichen', 'Sign')} onClick={() => setKeyVal(v => (v.startsWith('-') ? v.slice(1) : '-' + v))}>±</button>
               <input id="key-value" value={keyVal} inputMode="numeric" placeholder={tr('Wert', 'Value')} aria-label={tr('Wert der Taste', 'Key value')} onChange={e => setKeyVal(e.target.value.replace(/[^0-9-]/g, '').slice(0, 5))} />
               <button type="submit" disabled={!keyName.trim() || keyVal === '' || keyVal === '-'}>{tr('Hinzufügen', 'Add')}</button>
             </form>}

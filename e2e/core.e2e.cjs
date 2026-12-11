@@ -11,6 +11,8 @@ const check = (name, ok, detail = '') => { console.log((ok ? '✓ ' : '✗ ') + 
   // STORE=1: Bildschirmgröße für App-Store-Bilder (6,9 Zoll, 1320 × 2868)
   const dev = process.env.STORE ? { ...devices['iPhone 13'], viewport: { width: 440, height: 956 }, screen: { width: 440, height: 956 }, deviceScaleFactor: 3 } : devices['iPhone 13'];
   const c = await b.newContext({ ...dev, locale: 'de-DE' }); await c.grantPermissions(['clipboard-read', 'clipboard-write']);
+  // Der Hauptdurchgang prüft die Spielerseiten; die Eingabe im Zettel (Standard) hat einen eigenen Abschnitt weiter unten
+  await c.addInitScript(() => { if (localStorage.getItem('pz:pages') === null) localStorage.setItem('pz:pages', '1'); });
   const p = await c.newPage();
   const errors = [];
   p.on('pageerror', e => errors.push(e.message));
@@ -933,6 +935,29 @@ const check = (name, ok, detail = '') => { console.log((ok ? '✓ ' : '✗ ') + 
   await p.click('#tab-home');
 
   await p.click('#my-games .row[data-own] >> nth=0'); await p.click('#quick-start');
+
+  // Standard ohne Spielerseiten: Eingabe direkt im Zettel, Spieler für Spieler
+  await p.evaluate(() => localStorage.setItem('pz:pages', '0'));
+  await p.goto(URL); await p.waitForSelector('.wordmark');
+  if (await p.isVisible('.resume')) { await p.click('.resume >> nth=0'); await p.click('#s-game [aria-label="Menü"]'); await p.click('.menu-list .warn'); await p.click('.confirm-row .yes'); await p.waitForTimeout(300); }
+  await p.click('#new-free'); await p.waitForTimeout(200); await p.click('#setup-next'); await p.waitForTimeout(200);
+  if (!(await p.locator('#s-players .order-row').count())) for (const n of ['Anna', 'Ben']) await p.click(`#s-players .chip >> text="${n}"`);
+  await p.click('#start-btn'); await p.waitForTimeout(300);
+  check('Zettel: keine Spielerseiten', (await p.locator('.pp-tab').count()) === 0);
+  await p.click('.dock .primary'); await p.waitForTimeout(300);
+  const padWho = async () => (await text('#pad .pad-head .who b'));
+  check('Zettel: Ziffernblock im Überblick', await p.isVisible('#pad') && (await p.locator('.pp-page.gutter').count()) === 0);
+  const first = await padWho();
+  await p.click('#pad .key >> text="7"'); await p.click('#pad .primary'); await p.waitForTimeout(150);
+  check('Zettel: weiter zum Nächsten', (await padWho()) !== first, await padWho());
+  await shot('53a-sheet-entry');
+  await p.click('#pad [aria-label="Ziffernblock schließen"]');
+  await p.click('#s-game [aria-label="Menü"]'); await p.waitForTimeout(200);
+  check('Menü: Spielerseiten aus', (await text('#toggle-pages')).includes('Aus'));
+  await p.click('#toggle-pages'); await p.waitForTimeout(250);
+  check('Spielerseiten an: Reiter da', (await p.locator('.pp-tab').count()) > 1);
+  await p.click('#s-game [aria-label="Menü"]'); await p.click('.menu-list .warn'); await p.click('.confirm-row .yes'); await p.waitForTimeout(300);
+  await p.evaluate(() => localStorage.setItem('pz:pages', '1'));
 
   // Turnier mit Gruppenphase, danach löschen
   await p.click('#s-game [aria-label="Zurück"]').catch(() => undefined); await p.goto(URL); await p.waitForSelector('.wordmark');

@@ -21,3 +21,11 @@ export function quipLevel(): QuipLevel {
 export function setQuipLevel(v: QuipLevel) {
   try { localStorage.setItem('pz:quip', v); } catch { /* privater Modus */ }
 }
+
+/** Spielerseiten (eine Seite je Spieler zum Wischen) statt Eingabe direkt im Zettel; ohne Wahl aus */
+export function playerPages(): boolean {
+  try { return typeof localStorage !== 'undefined' && localStorage.getItem('pz:pages') === '1'; } catch { return false; }
+}
+export function setPlayerPages(on: boolean) {
+  try { localStorage.setItem('pz:pages', on ? '1' : '0'); } catch { /* privater Modus */ }
+}

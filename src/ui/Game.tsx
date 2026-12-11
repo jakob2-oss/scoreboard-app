@@ -4,7 +4,8 @@ import { unitName } from './lookup';
 import { act, useApp, type Edit } from '../store';
 import {
   anyScore, hasPhases, isCats, phaseIn, phasesDone, upperSum, roundFull, canAddRound, bidPhase, isResultOnly, sheetOf, sheetPoints, unitOf, fieldOf, inputOrder, isBids, defaultRef, endState, liveRounds, nextStep, ranking, roundNumber, scoreOf, seated, totals,
-  currentRoundIndex, bidTurn, roundLow, isDoubled, SKAT_GAMES, skatValue, schafkopfValue, bockLeft, blockEntry, zeroWins, runningTotals, phaseAt, lowerSum, gebotOf, outOf, dealerOf, isTable, isRanks, rankIn, roleOf, fieldsOf, fieldLabel, isSplit, catChoices, notesOf, noteKey, isNoteField, type GameState, type RoundRef
+  currentRoundIndex, bidTurn, roundLow, isDoubled, SKAT_GAMES, skatValue, schafkopfValue, bockLeft, blockEntry, zeroWins, runningTotals, phaseAt, lowerSum, gebotOf, outOf, dealerOf, isTable, isRanks, rankIn, roleOf, fieldsOf, fieldLabel, isSplit, catChoices, notesOf, noteKey, isNoteField, type GameState, type RoundRef,
+  needsPages,
 } from '../game/engine';
 import { fmt, onColor } from '../lib/color';
 import { stepsOf } from '../game/templates';
@@ -75,6 +76,8 @@ export function GameScreen() {
   useEffect(() => keepAwake(), []);
 
   const end = endState(g);
+  // Spielerseiten nur auf Wunsch (oder wo das Spiel sie braucht); sonst wird direkt im Zettel eingetragen
+  const pages = !isCats(g) && (s.pages || needsPages(g));
   return (
     <section className={'screen' + (s.pad ? ' pad-open' : '') + (wizBlock ? ' wz' : '') + (wizBlock && s.bidBar ? ' bidding' : '')} id="s-game" ref={screenRef} style={accentStyle(g.game.rules.key)}>
       <div className="top gutter">
@@ -85,7 +88,7 @@ export function GameScreen() {
       </div>
 
       {isTable(g) ? <TableView g={g} /> : isResultOnly(g) ? <ResultBoard g={g} edit={s.pad ? s.edit : null} /> : <div className="sheet-wrap pp-mode">
-        {!isCats(g) && <div className="pp-tabs gutter" role="tablist">
+        {pages && <div className="pp-tabs gutter" role="tablist">
           <button className="pp-tab" role="tab" aria-label={tr('Überblick', 'Overview')} aria-current={s.page === -1} onClick={() => act().goPage(-1)}><IconGrid /></button>
           {players.map((p, i) => (
             <button key={p.id} className="pp-tab" role="tab" aria-label={p.name} aria-current={s.page === i}
@@ -95,7 +98,7 @@ export function GameScreen() {
         <div className="pp-swipe" ref={swipe} onScroll={onScroll}>
           <section className="pp-page ov" aria-label={tr('Überblick', 'Overview')}><div className="ov-scroll">
             <Board g={g} edit={s.pad ? s.edit : null} /></div></section>
-          {!isCats(g) && players.map((p, i) => (
+          {pages && players.map((p, i) => (
             <section key={p.id} className="pp-page gutter" aria-label={p.name} style={css({ '--c': p.color })}>
               <PlayerPage g={g} p={p} i={i} edit={s.page === i ? s.edit : null} />
             </section>
