@@ -1,7 +1,7 @@
 import { plural, tr } from '../i18n';
 import { useState } from 'react';
 import { act, useApp } from '../store';
-import { DEFAULT_POINTS, seriesPlaces, seriesTable } from '../game/stats';
+import { DEFAULT_POINTS, seriesOpts, seriesPlaces, seriesTable } from '../game/stats';
 import { champion } from '../game/bracket';
 import type { GameEvent } from '../model/types';
 import { Avatar } from './Avatar';
@@ -14,7 +14,7 @@ import { bannerHtml } from './banners';
 export function LiveSeries({ ev, first = true }: { ev: GameEvent; first?: boolean }) {
   const { history, players } = useApp();
   const games = history.filter(h => h.eventId === ev.id);
-  const top = seriesTable(games, ev.points ?? DEFAULT_POINTS)[0];
+  const top = seriesTable(games, ev.points ?? DEFAULT_POINTS, 'perf', seriesOpts(ev))[0];
   const lead = top ? playerOf(players, top.playerId) : null;
   return (
     <button className="ser-live" id={first ? 'series-live' : undefined} data-series={ev.name} onClick={() => act().openSeries(ev.id)}>
@@ -68,7 +68,7 @@ export function Events() {
             <div className="list">
               {others.map(e => {
                 const games = history.filter(h => h.eventId === e.id);
-                const table = seriesTable(games, e.points ?? DEFAULT_POINTS), places = seriesPlaces(table, 'perf');
+                const table = seriesTable(games, e.points ?? DEFAULT_POINTS, 'perf', seriesOpts(e)), places = seriesPlaces(table, 'perf');
                 // Sieger mit Krone (nur abgeschlossen), danach die übrigen Teilnehmer
                 const tn = e.kind === 'turnier' && e.bracket ? champion(e.bracket) : null;
                 const champs = !e.endedAt ? [] : e.kind === 'turnier' ? (tn ? [tn] : []) : table.filter((_, i) => places[i] === 1).map(r => r.playerId);

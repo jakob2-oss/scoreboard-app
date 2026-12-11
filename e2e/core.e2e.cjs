@@ -682,13 +682,27 @@ const check = (name, ok, detail = '') => { console.log((ok ? '✓ ' : '✗ ') + 
   check('Serie: Spiel zeigt alle Partien mit Plätzen und Punkten', await p.isVisible('#ser-kind .podium') && (await p.locator('#ser-kind .prow .pts').count()) >= 2);
   await shot('41c-series-kind');
   await p.mouse.click(195, 120); await p.waitForTimeout(300);
-  await p.click('#banner-edit'); await p.waitForTimeout(150); await p.click('#banner-2'); await p.waitForTimeout(150);
+  await p.click('#banner-edit'); await p.waitForTimeout(250);
+  check('Serie: Banner antippen öffnet die Einstellungen', await p.isVisible('#series-settings'));
+  await p.click('#banner-2'); await p.waitForTimeout(150);
   check('Serie: Banner wählbar', (await p.getAttribute('#banner-2', 'aria-pressed')) === 'true');
-  await p.setInputFiles('#s-series input[type=file]', require('path').join(__dirname, '../docs/store/kopfzeile.png')); await p.waitForTimeout(600);
-  check('Serie: eigenes Foto als Banner', await p.isVisible('#banner-edit img.ser-banner-img') && (await p.getAttribute('#banner-photo', 'aria-pressed')) === 'true');
-  await shot('41b-series-banner-photo');
-  await p.click('#banner-2'); await p.waitForTimeout(150); await p.click('#banner-edit'); await p.waitForTimeout(150);
-  check('Serie: Motiv ersetzt das Foto wieder', !(await p.isVisible('#banner-edit img')));
+  await p.setInputFiles('#series-settings input[type=file]', require('path').join(__dirname, '../docs/store/kopfzeile.png')); await p.waitForTimeout(600);
+  check('Serie: eigenes Foto als Banner', (await p.locator('#banner-edit img.ser-banner-img').count()) === 1 && (await p.getAttribute('#banner-photo', 'aria-pressed')) === 'true');
+  await p.click('#banner-2'); await p.waitForTimeout(150);
+  check('Serie: Motiv ersetzt das Foto wieder', (await p.locator('#banner-edit img').count()) === 0);
+  // Wertung: Mindestzahl Partien graut alle aus, die darunter liegen; beste Partien zählen
+  const nGames = parseInt(await text('.ser-hero small'), 10);
+  for (let k = 0; k <= nGames; k++) await p.click('[aria-label="Mindestens Partien mehr"]');
+  await p.waitForTimeout(150);
+  check('Serie: unter der Mindestzahl ausgegraut ohne Platz', (await text('#min-games')) === String(nGames + 1) && (await p.locator('.ser-table .prow.short').count()) === (await p.locator('.ser-table .prow').count()) && (await text('.ser-table .prow .place >> nth=0')) === '');
+  await shot('41e-series-settings');
+  await p.mouse.click(195, 40); await p.waitForTimeout(300); await p.evaluate(() => document.querySelector('.ser-table').scrollIntoView({ block: 'center' })); await shot('41f-series-short');
+  await p.click('#series-settings-open'); await p.waitForTimeout(250);
+  for (let k = 0; k <= nGames; k++) await p.click('[aria-label="Mindestens Partien weniger"]');
+  await p.click('[aria-label="Beste Partien mehr"]'); await p.waitForTimeout(100);
+  check('Serie: beste Partien einstellbar', (await text('#best-of')) === '1' && (await text('#min-games')) === 'Keine' && (await p.locator('.ser-table .prow.short').count()) === 0);
+  await p.click('[aria-label="Beste Partien weniger"]');
+  await p.mouse.click(195, 40); await p.waitForTimeout(300);
   check('Serie: Leistung ist Standard', (await p.getAttribute('#sort-perf', 'aria-pressed')) === 'true' && (await text('.ser-table .prow .pts >> nth=0')).endsWith('×'));
   await shot('41-series');
   await p.evaluate(() => { document.documentElement.dataset.theme = 'light'; }); await shot('41-series-light'); await p.evaluate(() => { document.documentElement.dataset.theme = 'dark'; });
@@ -696,11 +710,13 @@ const check = (name, ok, detail = '') => { console.log((ok ? '✓ ' : '✗ ') + 
   check('Serie: Schnitt umschaltbar, keine Quote mehr', (await p.getAttribute('#sort-avg', 'aria-pressed')) === 'true' && !(await p.isVisible('#sort-rate')));
   await p.click('#sort-points');
   const before = await text('.ser-table .prow .pts >> nth=0');
+  await p.click('#series-settings-open'); await p.waitForTimeout(250);
   await p.click('[aria-label="Platz 1 mehr"]'); await p.click('[aria-label="Platz 1 mehr"]'); await p.waitForTimeout(100);
   check('Serie: Platzpunkte anpassbar', (await text('#pt-1')) === '5' && (await text('.ser-table .prow .pts >> nth=0')) !== before);
   check('Serie: Vorschlag wieder herstellbar', await p.isVisible('.pt-reset'));
-  await p.evaluate(() => document.querySelector('#s-series .scroll').scrollTo(0, 9999)); await shot('42-series-points');
+  await shot('42-series-points');
   await p.click('.pt-reset');
+  await p.mouse.click(195, 40); await p.waitForTimeout(300);
   // Serie starten: läuft, steht oben in Serien und auf der Startseite; beenden zeigt die Abschlussseite
   await p.click('#series-resume'); await p.waitForTimeout(150);
   check('Serie läuft', (await raw('.ser-badge')) === 'Läuft' && await p.isVisible('#series-end'));

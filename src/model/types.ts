@@ -177,6 +177,10 @@ export interface GameEvent extends Base {
   banner?: number | null;
   /** Eigenes Foto als Banner (JPEG als data:-URL, bleibt auf dem Gerät); hat Vorrang vor dem Motiv */
   bannerPhoto?: string | null;
+  /** Mindestzahl Partien für einen Platz in der Tabelle; darunter ausgegraut am Ende (fehlt oder 0: keine) */
+  minGames?: number | null;
+  /** Nur die besten X Partien zählen für Punkte und Schnitt (fehlt oder 0: alle) */
+  bestOf?: number | null;
   /** Art: Serie (einfache Tabelle), Liga (Spieltage, Bewegung, Rote Laterne) oder Turnier (K.-o.-System) */
   kind?: 'serie' | 'liga' | 'turnier';
   /** Turnier: Baum mit Runden und Tischen; fehlt, solange es noch nicht ausgelost ist */
