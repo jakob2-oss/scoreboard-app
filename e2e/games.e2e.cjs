@@ -60,9 +60,10 @@ async function run(lang, only) {
     await click(`[data-game="${key}"] >> nth=0`, 300);
     await snap('regeln');
     if (opts.end) await click(opts.end);
-    await click('#to-players', 300);
+    // Mit gemerkten Spielern heißt der Weg „Spieler“ neben „Los mit …“, sonst „Spieler wählen“
+    if (await has('#quick-start')) await click('#quick-start >> xpath=preceding-sibling::button[1]', 300); else await click('#to-players', 300);
     // Auswahl leeren, dann die gewünschten Spieler in Reihenfolge
-    for (const x of await p.locator('#s-players .chip[aria-pressed="true"], #s-players .order-row .rm').all()) { try { await x.click({ timeout: 300 }); } catch { /* weg */ } }
+    for (let k = 0; k < 12 && await p.locator('#s-players .order-row .rm').count(); k++) { await p.locator('#s-players .order-row .rm').first().click(); await p.waitForTimeout(60); }
     for (const nm of players) { await p.fill('#add-name', nm); await p.press('#add-name', 'Enter'); await p.waitForTimeout(60); }
     await snap('spieler');
     await click('#start-btn', 400);
