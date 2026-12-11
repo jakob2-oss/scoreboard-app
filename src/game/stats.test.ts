@@ -61,6 +61,20 @@ describe('Serien', () => {
     expect(rate[0]).toMatchObject({ playerId: 'c', rate: 100 });
     expect(rate.find(r => r.playerId === 'a')!.rate).toBe(Math.round((1 + 0 + 2 + 1) / (1 + 1 + 3 + 1) * 100));
   });
+  it('Mindestzahl Partien: wer darunter liegt, steht ohne Platz am Ende', () => {
+    const t = seriesTable(list, DEFAULT_POINTS, 'avg', { minGames: 2 });
+    // c hat den besten Schnitt, aber nur eine Partie
+    expect(t.map(r => r.playerId).slice(-1)).toEqual(['c']);
+    expect(t.find(r => r.playerId === 'c')!.short).toBe(true);
+    const pl = seriesPlaces(t, 'avg');
+    expect(pl[pl.length - 1]).toBe(0);
+    expect(pl[0]).toBe(1);
+  });
+  it('nur die besten X Partien zählen für Punkte und Schnitt', () => {
+    const t = seriesTable(list, DEFAULT_POINTS, 'points', { bestOf: 2 });
+    // a: 3, 2, 2, 3 → beste zwei 3 + 3
+    expect(t.find(r => r.playerId === 'a')).toMatchObject({ points: 6, avg: 3, played: 4 });
+  });
   it('nimmt eigene Platzpunkte und teilt Plätze bei Gleichstand', () => {
     const t = seriesTable(list, [5, 3, 1, 0], 'points');
     expect(t.find(r => r.playerId === 'b')!.points).toBe(3 + 5 + 1);

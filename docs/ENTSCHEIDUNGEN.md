@@ -479,3 +479,11 @@ Ohne Rivalen steht gleich die Auswahl da. Der Ring der Spiele nutzt eine feste, 
 - Reihenfolge am Tisch ist im Spielmenü änderbar; der Geber ergibt sich danach aus der neuen Reihenfolge.
 - Banner: Auswahl direkt unter dem Banner (antippen), nicht mehr unten auf der Seite. Eigenes Foto hat Vorrang,
   ein Motiv ersetzt es wieder. Das Foto bleibt auf dem Gerät und ist in der Sicherung enthalten.
+
+## Einstellungen je Serie, Mindestzahl und beste Partien (11.12.2026)
+- Banner, Name, Platzpunkte und Wertung stehen gesammelt in einem Blatt „Einstellungen“ (Zahnrad oder Banner antippen),
+  nicht mehr unten auf der Seite.
+- „Mindestens Partien“: Wer weniger hat, steht ausgegraut ohne Platz am Ende der Tabelle, bekommt keine Krone, keine Rote Laterne
+  und keine Bewegung. Anlass: Sebbl führte mit einer Partie und 2,0× vor Jakob mit 15 Partien.
+- „Beste Partien zählen“: nur die besten X Platzpunkte zählen für Punkte und Schnitt; Leistung bleibt über alle Partien.
+- Beim Turnier gibt es nur Banner und Name.

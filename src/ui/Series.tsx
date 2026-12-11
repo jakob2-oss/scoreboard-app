@@ -1,6 +1,6 @@
 import { LOCALE, ordinal, plural, tr } from '../i18n';
 import { act, useApp } from '../store';
-import { DEFAULT_POINTS, dayStar, matchdays, seriesAwards, seriesGames, seriesPlaces, seriesTable, tableMoves, type HistGame, type SeriesRow, type SeriesSort } from '../game/stats';
+import { DEFAULT_POINTS, dayStar, matchdays, seriesAwards, seriesGames, seriesPlaces, seriesOpts, seriesTable, tableMoves, type HistGame, type SeriesRow, type SeriesSort } from '../game/stats';
 import { fmt } from '../lib/color';
 import { BANNERS, bannerHtml, bannerOf, seriesChampScene } from './banners';
 import { bannerFromFile } from '../lib/photo';
@@ -12,7 +12,7 @@ import { useRef, useState } from 'react';
 import { AWARD_ART } from './awardArt';
 import { Avatar } from './Avatar';
 import { GameIcon } from './GamePage';
-import { Crown, IconBack } from './icons';
+import { Crown, IconBack, IconGear } from './icons';
 import { dateShort, fmtPerf, iconFor, nameList, playerOf, spanOf } from './lookup';
 
 const dec = (n: number) => n.toLocaleString(LOCALE, { maximumFractionDigits: 1 });
@@ -39,7 +39,7 @@ export function Series() {
   const { series, events, history, players } = useApp();
   const [open, setOpen] = useState<string | null>(null);
   const [kindOpen, setKindOpen] = useState<string | null>(null);
-  const [pickBanner, setPickBanner] = useState(false);
+  const [settings, setSettings] = useState(false);
   const file = useRef<HTMLInputElement>(null);
   const ev = events.find(e => e.id === series?.id);
   if (!series || !ev) return null;
@@ -50,7 +50,7 @@ export function Series() {
   };
   const a = act(), pts = ev.points ?? DEFAULT_POINTS;
   const games = history.filter(h => h.eventId === ev.id);
-  const rows = seriesTable(games, pts, series.sort), places = seriesPlaces(rows, series.sort);
+  const opts = seriesOpts(ev), rows = seriesTable(games, pts, series.sort, opts), places = seriesPlaces(rows, series.sort);
   const size = Math.max(3, ...games.map(g => g.results.length));
   const setPt = (i: number, d: number) => {
     const next = Array.from({ length: size }, (_, k) => pts[k] ?? 0);
@@ -69,7 +69,7 @@ export function Series() {
   // Liga: Spieltage, Bewegung seit dem letzten Spieltag, Spieler des Spieltags, Rote Laterne für den Letzten (ab drei)
   const kind = ev.kind ?? 'serie', liga = kind === 'liga';
   const cuts = liga ? ev.cuts : undefined;
-  const days = matchdays(games, cuts), moves = liga ? tableMoves(games, pts, series.sort, cuts) : {}, star = liga && days.length ? dayStar(games, pts, cuts) : null;
+  const days = matchdays(games, cuts), moves = liga ? tableMoves(games, pts, series.sort, cuts, opts) : {}, star = liga && days.length ? dayStar(games, pts, cuts) : null;
   // Liga: offener Spieltag lässt sich abschließen (ältere Ligen ohne Schnitte: jederzeit, danach mit Schnitten)
   const closed = days.filter(d => !d.open).length, openDay = days.find(d => d.open);
   const canClose = liga && !!ev.active && (!!openDay || (!ev.cuts && games.length > 0));
@@ -101,23 +101,14 @@ export function Series() {
       <div className="top gutter">
         <button className="icon-btn" onClick={() => a.goBack(a.closeSeries)} aria-label={tr('Zurück', 'Back')}><IconBack /></button>
         <div className="grow"><h2>{ev.kind === 'turnier' ? tr('Turnier', 'Tournament') : ev.kind === 'liga' ? tr('Liga', 'League') : tr('Serie', 'Series')}</h2></div>
+        <button className="icon-btn" id="series-settings-open" onClick={() => setSettings(true)} aria-label={tr('Einstellungen', 'Settings')}><IconGear /></button>
       </div>
       <div className="scroll">
         <div className="gutter pf-body">
           {/* Abgeschlossen: oben das Siegerbild statt des Banners */}
           {champTop
             ? <div className="ser-banner ser-banner-champ" id="series-champ-top" dangerouslySetInnerHTML={{ __html: seriesChampScene() }} />
-            : <button className="ser-banner" id="banner-edit" aria-label={tr('Banner ändern', 'Change banner')} aria-expanded={pickBanner} onClick={() => setPickBanner(!pickBanner)} dangerouslySetInnerHTML={{ __html: bannerHtml(ev) }} />}
-          {pickBanner && !champTop && <div className="ser-banners ser-banners-top">
-            {BANNERS.map((b, i) => (
-              <button key={b.name} className="ser-bthumb" aria-pressed={!ev.bannerPhoto && banner.i === i} aria-label={b.name} id={`banner-${i}`} onClick={() => a.updateEvent(ev.id, { banner: i, bannerPhoto: null })}
-                dangerouslySetInnerHTML={{ __html: bannerOf(ev.id, i).svg }} />
-            ))}
-            <button className="ser-bthumb ser-bphoto" aria-pressed={!!ev.bannerPhoto} id="banner-photo" aria-label={tr('Eigenes Foto', 'Own photo')} onClick={() => file.current?.click()}>
-              {ev.bannerPhoto ? <img src={ev.bannerPhoto} alt="" /> : <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-2.5h6L17 8h3v11H4z" /><circle cx="12" cy="13" r="3.5" /></svg>}
-            </button>
-            <input ref={file} type="file" accept="image/*" hidden onChange={pickPhoto} />
-          </div>}
+            : <button className="ser-banner" id="banner-edit" aria-label={tr('Banner ändern', 'Change banner')} onClick={() => setSettings(true)} dangerouslySetInnerHTML={{ __html: bannerHtml(ev) }} />}
           <div className="ser-hero">
             {ev.active && <span className="ser-badge">{tr('Läuft', 'Running')}</span>}
             <h1>{ev.name}</h1>
@@ -166,8 +157,8 @@ export function Series() {
               {rows.map((r, i) => {
                 const p = playerOf(players, r.playerId);
                 return (
-                  <button key={r.playerId} className={'prow' + (places[i] === 1 ? ' win' : '') + (lantern === r.playerId ? ' lantern' : '')} onClick={() => a.openProfile(r.playerId)}>
-                    <span className="place">{places[i]}</span><Move m={moves[r.playerId]} /><Avatar p={p} />
+                  <button key={r.playerId} className={'prow' + (places[i] === 1 ? ' win' : '') + (lantern === r.playerId ? ' lantern' : '') + (r.short ? ' short' : '')} onClick={() => a.openProfile(r.playerId)}>
+                    <span className="place">{places[i] || ''}</span><Move m={moves[r.playerId]} /><Avatar p={p} />
                     <span className="nm">{p.name}<small>{lantern === r.playerId ? tr('Rote Laterne', 'Lanterne rouge') : `${plural(r.played, 'Partie', 'Partien', 'game', 'games')}, ${plural(r.wins, 'Sieg', 'Siege', 'win', 'wins')}`}</small></span>
                     {places[i] === 1 && <Crown />}{lantern === r.playerId && <Lantern />}<span className="pts">{VALUE[series.sort](r)}</span>
                   </button>
@@ -190,25 +181,60 @@ export function Series() {
             </div>
             {dayList}
           </>}
-          {kind !== 'turnier' && <div className="group"><div className="eyebrow">{tr('Platzpunkte', 'Points per place')}</div>
-            <div className="card ser-points">
-              {Array.from({ length: size }, (_, i) => (
-                <div key={i} className="pt-row">
-                  <span className="pt-place">{tr(`${i + 1}. Platz`, ordinal(i + 1) + ' place')}</span>
-                  <button className="pt-btn" aria-label={tr(`Platz ${i + 1} weniger`, `Place ${i + 1} fewer`)} onClick={() => setPt(i, -1)} disabled={!(pts[i] ?? 0)}>−</button>
-                  <b className="pt-val" id={`pt-${i + 1}`}>{pts[i] ?? 0}</b>
-                  <button className="pt-btn" aria-label={tr(`Platz ${i + 1} mehr`, `Place ${i + 1} more`)} onClick={() => setPt(i, 1)}>+</button>
-                </div>
-              ))}
-              {!isDefault && <button className="text-btn pt-reset" onClick={() => a.updateEvent(ev.id, { points: [...DEFAULT_POINTS] })}>{tr('Vorschlag 3, 2, 1', 'Default 3, 2, 1')}</button>}
-            </div>
-          </div>}
-          <div className="group"><div className="eyebrow">{tr('Name', 'Name')}</div>
-            <input className="ser-rename" id="series-rename" defaultValue={ev.name} maxLength={32} autoComplete="off" aria-label={tr('Name der Serie', 'Series name')}
-              onBlur={e => a.updateEvent(ev.id, { name: e.target.value })} onKeyDown={e => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur(); }} />
-          </div>
         </div>
       </div>
+      {settings && <>
+        <div className="scrim" onClick={() => setSettings(false)} />
+        <div className="bsheet" id="series-settings" role="dialog" aria-label={tr('Einstellungen', 'Settings')}>
+          <div className="grab" />
+          <div className="sheet-body">
+            <h3>{tr('Einstellungen', 'Settings')}</h3>
+            <div className="group"><div className="eyebrow">{tr('Banner', 'Banner')}</div><div className="ser-banners ser-banners-top">
+            {BANNERS.map((b, i) => (
+              <button key={b.name} className="ser-bthumb" aria-pressed={!ev.bannerPhoto && banner.i === i} aria-label={b.name} id={`banner-${i}`} onClick={() => a.updateEvent(ev.id, { banner: i, bannerPhoto: null })}
+                dangerouslySetInnerHTML={{ __html: bannerOf(ev.id, i).svg }} />
+            ))}
+            <button className="ser-bthumb ser-bphoto" aria-pressed={!!ev.bannerPhoto} id="banner-photo" aria-label={tr('Eigenes Foto', 'Own photo')} onClick={() => file.current?.click()}>
+              {ev.bannerPhoto ? <img src={ev.bannerPhoto} alt="" /> : <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-2.5h6L17 8h3v11H4z" /><circle cx="12" cy="13" r="3.5" /></svg>}
+            </button>
+            <input ref={file} type="file" accept="image/*" hidden onChange={pickPhoto} />
+          </div></div>
+            <div className="group"><div className="eyebrow">{tr('Name', 'Name')}</div>
+              <input className="ser-rename" id="series-rename" defaultValue={ev.name} maxLength={32} autoComplete="off" aria-label={tr('Name der Serie', 'Series name')}
+                onBlur={e => a.updateEvent(ev.id, { name: e.target.value })} onKeyDown={e => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur(); }} />
+            </div>
+            {kind !== 'turnier' && <div className="group"><div className="eyebrow">{tr('Platzpunkte', 'Points per place')}</div>
+              <div className="card ser-points">
+                {Array.from({ length: size }, (_, i) => (
+                  <div key={i} className="pt-row">
+                    <span className="pt-place">{tr(`${i + 1}. Platz`, ordinal(i + 1) + ' place')}</span>
+                    <button className="pt-btn" aria-label={tr(`Platz ${i + 1} weniger`, `Place ${i + 1} fewer`)} onClick={() => setPt(i, -1)} disabled={!(pts[i] ?? 0)}>−</button>
+                    <b className="pt-val" id={`pt-${i + 1}`}>{pts[i] ?? 0}</b>
+                    <button className="pt-btn" aria-label={tr(`Platz ${i + 1} mehr`, `Place ${i + 1} more`)} onClick={() => setPt(i, 1)}>+</button>
+                  </div>
+                ))}
+                {!isDefault && <button className="text-btn pt-reset" onClick={() => a.updateEvent(ev.id, { points: [...DEFAULT_POINTS] })}>{tr('Vorschlag 3, 2, 1', 'Default 3, 2, 1')}</button>}
+              </div>
+            </div>}
+            {kind !== 'turnier' && <div className="group"><div className="eyebrow">{tr('Wertung', 'Ranking')}</div>
+              <div className="card ser-points">
+                <div className="pt-row">
+                  <span className="pt-place">{tr('Mindestens Partien', 'Minimum games')}</span>
+                  <button className="pt-btn" aria-label={tr('Mindestens Partien weniger', 'Minimum games fewer')} disabled={!ev.minGames} onClick={() => a.updateEvent(ev.id, { minGames: Math.max(0, (ev.minGames ?? 0) - 1) })}>−</button>
+                  <b className="pt-val" id="min-games">{ev.minGames || tr('Keine', 'None')}</b>
+                  <button className="pt-btn" aria-label={tr('Mindestens Partien mehr', 'Minimum games more')} onClick={() => a.updateEvent(ev.id, { minGames: Math.min(99, (ev.minGames ?? 0) + 1) })}>+</button>
+                </div>
+                <div className="pt-row">
+                  <span className="pt-place">{tr('Beste Partien zählen', 'Best games count')}</span>
+                  <button className="pt-btn" aria-label={tr('Beste Partien weniger', 'Best games fewer')} disabled={!ev.bestOf} onClick={() => a.updateEvent(ev.id, { bestOf: Math.max(0, (ev.bestOf ?? 0) - 1) })}>−</button>
+                  <b className="pt-val" id="best-of">{ev.bestOf || tr('Alle', 'All')}</b>
+                  <button className="pt-btn" aria-label={tr('Beste Partien mehr', 'Best games more')} onClick={() => a.updateEvent(ev.id, { bestOf: Math.min(99, (ev.bestOf ?? 0) + 1) })}>+</button>
+                </div>
+              </div>
+            </div>}
+          </div>
+        </div>
+      </>}
       {kindOpen && <KindSheet games={games.filter(g => g.key === kindOpen)} onClose={() => setKindOpen(null)} />}
       {open && games.some(h => h.id === open) && <GameDetail h={games.find(h => h.id === open)!} onClose={() => setOpen(null)} />}
     </section>

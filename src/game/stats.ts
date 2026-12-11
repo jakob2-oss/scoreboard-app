@@ -90,26 +90,37 @@ export interface SeriesRow {
   rate: number;
   /** Leistung: Siege im Verhältnis zur Erwartung */
   perf: number;
+  /** Weniger Partien als das Minimum der Serie: steht ohne Platz am Ende */
+  short?: boolean;
 }
+/** Wertungsregeln einer Serie: Mindestzahl Partien für die Tabelle, nur die besten X Partien zählen (0 = alle) */
+export interface SeriesOpts { minGames?: number; bestOf?: number }
+export const seriesOpts = (e: { minGames?: number | null; bestOf?: number | null }): SeriesOpts => ({ minGames: e.minGames ?? 0, bestOf: e.bestOf ?? 0 });
 export type SeriesSort = 'perf' | 'points' | 'avg' | 'rate';
 
 /** Tabelle einer Serie. Wer nicht dabei war, bekommt für die Partie nichts; Schnitt und Quote gleichen das aus. */
-export function seriesTable(list: HistGame[], pts: number[], sort: SeriesSort = 'perf'): SeriesRow[] {
-  const map = new Map<string, SeriesRow & { beaten: number; faced: number }>();
+export function seriesTable(list: HistGame[], pts: number[], sort: SeriesSort = 'perf', o: SeriesOpts = {}): SeriesRow[] {
+  const map = new Map<string, SeriesRow & { beaten: number; faced: number; got: number[] }>();
   for (const g of list) for (const r of g.results) {
-    const x = map.get(r.playerId) ?? { playerId: r.playerId, played: 0, wins: 0, points: 0, avg: 0, rate: 0, perf: 0, beaten: 0, faced: 0 };
+    const x = map.get(r.playerId) ?? { playerId: r.playerId, played: 0, wins: 0, points: 0, avg: 0, rate: 0, perf: 0, beaten: 0, faced: 0, got: [] };
     x.played++; if (r.place === 1) x.wins++;
-    x.points += placePoints(r.place, pts);
+    x.got.push(placePoints(r.place, pts));
     x.beaten += g.results.filter(o => o.place > r.place).length;
     x.faced += g.results.length - 1;
     map.set(r.playerId, x);
   }
-  const rows = [...map.values()].map(({ beaten, faced, ...x }) => ({
-    ...x, avg: Math.round(x.points / x.played * 10) / 10, rate: faced ? Math.round(beaten / faced * 100) : 0,
-    perf: performance(list, x.playerId).score
-  }));
+  const best = o.bestOf ?? 0, min = o.minGames ?? 0;
+  const rows: SeriesRow[] = [...map.values()].map(({ beaten, faced, got, ...x }) => {
+    // Nur die besten X Partien: Platzpunkte und Schnitt aus diesen
+    const counted = best > 0 ? [...got].sort((a, b) => b - a).slice(0, best) : got;
+    const points = counted.reduce((s, v) => s + v, 0);
+    return {
+      ...x, points, avg: Math.round(points / counted.length * 10) / 10, rate: faced ? Math.round(beaten / faced * 100) : 0,
+      perf: performance(list, x.playerId).score, ...(min > 0 && x.played < min ? { short: true } : {})
+    };
+  });
   const val = (r: SeriesRow) => r[sort];
-  return rows.sort((a, b) => val(b) - val(a) || b.points - a.points || b.played - a.played);
+  return rows.sort((a, b) => Number(!!a.short) - Number(!!b.short) || val(b) - val(a) || b.points - a.points || b.played - a.played);
 }
 
 // ---------------------------------------------------------------- Liga: Spieltage, Bewegung, Spieler des Spieltags
@@ -138,13 +149,13 @@ export function cutsOf(list: HistGame[], cuts?: string[]): string[] {
   return cuts ? [...cuts] : matchdays(list).map(d => d.games[d.games.length - 1].finishedAt);
 }
 /** Bewegung in der Tabelle seit dem letzten Spieltag: positiv = aufgestiegen; neu = erst am letzten Spieltag dabei */
-export function tableMoves(list: HistGame[], pts: number[], sort: SeriesSort, cuts?: string[]): Record<string, number | 'neu'> {
+export function tableMoves(list: HistGame[], pts: number[], sort: SeriesSort, cuts?: string[], o: SeriesOpts = {}): Record<string, number | 'neu'> {
   const days = matchdays(list, cuts); if (days.length < 2) return {};
   const before = new Set(days[days.length - 1].games.map(g => g.id));
-  const prevRows = seriesTable(list.filter(g => !before.has(g.id)), pts, sort), prevPl = seriesPlaces(prevRows, sort);
-  const rows = seriesTable(list, pts, sort), pl = seriesPlaces(rows, sort);
+  const prevRows = seriesTable(list.filter(g => !before.has(g.id)), pts, sort, o), prevPl = seriesPlaces(prevRows, sort);
+  const rows = seriesTable(list, pts, sort, o), pl = seriesPlaces(rows, sort);
   const out: Record<string, number | 'neu'> = {};
-  rows.forEach((r, i) => { const k = prevRows.findIndex(x => x.playerId === r.playerId); out[r.playerId] = k < 0 ? 'neu' : prevPl[k] - pl[i]; });
+  rows.forEach((r, i) => { if (r.short) return; const k = prevRows.findIndex(x => x.playerId === r.playerId); out[r.playerId] = k < 0 || !prevPl[k] ? 'neu' : prevPl[k] - pl[i]; });
   return out;
 }
 /** Spieler des (letzten) Spieltags: meiste Platzpunkte an diesem Tag, bei Gleichstand mehr Siege */
@@ -158,7 +169,8 @@ export function dayStar(list: HistGame[], pts: number[], cuts?: string[]): { pla
 
 /** Plätze in der Serientabelle (Gleichstand teilt den Platz) */
 export function seriesPlaces(rows: SeriesRow[], sort: SeriesSort): number[] {
-  return rows.map((r, i) => rows.findIndex(o => o[sort] === r[sort]) + 1 || i + 1);
+  // Unter dem Minimum: kein Platz (0)
+  return rows.map((r, i) => r.short ? 0 : rows.findIndex(o => !o.short && o[sort] === r[sort]) + 1 || i + 1);
 }
 
 /** Spiele einer Serie: Anzahl Partien und wer am häufigsten gewonnen hat */

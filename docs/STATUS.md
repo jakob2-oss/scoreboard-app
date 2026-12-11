@@ -3,6 +3,9 @@
 Wird am Ende jeder Arbeitseinheit aktualisiert. Stand: 06.12.2026 (Version 0.12.0 auf Deutsch und Englisch; App Store vorbereitet, es fehlen nur Jakobs Schritte mit Apple-Account, siehe docs/APPSTORE.md)
 
 ## Fertig
+- **Einstellungen je Serie** (11.12.): Zahnrad oben rechts oder Banner antippen öffnet Banner (Motiv oder Foto), Name, Platzpunkte und Wertung.
+  Wertung: „Mindestens Partien“ (darunter ausgegraut ohne Platz am Ende der Tabelle) und „Beste Partien zählen“
+  (nur die besten X Partien für Punkte und Schnitt). Logik in `seriesTable(…, opts)`, Felder `minGames`, `bestOf` an der Serie.
 - **Limit, Balken und Banner** (11.12.)
   - Spiele mit Punkteziel: Balken in der Summenzeile füllt sich bis zum Limit
   - Spielende-Option „Danach noch eine Runde“: wer das Ziel erreicht, beendet die Runde, dann folgt eine ganze Runde (`End.extra`, `endState`)
