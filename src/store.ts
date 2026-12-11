@@ -54,7 +54,7 @@ export interface AppState {
   page: number;
   edit: Edit | null;
   pad: boolean;
-  sheet: 'menu' | 'result' | 'cats' | 'notes' | 'ranks' | 'winner' | 'tokens' | 'tricks' | 'catpick' | 'bidder' | 'ender' | 'deal' | 'skat' | 'rest' | 'xsheet' | 'catturn' | null;
+  sheet: 'menu' | 'result' | 'cats' | 'notes' | 'ranks' | 'winner' | 'tokens' | 'tricks' | 'catpick' | 'bidder' | 'ender' | 'deal' | 'skat' | 'rest' | 'xsheet' | 'catturn' | 'seats' | null;
   /** Tisch-Modus: Wer bekommt Deckel (Schocken), Feuer-Auswahl aktiv (Schwimmen) */
   tokenTo: string | null;
   fireMode: boolean;
@@ -1034,7 +1034,7 @@ export function createStore(repo: Repo, clock: Clock = realClock, prefs: Prefs =
     },
 
     // ---------- Menü & Ergebnis
-    openSheet(sheet: 'menu' | 'result' | 'cats' | 'notes' | 'ranks' | 'winner' | 'rest') {
+    openSheet(sheet: 'menu' | 'result' | 'cats' | 'notes' | 'ranks' | 'winner' | 'rest' | 'seats') {
       // Auf der Siegerseite spricht der Otter selbst; ein noch sichtbarer Spruch der letzten Runde verschwindet
       set({ sheet, pad: false, fireMode: false, chicMode: null, ...(sheet === 'result' && state.toast?.otter ? { toast: null } : {}) });
     },

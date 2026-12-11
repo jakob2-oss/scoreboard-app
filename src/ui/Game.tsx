@@ -17,6 +17,7 @@ import { TableDock, TableView, TokenSheet } from './Table';
 import { BidBar, MiniHand, TricksSheet } from './Wizard';
 import { entryMode } from '../lib/modes';
 import { accentStyle } from './accent';
+import { useReorder } from './PlayerSelect';
 
 const css = (vars: Record<string, string>) => vars as React.CSSProperties;
 const numOf = (buf: string) => (buf === '' || buf === '-' ? null : parseInt(buf, 10));
@@ -125,6 +126,7 @@ export function GameScreen() {
       {s.sheet === 'result' && <ResultSheet g={g} />}
       {s.sheet === 'cats' && <CatSheet g={g} />}
       {s.sheet === 'notes' && <NotesSheet g={g} />}
+      {s.sheet === 'seats' && <SeatsSheet g={g} />}
       {s.sheet === 'ranks' && s.rankRef && <RankSheet g={g} roundRef={s.rankRef} />}
       {s.sheet === 'winner' && s.rankRef && <WinnerSheet g={g} roundRef={s.rankRef} />}
       {s.sheet === 'tokens' && s.tokenTo && <TokenSheet key={s.tokenTo} g={g} to={s.tokenTo} />}
@@ -1003,6 +1005,40 @@ function CatSheet({ g }: { g: GameState }) {
 }
 
 /** Notizfelder der laufenden Partie: anlegen und entfernen (zählen nicht zur Summe) */
+/** Reihenfolge am Tisch während der Partie: ziehen wie beim Spielstart */
+function SeatsSheet({ g }: { g: GameState }) {
+  const players = seated(g);
+  const dnd = useReorder(players.length, (a, b) => act().moveSeat(a, b));
+  return (
+    <>
+      <div className="scrim" onClick={() => act().closeSheet()} />
+      <div className="bsheet" role="dialog" aria-label={tr('Reihenfolge am Tisch', 'Seating order')}>
+        <div className="grab" />
+        <div className="sheet-body">
+          <h3>{tr('Reihenfolge am Tisch', 'Seating order')}</h3>
+          <div className="list order">
+            {players.map((p, i) => {
+              const dragging = dnd.state?.index === i;
+              return (
+                <div key={p.id} className={'row order-row' + (dragging ? ' dragging' : '')}
+                  style={dragging ? { transform: `translateY(${dnd.state!.offset}px)` } : undefined}>
+                  <span className="grip" aria-label={tr(`${p.name} verschieben`, `Move ${p.name}`)} role="button"
+                    onPointerDown={dnd.onDown(i)} onPointerMove={dnd.onMove} onPointerUp={dnd.onUp} onPointerCancel={dnd.onUp}>
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h14M5 12h14M5 16h14" /></svg>
+                  </span>
+                  <span className="dot" style={{ ['--c' as string]: p.color }} />
+                  <span className="nm">{p.name}</span>
+                </div>
+              );
+            })}
+          </div>
+          <button className="primary seats-done" onClick={() => act().closeSheet()}>{tr('Fertig', 'Done')}</button>
+        </div>
+      </div>
+    </>
+  );
+}
+
 function NotesSheet({ g }: { g: GameState }) {
   const [label, setLabel] = useState('');
   const notes = notesOf(g);

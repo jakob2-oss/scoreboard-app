@@ -3,6 +3,7 @@
 Wird am Ende jeder Arbeitseinheit aktualisiert. Stand: 06.12.2026 (Version 0.12.0 auf Deutsch und Englisch; App Store vorbereitet, es fehlen nur Jakobs Schritte mit Apple-Account, siehe docs/APPSTORE.md)
 
 ## Fertig
+- **Reihenfolge am Tisch während der Partie** (11.12.): im Spielmenü für alle Spiele, Ziehen wie beim Spielstart; Summen wandern mit, der Geber folgt der neuen Reihenfolge
 - **App-Store-Prüfung vorbereitet** (10.12.)
   - Privacy Manifest für das iPhone-Projekt (Datei-Zeitstempel und UserDefaults), sonst lehnt App Store Connect den Upload ab
   - `docs/APPSTORE.md`: Altersfreigabe (selten derbe Sprache und Alkohol, voraussichtlich 13+), Hinweis für die Prüfer,
