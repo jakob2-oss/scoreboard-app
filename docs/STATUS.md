@@ -3,6 +3,8 @@
 Wird am Ende jeder Arbeitseinheit aktualisiert. Stand: 06.12.2026 (Version 0.12.0 auf Deutsch und Englisch; App Store vorbereitet, es fehlen nur Jakobs Schritte mit Apple-Account, siehe docs/APPSTORE.md)
 
 ## Fertig
+- **Alle Plätze ausspielen** (11.12.): Schalter bei Duellen und nach der Gruppenphase. Verlierer jeder K.-o.-Runde spielen in einem eigenen Baum
+  um die folgenden Plätze weiter („Platz 5 bis 8“, „Spiel um Platz 3“), gleichzeitig mit dem Hauptbaum. Endstand mit festen Plätzen (`bracket.ts`: `places`, `tier`, `placed`, `tierName`).
 - **Turnier-Ausbau und Löschen** (11.12.)
   - Serien, Ligen und Turniere lassen sich in den Einstellungen löschen; ihre Partien bleiben im Verlauf ohne Serie (`deleteEvent`, weich über `deletedAt`)
   - Turnierformat „Gruppen“: Gruppen spielen gemeinsam eine feste Zahl Partien, kleinste Platzsumme vorn; die Besten gehen über Kreuz in K.-o.-Duelle (`bracket.ts`: `groups`, `groupTable`)

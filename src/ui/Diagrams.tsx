@@ -13,16 +13,18 @@ const join = (x1: number, ya: number, yb: number, x2: number) => {
   return `<path d="M${x1} ${ya}H${xm}V${yb}H${x1}M${xm} ${(ya + yb) / 2}H${x2}"/>`;
 };
 const lines = (d: string) => `<g fill="none" stroke="var(--faint)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${d}</g>`;
-const svg = (body: string) => `<svg viewBox="0 0 240 76" aria-hidden="true">${body}</svg>`;
+const svg = (body: string, h = 76) => `<svg viewBox="0 0 240 ${h}" aria-hidden="true">${body}</svg>`;
+/** Alle Plätze ausspielen: die Verlierer des Halbfinales spielen um Platz 3 */
+const third = (x: number) => lines(join(x + 6, 88, 98, 196)) + dot(x, 88, C[3], 4, 0.6) + dot(x, 98, C[4], 4, 0.6) + `<circle cx="208" cy="93" r="6" fill="${C[7]}"/>`;
 
 /** K.-o.-Baum aus Duellen: 8 Spieler, Viertelfinale, Halbfinale, Finale */
-function duels() {
+function duels(places = false) {
   const pairs = [11, 29, 47, 65], w = [0, 3, 4, 6];
   let l = '', d = '';
   pairs.forEach((c, k) => { l += join(26, c - 5, c + 5, 74); d += dot(20, c - 5, C[2 * k]) + dot(20, c + 5, C[2 * k + 1]) + dot(80, c, C[w[k]]); });
   l += join(86, 11, 29, 134) + join(86, 47, 65, 134) + join(146, 20, 56, 196);
   d += dot(140, 20, C[3]) + dot(140, 56, C[4]) + sun(208, 38);
-  return svg(lines(l) + d);
+  return places ? svg(lines(l) + d + third(140), 106) : svg(lines(l) + d);
 }
 
 /** Zwei Tische mit vier Spielern, die beiden Besten gehen an den Finaltisch */
@@ -34,14 +36,14 @@ function tables() {
 }
 
 /** Zwei Gruppen, die Besten gehen über Kreuz ins Halbfinale */
-function groups() {
+function groups(places = false) {
   const group = (y: number, cs: number[]) => tile(6, y, 50, 36, 10) +
     cs.map((c, i) => dot(16, y + 6 + i * 8, C[c], 3, i > 1 ? 0.35 : 1) + `<rect x="23" y="${y + 4.5 + i * 8}" width="${24 - i * 5}" height="3" rx="1.5" fill="var(--faint)"${i > 1 ? ' opacity=".5"' : ''}/>`).join('');
   // A1 gegen B2 oben, B1 gegen A2 unten
   const l = '<path d="M56 8L100 14M56 16L100 62M56 46L100 52M56 54L100 24"/>' + join(110, 19, 57, 150) + '<path d="M160 38H196"/>';
   return svg(lines(l) + group(2, [0, 1, 2, 3]) + group(40, [4, 5, 6, 7]) +
     dot(104, 14, C[0]) + dot(104, 24, C[5]) + dot(104, 52, C[4]) + dot(104, 62, C[1]) +
-    dot(156, 33, C[0]) + dot(156, 43, C[4]) + sun(208, 38));
+    dot(156, 33, C[0]) + dot(156, 43, C[4]) + sun(208, 38) + (places ? third(156) : ''), places ? 106 : 76);
 }
 
 /** Serie: viele Partien hintereinander, alle zählen in eine Tabelle */
@@ -70,8 +72,8 @@ function turnier() {
   return svg(lines(l) + d);
 }
 
-const ART: Record<string, () => string> = { duel: duels, tables, groups, serie, liga, turnier };
+const ART: Record<string, (places?: boolean) => string> = { duel: duels, tables, groups, serie, liga, turnier };
 
-export function Diagram({ kind, id }: { kind: keyof typeof ART | string; id?: string }) {
-  return <div className="diagram" id={id} dangerouslySetInnerHTML={{ __html: ART[kind]?.() ?? '' }} />;
+export function Diagram({ kind, id, places = false }: { kind: keyof typeof ART | string; id?: string; places?: boolean }) {
+  return <div className="diagram" id={id} dangerouslySetInnerHTML={{ __html: ART[kind]?.(places) ?? '' }} />;
 }

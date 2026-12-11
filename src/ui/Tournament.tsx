@@ -1,7 +1,7 @@
 import { plural, shown, tr } from '../i18n';
 import { useMemo, useState } from 'react';
 import { act, useApp } from '../store';
-import { advanceOf, champion, createBracket, groupLetter, groupTable, plannedRounds, roundName, standings, winsNeeded, type Bracket, type Match } from '../game/bracket';
+import { advanceOf, champion, createBracket, groupLetter, groupTable, plannedRounds, roundName, standings, tierName, winsNeeded, type Bracket, type Match } from '../game/bracket';
 import { GAMES } from '../game/games';
 import type { GameEvent, Template } from '../model/types';
 import { Avatar } from './Avatar';
@@ -22,6 +22,7 @@ export function TournamentSetup({ ev }: { ev: GameEvent }) {
   const [sel, setSel] = useState<string[]>([]);
   const [format, setFormat] = useState<'duel' | 'tables' | 'groups'>('duel');
   const tables = format === 'tables', groups = format === 'groups';
+  const [places, setPlaces] = useState(false);
   const [gCount, setGCount] = useState(2), [gGames, setGGames] = useState(3), [gAdv, setGAdv] = useState(2);
   const [size, setSize] = useState(4), [adv, setAdv] = useState(2), [bestOf, setBestOf] = useState(1);
   const [manual, setManual] = useState(false);
@@ -35,7 +36,7 @@ export function TournamentSetup({ ev }: { ev: GameEvent }) {
   const setGame = (k: string) => { setGame0(k); try { localStorage.setItem('pz:tnGame', k); } catch { /* egal */ } };
   const order = useMemo(() => (manual ? sel : shuffle(sel)), [sel, manual, seed]);
   const maxGroups = Math.max(1, Math.floor(sel.length / 2)), gc = Math.min(gCount, maxGroups), gSize = Math.ceil(sel.length / gc) || 2;
-  const opts = { size: tables ? size : 2, advance: tables ? adv : 1, bestOf: tables ? 1 : bestOf, game: one ? game : null,
+  const opts = { size: tables ? size : 2, advance: tables ? adv : 1, bestOf: tables ? 1 : bestOf, game: one ? game : null, places: !tables && places,
     groups: groups ? { count: gc, games: gGames, advance: Math.min(gAdv, Math.max(1, Math.floor(sel.length / gc) - 1)) } : null };
   const preview = sel.length >= 2 ? createBracket(order, opts, (() => { let n = 0; return () => 'p' + (++n); })()) : null;
   const tap = (id: string) => setSel(s => (s.includes(id) ? s.filter(x => x !== id) : [...s, id]));
@@ -69,7 +70,7 @@ export function TournamentSetup({ ev }: { ev: GameEvent }) {
         <button id="tn-tables" aria-pressed={tables} onClick={() => setFormat('tables')}>{tr('Tische', 'Tables')}</button>
         <button id="tn-groups" aria-pressed={groups} onClick={() => setFormat('groups')}>{tr('Gruppen', 'Groups')}</button>
       </div>
-      <Diagram kind={format} id="tn-diagram" />
+      <Diagram kind={format} id="tn-diagram" places={!tables && places} />
       {groups && <div className="card ser-points">
         {stepper(tr('Gruppen', 'Groups'), gc, setGCount, 1, Math.max(1, maxGroups), 'tn-gcount')}
         {stepper(tr('Partien je Gruppe', 'Games per group'), gGames, setGGames, 1, 9, 'tn-ggames')}
@@ -80,6 +81,10 @@ export function TournamentSetup({ ev }: { ev: GameEvent }) {
         : <div className="seg" role="group" aria-label="Best of">
           {[1, 3, 5].map(n => <button key={n} id={`tn-bo-${n}`} aria-pressed={bestOf === n} onClick={() => setBestOf(n)}>{n === 1 ? tr('Eine Partie', 'One game') : `Best of ${n}`}</button>)}
         </div>}
+      {!tables && <label className="switch-row tn-places">
+        <input type="checkbox" id="tn-places" checked={places} onChange={e => setPlaces(e.target.checked)} />
+        <span className="t"><b>{tr('Alle Plätze ausspielen', 'Play out all places')}</b></span>
+      </label>}
       <div className="seg" role="group" aria-label={tr('Spiel', 'Game')}>
         <button id="tn-free" aria-pressed={!one} onClick={() => { setOne(false); try { localStorage.removeItem('pz:tnGame'); } catch { /* egal */ } }}>{tr('Freie Wahl', 'Free choice')}</button>
         <button id="tn-one" aria-pressed={one} onClick={() => setOne(true)}>{tr('Standardspiel', 'Default game')}</button>
@@ -121,7 +126,7 @@ export function TournamentView({ ev, trophy = true }: { ev: GameEvent; trophy?: 
         {b.rounds.map((r, ri) => (
           <div key={ri} className="tn-round">
             <div className="eyebrow">{roundName(b, ri, total)}</div>
-            {r.matches.map((x, i) => <MatchCard key={x.id} b={b} m={x} label={x.group ? tr(`Gruppe ${groupLetter(i)}`, `Group ${groupLetter(i)}`) : undefined} onOpen={() => setOpen(x.id)} />)}
+            {r.matches.map((x, i) => <MatchCard key={x.id} b={b} m={x} label={x.group ? tr(`Gruppe ${groupLetter(i)}`, `Group ${groupLetter(i)}`) : tierName(r, x) ?? undefined} onOpen={() => setOpen(x.id)} />)}
           </div>
         ))}
         {plannedRounds(b, total).slice(b.rounds.length).map((n, k) => {
@@ -134,7 +139,7 @@ export function TournamentView({ ev, trophy = true }: { ev: GameEvent; trophy?: 
           );
         })}
       </div>
-      {m && <MatchSheet ev={ev} b={b} m={m} title={m.group ? tr(`Gruppe ${groupLetter(b.rounds[0].matches.indexOf(m))}`, `Group ${groupLetter(b.rounds[0].matches.indexOf(m))}`) : roundName(b, b.rounds.findIndex(r => r.matches.includes(m)), total)} onClose={() => setOpen(null)} />}
+      {m && <MatchSheet ev={ev} b={b} m={m} title={m.group ? tr(`Gruppe ${groupLetter(b.rounds[0].matches.indexOf(m))}`, `Group ${groupLetter(b.rounds[0].matches.indexOf(m))}`) : tierName(b.rounds.find(r => r.matches.includes(m))!, m) ?? roundName(b, b.rounds.findIndex(r => r.matches.includes(m)), total)} onClose={() => setOpen(null)} />}
     </>
   );
 }
@@ -215,7 +220,7 @@ export function DefaultGamePicker({ ev }: { ev: GameEvent }) {
 /** Abgeschlossenes Turnier: Endstand mit erreichter Runde und gewonnenen Partien */
 export function TournamentStandings({ ev }: { ev: GameEvent }) {
   const { players } = useApp();
-  const b = ev.bracket; if (!b || !champion(b)) return null;
+  const b = ev.bracket; if (!b || !champion(b) || b.rounds[b.rounds.length - 1].matches.some(m => !m.winners)) return null;
   const total = b.rounds[0].matches.reduce((a, m) => a + m.players.length, 0);
   const st = standings(b);
   return (
