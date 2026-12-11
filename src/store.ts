@@ -4,7 +4,7 @@ import type { Category, End, GameEvent, Player, Result, Tally, Template } from '
 import { haptic } from './lib/device';
 import { entryMode, setEntryMode, quipLevel, type EntryMode, type QuipLevel } from './lib/modes';
 import { quip, type QuipEvent } from './game/quips';
-import { champion, createBracket, findMatch, recordGame, setWinners, type Bracket } from './game/bracket';
+import { champion, createBracket, findMatch, recordGame, setWinners, type Bracket, type BracketOpts } from './game/bracket';
 import { addMark, createTally, noteLast, noteMark, removeMark, settle, undoMark } from './game/tally';
 import { cutsOf, matchdays, type HistGame, type SeriesSort, type TimeFilter } from './game/stats';
 import { configOf, copyAsOwn, defaultFreeConfig, makeFreeTemplate, updateFreeTemplate, type FreeConfig } from './game/templates';
@@ -182,6 +182,8 @@ export function createStore(repo: Repo, clock: Clock = realClock, prefs: Prefs =
   };
 
   const names = (l: string[]) => (l.length < 2 ? l.join('') : l.slice(0, -1).join(', ') + tr(' und ', ' and ') + l[l.length - 1]);
+  /** Turnier, zu dem eine Partie gehört (über ihren Tisch) */
+  const tournamentOf = (g: GameState | null) => (g?.game.matchId ? state.events.find(e => e.bracket && findMatch(e.bracket, g.game.matchId!))?.id ?? null : null);
   const persist = (g: GameState) => {
     repo.saveGame(g).catch(() => toast(tr('Speichern auf dem Gerät nicht möglich', 'Could not save on this device')));
   };
@@ -297,6 +299,12 @@ export function createStore(repo: Repo, clock: Clock = realClock, prefs: Prefs =
       } catch { toast(tr('Diese Datei ist keine Sicherung', 'This file is not a backup')); }
     },
     goHome() { set({ screen: 'home', pad: false, sheet: null, edit: null, editKey: null }); },
+    /** Aus der Partie zurück: Turnier-Partien führen zu ihrem Turnier, alle anderen zum Start */
+    leaveGame() {
+      const id = tournamentOf(state.game);
+      if (id) set({ screen: 'series', series: { id, sort: 'perf' }, detail: null, pad: false, sheet: null, edit: null, editKey: null });
+      else actions.goHome();
+    },
 
     // ---------- Freies Spiel einrichten
     /** Freies Spiel (Einmal-Partie) oder eigene Vorlage erstellen */
@@ -700,7 +708,7 @@ export function createStore(repo: Repo, clock: Clock = realClock, prefs: Prefs =
     closeBidBar() { set({ bidBar: null }); },
     // ---------- Turnier
     /** Turnier auslosen bzw. in der gesetzten Reihenfolge anlegen */
-    bracketCreate(eventId: string, order: string[], o: { size: number; advance: number; bestOf: number; game?: string | null }) {
+    bracketCreate(eventId: string, order: string[], o: BracketOpts) {
       const e = state.events.find(x => x.id === eventId); if (!e || order.length < 2) return;
       actions.updateEventRaw({ ...e, bracket: createBracket(order, o, clock.uid), updatedAt: clock.now() });
       haptic('success'); toast(tr('Turnier gestartet', 'Tournament started'));
@@ -709,8 +717,18 @@ export function createStore(repo: Repo, clock: Clock = realClock, prefs: Prefs =
     bracketPlay(eventId: string, matchId: string, t: Template) {
       const e = state.events.find(x => x.id === eventId), m = e?.bracket ? findMatch(e.bracket, matchId) : undefined; if (!e || !m) return;
       if (!e.active) actions.resumeEvent(e.id);
+      // Läuft für diesen Tisch schon eine Partie, geht es dort weiter
+      const running = [state.game, ...state.parked].find(x => x?.game.matchId === matchId);
+      if (running) { actions.resume(running.game.id); return; }
       set({ template: structuredClone(t), selected: m.players.filter(id => state.players.some(p => p.id === id)), teamMode: false, teamOf: {}, pendingSave: false, pendingMatch: { eventId, matchId } });
       actions.start();
+    },
+    /** Standardspiel des Turniers setzen oder aufheben */
+    bracketGame(eventId: string, key: string | null) {
+      const e = state.events.find(x => x.id === eventId); if (!e?.bracket) return;
+      const { game: _old, ...rest } = e.bracket;
+      actions.updateEventRaw({ ...e, bracket: key ? { ...rest, game: key } : rest, updatedAt: clock.now() });
+      try { if (key) localStorage.setItem('pz:tnGame', key); } catch { /* egal */ }
     },
     /** Sieger eines Tisches von Hand (ohne App gespielt) */
     bracketWinners(eventId: string, matchId: string, winners: string[]) {
@@ -1107,7 +1125,8 @@ export function createStore(repo: Repo, clock: Clock = realClock, prefs: Prefs =
       }
             // Freies Spiel ohne Vorlage bleibt eine Einmal-Partie (nur im Verlauf)
       const auto = false;
-      set({ bidBar: null, game: null, undo: [], sheet: null, screen: 'home', page: -1, edit: null });
+      const back = byMatch ? { screen: 'series' as const, series: { id: byMatch.id, sort: 'perf' as const }, detail: null } : { screen: 'home' as const };
+      set({ bidBar: null, game: null, undo: [], sheet: null, page: -1, edit: null, ...back });
       toast(auto ? tr('Partie und Vorlage gespeichert', 'Game and template saved') : tr('Partie gespeichert', 'Game saved'));
     },
     /** Oina no: Partie speichern und gleich noch eine mit denselben Regeln, Spielern und Plätzen */
@@ -1177,6 +1196,20 @@ export function createStore(repo: Repo, clock: Clock = realClock, prefs: Prefs =
       set({ events: state.events.map(x => (x.id === id ? e : x)), history: patch.name ? state.history.map(h => (h.eventId === id ? { ...h, occasion: e.name } : h)) : state.history });
       repo.saveEvent(e).catch(() => toast(tr('Speichern auf dem Gerät nicht möglich', 'Could not save on this device')));
     },
+    /** Serie löschen: ihre Partien bleiben im Verlauf, gehören aber zu keiner Serie mehr */
+    deleteEvent(id: string) {
+      const old = state.events.find(e => e.id === id); if (!old) return;
+      const t = clock.now();
+      const e = { ...old, active: false, deletedAt: t, updatedAt: t };
+      set({
+        events: state.events.filter(x => x.id !== id),
+        history: state.history.map(h => (h.eventId === id ? { ...h, eventId: null, occasion: null } : h)),
+        screen: state.screen === 'series' ? 'events' : state.screen, series: null,
+      });
+      repo.saveEvent(e).catch(() => toast(tr('Speichern auf dem Gerät nicht möglich', 'Could not save on this device')));
+      try { if (localStorage.getItem('pz:lastEvent') === id) localStorage.removeItem('pz:lastEvent'); } catch { /* egal */ }
+      toast(tr(`${old.name} gelöscht`, `${old.name} deleted`));
+    },
     /** Partie im Verlauf einer Serie zuordnen oder lösen */
     setGameEvent(gameId: string, eventId: string | null) {
       const ev = eventId ? state.events.find(e => e.id === eventId) : undefined;
@@ -1209,7 +1242,8 @@ export function createStore(repo: Repo, clock: Clock = realClock, prefs: Prefs =
       const g = state.game; if (!g) return;
       const t = clock.now();
       persist({ ...g, game: { ...g.game, status: 'abandoned', updatedAt: t, deletedAt: t } });
-      set({ bidBar: null, game: null, undo: [], sheet: null, screen: 'home', page: -1, edit: null });
+      const tn = tournamentOf(g);
+      set({ bidBar: null, game: null, undo: [], sheet: null, page: -1, edit: null, ...(tn ? { screen: 'series' as const, series: { id: tn, sort: 'perf' as const }, detail: null } : { screen: 'home' as const }) });
       if (!quiet || anyScore(g)) toast(tr('Partie verworfen', 'Game discarded'));
     },
     /** Kurze Meldung (z. B. aus der Oberfläche) */

@@ -6,9 +6,10 @@ import { BANNERS, bannerHtml, bannerOf, seriesChampScene } from './banners';
 import { bannerFromFile } from '../lib/photo';
 import { GameDetail } from './History';
 import { FrontStrip } from './FrontPage';
-import { TournamentSetup, TournamentView } from './Tournament';
+import { DefaultGamePicker, TournamentSetup, TournamentStandings, TournamentView } from './Tournament';
 import { champion } from '../game/bracket';
 import { useRef, useState } from 'react';
+import type { GameEvent } from '../model/types';
 import { AWARD_ART } from './awardArt';
 import { Avatar } from './Avatar';
 import { GameIcon } from './GamePage';
@@ -139,6 +140,21 @@ export function Series() {
             </div>
           </div>}
           {kind === 'turnier' && (ev.bracket ? <TournamentView ev={ev} trophy={!champTop} /> : <TournamentSetup ev={ev} />)}
+          {kind === 'turnier' && <TournamentStandings ev={ev} />}
+          {kind === 'turnier' && ev.bracket && champion(ev.bracket) && games.length > 0 && <div className="group"><div className="eyebrow">{tr('Spiele', 'Games')}</div>
+            <div className="list">
+              {seriesGames(games).map(x => {
+                const ic = iconFor(x.key, x.name);
+                return (
+                  <button key={x.key} className="row ser-kind" onClick={() => setKindOpen(x.key)}>
+                    <GameIcon icon={ic.icon} tint={ic.tint} />
+                    <span className="t"><b>{x.name}</b><small>{plural(x.played, 'Partie', 'Partien', 'game', 'games')}</small></span>
+                    <span className="win-stack">{x.leaders.slice(0, 3).map(id => <Avatar key={id} p={playerOf(players, id)} />)}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>}
           {kind === 'turnier' && dayList}
           {kind !== 'turnier' && rows.length > 0 && <>
             {star && <div className="ser-star" id="series-star">
@@ -232,6 +248,8 @@ export function Series() {
                 </div>
               </div>
             </div>}
+            {kind === 'turnier' && ev.bracket && <div className="group"><div className="eyebrow">{tr('Standardspiel', 'Default game')}</div><DefaultGamePicker ev={ev} /></div>}
+            <DeleteSeries id={ev.id} kind={kind} />
           </div>
         </div>
       </>}
@@ -241,6 +259,17 @@ export function Series() {
   );
 }
 
+function DeleteSeries({ id, kind }: { id: string; kind: GameEvent['kind'] }) {
+  const [confirm, setConfirm] = useState(false);
+  const label = kind === 'turnier' ? tr('Turnier löschen', 'Delete tournament') : kind === 'liga' ? tr('Liga löschen', 'Delete league') : tr('Serie löschen', 'Delete series');
+  return (
+    <div className="menu-list hist-del">
+      {!confirm
+        ? <button className="warn" id="series-delete" onClick={() => setConfirm(true)}>{label}</button>
+        : <div className="confirm-row"><button className="no" onClick={() => setConfirm(false)}>{tr('Abbrechen', 'Cancel')}</button><button className="yes" id="series-delete-yes" onClick={() => act().deleteEvent(id)}>{tr('Wirklich löschen', 'Delete for good')}</button></div>}
+    </div>
+  );
+}
 
 /** Alle Partien eines Spiels in der Serie: je Partie Datum, Plätze und Punkte */
 function KindSheet({ games, onClose }: { games: HistGame[]; onClose: () => void }) {

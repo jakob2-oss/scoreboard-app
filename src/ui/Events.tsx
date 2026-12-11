@@ -1,3 +1,4 @@
+import { Diagram } from './Diagrams';
 import { plural, tr } from '../i18n';
 import { useState } from 'react';
 import { act, useApp } from '../store';
@@ -56,6 +57,7 @@ export function Events() {
               <div className="seg" role="group" aria-label={tr('Art', 'Type')}>
                 {(['serie', 'liga', 'turnier'] as const).map(k => <button type="button" key={k} id={`kind-${k}`} aria-pressed={kind === k} onClick={() => setKind(k)}>{k === 'serie' ? tr('Serie', 'Series') : k === 'liga' ? tr('Liga', 'League') : tr('Turnier', 'Tournament')}</button>)}
               </div>
+              <Diagram kind={kind} id="kind-diagram" />
               <div className="ser-start">
                 <input id="series-name" value={name} maxLength={32} autoComplete="off" placeholder={kind === 'turnier' ? tr('Name des Turniers', 'Tournament name') : kind === 'liga' ? tr('Name der Liga', 'League name') : tr('Name der Serie', 'Series name')} onChange={e => setName(e.target.value)} />
                 <button className="primary" id="series-start" type="submit" disabled={!name.trim()}>{tr('Starten', 'Start')}</button>
