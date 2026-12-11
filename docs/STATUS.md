@@ -10,6 +10,7 @@ Wird am Ende jeder Arbeitseinheit aktualisiert. Stand: 06.12.2026 (Version 0.12.
   - Auswahlknöpfe mit mehr Kontrast (`--seg-on`, `--seg-track`)
   - Siegerbild: Der Otter setzt dem Sieger die Krone auf (`crowning`), bei Partie, Serie und Turnier
   - Turnier: „Turnier mit Gruppenphase“; Tischgröße, Weiterkommende, Best of und Gruppenphase während des Turniers änderbar (`reconfigure`); gespielte Tische öffnen ihre Partie; Endstand mit Leistung
+  - Turnier: Ergebnisse zurücknehmen und neu setzen (`canReset`, `resetMatch`), nur wenn keine spätere Runde darauf aufbaut
 - **Alle Plätze ausspielen** (11.12.): Schalter bei Duellen und nach der Gruppenphase. Verlierer jeder K.-o.-Runde spielen in einem eigenen Baum
   um die folgenden Plätze weiter („Platz 5 bis 8“, „Spiel um Platz 3“), gleichzeitig mit dem Hauptbaum. Endstand mit festen Plätzen (`bracket.ts`: `places`, `tier`, `placed`, `tierName`).
 - **Turnier-Ausbau und Löschen** (11.12.)

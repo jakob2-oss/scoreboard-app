@@ -4,7 +4,7 @@ import type { Category, End, GameEvent, Player, Result, Tally, Template } from '
 import { haptic } from './lib/device';
 import { entryMode, setEntryMode, playerPages, setPlayerPages, quipLevel, type EntryMode, type QuipLevel } from './lib/modes';
 import { quip, type QuipEvent } from './game/quips';
-import { champion, createBracket, findMatch, reconfigure, recordGame, setWinners, type Bracket, type BracketOpts, type BracketPatch } from './game/bracket';
+import { champion, createBracket, findMatch, reconfigure, recordGame, resetMatch, setWinners, type Bracket, type BracketOpts, type BracketPatch } from './game/bracket';
 import { addMark, createTally, noteLast, noteMark, removeMark, settle, undoMark } from './game/tally';
 import { cutsOf, matchdays, type HistGame, type SeriesSort, type TimeFilter } from './game/stats';
 import { configOf, copyAsOwn, defaultFreeConfig, makeFreeTemplate, updateFreeTemplate, type FreeConfig } from './game/templates';
@@ -735,6 +735,13 @@ export function createStore(repo: Repo, clock: Clock = realClock, prefs: Prefs =
       const b = reconfigure(e.bracket, patch, clock.uid);
       actions.updateEventRaw({ ...e, bracket: b, updatedAt: clock.now() });
       actions.bracketToast(e.bracket, b);
+    },
+    /** Ergebnis eines Tisches zurücknehmen (nur solange keine spätere Runde darauf aufbaut) */
+    bracketReset(eventId: string, matchId: string) {
+      const e = state.events.find(x => x.id === eventId); if (!e?.bracket) return;
+      const b = resetMatch(e.bracket, matchId); if (b === e.bracket) return;
+      actions.updateEventRaw({ ...e, bracket: b, updatedAt: clock.now() });
+      toast(tr('Ergebnis zurückgenommen', 'Result undone'));
     },
     /** Standardspiel des Turniers setzen oder aufheben */
     bracketGame(eventId: string, key: string | null) {

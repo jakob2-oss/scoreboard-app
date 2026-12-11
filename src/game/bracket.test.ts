@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { champion, createBracket, plannedRounds, reconfigure, standings, tierName, recordGame, roundName, setWinners } from './bracket';
+import { champion, createBracket, plannedRounds, canReset, reconfigure, resetMatch, standings, tierName, recordGame, roundName, setWinners } from './bracket';
 
 const uidGen = () => { let n = 0; return () => 'm' + (++n); };
 const win = (a: string, b: string) => [{ playerId: a, place: 1 }, { playerId: b, place: 2 }];
@@ -137,5 +137,37 @@ describe('Turnier im K.-o.-System', () => {
     b = reconfigure(b, { groupGames: 1, groupAdvance: 2 }, uid);
     expect(b.rounds).toHaveLength(2);
     expect(b.rounds[1].matches.map(m => m.players)).toEqual([['a', 'd'], ['b', 'c']]);
+  });
+  it('Ergebnis zurücknehmen nur, wenn nichts darauf aufbaut: erst das Finale, dann das Halbfinale', () => {
+    const uid = uidGen();
+    let b = createBracket(['a', 'b', 'c', 'd'], { size: 2, advance: 1, bestOf: 1, places: true }, uid);
+    const [s1, s2] = b.rounds[0].matches;
+    b = setWinners(b, s1.id, ['a'], uid);
+    expect(canReset(b, s1.id)).toBe(true);
+    b = setWinners(b, s2.id, ['d'], uid);
+    expect(b.rounds).toHaveLength(2);
+    expect(canReset(b, s1.id)).toBe(true);          // Finale noch leer
+    const fin = b.rounds[1].matches[0];
+    b = setWinners(b, fin.id, ['d'], uid);
+    expect(canReset(b, s1.id)).toBe(false);         // Finale entschieden
+    expect(canReset(b, fin.id)).toBe(true);
+    b = resetMatch(b, s1.id); expect(b.rounds).toHaveLength(2);   // unverändert
+    b = resetMatch(b, fin.id);
+    expect(b.rounds[1].matches[0].winners).toBeNull();
+    b = resetMatch(b, s1.id);
+    expect(b.rounds).toHaveLength(1);
+    expect(b.rounds[0].matches[0].winners).toBeNull();
+    expect(b.placed).toEqual({});
+    b = setWinners(b, s1.id, ['b'], uid);
+    expect(b.rounds[1].matches.map(m => m.players)).toEqual([['b', 'd'], ['a', 'c']]);
+  });
+  it('Zurücknehmen in der Gruppenphase leert Platzsummen', () => {
+    const uid = uidGen();
+    let b = createBracket(['a', 'b', 'c', 'd'], { size: 2, advance: 1, bestOf: 1, groups: { count: 1, games: 2, advance: 1 } }, uid);
+    const g = b.rounds[0].matches[0];
+    b = recordGame(b, g.id, 'x', ['a', 'b', 'c', 'd'].map((playerId, i) => ({ playerId, place: i + 1 })), uid);
+    expect(canReset(b, g.id)).toBe(true);
+    b = resetMatch(b, g.id);
+    expect(b.rounds[0].matches[0]).toMatchObject({ games: [], pts: {}, winners: null });
   });
 });

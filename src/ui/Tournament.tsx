@@ -1,7 +1,7 @@
 import { shown, tr } from '../i18n';
 import { useMemo, useState } from 'react';
 import { act, useApp } from '../store';
-import { advanceOf, champion, createBracket, groupLetter, groupTable, plannedRounds, roundName, standings, tierName, winsNeeded, type Bracket, type Match } from '../game/bracket';
+import { advanceOf, canReset, champion, createBracket, groupLetter, groupTable, plannedRounds, roundName, standings, tierName, winsNeeded, type Bracket, type Match } from '../game/bracket';
 import { GAMES } from '../game/games';
 import type { GameEvent, Template } from '../model/types';
 import { Avatar } from './Avatar';
@@ -117,10 +117,7 @@ export function TournamentView({ ev, trophy = true }: { ev: GameEvent; trophy?: 
   const b = ev.bracket!;
   const [open, setOpen0] = useState<string | null>(null), [game, setGame] = useState<string | null>(null);
   // Entschiedener Tisch mit genau einer gespielten Partie: direkt die Partie zeigen
-  const setOpen = (id: string) => {
-    const x = b.rounds.flatMap(r => r.matches).find(y => y.id === id), played = x ? x.games.filter(g => history.some(h => h.id === g)) : [];
-    if (x?.winners && played.length === 1) setGame(played[0]); else setOpen0(id);
-  };
+  const setOpen = setOpen0;
   const shownGame = game ? history.find(h => h.id === game) : undefined;
   const total = b.rounds[0].matches.reduce((a, m) => a + m.players.length, 0);
   const champ = champion(b), m = open ? b.rounds.flatMap(r => r.matches).find(x => x.id === open) : undefined;
@@ -213,9 +210,14 @@ function MatchSheet({ ev, b, m, title, onClose, onGame }: { ev: GameEvent; b: Br
               <button key={t.key} className="tn-game" onClick={() => { onClose(); act().bracketPlay(ev.id, m.id, t); }}><GameIcon icon={ic.icon} tint={ic.tint} /><span>{shown(t.name)}</span></button>
             ); })}
           </div>}
-          <div className="eyebrow">{need > 1 ? tr(`Die ${need} Besten von Hand`, `Pick the top ${need} by hand`) : tr('Sieger von Hand', 'Pick the winner by hand')}</div>
-          <div className="chips">{m.players.map(id => <button key={id} className="chip" aria-pressed={win.includes(id)} onClick={() => tap(id)}>{playerOf(players, id).name}</button>)}</div>
-          <div className="pad-actions"><button className="secondary" id="tn-set" disabled={win.length !== need} onClick={() => { act().bracketWinners(ev.id, m.id, win); onClose(); }}>{tr('Eintragen', 'Enter')}</button></div>
+          {!m.winners && <>
+            <div className="eyebrow">{need > 1 ? tr(`Die ${need} Besten von Hand`, `Pick the top ${need} by hand`) : tr('Sieger von Hand', 'Pick the winner by hand')}</div>
+            <div className="chips">{m.players.map(id => <button key={id} className="chip" aria-pressed={win.includes(id)} onClick={() => tap(id)}>{playerOf(players, id).name}</button>)}</div>
+            <div className="pad-actions"><button className="secondary" id="tn-set" disabled={win.length !== need} onClick={() => { act().bracketWinners(ev.id, m.id, win); onClose(); }}>{tr('Eintragen', 'Enter')}</button></div>
+          </>}
+          {(m.winners || m.games.length > 0) && canReset(b, m.id) && <div className="menu-list hist-del">
+            <button className="warn" id="tn-reset" onClick={() => act().bracketReset(ev.id, m.id)}>{tr('Ergebnis zurücknehmen', 'Undo result')}</button>
+          </div>}
         </div>
       </div>
     </>

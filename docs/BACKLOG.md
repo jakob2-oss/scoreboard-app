@@ -95,6 +95,7 @@ Szene, Farbe und Muster wählbar, Spielseite mit Regeln, Bearbeiten und Löschen
 - [ ] **Spielerprofile gestaltbar:** Profilbild und Farbe je Spieler frei wählbar.
   - Offline-Version: bei allen Spielern.
   - Später mit Accounts: nur das eigene Profil und Offline-Spieler (ohne Account).
+- [ ] **Online mit Accounts:** Gastgeber schreibt, andere schauen live zu; Spieler per Einladungslink übertragen (Entwurf in ENTSCHEIDUNGEN.md).
 - Feste Spielseiten bleiben unverändert. Anpassungen daran werden als eigenes Spiel gespeichert (umgesetzt 12.11.).
 - [x] **Spielsuche** auf der Startseite (feste, Endwertungen, eigene Spiele; ohne Groß-/Kleinschreibung und Akzente).
 - [x] **Festes Spiel als eigenes Spiel anpassen:** Kopie mit Regeln, Schnelltasten und Bild des Originals, sofort in Bearbeitung.

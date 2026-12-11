@@ -508,3 +508,11 @@ Ohne Rivalen steht gleich die Auswahl da. Der Ring der Spiele nutzt eine feste, 
 - Endstand im Turnier zeigt die Leistung über alle Turnierpartien; bei Ergebnissen von Hand bleibt sie leer.
 - Siegerbild: Bei genau einem Sieger krönt der Otter ihn; bei Gleichstand bleibt der Otter mit Krone.
 
+- Turnierergebnis zurücknehmen: nur wenn alle späteren Runden noch offen sind (erst Finale und Platzspiele, dann Halbfinale).
+  Spätere leere Runden verschwinden, die Plätze werden neu berechnet. Gespielte Partien bleiben im Verlauf und in der Statistik.
+
+## Online mit Accounts (Entwurf 11.12.2026, noch nicht umgesetzt)
+- Lokal zuerst bleibt: Jede Partie gehört einem Gerät (Gastgeber), nur dieses schreibt. Andere sehen live zu.
+- Später optional: Mitspieler tragen nur die eigene Zeile ein (eine Zelle hat genau einen Besitzer, daher keine Konflikte).
+- Spieler übertragen: Einladungslink je lokalem Spieler; wer ihn annimmt, verknüpft sein Konto mit diesem Spieler,
+  die bisherigen Partien werden ihm zugeordnet. Zusammenführen nur mit Zustimmung beider Seiten.
