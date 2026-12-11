@@ -1,11 +1,13 @@
 import { shown, tr } from '../i18n';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { act, useApp } from '../store';
 import { MAX_KEYS, MAX_STEPS, STEP_CHOICES, TABLE_START, fallbackName, isTableKind, makeFreeTemplate, stepsOf, updateFreeTemplate } from '../game/templates';
 import type { End, Template } from '../model/types';
 import { GameRecords } from './Records';
 import { GamePage } from './GamePage';
-import { FREE_ICON, FREE_SCENE, LOOK_COLORS, LOOK_PATTERNS, ownArt, lookOf } from './art';
+import { FREE_ICON, FREE_SCENE, LOOK_COLORS, LOOK_PATTERNS, MOTIFS, MOTIF_NAMES, motifIcon, ownArt, lookOf } from './art';
+import { bannerFromFile } from '../lib/photo';
+import type { Motif } from '../model/types';
 import { names } from './Home';
 import { gameDef } from '../game/games';
 import { PlayOptions } from './EndPicker';
@@ -76,6 +78,7 @@ export function Setup() {
   const editing = useApp().setupEditing, setEditing = (on: boolean) => act().setSetupEditing(on);
   const [confirm, setConfirm] = useState(false);
   const [ownStep, setOwnStep] = useState('');
+  const file = useRef<HTMLInputElement>(null);
   const [note, setNote] = useState('');
   const [keyName, setKeyName] = useState('');
   const [keyOp, setKeyOp] = useState<'add' | 'set' | 'mul'>('add');
@@ -92,7 +95,9 @@ export function Setup() {
   const valid = (setup.mode !== 'result' && isTableKind(setup.kind)) || endKind === 'none' || endKind === 'categories' || endValue > 0;
 
   // Aussehen: eigene Spiele und neue Vorlagen bekommen Szene und Icon aus Name, Farbe und Muster
-  const art = setupTemplate ? ownArt(own?.key ?? 'neu', setup.name || own?.name || tr('Eigenes Spiel', 'Own game'), { ...own?.params, look: setup.look ?? own?.params?.look }) : null;
+  // Motiv passend zur Spielart (Karten, Würfel, Brett), sonst zur Wertung, bis eins gewählt ist
+  const kindMotif: Motif = setup.family === 'karten' ? 'karten' : setup.family === 'wuerfel' ? 'wuerfel' : setup.family === 'brett' ? 'figur' : setup.mode === 'result' ? 'pokal' : own?.scoring === 'categories' ? 'wuerfel' : setup.kind === 'lives' ? 'herz' : setup.kind === 'tokens' ? 'deckel' : setup.kind === 'rank' ? 'krone' : setup.kind === 'split' ? 'karten' : 'zettel';
+  const art = setupTemplate ? ownArt(own?.key ?? 'neu', setup.name || own?.name || tr('Eigenes Spiel', 'Own game'), { ...own?.params, look: setup.look ?? own?.params?.look }, kindMotif) : null;
   const scene = art ? art.scene : FREE_SCENE, icon = art ? art.icon : FREE_ICON, tint = art ? art.tint : FREE_TINT;
 
   // Ansicht eines eigenen Spiels
@@ -143,7 +148,17 @@ export function Setup() {
   };
   const look = lookOf(own?.key ?? 'neu', setup.look ?? own?.params?.look);
   // Neue Vorlage: das Aussehen der Vorschau mitspeichern, damit es nach dem Speichern gleich bleibt
-  const keepLook = () => { if (setupTemplate && !own && !setup.look) a.updateSetup({ look: { color: look.color, pattern: look.pattern } }); };
+  // Beim Speichern Farbe, Muster und Motiv festhalten; Kopien fester Spiele ohne eigenes Aussehen behalten ihr Bild
+  const keepLook = () => {
+    if (!setupTemplate || (own?.params?.base && !setup.look)) return;
+    a.updateSetup({ look: { color: look.color, pattern: look.pattern, motif: look.motif ?? kindMotif, ...(look.photo ? { photo: look.photo } : {}) } });
+  };
+  const setLook = (patch: Partial<NonNullable<typeof setup.look>>) => a.updateSetup({ look: { color: look.color, pattern: look.pattern, ...(look.motif ? { motif: look.motif } : {}), ...(look.photo ? { photo: look.photo } : {}), ...patch } });
+  const pickPhoto = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const f = e.target.files?.[0]; e.target.value = ''; if (!f) return;
+    const url = await bannerFromFile(f, 780, 600).catch(() => null);
+    if (url) setLook({ photo: url }); else a.notify(tr('Foto konnte nicht geladen werden', 'Could not load the photo'));
+  };
   const preview = [...setup.steps].sort((x, y) => y - x).map(n => -n).concat([...setup.steps].sort((x, y) => x - y));
   const result = setup.mode === 'result';
   const tableKind = !result && isTableKind(setup.kind);
@@ -159,7 +174,7 @@ export function Setup() {
   return (
     <GamePage id="s-setup" scene={scene} icon={icon} tint={tint} title={title} onBack={() => (own ? a.goBack(() => setEditing(false)) : a.goBack(a.goHome))}
       dock={<>
-        {own && <button className="primary" id="setup-save" disabled={!valid} onClick={() => { a.saveSetupHome(); setEditing(false); }}>{tr('Speichern', 'Save')}</button>}
+        {own && <button className="primary" id="setup-save" disabled={!valid} onClick={() => { keepLook(); a.saveSetupHome(); setEditing(false); }}>{tr('Speichern', 'Save')}</button>}
         {!own && setupTemplate && <button className="primary" id="setup-save" disabled={!valid || !setup.name.trim()} onClick={() => { keepLook(); a.saveNewTemplate(); }}>{tr('Speichern', 'Save')}</button>}
         {!setupTemplate && <button className="primary" id="setup-next" disabled={!valid} onClick={() => a.setupNext()}>{tr('Spieler wählen', 'Choose players')}</button>}
       </>}>
@@ -309,11 +324,17 @@ export function Setup() {
           {setupTemplate && (
             <div className="field">
               <label>{tr('Aussehen', 'Look')}</label>
+              <div className="motifs" id="look-motifs">
+                {MOTIFS.map(m => <button key={m} className="motif" id={`motif-${m}`} aria-pressed={(look.motif ?? kindMotif) === m} aria-label={MOTIF_NAMES[m]} onClick={() => setLook({ motif: m })}
+                  dangerouslySetInnerHTML={{ __html: motifIcon(m, look.color, setup.name || own?.name || '?') }} />)}
+              </div>
               <div className="look-colors">
-                {LOOK_COLORS.map(c => <button key={c} className="look-c" style={{ background: c }} aria-label={tr('Farbe', 'Color')} aria-pressed={look.color === c} onClick={() => a.updateSetup({ look: { color: c, pattern: look.pattern } })} />)}
+                {LOOK_COLORS.map(c => <button key={c} className="look-c" style={{ background: c }} aria-label={tr('Farbe', 'Color')} aria-pressed={look.color === c} onClick={() => setLook({ color: c })} />)}
               </div>
               <div className="chips">
-                {LOOK_PATTERNS.map(p => <button key={p} className="chip" aria-pressed={look.pattern === p} onClick={() => a.updateSetup({ look: { color: look.color, pattern: p } })}>{PATTERN_NAMES[p]}</button>)}
+                {LOOK_PATTERNS.map(p => <button key={p} className="chip" aria-pressed={!look.photo && look.pattern === p} onClick={() => setLook({ pattern: p, photo: null })}>{PATTERN_NAMES[p]}</button>)}
+                <button className="chip" id="look-photo" aria-pressed={!!look.photo} onClick={() => file.current?.click()}>{tr('Eigenes Foto', 'Own photo')}</button>
+                <input ref={file} type="file" accept="image/*" hidden onChange={pickPhoto} />
               </div>
             </div>
           )}

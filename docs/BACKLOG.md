@@ -148,7 +148,7 @@ Erstellungsmodus, fehlende Bausteine:
 - [x] Block: Summen und Platzierungen unten auf dieselbe Skala wie die Kacheln.
 - [x] Spielende: bei allen Spielen „Offen“ als Standard, dazu immer ein freies Limit (Runden oder Punkte) eingebbar.
 - [x] Untertitel (Runde …) bei allen Spielen entfernen; steht in den Ansichten selbst.
-- [ ] Standard ist überall die eigens gestaltete Eingabe im Block; Einzelerfassung ist die Alternative. (je Spiel in L3 bis L10)
+- [x] Standard ist überall die eigens gestaltete Eingabe im Block bzw. im Zettel; Spielerseiten sind die Alternative (Spielmenü).
 
 ### L2 Wizard
 - [x] Sehr gut wie es ist. Standard: im Block eintragen, Einzelerfassung als Alternative.

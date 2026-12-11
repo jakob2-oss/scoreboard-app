@@ -499,3 +499,12 @@ Ohne Rivalen steht gleich die Auswahl da. Der Ring der Spiele nutzt eine feste, 
 - Alle Plätze ausspielen: Verliererbäume laufen in denselben Runden wie der Hauptbaum, das Turnier wird also nicht länger.
   Nur bei Duellen (auch nach der Gruppenphase), nicht bei Tischen. Wer in der Gruppenphase ausscheidet, spielt nicht um Plätze.
 
+## Eingabe im Zettel, Motive, Krönung (11.12.2026)
+- Standard ist die Eingabe direkt im Zettel; Spielerseiten sind eine Option im Spielmenü und gelten für alle Spiele.
+  Wizard, Binokel und Rollen-Spiele brauchen die Seiten weiter, dort gibt es den Schalter nicht.
+- Eigene Spiele: Motiv folgt zuerst der Spielart (Karten, Würfel, Brett), sonst der Wertung (Leben: Herz, Deckel: Deckel,
+  Ergebnis: Pokal, Rang: Krone, Zwei Werte: Karten). Ein gewähltes Motiv bleibt. Foto ersetzt nur das große Bild, das Icon bleibt das Motiv.
+- Format im laufenden Turnier: Tischgröße und Weiterkommende gelten ab der nächsten Runde, Best of und Partien je Gruppe sofort.
+- Endstand im Turnier zeigt die Leistung über alle Turnierpartien; bei Ergebnissen von Hand bleibt sie leer.
+- Siegerbild: Bei genau einem Sieger krönt der Otter ihn; bei Gleichstand bleibt der Otter mit Krone.
+

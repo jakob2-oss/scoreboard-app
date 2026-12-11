@@ -55,6 +55,15 @@ const check = (name, ok, detail = '') => { console.log((ok ? '✓ ' : '✗ ') + 
   await p.click('#new-own');
   check('Einstellungen offen', await p.isVisible('#s-setup'));
   await p.fill('#setup-name', 'Testspiel');
+  check('Aussehen: Motiv Zettel vorgewählt', (await p.getAttribute('#motif-zettel', 'aria-pressed')) === 'true');
+  await p.click('#family-karten'); await p.waitForTimeout(100);
+  check('Aussehen: Spielart Karten wählt Karten-Motiv', (await p.getAttribute('#motif-karten', 'aria-pressed')) === 'true');
+  await p.click('#motif-wuerfel'); await p.click('#family-none'); await p.waitForTimeout(100);
+  check('Aussehen: gewähltes Motiv bleibt', (await p.getAttribute('#motif-wuerfel', 'aria-pressed')) === 'true');
+  await p.setInputFiles('#s-setup input[type=file]', require('path').join(__dirname, '../docs/store/kopfzeile.png')); await p.waitForTimeout(600);
+  check('Aussehen: eigenes Foto als Bild', (await p.getAttribute('#look-photo', 'aria-pressed')) === 'true' && (await p.locator('#s-setup .scene image').count()) === 1);
+  await shot('01c-setup-photo');
+  await p.click('#s-setup .chip >> text=Punkte'); await p.click('#motif-zettel'); await p.waitForTimeout(100);
   await shot('01b-setup');
   check('Vorlage ohne Spielende, dafür Schnelltasten', !(await p.isVisible('#setup-end')) && (await raw('#s-setup')).includes('Schnelltasten'));
   await p.click('#setup-save'); await p.waitForTimeout(300);
