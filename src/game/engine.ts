@@ -1,5 +1,5 @@
 import { shown, tr, ordinal } from '../i18n';
-import type { Category, Entry, Game, Player, Round, SheetRow, SplitField, Template } from '../model/types';
+import type { Category, End, Entry, Game, Player, Round, SheetRow, SplitField, Template } from '../model/types';
 import type { Clock } from '../lib/id';
 import { wizardOrder, wizardRounds, wizardScore } from '../rules/wizard';
 
@@ -549,6 +549,19 @@ export function endState(s: GameState): EndState | null {
     if (!hit.length) return null;
     const last = rounds[rounds.length - 1];
     const full = !!last && roundFull(s, last.id);
+    if (end.extra) {
+      // Ziel in Runde k erreicht (alle Runden bis k vollständig), dann zählt noch Runde k + 1
+      const run: Record<string, number> = {}; let k = -1, who: Player[] = [];
+      for (let i = 0; i < rounds.length && k < 0; i++) {
+        if (!roundFull(s, rounds[i].id)) break;
+        for (const p of seated(s)) run[p.id] = (run[p.id] ?? 0) + (scoreOf(s, rounds[i].id, p.id) ?? 0);
+        who = seated(s).filter(p => run[p.id] >= end.value); if (who.length) k = i;
+      }
+      if (k < 0) return null;
+      const names = who.map(p => p.name).join(', ');
+      const fin = rounds[k + 1], over = !!fin && roundFull(s, fin.id);
+      return { done: over, text: tr(`${names} bei ${end.value}`, `${names} reached ${end.value}`) + (over ? '' : tr('. Noch eine Runde', '. One more round')) };
+    }
     return { done: full, text: tr(`${hit.map(p => p.name).join(', ')} bei ${end.value}`, `${hit.map(p => p.name).join(', ')} reached ${end.value}`) + (full ? '' : tr('. Runde noch zu Ende eintragen', '. Finish entering the round')) };
   }
   return null;
@@ -800,6 +813,11 @@ export function setField(s: GameState, roundId: string, playerId: string, field:
     ? s.entries.map(e => (e !== existing ? e : { ...e, updatedAt: t, values: { ...e.values, [field]: v } }))
     : [...s.entries, { id: clock.uid(), createdAt: t, updatedAt: t, gameId: s.game.id, roundId, playerId, values: { [field]: v } }];
   return { ...s, game: touch(s, clock), entries };
+}
+
+/** Spielende während der Partie ändern (Limit, Rundenzahl, noch eine Runde) */
+export function setEnd(s: GameState, end: End, clock: Clock): GameState {
+  return { ...s, game: { ...touch(s, clock), rules: { ...s.game.rules, end } } };
 }
 
 export function setWin(s: GameState, win: 'high' | 'low', clock: Clock): GameState {

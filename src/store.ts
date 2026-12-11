@@ -1,6 +1,6 @@
 import { shown, tr } from './i18n';
 import { useSyncExternalStore } from 'react';
-import type { Category, GameEvent, Player, Result, Tally, Template } from './model/types';
+import type { Category, End, GameEvent, Player, Result, Tally, Template } from './model/types';
 import { haptic } from './lib/device';
 import { entryMode, setEntryMode, quipLevel, type EntryMode, type QuipLevel } from './lib/modes';
 import { quip, type QuipEvent } from './game/quips';
@@ -12,7 +12,7 @@ import { realClock, type Clock } from './lib/id';
 import { gameDef } from './game/games';
 import { PLAYER_COLORS, pastel } from './lib/color';
 import {
-  isRanks, rankIn, setOrder, isDoubled, forbiddenBid, restScores, enderOf, skatScores, SKAT_GAMES, dealScores, bockLeft, dealerOf, sendOut, chicLoss, blockEntry, catChoices, gebotOf, zeroWins, roundWins, playedRounds, bidTurn, isTable, isLives, loseLife, fire, giveTokens, schockOut, returnTokens, tokenState, lifeState, moveSeat, createTeamGame, membersOf, playsIn, isTeamGame, notesOf, noteKey, isNoteField, setNotes, upperSum, bidPhase, fieldsOf, hasFields, isSplit, fieldLabel, restOf, addRound, addCategory, isCats, phaseIn, removeCategory, setPhase, anyScore, ranking, createGame, isResultOnly, sheetOf, fieldOf, inputOrder, isBids, setField, defaultRef, finish, liveRounds, nextStep, restore, roundFull, roundNumber, scoreOf, seated, setScore, setWin,
+  isRanks, rankIn, setOrder, setEnd, isDoubled, forbiddenBid, restScores, enderOf, skatScores, SKAT_GAMES, dealScores, bockLeft, dealerOf, sendOut, chicLoss, blockEntry, catChoices, gebotOf, zeroWins, roundWins, playedRounds, bidTurn, isTable, isLives, loseLife, fire, giveTokens, schockOut, returnTokens, tokenState, lifeState, moveSeat, createTeamGame, membersOf, playsIn, isTeamGame, notesOf, noteKey, isNoteField, setNotes, upperSum, bidPhase, fieldsOf, hasFields, isSplit, fieldLabel, restOf, addRound, addCategory, isCats, phaseIn, removeCategory, setPhase, anyScore, ranking, createGame, isResultOnly, sheetOf, fieldOf, inputOrder, isBids, setField, defaultRef, finish, liveRounds, nextStep, restore, roundFull, roundNumber, scoreOf, seated, setScore, setWin,
   type BidField, type GameState, type RoundRef
 } from './game/engine';
 import type { Repo } from './db';
@@ -54,7 +54,7 @@ export interface AppState {
   page: number;
   edit: Edit | null;
   pad: boolean;
-  sheet: 'menu' | 'result' | 'cats' | 'notes' | 'ranks' | 'winner' | 'tokens' | 'tricks' | 'catpick' | 'bidder' | 'ender' | 'deal' | 'skat' | 'rest' | 'xsheet' | 'catturn' | null;
+  sheet: 'menu' | 'result' | 'cats' | 'notes' | 'ranks' | 'winner' | 'tokens' | 'tricks' | 'catpick' | 'bidder' | 'ender' | 'deal' | 'skat' | 'rest' | 'xsheet' | 'catturn' | 'seats' | null;
   /** Tisch-Modus: Wer bekommt Deckel (Schocken), Feuer-Auswahl aktiv (Schwimmen) */
   tokenTo: string | null;
   fireMode: boolean;
@@ -1034,11 +1034,16 @@ export function createStore(repo: Repo, clock: Clock = realClock, prefs: Prefs =
     },
 
     // ---------- Menü & Ergebnis
-    openSheet(sheet: 'menu' | 'result' | 'cats' | 'notes' | 'ranks' | 'winner' | 'rest') {
+    openSheet(sheet: 'menu' | 'result' | 'cats' | 'notes' | 'ranks' | 'winner' | 'rest' | 'seats') {
       // Auf der Siegerseite spricht der Otter selbst; ein noch sichtbarer Spruch der letzten Runde verschwindet
       set({ sheet, pad: false, fireMode: false, chicMode: null, ...(sheet === 'result' && state.toast?.otter ? { toast: null } : {}) });
     },
     closeSheet() { set({ sheet: null, tokenTo: null }); },
+    setEnd(end: End) {
+      const g = state.game; if (!g) return;
+      const ng = setEnd(g, end, clock);
+      set({ game: ng, undo: [...state.undo.slice(-99), g] }); persist(ng);
+    },
     setWin(win: 'high' | 'low') {
       const g = state.game; if (!g || g.game.rules.win === win) return;
       const ng = setWin(g, win, clock);
@@ -1165,7 +1170,7 @@ export function createStore(repo: Repo, clock: Clock = realClock, prefs: Prefs =
       set({ events: state.events.map(x => (x.id === id ? e : x)) });
       repo.saveEvent(e).catch(() => toast(tr('Speichern auf dem Gerät nicht möglich', 'Could not save on this device')));
     },
-    updateEvent(id: string, patch: Partial<Pick<GameEvent, 'name' | 'points' | 'banner'>>) {
+    updateEvent(id: string, patch: Partial<Pick<GameEvent, 'name' | 'points' | 'banner' | 'bannerPhoto'>>) {
       const old = state.events.find(e => e.id === id); if (!old) return;
       if (patch.name !== undefined && !patch.name.trim()) return;
       const e = { ...old, ...patch, updatedAt: clock.now() };

@@ -6,7 +6,7 @@ const TEAM_COLORS = ['#97c4e3', '#f3a98f', '#86cbb8', '#f2cf86', '#bba8e6', '#ed
 import { IconBack } from './icons';
 
 /** Ziehen am Griff verschiebt den Spieler; die Liste ordnet sich beim Überqueren einer halben Zeile neu. */
-function useReorder(count: number) {
+export function useReorder(count: number, move: (from: number, to: number) => void = (a, b) => act().moveSelected(a, b)) {
   const drag = useRef<{ index: number; startY: number; rowH: number } | null>(null);
   const [state, setState] = useState<{ index: number; offset: number } | null>(null);
   const onDown = (index: number) => (e: React.PointerEvent<HTMLElement>) => {
@@ -18,8 +18,8 @@ function useReorder(count: number) {
   const onMove = (e: React.PointerEvent<HTMLElement>) => {
     const d = drag.current; if (!d) return;
     let dy = e.clientY - d.startY;
-    if (dy > d.rowH / 2 && d.index < count - 1) { act().moveSelected(d.index, d.index + 1); d.index++; d.startY += d.rowH; dy -= d.rowH; }
-    else if (dy < -d.rowH / 2 && d.index > 0) { act().moveSelected(d.index, d.index - 1); d.index--; d.startY -= d.rowH; dy += d.rowH; }
+    if (dy > d.rowH / 2 && d.index < count - 1) { move(d.index, d.index + 1); d.index++; d.startY += d.rowH; dy -= d.rowH; }
+    else if (dy < -d.rowH / 2 && d.index > 0) { move(d.index, d.index - 1); d.index--; d.startY -= d.rowH; dy += d.rowH; }
     setState({ index: d.index, offset: dy });
   };
   const onUp = () => { drag.current = null; setState(null); };

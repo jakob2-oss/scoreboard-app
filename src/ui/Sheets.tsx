@@ -23,6 +23,7 @@ import { toggleTheme, useTheme } from '../useTheme';
 import { Avatar } from './Avatar';
 import { IconBackspace, IconClose } from './icons';
 import type { QuickKey } from '../model/types';
+import { EndPicker, endEditable } from './EndPicker';
 
 /** Kategorie fester Spiele (Kniffel) in der Anzeigesprache */
 const shownCat = (s?: string) => (s ? shown(s) : undefined);
@@ -132,6 +133,7 @@ export function MenuSheet({ g }: { g: GameState }) {
           <button aria-pressed={win === 'low'} onClick={() => act().setWin('low')}>{tr('Niedrigste Summe', 'Lowest total')}</button>
         </div>
       </div>
+      {endEditable(g.game.rules) && <EndPicker end={g.game.rules.end} onChange={e => act().setEnd(e)} pointsOk={g.game.rules.scoring !== 'rank'} points={g.game.rules.end.type === 'target' ? g.game.rules.end.value : 500} />}
       <div className="menu-list">
         <button onClick={toggleTheme}>{tr('Design', 'Theme')} <small>{theme === 'dark' ? tr('Dunkel', 'Dark') : tr('Hell', 'Light')}</small></button>
         {blockEntry(g) && g.game.rules.scoring !== 'categories' && <button id="toggle-mode" onClick={() => act().setEntryMode(g.game.rules.key, entryMode(g.game.rules.key) === 'block' ? 'simple' : 'block')}>{tr('Eintragen', 'Entry')} <small>{entryMode(g.game.rules.key) === 'block' ? tr('Im Block', 'Whole round') : tr('Einzeln', 'One by one')}</small></button>}
@@ -139,6 +141,7 @@ export function MenuSheet({ g }: { g: GameState }) {
         <div className="menu-seg"><span>Otter</span><div className="seg" role="group" aria-label="Otter">
           {(['brav', 'frech', 'atzig'] as const).map(l => <button key={l} id={`quip-${l}`} aria-pressed={otter === l} onClick={() => { setQuipLevel(l); setOtter(l); }}>{l === 'brav' ? tr('Brav', 'Nice') : l === 'frech' ? tr('Frech', 'Cheeky') : tr('Atzig', 'Savage')}</button>)}
         </div></div>
+        {seated(g).length > 1 && <button id="open-seats" onClick={() => act().openSheet('seats')}>{tr('Reihenfolge am Tisch', 'Seating order')}</button>}
         {!!g.game.rules.params?.restTiles && <button id="open-rest" onClick={() => act().openSheet('rest')}>{tr('Reststeine verrechnen', 'Score unplayed tiles')}</button>}
         {g.game.rules.scoring === 'categories' && <button id="open-cats" onClick={() => act().openSheet('cats')}>{tr('Kategorien', 'Categories')}</button>}
         {g.game.rules.scoring === 'rounds' && !g.game.rules.params?.split && <button id="open-notes" onClick={() => act().openSheet('notes')}>{tr('Notizfelder', 'Note fields')} <small>{g.game.rules.params?.notes?.length || ''}</small></button>}

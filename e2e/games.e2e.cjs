@@ -60,9 +60,10 @@ async function run(lang, only) {
     await click(`[data-game="${key}"] >> nth=0`, 300);
     await snap('regeln');
     if (opts.end) await click(opts.end);
-    await click('#to-players', 300);
+    // Mit gemerkten Spielern heißt der Weg „Spieler“ neben „Los mit …“, sonst „Spieler wählen“
+    if (await has('#quick-start')) await click('#quick-start >> xpath=preceding-sibling::button[1]', 300); else await click('#to-players', 300);
     // Auswahl leeren, dann die gewünschten Spieler in Reihenfolge
-    for (const x of await p.locator('#s-players .chip[aria-pressed="true"], #s-players .order-row .rm').all()) { try { await x.click({ timeout: 300 }); } catch { /* weg */ } }
+    for (let k = 0; k < 12 && await p.locator('#s-players .order-row .rm').count(); k++) { await p.locator('#s-players .order-row .rm').first().click(); await p.waitForTimeout(60); }
     for (const nm of players) { await p.fill('#add-name', nm); await p.press('#add-name', 'Enter'); await p.waitForTimeout(60); }
     await snap('spieler');
     await click('#start-btn', 400);
@@ -273,12 +274,20 @@ PLAYS.romme = async ({ start, click, padRound, totals, finish, check }) => {
 };
 
 // Uno: wer rauskommt, bekommt die Kartenwerte der anderen; viel gewinnt
-PLAYS.uno = async ({ p, start, click, padRound, snap, totals, finish, check }) => {
+PLAYS.uno = async ({ p, start, click, padRound, snap, totals, finish, check, menu }) => {
   await start(['Anna', 'Ben', 'Cleo']);
   const win = async (i, v) => { await click('#round-go', 250); await snap('wer'); await click(`.rank-row >> nth=${i}`, 250); await padRound([v]); };
   await win(1, 87); await win(0, 45); await win(1, ['+50', '+20', 3]);
+  // Reihenfolge am Tisch mitten in der Partie: Cleo nach vorn ziehen, Summen wandern mit
+  await menu(); await click('#open-seats', 300); await snap('reihenfolge');
+  const grip = p.locator('.bsheet .order-row .grip').nth(2), bx = await grip.boundingBox();
+  await p.mouse.move(bx.x + bx.width / 2, bx.y + bx.height / 2); await p.mouse.down();
+  for (let k = 1; k <= 12; k++) { await p.mouse.move(bx.x + bx.width / 2, bx.y + bx.height / 2 - k * 12); await p.waitForTimeout(20); }
+  await p.mouse.up(); await click('.seats-done', 300);
+  const heads = (await p.locator('thead .pname, thead th .nm, thead th').allTextContents()).join(' ');
   const t = await totals();
-  check('Summen nach Regel', t.join(' ') === '45 160 0', t.join(' '));
+  check('Reihenfolge änderbar (Cleo vorn)', /Cleo.*Anna.*Ben/.test(heads), heads);
+  check('Summen nach Regel', t.join(' ') === '0 45 160', t.join(' '));
   check('Ergebnis: Ben gewinnt', (await finish(true)).includes('Ben'));
 };
 

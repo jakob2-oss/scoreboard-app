@@ -3,7 +3,7 @@ import type { Player, Template } from '../model/types';
 import type { Clock } from '../lib/id';
 import { TPL } from '../test/fixtures';
 import {
-  anyScore, canAddRound, createGame, currentRoundIndex, defaultRef, endState, finish, liveRounds, nextStep,
+  anyScore, canAddRound, createGame, setEnd, currentRoundIndex, defaultRef, endState, finish, liveRounds, nextStep,
   ranking, restore, roundFull, scoreOf, seated, setScore, setWin, totals, type GameState,
   addCategory, removeCategory, setPhase, phasesDone, upperSum, catTurn,
   loseLife, fire, lifeState, giveTokens, schockOut, tokenState, returnTokens, dealerOf, sendOut, chicLoss, setField, isDoubled, roundLow, dealScores, schafkopfValue, skatValue, skatScores, restScores, forbiddenBid
@@ -116,6 +116,26 @@ describe('Spielende und nächster Schritt', () => {
     expect(endState(s)).toMatchObject({ done: true });
     expect(nextStep(s)).toEqual({ kind: 'result' });
     expect(canAddRound(s)).toBe(false);
+  });
+  it('spielt nach Erreichen des Ziels noch eine Runde, wenn so eingestellt', () => {
+    const c = testClock();
+    let s = createGame(tpl('t500'), players('A', 'B'), c);
+    s = setEnd(s, { type: 'target', value: 500, extra: true }, c);
+    s = play(s, liveRounds(s)[0].id, [510, 20], c).s;
+    expect(endState(s)).toMatchObject({ done: false, text: 'A bei 500. Noch eine Runde' });
+    expect(canAddRound(s)).toBe(true);
+    s = play(s, 'new', [0, 600], c).s;
+    expect(endState(s)).toMatchObject({ done: true, text: 'A bei 500' });
+    expect(ranking(s)[0].player.name).toBe('B');
+    expect(canAddRound(s)).toBe(false);
+  });
+  it('Limit während der Partie ändern', () => {
+    const c = testClock();
+    let s = createGame(tpl('t500'), players('A', 'B'), c);
+    s = play(s, liveRounds(s)[0].id, [510, 20], c).s;
+    expect(endState(s)?.done).toBe(true);
+    s = setEnd(s, { type: 'target', value: 1000 }, c);
+    expect(endState(s)).toBeNull();
   });
   it('endet nach fester Rundenzahl', () => {
     const c = testClock();

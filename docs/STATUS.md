@@ -3,6 +3,16 @@
 Wird am Ende jeder Arbeitseinheit aktualisiert. Stand: 06.12.2026 (Version 0.12.0 auf Deutsch und Englisch; App Store vorbereitet, es fehlen nur Jakobs Schritte mit Apple-Account, siehe docs/APPSTORE.md)
 
 ## Fertig
+- **Limit, Balken und Banner** (11.12.)
+  - Spiele mit Punkteziel: Balken in der Summenzeile füllt sich bis zum Limit
+  - Spielende-Option „Danach noch eine Runde“: wer das Ziel erreicht, beendet die Runde, dann folgt eine ganze Runde (`End.extra`, `endState`)
+  - Spielende (Offen, Runden, Punkte, Limit) im Spielmenü während der Partie änderbar (`setEnd`)
+  - Banner einer Serie, Liga oder eines Turniers: Antippen öffnet die Motive, dazu ein eigenes Foto (`bannerPhoto`, 1170 × 450 JPEG auf dem Gerät)
+- **Reihenfolge am Tisch während der Partie** (11.12.): im Spielmenü für alle Spiele, Ziehen wie beim Spielstart; Summen wandern mit, der Geber folgt der neuen Reihenfolge
+- **App-Store-Prüfung vorbereitet** (10.12.)
+  - Privacy Manifest für das iPhone-Projekt (Datei-Zeitstempel und UserDefaults), sonst lehnt App Store Connect den Upload ab
+  - `docs/APPSTORE.md`: Altersfreigabe (selten derbe Sprache und Alkohol, voraussichtlich 13+), Hinweis für die Prüfer,
+    neuer Abschnitt „Updates“
 - **Spiele-Durchgang nach Anleitung** (08.12.)
   - `e2e/games.e2e.cjs` spielt alle 18 Spiele bis zum Ende nach den Regeln, rechnet die Summen nach und sucht im Englischen
     deutsche Wörter (`npm run e2e:games`, einzeln mit `GAME=skat LANG=en`); beide Sprachen bestanden

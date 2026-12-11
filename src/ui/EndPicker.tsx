@@ -15,7 +15,7 @@ export function EndPicker({ end, onChange, rounds = 10, points = 100, pointsOk =
   const type = (raw: string) => {
     const t = raw.replace(/\D/g, '').slice(0, 5); setText(t);
     const v = parseInt(t, 10);
-    if (v > 0 && kind !== 'none') onChange({ type: kind, value: v });
+    if (v > 0 && kind !== 'none') onChange(end.type === 'target' && kind === 'target' ? { ...end, value: v } : { type: kind, value: v });
   };
   return (
     <div className="field end-pick">
@@ -30,6 +30,10 @@ export function EndPicker({ end, onChange, rounds = 10, points = 100, pointsOk =
         <input id="end-value" inputMode="numeric" pattern="[0-9]*" aria-label={kind === 'rounds' ? tr('Anzahl Runden', 'Number of rounds') : tr('Punkte', 'Points')} value={text}
           onChange={e => type(e.target.value)} onBlur={() => { if (!(parseInt(text, 10) > 0)) setText(String(value || (kind === 'rounds' ? rounds : points))); }} />
         <span>{kind === 'rounds' ? tr('Runden', 'rounds') : tr('Punkten', 'points')}</span>
+      </label>}
+      {end.type === 'target' && <label className="switch-row end-extra">
+        <input type="checkbox" id="end-extra" checked={!!end.extra} onChange={e => onChange({ ...end, extra: e.target.checked || undefined })} />
+        <span className="t"><b>{tr('Danach noch eine Runde', 'One more round after that')}</b></span>
       </label>}
     </div>
   );
