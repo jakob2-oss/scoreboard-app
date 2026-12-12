@@ -547,3 +547,9 @@ Ohne Rivalen steht gleich die Auswahl da. Der Ring der Spiele nutzt eine feste, 
 ## 12.12.2026: Schrift eine Stufe feiner
 - Jost bleibt, alle Schnitte eine Stufe leichter (Fließtext 400 statt 500, Halbfett 500 statt 600, Fett 600 statt 700).
   Verglichen mit Josefin Sans und Barlow Semi Condensed: Jost feiner wirkt ruhiger, ohne den runden Charakter zu verlieren.
+
+## 12.12.2026: Startseiten-Kacheln als Spielkarten
+- Spielarten und Eigenes Spiel sind Karten auf einem kleinen Stapel, leicht schräg. Die Anzahl steht oben links wie der Kartenwert
+  (mit Karo), unten rechts ein Punkt. Serien und Strichlisten sind getönte Karten ohne Stapel.
+- Eigene Farben `--card*` für Hell (Kartenpapier) und Dunkel (Mitternacht etwas heller als die Fläche), damit Icons in beiden Modi lesbar bleiben.
+- Eigene Spiele stehen unter „Eigenes Spiel“ (mit Anzahl) und zusätzlich bei ihrer Spielart.
