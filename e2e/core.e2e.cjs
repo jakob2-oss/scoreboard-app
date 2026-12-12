@@ -673,7 +673,7 @@ const check = (name, ok, detail = '') => { console.log((ok ? '✓ ' : '✗ ') + 
   await p.click('#tally-settle'); await p.click('#tally-settle-yes'); await p.waitForTimeout(150);
   await p.click('#tally-0'); await p.click('#mark-note-skip'); await p.click('#s-tally .dock .secondary.wide'); await p.waitForTimeout(200);
   check('Strichliste: auf der Startseite', (await raw('.tally-row')).includes('Wetten') && (await raw('.tally-row')).includes('1 zu 0'));
-  check('Strichlisten unter den Spielen', await p.evaluate(() => { const g = [...document.querySelectorAll('.grp-head')].map(x => x.id); return g[g.length - 1] === 'grp-tallies'; }));
+  check('Strichlisten unter den Spielen', await p.evaluate(() => { const g = [...document.querySelectorAll('.tile-head')].map(x => x.id); return g[g.length - 1] === 'grp-tallies'; }));
   await p.click('#grp-tallies');
   check('Strichlisten einklappbar', !(await p.isVisible('.tally-row')) && !(await p.isVisible('#tally-new')));
   await p.click('#grp-tallies');
@@ -819,7 +819,7 @@ const check = (name, ok, detail = '') => { console.log((ok ? '✓ ' : '✗ ') + 
   await p.click('#s-setup [aria-label="Zurück"]'); await p.waitForTimeout(150);
   check('zurück zur Seite des Originals', await p.isVisible('#s-gamepage'));
   await p.click('#s-gamepage [aria-label="Zurück"]'); await p.waitForTimeout(150);
-  check('Kopie steht bei den Kartenspielen, Original unverändert', (await raw('#grp-karten + .list')).includes('Rommé Hausregel') && (await raw('[data-game="romme"]')).includes('Rommé'));
+  check('Kopie steht bei den Kartenspielen, Original unverändert', (await raw('[data-panel="karten"]')).includes('Rommé Hausregel') && (await raw('[data-game="romme"]')).includes('Rommé'));
   check('Kopie steht auch unter Eigenes Spiel', (await raw('#my-games')).includes('Rommé Hausregel'));
   await p.click('.row[data-own] >> text=Rommé Hausregel'); await p.click('#tpl-delete'); await p.click('#tpl-delete-yes'); await p.waitForTimeout(200);
 

@@ -3,7 +3,7 @@ import { heroSvg } from '../components/heroSvg';
 import { LiveSeries } from './Events';
 import { bannerHtml } from './banners';
 import { TallyMarks, TallyRows } from './Tally';
-import { useState } from 'react';
+import { Fragment, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { act, useApp } from '../store';
 import { describeTemplate } from '../game/templates';
@@ -125,37 +125,32 @@ export function Home() {
                 </button>
               ); })}
             </Section>
-            <div className="tile-grid" id="game-tiles">
-              {FAMILIES.map(f => {
+            <TileGrid id="game-tiles" isOpen={isOpen} onToggle={toggle} tiles={[
+              ...FAMILIES.map((f): TileDef => {
                 const fixed = GAMES.filter(d => d.family === f.id), own = templates.filter(t => familyOf(t) === f.id);
-                return (
-                  <Tile key={f.id} id={f.id} title={f.label} count={fixed.length + own.length} open={isOpen(f.id)} onToggle={toggle}
-                    icons={fixed.slice(0, 3).map(d => <GameIcon key={d.template.key} icon={GAME_ART[d.template.key].icon} tint={d.tint} />)}>
-                    {fixed.map(d => <GameRow key={d.template.key} d={d} />)}
-                    {own.map(t => <OwnRow key={t.key} t={t} />)}
-                  </Tile>
-                );
-              })}
-              <Tile id="own" title={tr('Eigenes Spiel', 'Own game')} count={templates.length} open={isOpen('own')} onToggle={toggle} listId="my-games"
-                icons={templates.length ? templates.slice(0, 3).map(t => { const ic = ownArt(t.key, t.name, t.params); return <GameIcon key={t.key} icon={ic.icon} tint={ic.tint} />; }) : [<span key="plus" className="plus-ic tile-plus" aria-hidden="true">+</span>]}>
-                {templates.map(t => <OwnRow key={t.key} t={t} />)}
-                <button className="row tpl new-own" id="new-own" onClick={() => act().openSetup(true)}>
-                  <span className="plus-ic" aria-hidden="true">+</span>
-                  <span className="t"><b>{tr('Eigenes Spiel erstellen', 'Create your own game')}</b></span>
-                </button>
-              </Tile>
-            </div>
-            <div className="tile-grid side" id="side-tiles">
-              <Tile id="series" title={lives.length > 1 ? tr('Laufende Serien', 'Running series') : tr('Laufende Serie', 'Running series')} count={lives.length} open={isOpen('series')} onToggle={toggle} listId="live-list"
-                icons={lives.length ? lives.slice(0, 2).map(e => <span key={e.id} className="ser-bicon" dangerouslySetInnerHTML={{ __html: bannerHtml(e) }} />) : [<TrophyMark key="t" />]}>
-                {lives.map((e, i) => <LiveSeries key={e.id} ev={e} first={i === 0} compact />)}
-                {!lives.length && <button className="row" id="series-go" onClick={() => act().openTab('events')}><span className="t"><b>{tr('Keine Serie läuft', 'No series running')}</b></span><Chevron /></button>}
-              </Tile>
-              <Tile id="tallies" title={tr('Strichlisten', 'Tallies')} count={tallies.length} open={isOpen('tallies')} onToggle={toggle} listId="tally-list"
-                icons={[<TallyMarks key="m" n={5} />]}>
-                <TallyRows />
-              </Tile>
-            </div>
+                return { id: f.id, title: f.label, count: fixed.length + own.length,
+                  icons: fixed.slice(0, 3).map(d => <GameIcon key={d.template.key} icon={GAME_ART[d.template.key].icon} tint={d.tint} />),
+                  body: <>{fixed.map(d => <GameRow key={d.template.key} d={d} />)}{own.map(t => <OwnRow key={t.key} t={t} />)}</> };
+              }),
+              { id: 'own', title: tr('Eigenes Spiel', 'Own game'), count: templates.length, listId: 'my-games',
+                icons: templates.length ? templates.slice(0, 3).map(t => { const ic = ownArt(t.key, t.name, t.params); return <GameIcon key={t.key} icon={ic.icon} tint={ic.tint} />; }) : [<span key="plus" className="plus-ic tile-plus" aria-hidden="true">+</span>],
+                body: <>
+                  {templates.map(t => <OwnRow key={t.key} t={t} />)}
+                  <button className="row tpl new-own" id="new-own" onClick={() => act().openSetup(true)}>
+                    <span className="plus-ic" aria-hidden="true">+</span>
+                    <span className="t"><b>{tr('Eigenes Spiel erstellen', 'Create your own game')}</b></span>
+                  </button>
+                </> },
+            ]} />
+            <TileGrid id="side-tiles" side isOpen={isOpen} onToggle={toggle} tiles={[
+              { id: 'series', title: lives.length > 1 ? tr('Laufende Serien', 'Running series') : tr('Laufende Serie', 'Running series'), count: lives.length, listId: 'live-list',
+                icons: lives.length ? lives.slice(0, 2).map(e => <span key={e.id} className="ser-bicon" dangerouslySetInnerHTML={{ __html: bannerHtml(e) }} />) : [<TrophyMark key="t" />],
+                body: <>
+                  {lives.map((e, i) => <LiveSeries key={e.id} ev={e} first={i === 0} compact />)}
+                  {!lives.length && <button className="row" id="series-go" onClick={() => act().openTab('events')}><span className="t"><b>{tr('Keine Serie läuft', 'No series running')}</b></span><Chevron /></button>}
+                </> },
+              { id: 'tallies', title: tr('Strichlisten', 'Tallies'), count: tallies.length, listId: 'tally-list', icons: [<TallyMarks key="m" n={5} />], body: <TallyRows /> },
+            ]} />
             </>}
             <Feedback />
             <p className="version">Version {__APP_VERSION__}</p>
@@ -228,16 +223,22 @@ function GameRow({ d }: { d: GameDef }) {
   );
 }
 
-/** Kachel, die sich an Ort und Stelle aufklappt und dann die ganze Breite nimmt */
-function Tile({ id, title, count, open, onToggle, listId, icons, children }: { id: string; title: string; count: number; open: boolean; onToggle: (id: string) => void; listId?: string; icons: React.ReactNode[]; children: React.ReactNode }) {
+type TileDef = { id: string; title: string; count: number; listId?: string; icons: React.ReactNode[]; body: React.ReactNode };
+/** Kacheln zu zweit nebeneinander; eine offene Kachel bleibt stehen, ihre Liste geht unter der Reihe auf */
+function TileGrid({ id, side, tiles, isOpen, onToggle }: { id: string; side?: boolean; tiles: TileDef[]; isOpen: (id: string) => boolean; onToggle: (id: string) => void }) {
+  const rows: TileDef[][] = [];
+  tiles.forEach((t, i) => { if (i % 2 === 0) rows.push([t]); else rows[rows.length - 1].push(t); });
   return (
-    <div className={'tile-box grp' + (open ? ' open' : '')}>
-      <button className="grp-head tile-head" id={`grp-${id}`} aria-expanded={open} onClick={() => onToggle(id)}>
-        {!open && <span className="tile-icons" aria-hidden="true">{icons}</span>}
-        <span className="tile-title">{title}</span>{count > 0 && <span className="grp-count">{count}</span>}
-        <svg className="grp-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10l5 5 5-5" /></svg>
-      </button>
-      {open && <div className="list" id={listId}>{children}</div>}
+    <div className={'tile-grid' + (side ? ' side' : '')} id={id}>
+      {rows.map(row => <Fragment key={row[0].id}>
+        {row.map(t => (
+          <button key={t.id} className={'tile-head' + (isOpen(t.id) ? ' on' : '')} id={`grp-${t.id}`} aria-expanded={isOpen(t.id)} onClick={() => onToggle(t.id)}>
+            <span className="tile-icons" aria-hidden="true">{t.icons}</span>
+            <span className="tile-title">{t.title}</span>{t.count > 0 && <span className="grp-count">{t.count}</span>}
+          </button>
+        ))}
+        {row.filter(t => isOpen(t.id)).map(t => <div key={t.id} className="list tile-panel" id={t.listId} data-panel={t.id}>{t.body}</div>)}
+      </Fragment>)}
     </div>
   );
 }

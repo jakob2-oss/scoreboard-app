@@ -524,7 +524,8 @@ Ohne Rivalen steht gleich die Auswahl da. Der Ring der Spiele nutzt eine feste, 
   die bisherigen Partien werden ihm zugeordnet. Zusammenführen nur mit Zustimmung beider Seiten.
 
 ## 12.12.2026: Startseite als Kacheln, Einzelseiten ausgeblendet
-- Spielarten, Eigenes Spiel, laufende Serien und Strichlisten sind Kacheln, die sich an Ort und Stelle über die ganze Breite aufklappen.
+- Spielarten, Eigenes Spiel, laufende Serien und Strichlisten sind Kacheln zu zweit nebeneinander, ohne Pfeil. Eine offene Kachel bleibt stehen
+  und bekommt einen Rahmen, ihre Liste geht unter ihrer Reihe auf. So springen die anderen Kacheln nicht.
   Zu Beginn alle zu; Favoriten bleiben oben offen. Serien und Strichlisten sind leicht abgesetzt (gestrichelte Linie, getönte Kacheln).
 - „Eigenes Spiel“ zeigt alle eigenen Spiele, auch die, die zusätzlich unter einer Spielart stehen.
 - Suche nur noch als Lupe im Kopf; sie öffnet das Suchfeld.
