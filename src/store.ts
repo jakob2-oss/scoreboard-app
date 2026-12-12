@@ -4,7 +4,7 @@ import type { Category, End, GameEvent, Player, Result, Tally, Template } from '
 import { haptic } from './lib/device';
 import { entryMode, setEntryMode, playerPages, setPlayerPages, quipLevel, type EntryMode, type QuipLevel } from './lib/modes';
 import { quip, type QuipEvent } from './game/quips';
-import { champion, createBracket, findMatch, reconfigure, recordGame, resetMatch, setWinners, type Bracket, type BracketOpts, type BracketPatch } from './game/bracket';
+import { champion, createBracket, findMatch, reconfigure, recordGame, resetMatch, setWinners, swapPlayers, type Bracket, type BracketOpts, type BracketPatch } from './game/bracket';
 import { addMark, createTally, noteLast, noteMark, removeMark, settle, undoMark } from './game/tally';
 import { cutsOf, matchdays, type HistGame, type SeriesSort, type TimeFilter } from './game/stats';
 import { configOf, copyAsOwn, defaultFreeConfig, makeFreeTemplate, updateFreeTemplate, type FreeConfig } from './game/templates';
@@ -744,6 +744,12 @@ export function createStore(repo: Repo, clock: Clock = realClock, prefs: Prefs =
       toast(tr('Ergebnis zurückgenommen', 'Result undone'));
     },
     /** Standardspiel des Turniers setzen oder aufheben */
+    /** Paarung ändern: zwei Spieler offener Tische tauschen */
+    bracketSwap(eventId: string, matchId: string, a: string, c: string) {
+      const e = state.events.find(x => x.id === eventId); if (!e?.bracket) return;
+      const b = swapPlayers(e.bracket, matchId, a, c); if (b === e.bracket) return;
+      actions.updateEventRaw({ ...e, bracket: b, updatedAt: clock.now() });
+    },
     bracketGame(eventId: string, key: string | null) {
       const e = state.events.find(x => x.id === eventId); if (!e?.bracket) return;
       const { game: _old, ...rest } = e.bracket;
@@ -767,7 +773,7 @@ export function createStore(repo: Repo, clock: Clock = realClock, prefs: Prefs =
     bracketToast(before: Bracket, after: Bracket) {
       const name = (id: string) => state.players.find(p => p.id === id)?.name ?? '';
       const champ = champion(after);
-      if (champ) { toast(tr(`${name(champ)} gewinnt das Turnier`, `${name(champ)} wins the tournament`)); return; }
+      if (champ && champ !== champion(before)) { toast(tr(`${name(champ)} gewinnt das Turnier`, `${name(champ)} wins the tournament`)); return; }
       const changed = after.rounds.flatMap(r => r.matches).find(m => m.winners && !findMatch(before, m.id)?.winners);
       if (changed?.winners) toast(tr(`${names(changed.winners.map(name))} ${changed.winners.length > 1 ? 'kommen' : 'kommt'} weiter`, `${names(changed.winners.map(name))} ${changed.winners.length > 1 ? 'go' : 'goes'} through`));
     },

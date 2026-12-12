@@ -1,7 +1,7 @@
 import { shown, tr } from '../i18n';
 import { useMemo, useState } from 'react';
 import { act, useApp } from '../store';
-import { advanceOf, canReset, champion, createBracket, groupLetter, groupTable, plannedRounds, roundName, standings, tierName, winsNeeded, type Bracket, type Match } from '../game/bracket';
+import { advanceOf, canReset, champion, createBracket, finished, swapCandidates, groupLetter, groupTable, plannedRounds, roundName, standings, tierName, winsNeeded, type Bracket, type Match } from '../game/bracket';
 import { GAMES } from '../game/games';
 import type { GameEvent, Template } from '../model/types';
 import { Avatar } from './Avatar';
@@ -120,22 +120,25 @@ export function TournamentView({ ev, trophy = true }: { ev: GameEvent; trophy?: 
   const setOpen = setOpen0;
   const shownGame = game ? history.find(h => h.id === game) : undefined;
   const total = b.rounds[0].matches.reduce((a, m) => a + m.players.length, 0);
+  const planTables = (n: number) => (n < 2 ? 0 : n <= b.size ? 1 : Math.ceil(n / b.size));
   const champ = champion(b), m = open ? b.rounds.flatMap(r => r.matches).find(x => x.id === open) : undefined;
   return (
     <>
       {champ && <div className="ser-champ-card" id="tn-champ">
-        {trophy && <div className="ser-trophy" dangerouslySetInnerHTML={{ __html: seriesChampScene({ name: playerOf(players, champ).name, color: playerOf(players, champ).color }) }} />}
+        {trophy && <div className="ser-trophy" dangerouslySetInnerHTML={{ __html: seriesChampScene({ name: playerOf(players, champ).name, color: playerOf(players, champ).color }, tr('TURNIERSIEG', 'CHAMPION')) }} />}
         <div className="ser-champ">{playerOf(players, champ).name}{tr(' gewinnt das Turnier', ' wins the tournament')}</div>
       </div>}
       <div className="tn-tree" id="tn-tree">
         {b.rounds.map((r, ri) => (
           <div key={ri} className="tn-round">
             <div className="eyebrow">{roundName(b, ri, total)}</div>
+            {/* Hauptbaum noch nicht so weit, die Platzspiele schon: leere Plätze für ihn */}
+            {!champ && !r.matches.some(x => (x.tier ?? 1) === 1) && Array.from({ length: planTables(plannedRounds(b, total)[ri] ?? 0) }, (_, i) => <div key={'e' + i} className="tn-match tn-empty" aria-hidden="true"><span /><span /></div>)}
             {r.matches.map((x, i) => <MatchCard key={x.id} b={b} m={x} label={x.group ? tr(`Gruppe ${groupLetter(i)}`, `Group ${groupLetter(i)}`) : tierName(r, x) ?? undefined} onOpen={() => setOpen(x.id)} />)}
           </div>
         ))}
         {plannedRounds(b, total).slice(b.rounds.length).map((n, k) => {
-          const ri = b.rounds.length + k, tables = n <= b.size ? 1 : Math.ceil(n / b.size);
+          const ri = b.rounds.length + k, tables = planTables(n);
           return (
             <div key={'plan' + ri} className="tn-round plan">
               <div className="eyebrow">{roundName(b, ri, total)}</div>
@@ -152,13 +155,13 @@ export function TournamentView({ ev, trophy = true }: { ev: GameEvent; trophy?: 
 
 function MatchCard({ b, m, label, onOpen }: { b: Bracket; m: Match; label?: string; onOpen: () => void }) {
   const { players, game, parked } = useApp();
-  const playable = !m.winners && !m.bye;
+  const playable = !m.winners && !m.bye, swap = m.bye && swapCandidates(b, m.id).length > 0;
   // Läuft für diesen Tisch eine Partie, führt der Tisch direkt dorthin zurück
   const running = playable ? [game, ...parked].find(x => x?.game.matchId === m.id) : undefined;
   // In der Gruppe stehen die Spieler nach ihrer Platzsumme, sobald gespielt wurde
   const list = m.group && m.games.length ? groupTable(m) : m.players;
   return (
-    <button className={'tn-match' + (m.winners ? ' done' : '') + (m.bye ? ' bye' : '') + (m.group ? ' grp' : '')} onClick={() => (running ? act().resume(running.game.id) : onOpen())} disabled={m.bye} aria-label={label ?? m.players.map(id => playerOf(players, id).name).join(tr(' gegen ', ' vs. '))}>
+    <button className={'tn-match' + (m.winners ? ' done' : '') + (m.bye ? ' bye' : '') + (m.group ? ' grp' : '')} onClick={() => (running ? act().resume(running.game.id) : onOpen())} disabled={m.bye && !swap} aria-label={label ?? m.players.map(id => playerOf(players, id).name).join(tr(' gegen ', ' vs. '))}>
       {label && <small className="tn-gname">{label}</small>}
       {list.map(id => {
         const p = playerOf(players, id), won = !!m.winners?.includes(id);
@@ -186,6 +189,7 @@ function MatchSheet({ ev, b, m, title, onClose, onGame }: { ev: GameEvent; b: Br
   const fixedGame = b.game ? gamesFor(templates).find(t => t.key === b.game) : undefined;
   const [more, setMore] = useState(!fixedGame);
   const others: Template[] = gamesFor(templates).filter(t => t.key !== fixedGame?.key && t.players.min <= m.players.length && t.players.max >= m.players.length);
+  const cands = swapCandidates(b, m.id), [swapOpen, setSwapOpen] = useState(false), [pick, setPick] = useState<string | null>(m.players.length === 1 ? m.players[0] : null);
   const tap = (id: string) => setWin(w => (w.includes(id) ? w.filter(x => x !== id) : [...w, id].slice(-need)));
   return (
     <>
@@ -210,11 +214,20 @@ function MatchSheet({ ev, b, m, title, onClose, onGame }: { ev: GameEvent; b: Br
               <button key={t.key} className="tn-game" onClick={() => { onClose(); act().bracketPlay(ev.id, m.id, t); }}><GameIcon icon={ic.icon} tint={ic.tint} /><span>{shown(t.name)}</span></button>
             ); })}
           </div>}
-          {!m.winners && <>
+          {!m.winners && !m.bye && <>
             <div className="eyebrow">{need > 1 ? tr(`Die ${need} Besten von Hand`, `Pick the top ${need} by hand`) : tr('Sieger von Hand', 'Pick the winner by hand')}</div>
             <div className="chips">{m.players.map(id => <button key={id} className="chip" aria-pressed={win.includes(id)} onClick={() => tap(id)}>{playerOf(players, id).name}</button>)}</div>
             <div className="pad-actions"><button className="secondary" id="tn-set" disabled={win.length !== need} onClick={() => { act().bracketWinners(ev.id, m.id, win); onClose(); }}>{tr('Eintragen', 'Enter')}</button></div>
           </>}
+          {cands.length > 0 && !swapOpen && !m.bye && <button className="text-btn" id="tn-swap" onClick={() => setSwapOpen(true)}>{tr('Paarung ändern', 'Change pairing')}</button>}
+          {cands.length > 0 && (swapOpen || m.bye) && <div id="tn-swap-box">
+            {m.players.length > 1 && <>
+              <div className="eyebrow">{tr('Wer tauscht', 'Who swaps')}</div>
+              <div className="chips" id="tn-swap-from">{m.players.map(id => <button key={id} className="chip" aria-pressed={pick === id} onClick={() => setPick(id)}>{playerOf(players, id).name}</button>)}</div>
+            </>}
+            <div className="eyebrow">{m.bye ? tr('Freilos geben an', 'Give the bye to') : tr('Tauschen mit', 'Swap with')}</div>
+            <div className="chips" id="tn-swap-to">{cands.map(id => <button key={id} className="chip" disabled={!pick} onClick={() => { act().bracketSwap(ev.id, m.id, pick!, id); onClose(); }}>{playerOf(players, id).name}</button>)}</div>
+          </div>}
           {(m.winners || m.games.length > 0) && canReset(b, m.id) && <div className="menu-list hist-del">
             <button className="warn" id="tn-reset" onClick={() => act().bracketReset(ev.id, m.id)}>{tr('Ergebnis zurücknehmen', 'Undo result')}</button>
           </div>}
@@ -242,7 +255,7 @@ export function TournamentStandings({ ev }: { ev: GameEvent }) {
   const { players, history } = useApp();
   // Leistung über alle Turnierpartien (wie in der Serie); bei Ergebnissen von Hand bleibt sie leer
   const perf = Object.fromEntries(seriesTable(history.filter(h => h.eventId === ev.id), DEFAULT_POINTS, 'perf').map(r => [r.playerId, r]));
-  const b = ev.bracket; if (!b || !champion(b) || b.rounds[b.rounds.length - 1].matches.some(m => !m.winners)) return null;
+  const b = ev.bracket; if (!b || !finished(b)) return null;
   const total = b.rounds[0].matches.reduce((a, m) => a + m.players.length, 0);
   const st = standings(b);
   return (

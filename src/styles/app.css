@@ -484,6 +484,11 @@ td.cell.rank small { display: block; font-size: 11px; font-weight: 600; opacity:
 .ser-live .t b { font-family: var(--f-display); font-size: 20px; font-weight: 600; line-height: 1.2; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ser-live .t .sub { font-size: 14px; color: #c9c6e4; }
 .ser-live svg { color: #c9c6e4; }
+.live-list { display: flex; flex-direction: column; gap: 8px; }
+.ser-live.compact { margin: 0; padding: 10px 12px; border-radius: 18px; gap: 10px; }
+.ser-live.compact .t b { font-size: 17px; }
+.ser-live.compact .t .sub { font-size: 13px; }
+.ser-live.compact .ser-bicon { width: 46px; height: 34px; border-radius: 10px; }
 .ser-live-dot { width: 10px; height: 10px; border-radius: 50%; background: #ef7a5c; flex: none; animation: ser-pulse 2.4s ease-in-out infinite; }
 @keyframes ser-pulse { 50% { transform: scale(1.5); opacity: .5; } }
 @media (prefers-reduced-motion: reduce) { .ser-live-dot { animation: none; } }
@@ -1081,3 +1086,5 @@ button.ser-banner { display: block; width: 100%; padding: 0; border: 0; backgrou
 .diagram svg { display: block; width: 100%; height: auto; max-height: 92px; }
 .tn-gname { font-size: 12px; font-weight: 700; color: var(--muted); padding: 0 4px 2px; }
 .ser-start-wrap .diagram, .tn-setup .diagram { margin: 0; }
+#tn-swap-box .eyebrow { margin-top: 18px; }
+#tn-swap { display: block; margin: 12px auto 0; }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { champion, createBracket, plannedRounds, canReset, reconfigure, resetMatch, standings, tierName, recordGame, roundName, setWinners } from './bracket';
+import { champion, createBracket, finished, swapCandidates, swapPlayers, plannedRounds, canReset, reconfigure, resetMatch, standings, tierName, recordGame, roundName, setWinners } from './bracket';
 
 const uidGen = () => { let n = 0; return () => 'm' + (++n); };
 const win = (a: string, b: string) => [{ playerId: a, place: 1 }, { playerId: b, place: 2 }];
@@ -16,10 +16,11 @@ describe('Turnier im K.-o.-System', () => {
     b = recordGame(b, m1.id, 'g2', win('a', 'b'), uid);
     b = setWinners(b, m2.id, ['d'], uid);                   // von Hand
     expect(b.rounds).toHaveLength(2);
-    expect(b.rounds[1].matches.map(m => m.players)).toEqual([['a', 'd'], ['e']]);
+    // e hatte schon ein Freilos, jetzt bekommt d eins
+    expect(b.rounds[1].matches.map(m => m.players)).toEqual([['a', 'e'], ['d']]);
     const semi = b.rounds[1].matches[0];
-    b = recordGame(b, semi.id, 'g3', win('d', 'a'), uid); b = recordGame(b, semi.id, 'g4', win('d', 'a'), uid);
-    expect(b.rounds[2].matches[0].players).toEqual(['d', 'e']);
+    b = recordGame(b, semi.id, 'g3', win('e', 'a'), uid); b = recordGame(b, semi.id, 'g4', win('e', 'a'), uid);
+    expect(b.rounds[2].matches[0].players).toEqual(['e', 'd']);
     expect(roundName(b, 2, 5)).toBe('Finale');
     const fin = b.rounds[2].matches[0];
     b = recordGame(b, fin.id, 'g5', win('e', 'd'), uid); b = recordGame(b, fin.id, 'g6', win('e', 'd'), uid);
@@ -169,5 +170,51 @@ describe('Turnier im K.-o.-System', () => {
     expect(canReset(b, g.id)).toBe(true);
     b = resetMatch(b, g.id);
     expect(b.rounds[0].matches[0]).toMatchObject({ games: [], pts: {}, winners: null });
+  });
+  it('Bäume laufen unabhängig: Halbfinale wartet nicht auf die Platzspiele und umgekehrt', () => {
+    const uid = uidGen();
+    let b = createBracket(['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'], { size: 2, advance: 1, bestOf: 1, places: true }, uid);
+    const [q1, q2, q3, q4] = b.rounds[0].matches;
+    b = setWinners(b, q1.id, ['a'], uid); b = setWinners(b, q2.id, ['c'], uid);
+    b = setWinners(b, q3.id, ['e'], uid); b = setWinners(b, q4.id, ['g'], uid);
+    // Halbfinale und Platz 5 bis 8 stehen beide
+    expect(b.rounds[1].matches.map(m => [m.tier, ...m.players])).toEqual([[1, 'a', 'c'], [1, 'e', 'g'], [5, 'b', 'd'], [5, 'f', 'h']]);
+    const [s1, s2, p1, p2] = b.rounds[1].matches;
+    b = setWinners(b, p1.id, ['b'], uid); b = setWinners(b, p2.id, ['f'], uid);
+    // Platzspiele gehen weiter, obwohl das Halbfinale noch offen ist
+    expect(b.rounds[2].matches.map(m => [m.tier, ...m.players])).toEqual([[5, 'b', 'f'], [7, 'd', 'h']]);
+    b = setWinners(b, s1.id, ['a'], uid);
+    expect(b.rounds[2].matches).toHaveLength(2);
+    b = setWinners(b, s2.id, ['e'], uid);
+    expect(b.rounds[2].matches.map(m => [m.tier, ...m.players])).toEqual([[1, 'a', 'e'], [3, 'c', 'g'], [5, 'b', 'f'], [7, 'd', 'h']]);
+    // Halbfinale zurücknehmen lässt die Platzspiele stehen
+    expect(canReset(b, s1.id)).toBe(true);
+    b = resetMatch(b, s1.id);
+    expect(b.rounds[2].matches.map(m => m.tier)).toEqual([5, 7]);
+    b = setWinners(b, s1.id, ['c'], uid);
+    expect(b.rounds[2].matches.map(m => [m.tier, ...m.players])).toEqual([[1, 'c', 'e'], [3, 'a', 'g'], [5, 'b', 'f'], [7, 'd', 'h']]);
+    b = setWinners(b, b.rounds[2].matches[0].id, ['e'], uid);
+    expect(champion(b)).toBe('e');
+    expect(finished(b)).toBe(false);
+    for (const m of b.rounds[2].matches.slice(1)) b = setWinners(b, m.id, [m.players[0]], uid);
+    expect(finished(b)).toBe(true);
+    expect(b.placed).toEqual({ e: 1, c: 2, a: 3, g: 4, b: 5, f: 6, d: 7, h: 8 });
+  });
+  it('Freilose gehen reihum, Paarungen lassen sich tauschen, solange die Tische offen sind', () => {
+    const uid = uidGen();
+    let b = createBracket(['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i'], { size: 2, advance: 1, bestOf: 1 }, uid);
+    expect(b.rounds[0].matches[4]).toMatchObject({ players: ['i'], bye: true });
+    // i bekommt im Tausch mit a ein Spiel, a das Freilos
+    const m1 = b.rounds[0].matches[0];
+    expect(swapCandidates(b, m1.id)).toEqual(['c', 'd', 'e', 'f', 'g', 'h', 'i']);
+    b = swapPlayers(b, m1.id, 'a', 'i');
+    expect(b.rounds[0].matches.map(m => m.players)).toEqual([['i', 'b'], ['c', 'd'], ['e', 'f'], ['g', 'h'], ['a']]);
+    expect(b.rounds[0].matches[4].winners).toEqual(['a']);
+    b = setWinners(b, m1.id, ['i'], uid);
+    expect(swapCandidates(b, m1.id)).toEqual([]);          // entschieden: kein Tausch mehr
+    expect(swapCandidates(b, b.rounds[0].matches[1].id)).not.toContain('i');
+    for (const m of b.rounds[0].matches.slice(1, 4)) b = setWinners(b, m.id, [m.players[0]], uid);
+    // a hatte das Freilos; jetzt geht es an den Letzten ohne Freilos
+    expect(b.rounds[1].matches.map(m => m.players)).toEqual([['i', 'c'], ['e', 'a'], ['g']]);
   });
 });
