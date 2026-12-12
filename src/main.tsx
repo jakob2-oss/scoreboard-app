@@ -6,6 +6,7 @@ import { createStore, setAppStore } from './store';
 import { applyStoredTheme } from './useTheme';
 import { registerSW } from 'virtual:pwa-register';
 // Schrift Jost liegt in der App (kein Google Fonts: offline und ohne Verbindung zu Dritten)
+import '@fontsource/jost/latin-300.css';
 import '@fontsource/jost/latin-400.css';
 import '@fontsource/jost/latin-500.css';
 import '@fontsource/jost/latin-600.css';

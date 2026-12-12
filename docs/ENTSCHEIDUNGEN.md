@@ -543,3 +543,7 @@ Ohne Rivalen steht gleich die Auswahl da. Der Ring der Spiele nutzt eine feste, 
 - Offene Duelle lassen sich verlegen: auf jeden Spieltag, der noch nicht fertig gespielt ist, oder auf einen neuen am Ende.
   Gegner bleiben fest, sonst wäre es nicht mehr jeder gegen jeden. Zwei Duelle am selben Tag sind erlaubt (Nachholspiel),
   leere Spieltage fallen weg. Rückrundenspiele sind markiert (`Fixture.leg`), damit das Abschalten nach dem Verlegen stimmt.
+
+## 12.12.2026: Schrift eine Stufe feiner
+- Jost bleibt, alle Schnitte eine Stufe leichter (Fließtext 400 statt 500, Halbfett 500 statt 600, Fett 600 statt 700).
+  Verglichen mit Josefin Sans und Barlow Semi Condensed: Jost feiner wirkt ruhiger, ohne den runden Charakter zu verlieren.

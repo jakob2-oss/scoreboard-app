@@ -42,6 +42,7 @@ künstlich und sind zu vermeiden. Die Tabelle unten beschreibt die Motive, nicht
 ## Schrift
 
 - **Jost** (geometrisch, Futura-artig) für alles: Text, Überschriften, Zahlen.
+- Schnitte eine Stufe feiner: Fließtext 400, Hervorhebungen 500, Überschriften und Zahlen 500–600 (seit 12.12.2026).
 - **Abschnittstitel** in Großbuchstaben, gesperrt (`letter-spacing: .16em`), 12 px.
 - **Schriftzug** zweizeilig: PUNKTE in Koralle, ZETTEL in Textfarbe, gesperrt.
 - Zahlen mit festen Ziffernbreiten (`tabular-nums`).
