@@ -476,7 +476,8 @@ td.cell.rank small { display: block; font-size: 11px; font-weight: 600; opacity:
 
 /* Serien: laufende Serie als Karte, Start, Abschlussseite */
 .ser-live { width: 100%; display: flex; align-items: center; gap: 12px; text-align: left; border: 0; border-radius: 22px; padding: 14px 14px 14px 16px; margin: 4px 0 16px;
-  background: #272748; color: #f7eedc; box-shadow: var(--soft); }
+  background: color-mix(in srgb, var(--primary) 9%, var(--surface)); color: var(--fg); box-shadow: var(--soft); }
+.ser-live .t .sub, .ser-live svg { color: var(--muted) !important; }
 :root[data-theme="dark"] .ser-live { background: #3a3970; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .ser-live { background: #3a3970; } }
 .ser-live .t { flex: 1; min-width: 0; display: flex; flex-direction: column; }
@@ -513,6 +514,28 @@ td.cell.rank small { display: block; font-size: 11px; font-weight: 600; opacity:
 .grp-chev { width: 20px; height: 20px; margin-left: auto; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; transform: rotate(-90deg); transition: transform .2s ease; }
 .grp.open .grp-chev { transform: none; }
 .grp:not(.open) { margin-bottom: 2px; }
+/* Startseite: Kacheln, die sich an Ort und Stelle aufklappen */
+.tile-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-bottom: 18px; }
+.tile-grid.side { margin-top: 8px; padding-top: 16px; border-top: 2px dashed var(--sep); }
+.tile-head { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; min-width: 0; min-height: 118px; padding: 14px; border: 0; border-radius: 22px;
+  background: var(--surface); box-shadow: var(--soft); color: var(--fg); text-align: left; position: relative; }
+.tile-grid.side .tile-head { background: var(--fill); box-shadow: none; min-height: 96px; }
+.tile-head.on { box-shadow: inset 0 0 0 2px var(--primary); }
+.tile-head .grp-count { position: absolute; right: 12px; bottom: 14px; }
+.tile-panel { grid-column: 1 / -1; margin: 0; }
+.tile-icons { display: flex; align-items: center; height: 44px; margin-bottom: 4px; }
+.tile-icons .ticon { width: 40px; height: 40px; margin: 0; flex: none; box-shadow: 0 0 0 3px var(--surface); }
+.tile-icons .ticon svg { width: 30px; height: 30px; }
+.tile-icons > * + * { margin-left: -10px; }
+.tile-icons .ser-bicon { width: 44px; height: 44px; border-radius: 14px; overflow: hidden; flex: none; }
+.tile-icons .tally-marks { justify-content: flex-start; color: var(--fg); }
+.tile-trophy { width: 40px; height: 40px; }
+.tile-plus { width: 40px; height: 40px; }
+.tile-title { font-family: var(--f-display); font-weight: 600; font-size: 16px; line-height: 1.2; padding-right: 30px; }
+.list#live-list { background: none; box-shadow: none; overflow: visible; display: flex; flex-direction: column; gap: 8px; }
+.hb-find { right: 56px; }
+.hb-find[aria-pressed="true"] { color: var(--fg); }
+.hb-find svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
 /* Serien: Auszeichnungen als gleich große Karten im Raster, mit kleiner Abbildung */
 .ser-awards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-bottom: 4px; }
 .award { display: grid; grid-template-rows: 54px auto auto auto; justify-items: center; align-content: start; gap: 4px; text-align: center;
@@ -685,7 +708,9 @@ td.cell.wzc.turn { box-shadow: inset 0 0 0 2px var(--acc-l); background: color-m
 #pad .pad-out .gebot small { font-family: var(--f-body); font-size: 10px; font-weight: 600; color: var(--muted); }
 #pad .pad-out button { flex: 1; min-height: 44px; border-radius: 999px; background: color-mix(in srgb, var(--danger) 12%, var(--surface)); color: var(--fg); font-family: var(--f-display); font-weight: 500; font-size: 15px; }
 #pad .pad-out button b { font-family: var(--f-num); font-weight: 700; margin-left: 4px; }
-#pad .pad-out button.suggest { background: var(--danger); color: #fff; }
+#pad .pad-out button.suggest, #pad .pad-out #out-1 { background: var(--danger); color: var(--on-danger); }
+#pad .pad-out #out-1.soft { background: color-mix(in srgb, var(--danger) 12%, var(--surface)); color: var(--fg); }
+#pad .pad-actions .primary.confirm { background: var(--good); color: var(--on-good); box-shadow: none; }
 
 /* Endwertung ohne Zettel: kleines Treppchen über der Rangliste, beides wächst beim Eintragen */
 .res-scroll { flex: 1; min-height: 0; overflow-y: auto; }
@@ -793,7 +818,9 @@ td.cell.wzc.turn { box-shadow: inset 0 0 0 2px var(--acc-l); background: color-m
 .tally-marks svg { width: 34px; height: 30px; display: block; }
 .tally-marks.sm svg { width: 18px; height: 16px; }
 .tally-row .tally-duo { display: flex; flex: none; }
-.tally-row .tally-duo .av:last-child { margin-left: -6px; box-shadow: 0 0 0 2px var(--surface); }
+.tally-row .tally-duo .av + .av { margin-left: -6px; box-shadow: 0 0 0 2px var(--surface); }
+.tally-sides.many .tally-side { min-height: 170px; }
+.tally-sides.many .tally-side .tally-n { font-size: 36px; }
 .tally-new { align-self: flex-start; margin-top: 4px; }
 #tally-sheet input { height: 48px; border-radius: 14px; border: 0; background: var(--surface); color: var(--fg); padding: 0 14px; font: inherit; font-size: 16px; }
 .tally-body { display: flex; flex-direction: column; gap: 14px; padding-bottom: 20px; }

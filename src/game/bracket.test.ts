@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { champion, createBracket, finished, placeTreeName, placeTrees, swapCandidates, swapPlayers, plannedRounds, canReset, reconfigure, resetMatch, standings, tierName, recordGame, roundName, setWinners } from './bracket';
+import { bracketAwards, playedInApp, champion, createBracket, finished, placeTreeName, placeTrees, swapCandidates, swapPlayers, plannedRounds, canReset, reconfigure, resetMatch, standings, tierName, recordGame, roundName, setWinners } from './bracket';
 
 const uidGen = () => { let n = 0; return () => 'm' + (++n); };
 const win = (a: string, b: string) => [{ playerId: a, place: 1 }, { playerId: b, place: 2 }];
@@ -220,5 +220,22 @@ describe('Turnier im K.-o.-System', () => {
     for (const m of b.rounds[0].matches.slice(1, 4)) b = setWinners(b, m.id, [m.players[0]], uid);
     // a hatte das Freilos; jetzt geht es an den Letzten ohne Freilos
     expect(b.rounds[1].matches.map(m => m.players)).toEqual([['i', 'c'], ['e', 'a'], ['g']]);
+    // Tausch in Runde 2 lässt Runde 1 unberührt: jede Runde qualifiziert nur für die nächste
+    const r1 = JSON.stringify(b.rounds[0]);
+    b = swapPlayers(b, b.rounds[1].matches[0].id, 'i', 'g');
+    expect(b.rounds[1].matches.map(m => m.players)).toEqual([['g', 'c'], ['e', 'a'], ['i']]);
+    expect(JSON.stringify(b.rounds[0])).toBe(r1);
+  });
+  it('Auszeichnungen aus dem Baum, wenn nur Sieger eingetragen sind', () => {
+    const uid = uidGen();
+    let b = createBracket(['a', 'b', 'c', 'd', 'e'], { size: 2, advance: 1, bestOf: 1 }, uid);
+    const [m1, m2] = b.rounds[0].matches;
+    b = setWinners(b, m1.id, ['b'], uid); b = setWinners(b, m2.id, ['c'], uid);
+    expect(playedInApp(b)).toBe(false);   // nur von Hand eingetragen
+    for (const m of b.rounds[1].matches.filter(x => !x.bye)) b = setWinners(b, m.id, [m.players[m.players.length - 1]], uid);
+    const aw = bracketAwards(b);
+    expect(aw.map(x => x.key)).toContain('aussen');
+    expect(aw.find(x => x.key === 'aussen')!.who).toContain('b');
+    expect(aw.find(x => x.key === 'glueck')!.who).toContain('e');
   });
 });

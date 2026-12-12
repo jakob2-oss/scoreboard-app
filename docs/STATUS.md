@@ -3,10 +3,20 @@
 Wird am Ende jeder Arbeitseinheit aktualisiert. Stand: 06.12.2026 (Version 0.12.0 auf Deutsch und Englisch; App Store vorbereitet, es fehlen nur Jakobs Schritte mit Apple-Account, siehe docs/APPSTORE.md)
 
 ## Fertig
+- **Feedback-Paket 12.12.**
+  - Startseite: Spielarten, Eigenes Spiel (alle eigenen Spiele, auch die mit Spielart), laufende Serien und Strichlisten als Kacheln,
+    die sich an Ort und Stelle aufklappen (gemerkt in `pz:tiles`); Serien und Strichlisten leicht abgesetzt; Suche hinter einer Lupe; Serienkarte im Hellen hell
+  - Einzelseiten (Eingabe „Einzeln“, Spielerseiten) überall ausgeblendet (`singleHidden()` in `src/lib/modes.ts`), Code bleibt; Klicktest schaltet sie mit `pz:single = 1` ein
+  - Wizard: Punkte ohne Plus; Binokel: Abgehen rot, Weiter beim Spielmacher grün, nach Abgehen bleiben die Stiche der anderen leer
+  - Strichlisten: Name änderbar, mehrere Personen, später dazunehmen (`Tally.people`)
+  - Zurück führt an dieselbe Scrollstelle
+  - Turnier: Tausch ändert nur die eigene Runde; Auszeichnungen aus dem Baum (Meiste Siege, Außenseiter, Glückspilz), solange keine Spielstände da sind
+  - Profil: Turniere mit Turniersiegen, bestem Platz, Duellsiegen und Platz je Turnier
+  - Liga: offene Duelle auf einen anderen Spieltag verlegen
 - **Liga als Saison (12.12.)** (`src/game/league.ts`, `src/ui/League.tsx`, `GameEvent.league`)
   - Einrichtung statt leerer Seite: Teilnehmer, Format „Spieltage“ oder „Jeder gegen jeden“
   - Spieltage: Ligapunkte nach Platz am Spieltag (Erster so viele wie Teilnehmer, jeder Platz einen weniger), wer fehlt 0; Saisonlänge offen oder fest, jederzeit änderbar; Streichergebnisse
-  - Jeder gegen jeden: Spielplan (Hinrunde, Rückrunde zuschaltbar), Sieg 3, Unentschieden 1; Duell spielen oder Ergebnis von Hand, zurücknehmen
+  - Jeder gegen jeden: Spielplan (Hinrunde, Rückrunde zuschaltbar), Sieg 3, Unentschieden 1; Duell spielen oder Ergebnis von Hand, zurücknehmen; offene Duelle auf einen offenen oder neuen Spieltag verlegen
   - Tabelle mit allen Teilnehmern ab dem Start; „Partie starten“ mit den Teilnehmern vorausgewählt, Partie gehört automatisch zur Liga
   - Saisonende automatisch (letzter Spieltag abgeschlossen oder alle Duelle gespielt), „Neue Saison“ mit Titelverteidiger
 - **Feedback 12.12.**

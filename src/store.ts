@@ -2,11 +2,11 @@ import { shown, tr } from './i18n';
 import { useSyncExternalStore } from 'react';
 import type { Category, End, GameEvent, Player, Result, Tally, Template } from './model/types';
 import { haptic } from './lib/device';
-import { entryMode, setEntryMode, playerPages, setPlayerPages, quipLevel, type EntryMode, type QuipLevel } from './lib/modes';
+import { singleHidden, entryMode, setEntryMode, playerPages, setPlayerPages, quipLevel, type EntryMode, type QuipLevel } from './lib/modes';
 import { quip, type QuipEvent } from './game/quips';
-import { leaguePlaces, leagueTable, nextSeason, recordFixture, seasonDone, setFixture, setTwice, type League } from './game/league';
+import { leaguePlaces, leagueTable, moveFixture, nextSeason, recordFixture, seasonDone, setFixture, setTwice, type League } from './game/league';
 import { champion, createBracket, findMatch, reconfigure, recordGame, resetMatch, setWinners, swapPlayers, type Bracket, type BracketOpts, type BracketPatch } from './game/bracket';
-import { addMark, createTally, noteLast, noteMark, removeMark, settle, undoMark } from './game/tally';
+import { addMark, createTally, joinTally, noteLast, noteMark, removeMark, renameTally, settle, undoMark } from './game/tally';
 import { cutsOf, DEFAULT_POINTS, matchdays, type HistGame, type SeriesSort, type TimeFilter } from './game/stats';
 import { configOf, copyAsOwn, defaultFreeConfig, makeFreeTemplate, updateFreeTemplate, type FreeConfig } from './game/templates';
 import { realClock, type Clock } from './lib/id';
@@ -121,14 +121,16 @@ export interface Prefs { getLast(): string[]; setLast(ids: string[]): void; getF
   /** Eingabe je Spiel; ohne: einfache Eingabe */
   getMode?(key: string): EntryMode; setMode?(key: string, mode: EntryMode): void;
   /** Wie frech der Otter kommentiert; ohne: brav */
-  getQuip?(): QuipLevel; getPages?(): boolean; setPages?(on: boolean): void }
+  getQuip?(): QuipLevel; getPages?(): boolean; setPages?(on: boolean): void;
+  /** Einzelseiten ausgeblendet (in der App vorerst immer); ohne: sichtbar, damit der Ablauf testbar bleibt */
+  singleHidden?(): boolean }
 const LAST_KEY = 'pz:lastPlayers';
 export const browserPrefs: Prefs = {
   getLast: () => { try { return JSON.parse(localStorage.getItem(LAST_KEY) || '[]'); } catch { return []; } },
   setLast: ids => { try { localStorage.setItem(LAST_KEY, JSON.stringify(ids)); } catch { /* privater Modus */ } },
   getFavs: () => { try { return JSON.parse(localStorage.getItem('pz:favs') || '[]'); } catch { return []; } },
   setFavs: keys => { try { localStorage.setItem('pz:favs', JSON.stringify(keys)); } catch { /* privater Modus */ } },
-  getMode: entryMode, setMode: setEntryMode, getQuip: quipLevel, getPages: playerPages, setPages: setPlayerPages
+  getMode: entryMode, setMode: setEntryMode, getQuip: quipLevel, getPages: playerPages, setPages: setPlayerPages, singleHidden
 };
 
 /** Teams sind möglich bei normalen Rundenspielen und Endwertungen (nicht Wizard, Kniffel, Phase 10) */
@@ -141,7 +143,14 @@ export function createStore(repo: Repo, clock: Clock = realClock, prefs: Prefs =
   let state = initial;
   const listeners = new Set<() => void>();
   // ---------- Zurück: Seiten, von denen man gekommen ist (Zurück-Knopf, Wischgeste, Browser-Zurück)
-  let stack: View[] = [], restoring = false;
+  let stack: (View & { y?: number })[] = [], restoring = false;
+  /** Scrollstand der sichtbaren Seite, damit Zurück an dieselbe Stelle führt */
+  const scrollY = () => (typeof document !== 'undefined' ? document.querySelector<HTMLElement>('.screen .scroll')?.scrollTop ?? 0 : 0);
+  const restoreY = (y?: number) => {
+    if (!y || typeof window === 'undefined' || typeof requestAnimationFrame === 'undefined') return;
+    // zweimal warten: erst rendert React die Seite, dann stehen die Höhen fest
+    requestAnimationFrame(() => requestAnimationFrame(() => { const el = document.querySelector<HTMLElement>('.screen .scroll'); if (el) el.scrollTop = y; }));
+  };
   const set = (patch: Partial<AppState>) => {
     const before = state;
     state = { ...state, ...patch };
@@ -157,7 +166,7 @@ export function createStore(repo: Repo, clock: Clock = realClock, prefs: Prefs =
     const root = state.screen === 'game' || (ROOTS.includes(state.screen) && !state.detail && !state.front && state.screen !== before.screen);
     if (root) { stack = []; return; }
     if (stack.length && sigOf(stack[stack.length - 1]) === now) { stack.pop(); navEvent('pop'); return; }
-    stack.push(viewOf(before)); if (stack.length > 40) stack.shift();
+    stack.push({ ...viewOf(before), y: scrollY() }); if (stack.length > 40) stack.shift();
     navEvent('push');
   }
   /** Gemerkte Seite gibt es noch (Partie läuft, Spieler, Serie, Strichliste, Partie im Verlauf nicht gelöscht) */
@@ -185,7 +194,7 @@ export function createStore(repo: Repo, clock: Clock = realClock, prefs: Prefs =
   };
 
   /** Spiele mit Feldern je Runde oder Rollen brauchen die Spielerseiten immer */
-  const pagesOn = (g: GameState) => state.pages || needsPages(g);
+  const pagesOn = (g: GameState) => !prefs.singleHidden?.() && (state.pages || needsPages(g));
   const names = (l: string[]) => (l.length < 2 ? l.join('') : l.slice(0, -1).join(', ') + tr(' und ', ' and ') + l[l.length - 1]);
   /** Turnier, zu dem eine Partie gehört (über ihren Tisch) */
   const tournamentOf = (g: GameState | null) => (g?.game.matchId ? state.events.find(e => e.bracket && findMatch(e.bracket, g.game.matchId!))?.id ?? null : null);
@@ -251,8 +260,9 @@ export function createStore(repo: Repo, clock: Clock = realClock, prefs: Prefs =
     /** Eine Seite zurück, dorthin, woher man gekommen ist; sonst `fallback` (der feste Weg zurück) */
     goBack(fallback?: () => void): boolean {
       while (stack.length) {
-        const v = stack.pop()!; if (!usable(v)) continue;
+        const { y, ...v } = stack.pop()!; if (!usable(v)) continue;
         restoring = true; set({ ...v, pad: false, sheet: null }); restoring = false;
+        restoreY(y);
         navEvent('pop'); return true;
       }
       fallback?.(); return false;
@@ -784,18 +794,18 @@ export function createStore(repo: Repo, clock: Clock = realClock, prefs: Prefs =
       repo.saveEvent(e).catch(() => toast(tr('Speichern auf dem Gerät nicht möglich', 'Could not save on this device')));
     },
     // ---------- Strichlisten
-    /** Neue Strichliste zwischen zwei Personen, gleich geöffnet */
-    newTally(a: string, b: string, name: string | null) {
-      if (!a || !b || a === b) return;
-      const t = createTally(a, b, name, clock);
+    /** Neue Strichliste zwischen zwei oder mehr Personen, gleich geöffnet */
+    newTally(people: string[], name: string | null) {
+      if (new Set(people).size < 2) return;
+      const t = createTally(people, name, clock);
       set({ tallies: [t, ...state.tallies], tally: t.id, screen: 'tally' });
       repo.saveTally?.(t).catch(() => toast(tr('Speichern auf dem Gerät nicht möglich', 'Could not save on this device')));
     },
     openTally(id: string | null) { set({ tally: id, screen: id ? 'tally' : 'home' }); },
     /** Strichliste ändern und speichern (Strich, Notiz, Rückgängig, Ausgleichen, Löschen) */
-    tallyDo(kind: 'mark0' | 'mark1' | 'undo' | 'settle' | 'delete'): string | undefined {
+    tallyDo(kind: number | 'undo' | 'settle' | 'delete'): string | undefined {
       const t = state.tallies.find(x => x.id === state.tally); if (!t) return;
-      const nt = kind === 'mark0' ? addMark(t, 0, clock) : kind === 'mark1' ? addMark(t, 1, clock) : kind === 'undo' ? undoMark(t, clock)
+      const nt = typeof kind === 'number' ? addMark(t, kind, clock) : kind === 'undo' ? undoMark(t, clock)
         : kind === 'settle' ? settle(t, clock) : { ...t, deletedAt: clock.now(), updatedAt: clock.now() };
       if (nt === t) return;
       haptic(kind === 'settle' ? 'success' : 'tap');
@@ -803,7 +813,17 @@ export function createStore(repo: Repo, clock: Clock = realClock, prefs: Prefs =
       if (kind === 'delete') { set({ tallies: state.tallies.filter(x => x.id !== t.id), tally: null, screen: 'home' }); toast(tr('Strichliste gelöscht', 'Tally deleted')); return; }
       set({ tallies: [nt, ...state.tallies.filter(x => x.id !== t.id)] });
       if (kind === 'settle') toast(tr('Ausgeglichen', 'Settled'));
-      return kind === 'mark0' || kind === 'mark1' ? nt.marks[nt.marks.length - 1].id : undefined;
+      return typeof kind === 'number' ? nt.marks[nt.marks.length - 1].id : undefined;
+    },
+    /** Name der Strichliste ändern oder eine Person dazunehmen */
+    tallyEdit(change: { name?: string; join?: string }) {
+      const t = state.tallies.find(x => x.id === state.tally); if (!t) return;
+      let nt = t;
+      if (change.name !== undefined) nt = renameTally(nt, change.name, clock);
+      if (change.join) nt = joinTally(nt, change.join, clock);
+      if (nt === t) return;
+      repo.saveTally?.(nt).catch(() => toast(tr('Speichern auf dem Gerät nicht möglich', 'Could not save on this device')));
+      set({ tallies: state.tallies.map(x => (x.id === t.id ? nt : x)) });
     },
     tallyNote(note: string) {
       const t = state.tallies.find(x => x.id === state.tally); if (!t) return;
@@ -980,7 +1000,7 @@ export function createStore(repo: Repo, clock: Clock = realClock, prefs: Prefs =
       const players = seated(g), i = players.findIndex(p => p.id === e.playerId);
       if (e.field && e.ref !== 'new') {
         const order = inputOrder(g, e.ref), pos = order.indexOf(i);
-        if (pos < order.length - 1) {
+        if (pos < order.length - 1 && !roundFull(g, e.ref)) {
           if (state.pad) set({ edit: makeEdit(g, e.ref, players[order[pos + 1]].id, e.field) });
           else actions.goPage(order[pos + 1], e.ref, e.field);
           return;
@@ -1247,6 +1267,14 @@ export function createStore(repo: Repo, clock: Clock = realClock, prefs: Prefs =
     leagueFixture(eventId: string, fixtureId: string, result: 'a' | 'b' | 'draw' | null) {
       const e = state.events.find(x => x.id === eventId); if (!e?.league) return;
       actions.saveLeague(e, setFixture(e.league, fixtureId, result));
+    },
+    /** Offenes Duell auf einen anderen Spieltag verlegen */
+    leagueMove(eventId: string, fixtureId: string, day: number) {
+      const e = state.events.find(x => x.id === eventId); if (!e?.league) return;
+      const l = moveFixture(e.league, fixtureId, day); if (l === e.league) return;
+      actions.saveLeague(e, l); haptic();
+      const d = l.schedule!.find(f => f.id === fixtureId)!.day;
+      toast(tr(`Auf Spieltag ${d} verlegt`, `Moved to matchday ${d}`));
     },
     leagueRecord(eventId: string, fixtureId: string, h: HistGame) {
       const e = state.events.find(x => x.id === eventId); if (!e?.league) return;

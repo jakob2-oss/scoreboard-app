@@ -4,7 +4,15 @@
  */
 export type EntryMode = 'block' | 'simple';
 const KEY = (k: string) => 'pz:mode:' + k;
+/**
+ * Einzelseiten (Eingabe „Einzeln“ und Spielerseiten) sind vorerst überall ausgeblendet; der Code bleibt, um sie Spiel für Spiel
+ * zurückzuholen. Der Klicktest schaltet sie mit pz:single = 1 wieder ein, um den alten Weg weiter zu prüfen.
+ */
+export function singleHidden(): boolean {
+  try { return typeof localStorage === 'undefined' || localStorage.getItem('pz:single') !== '1'; } catch { return true; }
+}
 export function entryMode(key: string): EntryMode {
+  if (singleHidden()) return 'block';
   try { return typeof localStorage !== 'undefined' && localStorage.getItem(KEY(key)) === 'simple' ? 'simple' : 'block'; } catch { return 'block'; }
 }
 export function setEntryMode(key: string, mode: EntryMode) {
@@ -24,6 +32,7 @@ export function setQuipLevel(v: QuipLevel) {
 
 /** Spielerseiten (eine Seite je Spieler zum Wischen) statt Eingabe direkt im Zettel; ohne Wahl aus */
 export function playerPages(): boolean {
+  if (singleHidden()) return false;
   try { return typeof localStorage !== 'undefined' && localStorage.getItem('pz:pages') === '1'; } catch { return false; }
 }
 export function setPlayerPages(on: boolean) {

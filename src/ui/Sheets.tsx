@@ -7,7 +7,7 @@ import { GAME_ART, ownArt } from './art';
 import { highlights } from '../game/highlights';
 import { loserRoom, themeRoom, trophyRoom } from './trophy';
 import { haptic, hapticOn, setHapticOn } from '../lib/device';
-import { entryMode, quipLevel, setQuipLevel } from '../lib/modes';
+import { singleHidden, entryMode, quipLevel, setQuipLevel } from '../lib/modes';
 import { quip, type QuipEvent } from '../game/quips';
 import { newRecords, suggestEvent, type HistGame } from '../game/stats';
 import { newsWeight, rivalNews } from '../game/rivals';
@@ -84,7 +84,7 @@ export const PadSheet = forwardRef<HTMLDivElement, { g: GameState; edit: Edit; k
           </button>}
           {maker && <div className="pad-out">
             <span className="gebot"><small>{tr('Gebot', 'Bid')}</small>{bid!.gebot}</span>
-            <button id="out-1" onClick={() => a.binokelOut(1)}>{tr('Abgehen', 'Concede')} <b>−{bid!.gebot}</b></button>
+            <button id="out-1" className={short ? 'soft' : ''} onClick={() => a.binokelOut(1)}>{tr('Abgehen', 'Concede')} <b>−{bid!.gebot}</b></button>
             <button id="out-2" className={short ? 'suggest' : ''} onClick={() => a.binokelOut(2)}>{tr('Verfehlt', 'Bid missed')} <b>−{bid!.gebot * 2}</b></button>
           </div>}
           <div className="quick pad-quick">
@@ -109,7 +109,7 @@ export const PadSheet = forwardRef<HTMLDivElement, { g: GameState; edit: Edit; k
         </div></>}
         <div className="pad-actions">
           {!keys && <button className="secondary" onClick={a.clear}>{tr('Leeren', 'Clear')}</button>}
-          <button className="primary" onClick={a.next}>{!solo && i < players.length - 1 ? tr(`Weiter zu ${players[i + 1].name}`, `Next: ${players[i + 1].name}`) : tr('Eintragen', 'Enter')}</button>
+          <button className={'primary' + (maker ? ' confirm' : '')} onClick={a.next}>{!solo && i < players.length - 1 ? tr(`Weiter zu ${players[i + 1].name}`, `Next: ${players[i + 1].name}`) : tr('Eintragen', 'Enter')}</button>
         </div>
       </div>
     </div>
@@ -136,9 +136,9 @@ export function MenuSheet({ g }: { g: GameState }) {
       </div>
       {endEditable(g.game.rules) && <EndPicker end={g.game.rules.end} onChange={e => act().setEnd(e)} pointsOk={g.game.rules.scoring !== 'rank'} points={g.game.rules.end.type === 'target' ? g.game.rules.end.value : 500} />}
       <div className="menu-list">
-        {!needsPages(g) && !isCatsS(g) && !isTable(g) && !isResultOnly(g) && <button id="toggle-pages" onClick={() => act().togglePages()}>{tr('Spielerseiten', 'Player pages')} <small>{pages ? tr('An', 'On') : tr('Aus', 'Off')}</small></button>}
+        {!singleHidden() && !needsPages(g) && !isCatsS(g) && !isTable(g) && !isResultOnly(g) && <button id="toggle-pages" onClick={() => act().togglePages()}>{tr('Spielerseiten', 'Player pages')} <small>{pages ? tr('An', 'On') : tr('Aus', 'Off')}</small></button>}
         <button onClick={toggleTheme}>{tr('Design', 'Theme')} <small>{theme === 'dark' ? tr('Dunkel', 'Dark') : tr('Hell', 'Light')}</small></button>
-        {blockEntry(g) && g.game.rules.scoring !== 'categories' && <button id="toggle-mode" onClick={() => act().setEntryMode(g.game.rules.key, entryMode(g.game.rules.key) === 'block' ? 'simple' : 'block')}>{tr('Eintragen', 'Entry')} <small>{entryMode(g.game.rules.key) === 'block' ? tr('Im Block', 'Whole round') : tr('Einzeln', 'One by one')}</small></button>}
+        {!singleHidden() && blockEntry(g) && g.game.rules.scoring !== 'categories' && <button id="toggle-mode" onClick={() => act().setEntryMode(g.game.rules.key, entryMode(g.game.rules.key) === 'block' ? 'simple' : 'block')}>{tr('Eintragen', 'Entry')} <small>{entryMode(g.game.rules.key) === 'block' ? tr('Im Block', 'Whole round') : tr('Einzeln', 'One by one')}</small></button>}
         <button id="toggle-haptic" onClick={() => { setHapticOn(!buzz); setBuzz(!buzz); if (!buzz) haptic(); }}>{tr('Vibration', 'Haptics')} <small>{buzz ? tr('An', 'On') : tr('Aus', 'Off')}</small></button>
         <div className="menu-seg"><span>Otter</span><div className="seg" role="group" aria-label="Otter">
           {(['brav', 'frech', 'atzig'] as const).map(l => <button key={l} id={`quip-${l}`} aria-pressed={otter === l} onClick={() => { setQuipLevel(l); setOtter(l); }}>{l === 'brav' ? tr('Brav', 'Nice') : l === 'frech' ? tr('Frech', 'Cheeky') : tr('Atzig', 'Savage')}</button>)}

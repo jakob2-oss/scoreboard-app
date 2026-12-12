@@ -56,7 +56,7 @@ const STORED: Record<string, string> = {
   // Qwixx
   Rot: 'Red', Gelb: 'Yellow', 'Grün': 'Green', Blau: 'Blue', 'Fehlwürfe': 'Penalties',
   // Binokel
-  Meldung: 'Meld', Meldungen: 'Melds', Stiche: 'Tricks', Abgehen: 'Concede', Verfehlt: 'Bid missed',
+  Meldung: 'Meld', Meldungen: 'Meld', Stiche: 'Tricks', Abgehen: 'Concede', Verfehlt: 'Bid missed',
   // Skat-Farben (ISkO englisch), Schocken-Würfe
   Karo: 'Diamonds', Herz: 'Hearts', Pik: 'Spades', Kreuz: 'Clubs', 'Straße': 'Straight', Zahl: 'Number', 'Schock aus': 'Schock out',
   // Tasten und Einheiten

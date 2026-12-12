@@ -1,4 +1,4 @@
-/** Strichliste zwischen zwei Personen. Reine Funktionen, keine Oberfläche. */
+/** Strichliste zwischen zwei oder mehr Personen. Reine Funktionen, keine Oberfläche. */
 import type { Tally } from '../model/types';
 import type { Clock } from '../lib/id';
 
@@ -7,16 +7,34 @@ export function liveMarks(t: Tally) {
   const since = t.settled?.length ? t.settled[t.settled.length - 1] : '';
   return t.marks.filter(m => !m.deletedAt && m.at > since);
 }
-/** Stand: Striche je Seite seit dem letzten Ausgleichen */
-export function tallyCount(t: Tally): [number, number] {
+/** Personen der Liste in fester Reihenfolge */
+export const peopleOf = (t: Tally) => (t.people?.length ? t.people : [t.a, t.b]);
+/** Stand: Striche je Person seit dem letzten Ausgleichen */
+export function tallyCount(t: Tally): number[] {
   const m = liveMarks(t);
-  return [m.filter(x => x.side === 0).length, m.filter(x => x.side === 1).length];
+  return peopleOf(t).map((_, i) => m.filter(x => x.side === i).length);
 }
-export function createTally(a: string, b: string, name: string | null, clock: Clock): Tally {
-  const at = clock.now();
-  return { id: clock.uid(), createdAt: at, updatedAt: at, a, b, name: name?.trim() || null, marks: [], settled: [] };
+export function createTally(people: string[], name: string | null, clock: Clock): Tally {
+  const at = clock.now(), ids = [...new Set(people)];
+  return { id: clock.uid(), createdAt: at, updatedAt: at, a: ids[0], b: ids[1], ...(ids.length > 2 ? { people: ids } : {}), name: name?.trim() || null, marks: [], settled: [] };
 }
-export function addMark(t: Tally, side: 0 | 1, clock: Clock, note: string | null = null): Tally {
+/** Name ändern (leer: Namen der Personen) */
+export function renameTally(t: Tally, name: string, clock: Clock): Tally {
+  const n = name.trim() || null; if (n === (t.name ?? null)) return t;
+  return { ...t, updatedAt: clock.now(), name: n };
+}
+/** Weitere Person dazunehmen; bisherige Striche bleiben, wo sie sind */
+export function joinTally(t: Tally, pid: string, clock: Clock): Tally {
+  const ps = peopleOf(t); if (ps.includes(pid)) return t;
+  return { ...t, updatedAt: clock.now(), people: [...ps, pid] };
+}
+/** Wer vorn liegt und mit wie viel Abstand zum Nächsten; null bei Gleichstand an der Spitze */
+export function tallyLead(t: Tally): { index: number; by: number } | null {
+  const c = tallyCount(t), top = Math.max(...c), first = c.indexOf(top);
+  if (c.filter(n => n === top).length > 1) return null;
+  return { index: first, by: top - Math.max(...c.filter((_, i) => i !== first)) };
+}
+export function addMark(t: Tally, side: number, clock: Clock, note: string | null = null): Tally {
   const at = clock.now();
   return { ...t, updatedAt: at, marks: [...t.marks, { id: clock.uid(), at, side, note: note?.trim() || null }] };
 }
@@ -51,8 +69,8 @@ export function settle(t: Tally, clock: Clock): Tally {
   const at = clock.now();
   return { ...t, updatedAt: at, settled: [...(t.settled ?? []), at] };
 }
-/** Bilanz aus Sicht einer Person: positiv heißt vorn */
+/** Bilanz aus Sicht einer Person: positiv heißt vorn (gegenüber dem Stärksten der anderen) */
 export function leadFor(t: Tally, pid: string): number {
-  const [a, b] = tallyCount(t);
-  return pid === t.a ? a - b : pid === t.b ? b - a : 0;
+  const c = tallyCount(t), i = peopleOf(t).indexOf(pid);
+  return i < 0 ? 0 : c[i] - Math.max(...c.filter((_, k) => k !== i));
 }

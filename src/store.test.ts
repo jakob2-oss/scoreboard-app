@@ -4,7 +4,7 @@ import type { Repo } from './db';
 import type { Clock } from './lib/id';
 import type { Player } from './model/types';
 import type { GameState } from './game/engine';
-import { endState, fieldOf, liveRounds, ranking, seated, totals, dealerOf, phaseIn, phaseAt, lowerSum, gebotOf, outOf, scoreOf, nextStep, tokenState } from './game/engine';
+import { endState, fieldOf, liveRounds, ranking, seated, totals, dealerOf, phaseIn, phaseAt, lowerSum, gebotOf, outOf, scoreOf, nextStep, tokenState, roundFull } from './game/engine';
 import { TPL } from './test/fixtures';
 import { GAMES } from './game/games';
 import type { Result, Template } from './model/types';
@@ -329,7 +329,7 @@ describe('Binokel im Block', () => {
     expect(outOf(g, r.id, 'id2')).toBe(2);
     expect(dealerOf(g)?.id).toBe('id2');
   });
-  it('Abgehen schon bei den Meldungen; ohne Gebot geht es direkt zu den Meldungen', async () => {
+  it('Abgehen schon bei den Meldungen: die anderen behalten ihre Meldung, Stiche bleiben leer; ohne Gebot geht es direkt zu den Meldungen', async () => {
     const { st, a } = await binokel();
     a.roundGo(); a.setBidder('id1', 200);
     a.binokelOut(1);
@@ -338,9 +338,10 @@ describe('Binokel im Block', () => {
     expect(scoreOf(g, r.id, 'id1')).toBe(-200);
     expect(outOf(g, r.id, 'id1')).toBe(1);
     a.add(40); a.next(); a.add(20); a.next();
-    a.roundGo(); expect(st.get().edit).toMatchObject({ playerId: 'id2', field: 'play' });
-    a.add(80); a.next(); a.add(60); a.next();
-    expect(totals(st.get().game!)).toEqual({ id1: -200, id2: 120, id3: 80 });
+    const g2 = st.get().game!;
+    expect(roundFull(g2, r.id)).toBe(true);
+    expect(fieldOf(g2, r.id, 'id2', 'play')).toBeNull();
+    expect(totals(g2)).toEqual({ id1: -200, id2: 40, id3: 20 });
     a.roundGo(); expect(st.get().sheet).toBe('bidder');
     a.setBidder(null, null);
     expect(st.get()).toMatchObject({ sheet: null, pad: true, edit: { ref: 'new', field: 'meld' } });

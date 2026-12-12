@@ -12,7 +12,9 @@ const check = (name, ok, detail = '') => { console.log((ok ? '✓ ' : '✗ ') + 
   const dev = process.env.STORE ? { ...devices['iPhone 13'], viewport: { width: 440, height: 956 }, screen: { width: 440, height: 956 }, deviceScaleFactor: 3 } : devices['iPhone 13'];
   const c = await b.newContext({ ...dev, locale: 'de-DE' }); await c.grantPermissions(['clipboard-read', 'clipboard-write']);
   // Der Hauptdurchgang prüft die Spielerseiten; die Eingabe im Zettel (Standard) hat einen eigenen Abschnitt weiter unten
-  await c.addInitScript(() => { if (localStorage.getItem('pz:pages') === null) localStorage.setItem('pz:pages', '1'); });
+  await c.addInitScript(() => { if (localStorage.getItem('pz:pages') === null) localStorage.setItem('pz:pages', '1'); if (localStorage.getItem('pz:single') === null) localStorage.setItem('pz:single', '1'); });
+  // Kacheln der Startseite für die Prüfung aufgeklappt
+  await c.addInitScript(() => { try { if (!localStorage.getItem('pz:tiles')) localStorage.setItem('pz:tiles', '"all"'); } catch {} });
   const p = await c.newPage();
   const errors = [];
   p.on('pageerror', e => errors.push(e.message));
@@ -295,7 +297,7 @@ const check = (name, ok, detail = '') => { console.log((ok ? '✓ ' : '✗ ') + 
   await shot('13-wizard-tricks');
   await p.click('#tricks-go'); await p.waitForTimeout(200);
   const r1 = (await text('tbody tr:nth-child(1)')).replace(/\s+/g, ' ');
-  check('Wizard: Punkte 20, 30, 20 mit Treffern', r1.includes('+20') && r1.includes('+30') && r1.includes('1/1'), r1);
+  check('Wizard: Punkte 20, 30, 20 ohne Plus, mit Treffern', r1.includes('20') && r1.includes('30') && !r1.includes('+') && r1.includes('1/1'), r1);
   check('Wizard: weiter mit Ansagen Runde 2, Kartensymbol mit 2', (await raw('#round-go')).startsWith('Ansagen Runde 2') && (await raw('.wz-mini b')) === '2');
   await shot('14-wizard-ov');
   await p.click('#mode-switch'); await p.waitForTimeout(400);
@@ -661,9 +663,17 @@ const check = (name, ok, detail = '') => { console.log((ok ? '✓ ' : '✗ ') + 
   check('Strichliste: Rückgängig nimmt den letzten Strich', (await raw('#tally-lead')) === 'Anna liegt 4 vorn');
   await p.click('#tally-settle'); await p.click('#tally-settle-yes'); await p.waitForTimeout(150);
   check('Strichliste: ausgeglichen', (await raw('#tally-lead')) === 'Gleichstand');
+  await p.fill('#tally-rename', 'Wetten und Bier'); await p.press('#tally-rename', 'Enter'); await p.waitForTimeout(150);
+  check('Strichliste: Name änderbar', (await raw('#s-tally h2')) === 'Wetten und Bier');
+  await p.click('#tally-join .chip >> text=Clara'); await p.waitForTimeout(150);
+  check('Strichliste: dritte Person dazu', (await p.locator('.tally-side').count()) === 3 && await p.isVisible('#tally-2'));
+  await p.click('#tally-2'); await p.click('#mark-note-skip'); await p.click('#tally-2'); await p.click('#mark-note-skip');
+  check('Strichliste: Stand mit drei', (await raw('#tally-lead')) === 'Clara liegt 2 vorn');
+  await p.evaluate(() => window.scrollTo(0, 0)); await shot('39c-tally-three');
+  await p.click('#tally-settle'); await p.click('#tally-settle-yes'); await p.waitForTimeout(150);
   await p.click('#tally-0'); await p.click('#mark-note-skip'); await p.click('#s-tally .dock .secondary.wide'); await p.waitForTimeout(200);
   check('Strichliste: auf der Startseite', (await raw('.tally-row')).includes('Wetten') && (await raw('.tally-row')).includes('1 zu 0'));
-  check('Strichlisten unter den Spielen', await p.evaluate(() => { const g = [...document.querySelectorAll('.grp-head')].map(x => x.id); return g[g.length - 1] === 'grp-tallies'; }));
+  check('Strichlisten unter den Spielen', await p.evaluate(() => { const g = [...document.querySelectorAll('.tile-head')].map(x => x.id); return g[g.length - 1] === 'grp-tallies'; }));
   await p.click('#grp-tallies');
   check('Strichlisten einklappbar', !(await p.isVisible('.tally-row')) && !(await p.isVisible('#tally-new')));
   await p.click('#grp-tallies');
@@ -678,6 +688,13 @@ const check = (name, ok, detail = '') => { console.log((ok ? '✓ ' : '✗ ') + 
   check('Serie: Partien von späteren Abschlüssen vorbelegt', nSer >= 2, await text('.ser-hero small'));
   check('Serie: Tabelle mit drei Spielern', (await p.locator('.ser-table .prow').count()) === 3);
   check('Serie: Banner oben, Teilnehmer aufgelistet', await p.isVisible('.ser-banner svg') && (await p.locator('#series-people .ser-person').count()) === 3);
+  await p.evaluate(() => document.querySelector('.ser-table').scrollIntoView({ block: 'center' })); await p.waitForTimeout(100);
+  const ySer = await p.evaluate(() => document.querySelector('#s-series .scroll').scrollTop);
+  await p.click('.ser-table .prow >> nth=0'); await p.waitForTimeout(250);
+  await p.click('#s-profile [aria-label="Zurück"]'); await p.waitForTimeout(300);
+  const yBack = await p.evaluate(() => document.querySelector('#s-series .scroll').scrollTop);
+  check('Zurück aus dem Profil: Serie an derselben Stelle', ySer > 0 && Math.abs(yBack - ySer) < 4, `${ySer} → ${yBack}`);
+  await p.evaluate(() => { document.querySelector('#s-series .scroll').scrollTop = 0; });
   await p.click('.ser-game >> nth=0'); await p.waitForTimeout(250);
   check('Serie: Partie öffnet die Einzelheiten', await p.isVisible('.bsheet[aria-label="Partie"] .podium'));
   await shot('41b-series-detail');
@@ -782,15 +799,17 @@ const check = (name, ok, detail = '') => { console.log((ok ? '✓ ' : '✗ ') + 
   await shot('43b-own-game-saved');
   await p.click('#tpl-delete'); await p.click('#tpl-delete-yes'); await p.waitForTimeout(200);
   check('eigenes Spiel gelöscht', (await p.locator('#my-games .row[data-own]').count()) === 1 && !(await text('#my-games')).includes('Umbenannt'));
-  // Spielsuche
-  await p.fill('#game-search', 'romm'); await p.waitForTimeout(100);
+  // Spielsuche: hinter dem Lupen-Knopf
+  check('Suche erst nach Antippen der Lupe', !(await p.isVisible('#game-search')));
+  await p.click('#open-search'); await p.fill('#game-search', 'romm'); await p.waitForTimeout(100);
   check('Suche findet Rommé', (await p.locator('#search-results .row.tpl').count()) === 1 && (await text('#search-results')).includes('Rommé'));
   await p.fill('#game-search', 'xyz');
   check('Suche ohne Treffer', (await text('#search-results')).includes('Keine Treffer'));
   await p.fill('#game-search', 'schnelles spiel vom');
   check('Suche findet eigene Spiele', (await p.locator('#search-results .row[data-own]').count()) === 1);
   await shot('45b-search');
-  await p.fill('#game-search', '');
+  await p.click('#open-search'); await p.waitForTimeout(100);
+  check('Suche wieder zu, Kacheln da', !(await p.isVisible('#game-search')) && await p.isVisible('#game-tiles'));
   // Festes Spiel als eigenes Spiel anpassen
   await p.click('[data-game="romme"]'); await p.click('#customize'); await p.waitForTimeout(200);
   check('Anpassen öffnet die Bearbeitung der Kopie', (await p.inputValue('#setup-name')) === 'Rommé eigen' && (await text('.toast')) === 'Als eigenes Spiel gespeichert');
@@ -800,7 +819,8 @@ const check = (name, ok, detail = '') => { console.log((ok ? '✓ ' : '✗ ') + 
   await p.click('#s-setup [aria-label="Zurück"]'); await p.waitForTimeout(150);
   check('zurück zur Seite des Originals', await p.isVisible('#s-gamepage'));
   await p.click('#s-gamepage [aria-label="Zurück"]'); await p.waitForTimeout(150);
-  check('Kopie steht bei den Kartenspielen, Original unverändert', (await raw('#grp-karten + .list')).includes('Rommé Hausregel') && (await raw('[data-game="romme"]')).includes('Rommé'));
+  check('Kopie steht bei den Kartenspielen, Original unverändert', (await raw('[data-panel="karten"]')).includes('Rommé Hausregel') && (await raw('[data-game="romme"]')).includes('Rommé'));
+  check('Kopie steht auch unter Eigenes Spiel', (await raw('#my-games')).includes('Rommé Hausregel'));
   await p.click('.row[data-own] >> text=Rommé Hausregel'); await p.click('#tpl-delete'); await p.click('#tpl-delete-yes'); await p.waitForTimeout(200);
 
   // Kniffel anpassen: Kategorien, Punkte und Bonus im eigenen Zettel
@@ -1053,6 +1073,12 @@ const check = (name, ok, detail = '') => { console.log((ok ? '✓ ' : '✗ ') + 
   const stand2 = await p.evaluate(() => [...document.querySelectorAll('#tn-standings .prow')].map(r => r.querySelector('.place').textContent + ' ' + r.querySelector('.nm').firstChild.textContent).join(', '));
   check('Plätze: Endstand 1 bis 4', stand2 === '1 Dora, 2 Ana, 3 Ben, 4 Cem', stand2);
   await p.evaluate(() => document.querySelector('#tn-champ').scrollIntoView({ block: 'start' })); await p.waitForTimeout(3500); await shot('52l-tn-champ'); await p.evaluate(() => { document.documentElement.dataset.theme = 'light'; }); await shot('52m-tn-champ-light'); await p.evaluate(() => { document.documentElement.dataset.theme = 'dark'; });
+  check('Turnier: Auszeichnungen ohne Spielstände aus dem Baum', !(await p.isVisible('.award.a-pech')) && await p.isVisible('.award.a-siege'));
+  await p.click('#tn-standings .prow >> nth=0'); await p.waitForTimeout(300);
+  check('Profil: Turnierleistung', await p.isVisible('#pf-tournaments') && (await text('#pf-tournaments')).includes('Platz 1 von'), await text('#pf-tournaments').catch(() => ''));
+  await p.evaluate(() => document.querySelector('#pf-tournaments').scrollIntoView({ block: 'center' })); await shot('55a-profile-tournaments');
+  await p.click('#s-profile [aria-label="Zurück"]'); await p.waitForTimeout(300);
+  check('Profil: Zurück ins Turnier', await p.isVisible('#tn-standings'));
   // Zurücknehmen: das Halbfinale erst, wenn Finale und Spiel um Platz 3 zurückgenommen sind
   const tapMatch = async (ri, mi) => { await p.click(`.tn-round >> nth=${ri} >> .tn-match >> nth=${mi}`); await p.waitForTimeout(200); };
   const closeSheet = async () => { await p.mouse.click(195, 40); await p.waitForTimeout(200); };
@@ -1110,6 +1136,10 @@ const check = (name, ok, detail = '') => { console.log((ok ? '✓ ' : '✗ ') + 
   await p.click('#lg-twice'); check('Liga: Rückrunde verdoppelt', (await text('#lg-plan')).toLowerCase().startsWith('6 spieltage'));
   await p.click('#lg-once'); await p.click('#lg-start'); await p.waitForTimeout(300);
   check('Liga: Spieltag 1 mit zwei Duellen', (await p.locator('#lg-schedule .lg-fix').count()) === 2 && (await text('.ser-hero small')) === 'Spieltag 1 von 3');
+  await p.click('#lg-schedule .lg-fix >> nth=0'); await p.waitForTimeout(150);
+  check('Liga: Duell verlegbar auf Spieltag 2, 3 oder neu', (await text('#lg-move')).replace(/\s+/g, '') === 'Spieltag2Spieltag3NeuerSpieltag', await text('#lg-move'));
+  await shot('54h-league-move'); await p.click('#lg-move .chip >> text=Neuer Spieltag'); await p.waitForTimeout(250);
+  check('Liga: verlegt, Spieltag 1 mit einem Duell', (await p.locator('#lg-schedule .lg-fix').count()) === 1 && (await text('.ser-hero small')) === 'Spieltag 1 von 4');
   for (let i = 0; i < 6; i++) {
     await p.click('#lg-schedule .lg-fix:not(.done) >> nth=0'); await p.waitForTimeout(150);
     if (i === 0) await shot('54e-league-fixture');
@@ -1122,6 +1152,31 @@ const check = (name, ok, detail = '') => { console.log((ok ? '✓ ' : '✗ ') + 
   if (await p.isVisible('#lg-schedule .lg-fix:not(.done)')) { await p.click('#lg-all').catch(() => {}); await p.click('#lg-schedule .lg-fix:not(.done) >> nth=0'); await p.click('#lg-result .chip >> nth=0'); await p.waitForTimeout(300); }
   check('Liga: alle Duelle gespielt, Saison vorbei', await p.isVisible('#league-next') && await p.isVisible('#series-champ-top'));
   await shot('54g-league-rr-done');
+
+  // Wie in der App: Einzelseiten ausgeblendet
+  await p.evaluate(() => localStorage.setItem('pz:single', '0'));
+  await p.goto(URL); await p.waitForSelector('.wordmark');
+  await p.click('[data-game="wizard"]'); await p.click('#quick-start'); await p.waitForTimeout(300);
+  check('Ohne Einzelseiten: kein Umschalter, keine Spielerseiten', !(await p.isVisible('#mode-switch')) && (await p.locator('.pp-tab').count()) === 0);
+  await p.click('.dock .primary'); await p.waitForTimeout(250);
+  check('Wizard: Ansagen ohne „Einzeln“', await p.isVisible('.wz-bar') && !(await p.isVisible('#bid-manual')));
+  await p.click('#s-game [aria-label="Menü"]'); await p.waitForTimeout(150);
+  check('Menü ohne Spielerseiten und Eintragen', !(await p.isVisible('#toggle-pages')) && !(await p.isVisible('#toggle-mode')));
+  await p.click('.bsheet button.warn >> text=Partie verwerfen'); await p.click('.confirm-row .yes'); await p.waitForTimeout(300);
+  await p.goto(URL); await p.waitForSelector('.wordmark');
+  await p.click('[data-game="binokel"]'); await p.click('#quick-start'); await p.waitForTimeout(300);
+  await p.click('#round-go'); await p.waitForTimeout(200);
+  const maker = (await raw('#bidder .rank-row >> nth=1')).trim();
+  await p.click('#bidder .rank-row >> nth=1'); await p.click('#bidder-go'); await p.waitForTimeout(250);
+  for (let k = 0; k < 6 && !(await p.isVisible('#out-1')); k++) { await p.click('#pad .pad-quick >> text="+20"'); await p.click('#pad .pad-actions .primary'); await p.waitForTimeout(200); }
+  check('Binokel: Spielmacher mit rotem Abgehen und grünem Bestätigen', await p.isVisible('#out-1') && (await p.getAttribute('#pad .pad-actions .primary', 'class')).includes('confirm'));
+  await shot('56a-binokel-maker'); await p.evaluate(() => { document.documentElement.dataset.theme = 'light'; }); await shot('56b-binokel-maker-light'); await p.evaluate(() => { document.documentElement.dataset.theme = 'dark'; });
+  await p.click('#out-1'); await p.waitForTimeout(250);
+  for (let k = 0; k < 6 && await p.isVisible('#pad'); k++) { await p.click('#pad .pad-quick >> text="+20"'); await p.click('#pad .pad-actions .primary'); await p.waitForTimeout(200); }
+  check('Binokel: nach Abgehen ist die Runde ohne Stiche komplett', (await raw('#round-go')).startsWith('Meldungen Runde 2'), `${maker}: ${await raw('#round-go')}`);
+  await shot('56c-binokel-conceded');
+  await p.click('#s-game [aria-label="Menü"]'); await p.click('.bsheet button.warn >> text=Partie verwerfen'); await p.click('.confirm-row .yes'); await p.waitForTimeout(300);
+  await p.evaluate(() => localStorage.setItem('pz:single', '1'));
 
   // Feedback
   await p.goto(URL); await p.waitForSelector('.wordmark');

@@ -1,4 +1,5 @@
 import { tr, plural } from '../i18n';
+import { singleHidden } from '../lib/modes';
 import { useState } from 'react';
 import { act, useApp } from '../store';
 import { bidTurn, forbiddenBid, fieldOf, inputOrder, liveRounds, seated, type GameState } from '../game/engine';
@@ -39,7 +40,7 @@ export function BidBar({ g, roundId: ref }: { g: GameState; roundId: string }) {
       <div className="wz-nav">
         <button className="secondary" aria-label={tr('Rückgängig', 'Undo')} disabled={!s.undo.length} onClick={() => act().undo()}><IconUndo /></button>
         <button className="secondary wide" onClick={() => (prev ? act().bidBack() : act().closeBidBar())}>{prev ? tr(`Zurück zu ${prev.name}`, `Back to ${prev.name}`) : tr('Schließen', 'Close')}</button>
-        <button className="secondary" id="bid-manual" onClick={() => act().switchEntry(g.game.rules.key)}>{tr('Einzeln', 'One by one')}</button>
+        {!singleHidden() && <button className="secondary" id="bid-manual" onClick={() => act().switchEntry(g.game.rules.key)}>{tr('Einzeln', 'One by one')}</button>}
       </div>
     </div>
   );
@@ -68,7 +69,7 @@ export function TricksSheet({ g, roundId: ref }: { g: GameState; roundId: string
             return (
               <div key={p.id} className="wz-row">
                 <div className="wz-nm"><Avatar p={p} /><b>{p.name}</b><small>{tr(`sagte ${bid}`, `bid ${bid}`)}</small>
-                  {sc !== null && <span className={'wz-res' + (sc < 0 ? ' neg' : '')}>{sc > 0 ? '+' : ''}{fmt(sc)}</span>}</div>
+                  {sc !== null && <span className={'wz-res' + (sc < 0 ? ' neg' : '')}>{fmt(sc)}</span>}</div>
                 <div className="wz-pick" style={{ gridTemplateColumns: `repeat(${Math.min(cards + 1, 7)}, 1fr)` }}>
                   {Array.from({ length: cards + 1 }, (_, n) => (
                     <button key={n} className={(v === n ? 'on' : '') + (bid === n ? ' bid' : '')} onClick={() => setT({ ...t, [p.id]: n })}>{n}</button>
@@ -79,7 +80,7 @@ export function TricksSheet({ g, roundId: ref }: { g: GameState; roundId: string
           })}
           <div className="wz-sum"><span>{tr('Stiche verteilt', 'Tricks taken')}</span><b className={ok ? 'ok' : 'warn'}>{sum} {tr('von', 'of')} {cards}</b></div>
           <div className="pad-actions">
-            <button className="secondary" id="tricks-manual" onClick={() => act().switchEntry(g.game.rules.key)}>{tr('Einzeln', 'One by one')}</button>
+            {!singleHidden() && <button className="secondary" id="tricks-manual" onClick={() => act().switchEntry(g.game.rules.key)}>{tr('Einzeln', 'One by one')}</button>}
             <button className="primary" id="tricks-go" disabled={!ok} onClick={() => act().tricksCommit(ref, t)}>{tr(`Runde ${no} eintragen`, `Enter round ${no}`)}</button>
           </div>
         </div>

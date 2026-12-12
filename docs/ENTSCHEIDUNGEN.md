@@ -523,6 +523,16 @@ Ohne Rivalen steht gleich die Auswahl da. Der Ring der Spiele nutzt eine feste, 
 - Spieler übertragen: Einladungslink je lokalem Spieler; wer ihn annimmt, verknüpft sein Konto mit diesem Spieler,
   die bisherigen Partien werden ihm zugeordnet. Zusammenführen nur mit Zustimmung beider Seiten.
 
+## 12.12.2026: Startseite als Kacheln, Einzelseiten ausgeblendet
+- Spielarten, Eigenes Spiel, laufende Serien und Strichlisten sind Kacheln zu zweit nebeneinander, ohne Pfeil. Eine offene Kachel bleibt stehen
+  und bekommt einen Rahmen, ihre Liste geht unter ihrer Reihe auf. So springen die anderen Kacheln nicht.
+  Zu Beginn alle zu; Favoriten bleiben oben offen. Serien und Strichlisten sind leicht abgesetzt (gestrichelte Linie, getönte Kacheln).
+- „Eigenes Spiel“ zeigt alle eigenen Spiele, auch die, die zusätzlich unter einer Spielart stehen.
+- Suche nur noch als Lupe im Kopf; sie öffnet das Suchfeld.
+- Einzelseiten bringen keinen Wert: Eingabe „Einzeln“ und Spielerseiten sind überall aus, der Code bleibt, um sie bei Bedarf Spiel für Spiel zurückzuholen.
+- Turnier-Auszeichnungen brauchen Spielstände; ohne sie zählen nur Dinge aus dem Baum (Siege, Siege gegen besser Gesetzte, Freilose).
+- Binokel: Wer abgeht, spielt nicht; die anderen behalten ihre Meldung, ihre Stiche bleiben leer.
+
 ## 12.12.2026: Liga als Saison, Serie bleibt lose Sammlung
 - Serie: jede Partie zählt, wer da ist, spielt mit, kein festes Ende.
 - Liga: feste Teilnehmer, gewertet wird der Spieltag (Ligapunkte nach Platz am Spieltag, wer fehlt 0), damit ein
@@ -530,3 +540,6 @@ Ohne Rivalen steht gleich die Auswahl da. Der Ring der Spiele nutzt eine feste, 
 - Jeder gegen jeden für Duelle: Spielplan im Kreisverfahren, Rückrunde zuschaltbar, Sieg 3, Unentschieden 1.
 - Kein vorgegebenes Spiel je Spieltag (bewusst weggelassen). Auf- und Abstieg zwischen Ligen vorerst nicht.
 - Ältere Ligen ohne Einrichtung laufen weiter wie bisher (Tabelle nach Partien).
+- Offene Duelle lassen sich verlegen: auf jeden Spieltag, der noch nicht fertig gespielt ist, oder auf einen neuen am Ende.
+  Gegner bleiben fest, sonst wäre es nicht mehr jeder gegen jeden. Zwei Duelle am selben Tag sind erlaubt (Nachholspiel),
+  leere Spieltage fallen weg. Rückrundenspiele sind markiert (`Fixture.leg`), damit das Abschalten nach dem Verlegen stimmt.

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { currentDay, dayRanks, leagueMoves, leaguePlaces, leagueTable, nextSeason, recordFixture, restDay, roundRobin, scheduleDays, seasonDone, setFixture, setTwice, type League } from './league';
+import { currentDay, dayRanks, leagueMoves, leaguePlaces, leagueTable, moveFixture, moveTargets, nextSeason, recordFixture, restDay, roundRobin, scheduleDays, seasonDone, setFixture, setTwice, type League } from './league';
 import type { HistGame } from './stats';
 
 const uidGen = () => { let n = 0; return () => 'f' + (++n); };
@@ -73,5 +73,33 @@ describe('Liga jeder gegen jeden', () => {
     const n = nextSeason(l, 'a', uid);
     expect(n).toMatchObject({ season: 2, holder: 'a' });
     expect(n.schedule!.every(f => !f.result)).toBe(true);
+  });
+
+});
+
+describe('Duelle verlegen', () => {
+  it('offene Duelle wandern auf offene Spieltage oder ans Ende, leere Spieltage fallen weg', () => {
+    const uid = uidGen();
+    let l: League = { players: ['a', 'b', 'c', 'd'], schedule: roundRobin(['a', 'b', 'c', 'd'], false, uid) };
+    const [f1, f2] = l.schedule!.filter(f => f.day === 1);
+    expect(moveTargets(l, f1.id)).toEqual([2, 3, 4]);
+    l = moveFixture(l, f1.id, 4);
+    expect(l.schedule!.find(f => f.id === f1.id)!.day).toBe(4);
+    l = setFixture(l, l.schedule!.find(f => f.day === 2)!.id, 'a');
+    expect(moveTargets(l, f2.id)).toEqual([2, 3, 4, 5]);
+    l = moveFixture(l, f2.id, 4);
+    expect(scheduleDays(l.schedule!)).toBe(3);
+    expect(l.schedule!.filter(f => f.day === 3).map(f => f.id)).toContain(f1.id);
+    const done = l.schedule!.find(f => f.result)!;
+    expect(moveTargets(l, done.id)).toEqual([]);
+    expect(moveFixture(l, done.id, 3)).toBe(l);
+  });
+  it('Rückrunde lässt sich nach dem Verlegen wieder abschalten', () => {
+    const uid = uidGen();
+    let l: League = { players: ['a', 'b', 'c', 'd'], twice: true, schedule: roundRobin(['a', 'b', 'c', 'd'], true, uid) };
+    l = moveFixture(l, l.schedule![0].id, 7);
+    l = setTwice(l, false, uid);
+    expect(l.schedule!.length).toBe(6);
+    expect(l.schedule!.every(f => f.leg !== 2)).toBe(true);
   });
 });

@@ -2,6 +2,7 @@ import { LOCALE, plural, tr } from '../i18n';
 import { act, useApp } from '../store';
 import { useState } from 'react';
 import { TallyBalance } from './Tally';
+import { tournamentLines } from '../game/bracket';
 import { mainRival, rivalry } from '../game/rivals';
 import { bidHits, byGame, duel, performance, filterGames, headToHead, eventIds, playerTitles, resultOf, summary, type HistGame, type TimeFilter } from '../game/stats';
 import { gameDef } from '../game/games';
@@ -94,6 +95,7 @@ export function Profile() {
                 <div className="tile"><small>{tr('Bestwert', 'Best')}</small><b>{fmt(Math.max(...best))}</b><span>{tr('Punkte', 'points')}</span></div>
               </div>
             )}
+            {profile.key === null && <TournamentRecord pid={profile.id} />}
             {top.length > 0 && (
               <div className="group"><div className="eyebrow">{tr('Beste Spiele', 'Top games')}</div>
                 <div className="list" id="pf-top">
@@ -165,6 +167,7 @@ export function Profile() {
               </div>
             </div>
           </>}
+          {!mine.length && <TournamentRecord pid={profile.id} />}
           {!mine.length && <TallyBalance pid={profile.id} />}
         </div>
       </div>
@@ -292,6 +295,34 @@ function DuelView({ list, me, other, low, head = true }: { list: HistGame[]; me:
               </span>
               <button className="rematch" onClick={() => act().rematch(g.id)} aria-label={tr(`Revanche ${g.name}`, `Rematch ${g.name}`)}>{tr('Revanche', 'Rematch')}</button>
             </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+/** Turniere der Person: Siege, gewonnene Duelle und Tische, Platz je Turnier */
+function TournamentRecord({ pid }: { pid: string }) {
+  const { events } = useApp();
+  const lines = tournamentLines(events, pid);
+  if (!lines.length) return null;
+  const done = lines.filter(l => l.done), won = lines.reduce((x, l) => x + l.won, 0), played = lines.reduce((x, l) => x + l.played, 0);
+  return (
+    <div className="group" id="pf-tournaments"><div className="eyebrow">{tr('Turniere', 'Tournaments')}</div>
+      <div className="tiles">
+        <div className="tile"><small>{tr('Turniersiege', 'Titles')}</small><b>{done.filter(l => l.champ).length}</b><span>{tr('von', 'of')} {done.length}</span></div>
+        <div className="tile"><small>{tr('Bester Platz', 'Best place')}</small><b>{done.length ? Math.min(...done.map(l => l.place)) : '–'}</b><span>&nbsp;</span></div>
+        <div className="tile"><small>{tr('Duellsiege', 'Match wins')}</small><b>{won}</b><span>{tr('von', 'of')} {played}</span></div>
+      </div>
+      <div className="list">
+        {lines.map(l => {
+          const ev = events.find(e => e.id === l.eventId)!;
+          return (
+            <button key={l.eventId} className="row pf-tn" onClick={() => act().openSeries(l.eventId)}>
+              <span className="t"><b>{ev.name}</b><small>{l.done ? tr(`Platz ${l.place} von ${l.of}`, `Place ${l.place} of ${l.of}`) : tr('Läuft noch', 'Still running')}</small></span>
+              {l.champ && <Crown />}
+            </button>
           );
         })}
       </div>
