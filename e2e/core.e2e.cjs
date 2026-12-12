@@ -1042,9 +1042,14 @@ const check = (name, ok, detail = '') => { console.log((ok ? '✓ ' : '✗ ') + 
   await p.click('.tn-round >> nth=0 >> .tn-match >> nth=1'); await p.waitForTimeout(150);
   check('Tauschen: entschiedene Tische nicht mehr', !(await p.isVisible('#tn-swap')));
   await p.click('#tn-match .chip >> text=Dora'); await p.click('#tn-set'); await p.waitForTimeout(200);
-  check('Plätze: Spiel um Platz 3 neben dem Finale', (await text('.tn-round >> nth=1')).includes('Spiel um Platz 3'));
+  check('Plätze: Spiel um Platz 3 getrennt vom Hauptbaum', (await text('#tn-places .tn-pl-title')) === 'Spiel um Platz 3' && !(await text('.tn-round >> nth=1')).includes('Platz 3') && (await p.locator('.tn-round >> nth=1 >> .tn-match').count()) === 1);
+  // Finale mittig zwischen den Halbfinals
+  const mid = await p.evaluate(() => { const c = r => { const x = r.getBoundingClientRect(); return x.top + x.height / 2; }; const [a, b] = document.querySelectorAll('.tn-round')[0].querySelectorAll('.tn-match'); const f = document.querySelectorAll('.tn-round')[1].querySelector('.tn-match'); return Math.abs(c(f) - (c(a) + c(b)) / 2); });
+  check('Plätze: Finale zwischen den Halbfinals', mid < 3, mid);
+  await p.evaluate(() => document.querySelector('#tn-tree').scrollIntoView({ block: 'start' }));
   await shot('52h-tn-third');
-  await duel(1, 0, 'Dora'); await duel(1, 1, 'Ben');
+  await duel(1, 0, 'Dora');
+  await p.click('#tn-places .tn-match'); await p.click('#tn-match .chip >> text=Ben'); await p.click('#tn-set'); await p.waitForTimeout(200);
   const stand2 = await p.evaluate(() => [...document.querySelectorAll('#tn-standings .prow')].map(r => r.querySelector('.place').textContent + ' ' + r.querySelector('.nm').firstChild.textContent).join(', '));
   check('Plätze: Endstand 1 bis 4', stand2 === '1 Dora, 2 Ana, 3 Ben, 4 Cem', stand2);
   await p.evaluate(() => document.querySelector('#tn-champ').scrollIntoView({ block: 'start' })); await p.waitForTimeout(3500); await shot('52l-tn-champ'); await p.evaluate(() => { document.documentElement.dataset.theme = 'light'; }); await shot('52m-tn-champ-light'); await p.evaluate(() => { document.documentElement.dataset.theme = 'dark'; });
@@ -1057,7 +1062,7 @@ const check = (name, ok, detail = '') => { console.log((ok ? '✓ ' : '✗ ') + 
   await tapMatch(1, 0); await shot('52i-tn-reset'); await p.evaluate(() => { document.documentElement.dataset.theme = 'light'; }); await shot('52j-tn-reset-light'); await p.evaluate(() => { document.documentElement.dataset.theme = 'dark'; }); await p.click('#tn-reset'); await p.waitForTimeout(200);
   check('Zurücknehmen: Finale wieder offen', await p.isVisible('#tn-set') && !(await p.isVisible('#tn-standings')));
   await closeSheet();
-  await tapMatch(1, 1); await p.click('#tn-reset'); await closeSheet();
+  await p.click('#tn-places .tn-match'); await p.waitForTimeout(200); await p.click('#tn-reset'); await closeSheet();
   await tapMatch(0, 0); await p.click('#tn-reset'); await p.waitForTimeout(200);
   check('Zurücknehmen: Halbfinale offen, Finale verschwindet', await p.isVisible('#tn-set') && (await p.locator('.tn-round:not(.plan)').count()) === 1);
   await p.click('#tn-match .chip >> text=Ben'); await p.click('#tn-set'); await p.waitForTimeout(200);

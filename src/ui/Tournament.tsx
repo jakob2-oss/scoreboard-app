@@ -1,7 +1,7 @@
 import { shown, tr } from '../i18n';
 import { useMemo, useState } from 'react';
 import { act, useApp } from '../store';
-import { advanceOf, canReset, champion, createBracket, finished, swapCandidates, groupLetter, groupTable, plannedRounds, roundName, standings, tierName, winsNeeded, type Bracket, type Match } from '../game/bracket';
+import { advanceOf, canReset, champion, createBracket, finished, swapCandidates, groupLetter, groupTable, placeTreeName, placeTrees, plannedRounds, roundName, standings, tierName, winsNeeded, type Bracket, type Match } from '../game/bracket';
 import { GAMES } from '../game/games';
 import type { GameEvent, Template } from '../model/types';
 import { Avatar } from './Avatar';
@@ -120,6 +120,7 @@ export function TournamentView({ ev, trophy = true }: { ev: GameEvent; trophy?: 
   const setOpen = setOpen0;
   const shownGame = game ? history.find(h => h.id === game) : undefined;
   const total = b.rounds[0].matches.reduce((a, m) => a + m.players.length, 0);
+  const trees = placeTrees(b);
   const planTables = (n: number) => (n < 2 ? 0 : n <= b.size ? 1 : Math.ceil(n / b.size));
   const champ = champion(b), m = open ? b.rounds.flatMap(r => r.matches).find(x => x.id === open) : undefined;
   return (
@@ -129,24 +130,51 @@ export function TournamentView({ ev, trophy = true }: { ev: GameEvent; trophy?: 
         <div className="ser-champ">{playerOf(players, champ).name}{tr(' gewinnt das Turnier', ' wins the tournament')}</div>
       </div>}
       <div className="tn-tree" id="tn-tree">
-        {b.rounds.map((r, ri) => (
-          <div key={ri} className="tn-round">
-            <div className="eyebrow">{roundName(b, ri, total)}</div>
-            {/* Hauptbaum noch nicht so weit, die Platzspiele schon: leere Plätze für ihn */}
-            {!champ && !r.matches.some(x => (x.tier ?? 1) === 1) && Array.from({ length: planTables(plannedRounds(b, total)[ri] ?? 0) }, (_, i) => <div key={'e' + i} className="tn-match tn-empty" aria-hidden="true"><span /><span /></div>)}
-            {r.matches.map((x, i) => <MatchCard key={x.id} b={b} m={x} label={x.group ? tr(`Gruppe ${groupLetter(i)}`, `Group ${groupLetter(i)}`) : tierName(r, x) ?? undefined} onOpen={() => setOpen(x.id)} />)}
-          </div>
-        ))}
+        {b.rounds.map((r, ri) => {
+          const main = r.matches.filter(x => (x.tier ?? 1) === 1);
+          if (!main.length && champ) return null;
+          return (
+            <div key={ri} className="tn-round">
+              <div className="eyebrow">{roundName(b, ri, total)}</div>
+              <div className="tn-stack">
+                {/* Hauptbaum noch nicht so weit, die Platzspiele schon: leere Plätze für ihn */}
+                {!main.length && Array.from({ length: planTables(plannedRounds(b, total)[ri] ?? 0) }, (_, i) => <div key={'e' + i} className="tn-match tn-empty" aria-hidden="true"><span /><span /></div>)}
+                {main.map((x, i) => <MatchCard key={x.id} b={b} m={x} label={x.group ? tr(`Gruppe ${groupLetter(i)}`, `Group ${groupLetter(i)}`) : undefined} onOpen={() => setOpen(x.id)} />)}
+              </div>
+            </div>
+          );
+        })}
         {plannedRounds(b, total).slice(b.rounds.length).map((n, k) => {
           const ri = b.rounds.length + k, tables = planTables(n);
           return (
             <div key={'plan' + ri} className="tn-round plan">
               <div className="eyebrow">{roundName(b, ri, total)}</div>
-              {Array.from({ length: tables }, (_, i) => <div key={i} className="tn-match tn-empty" aria-hidden="true"><span /><span /></div>)}
+              <div className="tn-stack">{Array.from({ length: tables }, (_, i) => <div key={i} className="tn-match tn-empty" aria-hidden="true"><span /><span /></div>)}</div>
             </div>
           );
         })}
       </div>
+      {trees.length > 0 && <div className="group tn-places" id="tn-places">
+        <div className="eyebrow">{tr('Platzierungsspiele', 'Placement matches')}</div>
+        {trees.map(t => (
+          <div key={t.lo} className="tn-pl">
+            <div className="tn-pl-title">{placeTreeName(t)}</div>
+            <div className="tn-tree tn-ptree">
+              {t.cols.map(c => (
+                <div key={c.ri} className="tn-pcol"><div className="tn-stack">
+                  {c.matches.map(x => { const nm = tierName(b.rounds[c.ri], x); return <MatchCard key={x.id} b={b} m={x} label={nm && nm !== placeTreeName(t) ? nm : undefined} onOpen={() => setOpen(x.id)} />; })}
+                </div></div>
+              ))}
+              {/* Noch kommende Runden dieses Bereichs: jeder spielt weiter, bis alle Plätze feststehen */}
+              {b.size === 2 && Array.from({ length: Math.max(0, Math.ceil(Math.log2(t.hi - t.lo + 1)) - t.cols.length) }, (_, k) => (
+                <div key={'p' + k} className="tn-pcol plan"><div className="tn-stack">
+                  {Array.from({ length: Math.floor((t.hi - t.lo + 1) / 2) }, (_, i) => <div key={i} className="tn-match tn-empty" aria-hidden="true"><span /><span /></div>)}
+                </div></div>
+              ))}
+            </div>
+          </div>
+        ))}
+      </div>}
       {shownGame && <GameDetail h={shownGame} onClose={() => setGame(null)} />}
       {m && <MatchSheet ev={ev} b={b} m={m} onGame={id => { setOpen0(null); setGame(id); }} title={m.group ? tr(`Gruppe ${groupLetter(b.rounds[0].matches.indexOf(m))}`, `Group ${groupLetter(b.rounds[0].matches.indexOf(m))}`) : tierName(b.rounds.find(r => r.matches.includes(m))!, m) ?? roundName(b, b.rounds.findIndex(r => r.matches.includes(m)), total)} onClose={() => setOpen0(null)} />}
     </>

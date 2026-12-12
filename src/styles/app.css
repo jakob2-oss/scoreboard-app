@@ -860,7 +860,14 @@ td.cell.wzc.turn { box-shadow: inset 0 0 0 2px var(--acc-l); background: color-m
 .tn-pre { background: var(--surface); border-radius: 14px; padding: 10px 12px; box-shadow: var(--soft); font-weight: 600; font-size: 14px; }
 .tn-pre small { display: block; color: var(--muted); font-weight: 500; }
 .tn-tree { display: flex; gap: 12px; overflow-x: auto; padding: 4px 2px 14px; margin: 0 -16px 10px; padding-left: 16px; padding-right: 16px; scroll-snap-type: x proximity; scroll-padding-inline: 16px; }
-.tn-round { flex: 0 0 min(210px, calc((100vw - 44px) / 2)); display: flex; flex-direction: column; justify-content: space-around; gap: 10px; scroll-snap-align: start; }
+.tn-round, .tn-pcol { flex: 0 0 min(210px, calc((100vw - 44px) / 2)); display: flex; flex-direction: column; gap: 8px; scroll-snap-align: start; }
+/* Tische einer Runde mittig zwischen ihren Vorgängern: das Finale steht zwischen den Halbfinals */
+.tn-stack { flex: 1; display: flex; flex-direction: column; justify-content: space-around; gap: 10px; }
+.tn-places { margin-top: 6px; }
+.tn-pl { background: var(--fill); border-radius: 22px; padding: 12px 0 2px; margin-bottom: 10px; }
+.tn-pl-title { font-family: var(--f-display); font-weight: 600; font-size: 16px; padding: 0 16px 8px; }
+.tn-ptree { margin: 0; padding-left: 12px; padding-right: 12px; scroll-padding-inline: 12px; }
+.tn-ptree .tn-pcol { flex-basis: min(198px, calc((100vw - 68px) / 2)); }
 .tn-round .eyebrow { margin: 0 0 2px 4px; }
 .tn-match { display: flex; flex-direction: column; gap: 2px; padding: 8px; border-radius: 16px; background: var(--surface); box-shadow: var(--soft); text-align: left; width: 100%; }
 .tn-match.bye { opacity: .7; box-shadow: none; background: var(--fill); }

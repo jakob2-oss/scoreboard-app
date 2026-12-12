@@ -514,6 +514,7 @@ Ohne Rivalen steht gleich die Auswahl da. Der Ring der Spiele nutzt eine feste, 
 - Turnierbäume laufen unabhängig: Sobald die Tische eines Baums in einer Runde entschieden sind, entsteht seine nächste Runde.
   Zurücknehmen sperrt nur, was auf dem eigenen Baum aufbaut. Endstand erst, wenn alle Tische entschieden sind.
 - Freilos: wer bisher die wenigsten hatte, bei Gleichstand der Letzte der Setzliste.
+- Platzierungsspiele stehen getrennt unter dem Hauptbaum; ein Bereich (etwa Platz 5 bis 8) bleibt mit seinen Folgespielen zusammen.
 - Paarung ändern: Tausch nur zwischen offenen Tischen (ohne Partie) im selben Baum derselben Runde.
 
 ## Online mit Accounts (Entwurf 11.12.2026, noch nicht umgesetzt)

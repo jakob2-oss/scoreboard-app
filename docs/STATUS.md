@@ -9,6 +9,7 @@ Wird am Ende jeder Arbeitseinheit aktualisiert. Stand: 06.12.2026 (Version 0.12.
   - Paarung ändern, solange beide Tische offen sind (auch Freilos neu vergeben) (`swapPlayers`, `swapCandidates`)
   - Siegerbild neu: Krone sitzt auf der Figur, Otter klein daneben, Band auf der Bühne; „Turniersieg“ beim Turnier
   - Startseite: laufende Serien und Turniere als kompakte Liste
+  - Turnierbaum: Tische mittig zwischen ihren Vorgängern (Finale zwischen den Halbfinals); Platzierungsspiele getrennt darunter, je Platzbereich ein eigener kleiner Baum (`placeTrees`)
 - **Feedback 11.12. (zweite Runde)**
   - Eingabe im Zettel ist Standard: „Runde eintragen“ öffnet den Ziffernblock unter dem Zettel, Spieler für Spieler. Spielerseiten im Spielmenü einschaltbar (gemerkt auf dem Gerät, `pz:pages`); Spiele mit Feldern je Runde oder Rollen behalten sie immer (`needsPages`)
   - Eigene Spiele: Motiv (Zettel, Karten, Würfel, Pokal, Krone, Figur, Herz, Deckel) passend zur Spielart oder Wertung, frei wählbar; eigenes Foto als Bild (`Look.motif`, `Look.photo`)

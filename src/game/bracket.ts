@@ -180,6 +180,27 @@ export function swapPlayers(b: Bracket, matchId: string, a: string, c: string): 
   return { ...b, rounds };
 }
 
+/** Platzierungsbaum: ein Platzbereich (etwa 5 bis 8) mit seinen Tischen je Runde */
+export interface PlaceTree { lo: number; hi: number; cols: { ri: number; matches: Match[] }[] }
+/** Alle Platzierungsbäume, getrennt vom Hauptbaum; spätere Teilbäume gehören zu dem Bereich, aus dem sie entstanden */
+export function placeTrees(b: Bracket): PlaceTree[] {
+  const out: PlaceTree[] = [];
+  b.rounds.forEach((r, ri) => {
+    for (const lo of tiersOf(r)) {
+      if (lo === 1) continue;
+      const ms = r.matches.filter(m => (m.tier ?? 1) === lo), n = ms.reduce((a, m) => a + m.players.length, 0);
+      let t = out.find(x => lo >= x.lo && lo <= x.hi);
+      if (!t) { t = { lo, hi: lo + n - 1, cols: [] }; out.push(t); }
+      let c = t.cols.find(x => x.ri === ri);
+      if (!c) { c = { ri, matches: [] }; t.cols.push(c); }
+      c.matches.push(...ms);
+    }
+  });
+  return out.sort((x, y) => x.lo - y.lo);
+}
+/** Titel eines Platzierungsbaums: „Spiel um Platz 3“ oder „Platz 5 bis 8“ */
+export const placeTreeName = (t: PlaceTree) => (t.hi <= t.lo + 1 ? tr(`Spiel um Platz ${t.lo}`, `Match for place ${t.lo}`) : tr(`Platz ${t.lo} bis ${t.hi}`, `Places ${t.lo} to ${t.hi}`));
+
 /** Name eines Platzierungstisches: „Spiel um Platz 3“ oder „Platz 5 bis 8“; leer im Hauptbaum */
 export function tierName(r: BracketRound, m: Match): string | null {
   const lo = m.tier ?? 1; if (lo === 1) return null;
