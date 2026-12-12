@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { champion, createBracket, finished, swapCandidates, swapPlayers, plannedRounds, canReset, reconfigure, resetMatch, standings, tierName, recordGame, roundName, setWinners } from './bracket';
+import { champion, createBracket, finished, placeTreeName, placeTrees, swapCandidates, swapPlayers, plannedRounds, canReset, reconfigure, resetMatch, standings, tierName, recordGame, roundName, setWinners } from './bracket';
 
 const uidGen = () => { let n = 0; return () => 'm' + (++n); };
 const win = (a: string, b: string) => [{ playerId: a, place: 1 }, { playerId: b, place: 2 }];
@@ -199,6 +199,10 @@ describe('Turnier im K.-o.-System', () => {
     for (const m of b.rounds[2].matches.slice(1)) b = setWinners(b, m.id, [m.players[0]], uid);
     expect(finished(b)).toBe(true);
     expect(b.placed).toEqual({ e: 1, c: 2, a: 3, g: 4, b: 5, f: 6, d: 7, h: 8 });
+    // Platzierungsbäume getrennt: um Platz 3, um 5 bis 8 (mit den Spielen um 5 und um 7)
+    const trees = placeTrees(b);
+    expect(trees.map(placeTreeName)).toEqual(['Spiel um Platz 3', 'Platz 5 bis 8']);
+    expect(trees[1].cols.map(c => [c.ri, c.matches.length])).toEqual([[1, 2], [2, 2]]);
   });
   it('Freilose gehen reihum, Paarungen lassen sich tauschen, solange die Tische offen sind', () => {
     const uid = uidGen();

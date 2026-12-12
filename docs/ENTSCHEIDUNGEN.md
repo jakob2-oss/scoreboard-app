@@ -514,6 +514,7 @@ Ohne Rivalen steht gleich die Auswahl da. Der Ring der Spiele nutzt eine feste, 
 - Turnierbäume laufen unabhängig: Sobald die Tische eines Baums in einer Runde entschieden sind, entsteht seine nächste Runde.
   Zurücknehmen sperrt nur, was auf dem eigenen Baum aufbaut. Endstand erst, wenn alle Tische entschieden sind.
 - Freilos: wer bisher die wenigsten hatte, bei Gleichstand der Letzte der Setzliste.
+- Platzierungsspiele stehen getrennt unter dem Hauptbaum; ein Bereich (etwa Platz 5 bis 8) bleibt mit seinen Folgespielen zusammen.
 - Paarung ändern: Tausch nur zwischen offenen Tischen (ohne Partie) im selben Baum derselben Runde.
 
 ## Online mit Accounts (Entwurf 11.12.2026, noch nicht umgesetzt)
@@ -521,3 +522,11 @@ Ohne Rivalen steht gleich die Auswahl da. Der Ring der Spiele nutzt eine feste, 
 - Später optional: Mitspieler tragen nur die eigene Zeile ein (eine Zelle hat genau einen Besitzer, daher keine Konflikte).
 - Spieler übertragen: Einladungslink je lokalem Spieler; wer ihn annimmt, verknüpft sein Konto mit diesem Spieler,
   die bisherigen Partien werden ihm zugeordnet. Zusammenführen nur mit Zustimmung beider Seiten.
+
+## 12.12.2026: Liga als Saison, Serie bleibt lose Sammlung
+- Serie: jede Partie zählt, wer da ist, spielt mit, kein festes Ende.
+- Liga: feste Teilnehmer, gewertet wird der Spieltag (Ligapunkte nach Platz am Spieltag, wer fehlt 0), damit ein
+  Abend mit vielen Partien nicht mehr zählt als einer mit wenigen. Saisonlänge optional und änderbar, Streichergebnisse.
+- Jeder gegen jeden für Duelle: Spielplan im Kreisverfahren, Rückrunde zuschaltbar, Sieg 3, Unentschieden 1.
+- Kein vorgegebenes Spiel je Spieltag (bewusst weggelassen). Auf- und Abstieg zwischen Ligen vorerst nicht.
+- Ältere Ligen ohne Einrichtung laufen weiter wie bisher (Tabelle nach Partien).

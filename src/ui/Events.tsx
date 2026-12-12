@@ -1,3 +1,4 @@
+import { leagueEnds, leagueStatus } from './League';
 import { Diagram } from './Diagrams';
 import { plural, tr } from '../i18n';
 import { useState } from 'react';
@@ -15,13 +16,14 @@ import { bannerHtml } from './banners';
 export function LiveSeries({ ev, first = true, compact = false }: { ev: GameEvent; first?: boolean; compact?: boolean }) {
   const { history, players } = useApp();
   const games = history.filter(h => h.eventId === ev.id);
-  const top = seriesTable(games, ev.points ?? DEFAULT_POINTS, 'perf', seriesOpts(ev))[0];
+  const lg = ev.league ? leagueEnds(ev, games) : null;
+  const top = lg ? (lg.champ.length === 1 ? { playerId: lg.champ[0] } : undefined) : seriesTable(games, ev.points ?? DEFAULT_POINTS, 'perf', seriesOpts(ev))[0];
   const lead = top ? playerOf(players, top.playerId) : null;
   return (
     <button className={compact ? 'ser-live compact' : 'ser-live'} id={first ? 'series-live' : undefined} data-series={ev.name} onClick={() => act().openSeries(ev.id)}>
       <span className="ser-bicon" dangerouslySetInnerHTML={{ __html: bannerHtml(ev) }} />
       <span className="t">{!compact && <small>{tr('Läuft', 'Running')}</small>}<b>{ev.name}</b>
-        <span className="sub">{games.length ? plural(games.length, 'Partie', 'Partien', 'game', 'games') + (lead ? tr(`, ${lead.name} führt`, `, ${lead.name} leads`) : '') : tr('Noch keine Partien', 'No games yet')}</span></span>
+        <span className="sub">{lg ? leagueStatus(ev, games) + (lead ? tr(`, ${lead.name} führt`, `, ${lead.name} leads`) : '') : games.length ? plural(games.length, 'Partie', 'Partien', 'game', 'games') + (lead ? tr(`, ${lead.name} führt`, `, ${lead.name} leads`) : '') : tr('Noch keine Partien', 'No games yet')}</span></span>
       {lead && <Avatar p={lead} />}
       <Chevron />
     </button>
@@ -38,7 +40,7 @@ export function Events() {
   const start = (e: React.FormEvent) => {
     e.preventDefault();
     const ev = act().startEvent(name, kind);
-    if (ev) { setName(''); setAdding(false); if (kind === 'turnier') act().openSeries(ev.id); }
+    if (ev) { setName(''); setAdding(false); if (kind !== 'serie') act().openSeries(ev.id); }
   };
   const others = recentEvents(events, history).filter(e => !e.active);
   return (
@@ -73,7 +75,7 @@ export function Events() {
                 const table = seriesTable(games, e.points ?? DEFAULT_POINTS, 'perf', seriesOpts(e)), places = seriesPlaces(table, 'perf');
                 // Sieger mit Krone (nur abgeschlossen), danach die übrigen Teilnehmer
                 const tn = e.kind === 'turnier' && e.bracket ? champion(e.bracket) : null;
-                const champs = !e.endedAt ? [] : e.kind === 'turnier' ? (tn ? [tn] : []) : table.filter((_, i) => places[i] === 1).map(r => r.playerId);
+                const champs = !e.endedAt ? [] : e.kind === 'turnier' ? (tn ? [tn] : []) : e.league ? leagueEnds(e, games).champ : table.filter((_, i) => places[i] === 1).map(r => r.playerId);
                 const rest = table.map(r => r.playerId).filter(id => !champs.includes(id));
                 return (
                   <button key={e.id} className="row series-row" onClick={() => act().openSeries(e.id)}>

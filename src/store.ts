@@ -4,9 +4,10 @@ import type { Category, End, GameEvent, Player, Result, Tally, Template } from '
 import { haptic } from './lib/device';
 import { entryMode, setEntryMode, playerPages, setPlayerPages, quipLevel, type EntryMode, type QuipLevel } from './lib/modes';
 import { quip, type QuipEvent } from './game/quips';
+import { leaguePlaces, leagueTable, nextSeason, recordFixture, seasonDone, setFixture, setTwice, type League } from './game/league';
 import { champion, createBracket, findMatch, reconfigure, recordGame, resetMatch, setWinners, swapPlayers, type Bracket, type BracketOpts, type BracketPatch } from './game/bracket';
 import { addMark, createTally, noteLast, noteMark, removeMark, settle, undoMark } from './game/tally';
-import { cutsOf, matchdays, type HistGame, type SeriesSort, type TimeFilter } from './game/stats';
+import { cutsOf, DEFAULT_POINTS, matchdays, type HistGame, type SeriesSort, type TimeFilter } from './game/stats';
 import { configOf, copyAsOwn, defaultFreeConfig, makeFreeTemplate, updateFreeTemplate, type FreeConfig } from './game/templates';
 import { realClock, type Clock } from './lib/id';
 import { gameDef } from './game/games';
@@ -81,7 +82,7 @@ export interface AppState {
   /** Spielerseiten zum Wischen statt Eingabe direkt im Zettel */
   pages: boolean;
   /** Turnier: Tisch, für den die nächste gestartete Partie zählt */
-  pendingMatch: { eventId: string; matchId: string } | null;
+  pendingMatch: { eventId: string; matchId?: string | null } | null;
   /** Verlauf: Partien oder Serien */
   histTab: 'games' | 'series';
   /** Geöffnete Serie und ihre Sortierung */
@@ -446,7 +447,7 @@ export function createStore(repo: Repo, clock: Clock = realClock, prefs: Prefs =
       if (teams && teams.length < 2) return;
       const g0 = teams ? createTeamGame(t, teams, clock) : createGame(t, chosen, clock);
       // Turnier: die Partie zählt für den gewählten Tisch
-      const pm = state.pendingMatch, g = pm ? { ...g0, game: { ...g0.game, matchId: pm.matchId } } : g0;
+      const pm = state.pendingMatch, g = pm ? { ...g0, game: { ...g0.game, eventId: pm.eventId, ...(pm.matchId ? { matchId: pm.matchId } : {}) } } : g0;
       set({ bidBar: null, game: g, undo: [], screen: 'game', page: -1, edit: null, pad: false, sheet: null, pendingMatch: null });
       persist(g);
     },
@@ -1105,7 +1106,7 @@ export function createStore(repo: Repo, clock: Clock = realClock, prefs: Prefs =
       haptic('success');
       const f0 = finish(g, clock);
       // Turnier-Partie gehört immer zu ihrem Turnier, egal welche Serie gerade gewählt ist
-      const byMatch = g.game.matchId ? state.events.find(e => e.bracket && findMatch(e.bracket, g.game.matchId!)) : undefined;
+      const byMatch = g.game.matchId ? state.events.find(e => (e.bracket && findMatch(e.bracket, g.game.matchId!)) || e.league?.schedule?.some(x => x.id === g.game.matchId)) : undefined;
       const ev = byMatch ?? (eventId ? state.events.find(e => e.id === eventId) : undefined);
       const f = ev ? { ...f0, game: { ...f0.game, eventId: ev.id } } : f0;
       persist(f);
@@ -1152,6 +1153,7 @@ export function createStore(repo: Repo, clock: Clock = realClock, prefs: Prefs =
         set({ history: [h, ...state.history] });
         // Turnier: Ergebnis zählt für den Tisch, Sieger rücken vor
         if (f.game.matchId && ev?.kind === 'turnier' && ev.bracket) actions.bracketRecord(ev.id, f.game.matchId, h);
+        if (f.game.matchId && ev?.league?.schedule) actions.leagueRecord(ev.id, f.game.matchId, h);
         try { localStorage.setItem('pz:lastEvent', ev?.id ?? ''); } catch { /* egal */ }
       }
             // Freies Spiel ohne Vorlage bleibt eine Einmal-Partie (nur im Verlauf)
@@ -1212,6 +1214,72 @@ export function createStore(repo: Repo, clock: Clock = realClock, prefs: Prefs =
       set({ events: state.events.map(x => (x.id === id ? e : x)) });
       repo.saveEvent(e).catch(() => toast(tr('Speichern auf dem Gerät nicht möglich', 'Could not save on this device')));
       toast(tr(`Spieltag ${matchdays(games, e.cuts).length} abgeschlossen`, `Matchday ${matchdays(games, e.cuts).length} closed`));
+      actions.leagueCheckEnd(id);
+    },
+    // ---------- Liga
+    /** Liga einrichten: Teilnehmer und Format stehen fest */
+    leagueCreate(eventId: string, l: League) {
+      const e = state.events.find(x => x.id === eventId); if (!e || l.players.length < 2) return;
+      actions.updateEventRaw({ ...e, league: l, updatedAt: clock.now() });
+      haptic('success'); toast(tr('Liga gestartet', 'League started'));
+    },
+    /** Saisonlänge, Streichergebnisse oder Teilnehmer ändern */
+    leagueUpdate(eventId: string, patch: Partial<Pick<League, 'days' | 'drop' | 'players'>>) {
+      const e = state.events.find(x => x.id === eventId); if (!e?.league) return;
+      if (patch.players && patch.players.length < 2) return;
+      actions.saveLeague(e, { ...e.league, ...patch });
+    },
+    leagueTwice(eventId: string, twice: boolean) {
+      const e = state.events.find(x => x.id === eventId); if (!e?.league) return;
+      const l = setTwice(e.league, twice, clock.uid); if (l === e.league) return;
+      actions.saveLeague(e, l);
+    },
+    /** Partie der Liga starten: mit den gewählten Spielern, im Spielplan für ein Duell */
+    leaguePlay(eventId: string, players: string[], t: Template, fixtureId?: string) {
+      const e = state.events.find(x => x.id === eventId); if (!e || players.length < 1) return;
+      if (!e.active) actions.resumeEvent(e.id);
+      const running = fixtureId ? [state.game, ...state.parked].find(x => x?.game.matchId === fixtureId) : undefined;
+      if (running) { actions.resume(running.game.id); return; }
+      set({ template: structuredClone(t), selected: players.filter(id => state.players.some(p => p.id === id)), teamMode: false, teamOf: {}, pendingSave: false, pendingMatch: { eventId, matchId: fixtureId ?? null } });
+      actions.start();
+    },
+    /** Duell von Hand eintragen ('a', 'b', 'draw') oder zurücknehmen (null) */
+    leagueFixture(eventId: string, fixtureId: string, result: 'a' | 'b' | 'draw' | null) {
+      const e = state.events.find(x => x.id === eventId); if (!e?.league) return;
+      actions.saveLeague(e, setFixture(e.league, fixtureId, result));
+    },
+    leagueRecord(eventId: string, fixtureId: string, h: HistGame) {
+      const e = state.events.find(x => x.id === eventId); if (!e?.league) return;
+      const l = recordFixture(e.league, fixtureId, h.id, h.results.map(r => ({ playerId: r.playerId, place: r.place }))); if (l === e.league) return;
+      actions.saveLeague(e, l);
+    },
+    saveLeague(e: GameEvent, l: League) {
+      const next = { ...e, league: l, updatedAt: clock.now() };
+      actions.updateEventRaw(next);
+      actions.leagueCheckEnd(next.id);
+    },
+    /** Saison vorbei (alle Duelle gespielt oder letzter Spieltag abgeschlossen): Liga endet, der Meister steht fest */
+    leagueCheckEnd(id: string) {
+      const e = state.events.find(x => x.id === id); if (!e?.league || !e.active) return;
+      const games = state.history.filter(h => h.eventId === id);
+      if (!seasonDone(e.league, matchdays(games, e.cuts).filter(d => !d.open).length)) return;
+      const rows = leagueTable(e.league, games, e.points ?? DEFAULT_POINTS, e.cuts), pl = leaguePlaces(rows);
+      const champs = rows.filter((_, i) => pl[i] === 1).map(r => state.players.find(p => p.id === r.playerId)?.name ?? '');
+      actions.endEvent(id);
+      haptic('success');
+      toast(champs.length > 1 ? tr(`${names(champs)} holen den Titel`, `${names(champs)} take the title`) : tr(`${champs[0]} holt den Titel`, `${champs[0]} takes the title`));
+    },
+    /** Nächste Saison mit denselben Teilnehmern und Regeln; der Meister verteidigt den Titel */
+    newSeason(id: string) {
+      const old = state.events.find(e => e.id === id); if (!old?.league) return;
+      const games = state.history.filter(h => h.eventId === id);
+      const rows = leagueTable(old.league, games, old.points ?? DEFAULT_POINTS, old.cuts), pl = leaguePlaces(rows);
+      const champ = pl.filter(x => x === 1).length === 1 ? rows[0].playerId : null;
+      const e0 = actions.startEvent(old.name, 'liga'); if (!e0) return;
+      const e = { ...e0, league: nextSeason(old.league, champ, clock.uid), points: old.points, banner: old.banner, bannerPhoto: old.bannerPhoto, updatedAt: clock.now() };
+      actions.updateEventRaw(e);
+      actions.openSeries(e.id);
+      toast(tr(`Saison ${e.league.season} gestartet`, `Season ${e.league.season} started`));
     },
     /** Serie beenden: sie bekommt ihre Abschlussseite */
     endEvent(id: string) {

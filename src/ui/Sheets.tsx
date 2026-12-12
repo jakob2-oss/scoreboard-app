@@ -163,6 +163,8 @@ export function ResultSheet({ g }: { g: GameState }) {
   const [eventId, setEventId] = useState<string | null>(() => {
     // Turnier-Partie: ihr Turnier; sonst die passende laufende Serie (meiste bekannte Mitspieler), sonst die zuletzt gewählte
     const mt = g.game.matchId ? events.find(e => e.bracket && findMatch(e.bracket, g.game.matchId!)) : undefined; if (mt) return mt.id;
+    // Aus der Liga gestartet: diese Liga
+    if (g.game.eventId && events.some(e => e.id === g.game.eventId)) return g.game.eventId;
     const sug = suggestEvent(events.filter(e => e.active), history, seated(g).flatMap(p => membersOf(g, p.id))); if (sug) return sug;
     try { const id = localStorage.getItem('pz:lastEvent'); return id && events.some(e => e.id === id) ? id : null; } catch { return null; }
   });

@@ -188,6 +188,8 @@ export interface GameEvent extends Base {
   /** Liga: Zeitpunkte, an denen ein Spieltag abgeschlossen wurde; Partien danach gehören zum offenen Spieltag.
    *  Fehlt: Spieltage nach Kalendertag (ältere Ligen) */
   cuts?: ISODate[];
+  /** Liga: feste Teilnehmer, Saisonlänge, Streichergebnisse oder Spielplan jeder gegen jeden; fehlt bei älteren Ligen */
+  league?: import('../game/league').League | null;
 }
 
 /** Ein Strich auf einer Strichliste: für Seite 0 (a) oder 1 (b), optional mit Notiz beim Anlegen und beim Streichen */

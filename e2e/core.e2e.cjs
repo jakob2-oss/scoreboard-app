@@ -1042,9 +1042,14 @@ const check = (name, ok, detail = '') => { console.log((ok ? '✓ ' : '✗ ') + 
   await p.click('.tn-round >> nth=0 >> .tn-match >> nth=1'); await p.waitForTimeout(150);
   check('Tauschen: entschiedene Tische nicht mehr', !(await p.isVisible('#tn-swap')));
   await p.click('#tn-match .chip >> text=Dora'); await p.click('#tn-set'); await p.waitForTimeout(200);
-  check('Plätze: Spiel um Platz 3 neben dem Finale', (await text('.tn-round >> nth=1')).includes('Spiel um Platz 3'));
+  check('Plätze: Spiel um Platz 3 getrennt vom Hauptbaum', (await text('#tn-places .tn-pl-title')) === 'Spiel um Platz 3' && !(await text('.tn-round >> nth=1')).includes('Platz 3') && (await p.locator('.tn-round >> nth=1 >> .tn-match').count()) === 1);
+  // Finale mittig zwischen den Halbfinals
+  const mid = await p.evaluate(() => { const c = r => { const x = r.getBoundingClientRect(); return x.top + x.height / 2; }; const [a, b] = document.querySelectorAll('.tn-round')[0].querySelectorAll('.tn-match'); const f = document.querySelectorAll('.tn-round')[1].querySelector('.tn-match'); return Math.abs(c(f) - (c(a) + c(b)) / 2); });
+  check('Plätze: Finale zwischen den Halbfinals', mid < 3, mid);
+  await p.evaluate(() => document.querySelector('#tn-tree').scrollIntoView({ block: 'start' }));
   await shot('52h-tn-third');
-  await duel(1, 0, 'Dora'); await duel(1, 1, 'Ben');
+  await duel(1, 0, 'Dora');
+  await p.click('#tn-places .tn-match'); await p.click('#tn-match .chip >> text=Ben'); await p.click('#tn-set'); await p.waitForTimeout(200);
   const stand2 = await p.evaluate(() => [...document.querySelectorAll('#tn-standings .prow')].map(r => r.querySelector('.place').textContent + ' ' + r.querySelector('.nm').firstChild.textContent).join(', '));
   check('Plätze: Endstand 1 bis 4', stand2 === '1 Dora, 2 Ana, 3 Ben, 4 Cem', stand2);
   await p.evaluate(() => document.querySelector('#tn-champ').scrollIntoView({ block: 'start' })); await p.waitForTimeout(3500); await shot('52l-tn-champ'); await p.evaluate(() => { document.documentElement.dataset.theme = 'light'; }); await shot('52m-tn-champ-light'); await p.evaluate(() => { document.documentElement.dataset.theme = 'dark'; });
@@ -1057,13 +1062,66 @@ const check = (name, ok, detail = '') => { console.log((ok ? '✓ ' : '✗ ') + 
   await tapMatch(1, 0); await shot('52i-tn-reset'); await p.evaluate(() => { document.documentElement.dataset.theme = 'light'; }); await shot('52j-tn-reset-light'); await p.evaluate(() => { document.documentElement.dataset.theme = 'dark'; }); await p.click('#tn-reset'); await p.waitForTimeout(200);
   check('Zurücknehmen: Finale wieder offen', await p.isVisible('#tn-set') && !(await p.isVisible('#tn-standings')));
   await closeSheet();
-  await tapMatch(1, 1); await p.click('#tn-reset'); await closeSheet();
+  await p.click('#tn-places .tn-match'); await p.waitForTimeout(200); await p.click('#tn-reset'); await closeSheet();
   await tapMatch(0, 0); await p.click('#tn-reset'); await p.waitForTimeout(200);
   check('Zurücknehmen: Halbfinale offen, Finale verschwindet', await p.isVisible('#tn-set') && (await p.locator('.tn-round:not(.plan)').count()) === 1);
   await p.click('#tn-match .chip >> text=Ben'); await p.click('#tn-set'); await p.waitForTimeout(200);
   check('Ändern: neuer Sieger im Finale', (await text('.tn-round >> nth=1')).includes('Ben'));
   await p.click('#series-settings-open'); await p.waitForTimeout(250); await p.evaluate(() => document.querySelector('#series-delete').scrollIntoView());
   await p.click('#series-delete'); await p.click('#series-delete-yes'); await p.waitForTimeout(300);
+
+  // Liga mit Spieltagen: Teilnehmer, Saisonlänge, Partie aus der Liga, Spieltag abschließen, Meister, neue Saison
+  await p.goto(URL); await p.waitForSelector('.wordmark'); await p.click('#tab-events'); await p.waitForTimeout(200);
+  if (await p.isVisible('#series-create')) await p.click('#series-create');
+  await p.click('#kind-liga'); await p.fill('#series-name', 'Kniffel-Liga'); await p.click('#series-start'); await p.waitForTimeout(300);
+  check('Liga: Einrichtung statt leerer Seite', await p.isVisible('#lg-setup') && await p.isDisabled('#lg-start') && !(await p.isVisible('#series-end')));
+  for (const n of ['Ana', 'Ben', 'Cem']) await p.click(`#lg-setup .chip >> text="${n}"`);
+  await p.click('#lg-days + .pt-btn'); await p.click('#lg-drop + .pt-btn'); await p.waitForTimeout(100);
+  check('Liga: Regel nennt Ligapunkte und Streichergebnis', (await text('.lg-rule')).includes('der Erste bekommt 3') && (await text('.lg-rule')).includes('Der schlechteste Spieltag zählt nicht'));
+  await p.evaluate(() => document.querySelector('#lg-setup').scrollIntoView({ block: 'start' })); await shot('54a-league-setup');
+  await p.click('#lg-start'); await p.waitForTimeout(300);
+  check('Liga: Tabelle mit allen Teilnehmern ab dem Start', (await p.locator('#lg-table .prow').count()) === 3 && (await text('.ser-hero small')) === 'Spieltag 1 von 1');
+  await shot('54b-league-start');
+  await p.click('#lg-play'); await p.waitForTimeout(200);
+  check('Liga: alle Teilnehmer vorausgewählt', (await p.locator('#lg-who .chip[aria-pressed="true"]').count()) === 3);
+  await shot('54c-league-play');
+  await p.click('#lg-play-sheet .tn-game >> text=Monopoly'); await p.waitForTimeout(400);
+  await p.click('.res-row[data-player="Ben"]'); await p.click('.res-row[data-player="Cem"]'); await p.waitForTimeout(300);
+  await p.click('#evaluate'); await p.waitForTimeout(300);
+  check('Liga: Partie gehört zur Liga', (await text('.bsheet')).includes('Kniffel-Liga'));
+  await p.click('.bsheet .primary'); await p.waitForTimeout(400);
+  if (await p.isVisible('.bsheet .primary')) { await p.click('.bsheet .primary'); await p.waitForTimeout(300); }
+  await p.goto(URL); await p.waitForSelector('.wordmark'); await p.click('[data-series="Kniffel-Liga"]'); await p.waitForTimeout(300);
+  const lgRows = async () => (await p.locator('#lg-table .prow').allTextContents()).map(t => t.replace(/\s+/g, ' ').trim()).join(' | ');
+  check('Liga: Ligapunkte nach Platz am Spieltag', /^1BBen.*3 \| 2CCem.*2 \| 3AAna.*1$/.test(await lgRows()), await lgRows());
+  await p.click('#matchday-close'); await p.waitForTimeout(400);
+  check('Liga: letzter Spieltag beendet die Saison', (await text('.toast')) === 'Ben holt den Titel' && await p.isVisible('#league-next') && (await text('.ser-champ')).includes('Ben holt den Titel'));
+  await shot('54d-league-champ');
+  await p.click('#league-next'); await p.waitForTimeout(400);
+  check('Liga: neue Saison mit Titelverteidiger', (await text('.ser-hero small')).startsWith('Saison 2') && (await text('#lg-table')).includes('Titelverteidiger'));
+
+  // Liga jeder gegen jeden: Spielplan, Ergebnis von Hand, Saisonende
+  await p.goto(URL); await p.waitForSelector('.wordmark'); await p.click('#tab-events'); await p.waitForTimeout(200);
+  if (await p.isVisible('#series-create')) await p.click('#series-create');
+  await p.click('#kind-liga'); await p.fill('#series-name', 'Schachliga'); await p.click('#series-start'); await p.waitForTimeout(300);
+  for (const n of ['Ana', 'Ben', 'Cem', 'Dora']) await p.click(`#lg-setup .chip >> text="${n}"`);
+  await p.click('#lg-rr'); await p.waitForTimeout(100);
+  check('Liga: Spielplan-Vorschau', (await text('#lg-plan')).toLowerCase() === '3 spieltage mit je 2 duellen');
+  await p.click('#lg-twice'); check('Liga: Rückrunde verdoppelt', (await text('#lg-plan')).toLowerCase().startsWith('6 spieltage'));
+  await p.click('#lg-once'); await p.click('#lg-start'); await p.waitForTimeout(300);
+  check('Liga: Spieltag 1 mit zwei Duellen', (await p.locator('#lg-schedule .lg-fix').count()) === 2 && (await text('.ser-hero small')) === 'Spieltag 1 von 3');
+  for (let i = 0; i < 6; i++) {
+    await p.click('#lg-schedule .lg-fix:not(.done) >> nth=0'); await p.waitForTimeout(150);
+    if (i === 0) await shot('54e-league-fixture');
+    await p.click(`#lg-result .chip >> nth=${i === 1 ? 2 : 0}`); await p.waitForTimeout(200);
+    if (i === 1) { await p.evaluate(() => document.querySelector('#lg-schedule').scrollIntoView({ block: 'start' })); await shot('54f-league-rr'); }
+    if (i === 5) break;
+    if (i === 2) { await p.click('#lg-all'); await p.click('#lg-schedule .lg-fix.done >> nth=0'); await p.click('#lg-reset'); await p.waitForTimeout(200);
+      check('Liga: Ergebnis zurückgenommen', (await p.locator('#lg-schedule .lg-fix.done').count()) === 2); await p.click('#lg-all'); }
+  }
+  if (await p.isVisible('#lg-schedule .lg-fix:not(.done)')) { await p.click('#lg-all').catch(() => {}); await p.click('#lg-schedule .lg-fix:not(.done) >> nth=0'); await p.click('#lg-result .chip >> nth=0'); await p.waitForTimeout(300); }
+  check('Liga: alle Duelle gespielt, Saison vorbei', await p.isVisible('#league-next') && await p.isVisible('#series-champ-top'));
+  await shot('54g-league-rr-done');
 
   // Feedback
   await p.goto(URL); await p.waitForSelector('.wordmark');
