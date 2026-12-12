@@ -1,4 +1,5 @@
 import { tr } from '../i18n';
+import type { Award } from './stats';
 /**
  * Turnier im K.-o.-System. Duelle (Tischgröße 2, Best of 1, 3 oder 5) oder Tische mit mehreren Spielern,
  * von denen die Besten weiterkommen (eine Partie je Tisch). Reine Funktionen, keine Oberfläche.
@@ -167,13 +168,14 @@ export function swapCandidates(b: Bracket, matchId: string): string[] {
   const others = b.rounds[ri].matches.filter(x => x.id !== m.id && (m.group ? x.group : (x.tier ?? 1) === (m.tier ?? 1)) && swappable(x) && !(m.bye && x.bye));
   return others.flatMap(x => x.players);
 }
-/** Paarung ändern: zwei Spieler offener Tische tauschen die Plätze */
+/** Paarung ändern: zwei Spieler offener Tische derselben Runde tauschen die Plätze; frühere Runden bleiben, wie sie gespielt wurden */
 export function swapPlayers(b: Bracket, matchId: string, a: string, c: string): Bracket {
   const m = findMatch(b, matchId);
   if (!m || !m.players.includes(a) || !swapCandidates(b, matchId).includes(c)) return b;
+  const ri = b.rounds.findIndex(r => r.matches.some(x => x.id === matchId));
   const sw = (id: string) => (id === a ? c : id === c ? a : id);
-  const rounds = b.rounds.map(r => ({ matches: r.matches.map(x => {
-    if (!x.players.includes(a) && !x.players.includes(c)) return x;
+  const rounds = b.rounds.map((r, k) => ({ matches: r.matches.map(x => {
+    if (k !== ri || (!x.players.includes(a) && !x.players.includes(c))) return x;
     const players = x.players.map(sw);
     return { ...x, players, ...(x.bye ? { winners: players } : {}) };
   }) }));
@@ -307,4 +309,46 @@ export function reconfigure(b0: Bracket, p: BracketPatch, uid: () => string): Br
     return m;
   }) }));
   return advanceRounds({ ...b, rounds }, uid);
+}
+
+/** Wurden alle entschiedenen Tische mit Partien in der App gespielt (sonst sind nur Sieger bekannt) */
+export const playedInApp = (b: Bracket) => b.rounds.flatMap(r => r.matches).filter(m => m.winners && !m.bye).every(m => m.games.length > 0);
+/**
+ * Auszeichnungen aus dem Turnierbaum, auch wenn nur Sieger eingetragen sind:
+ * meiste gewonnene Tische, Außenseiter (Siege gegen besser Gesetzte), Glückspilz (die meisten Freilose).
+ */
+export function bracketAwards(b: Bracket): Award[] {
+  const seed: Record<string, number> = {};
+  b.rounds[0].matches.flatMap(m => m.players).forEach((id, i) => { seed[id] = i; });
+  const won: Record<string, number> = {}, upset: Record<string, number> = {}, byes: Record<string, number> = {};
+  for (const m of b.rounds.flatMap(r => r.matches)) {
+    if (m.bye) { for (const id of m.players) byes[id] = (byes[id] ?? 0) + 1; continue; }
+    if (!m.winners || m.group || m.players.length < 2) continue;
+    const losers = m.players.filter(id => !m.winners!.includes(id));
+    for (const id of m.winners) {
+      won[id] = (won[id] ?? 0) + 1;
+      if (losers.some(x => (seed[x] ?? 0) < (seed[id] ?? 0))) upset[id] = (upset[id] ?? 0) + 1;
+    }
+  }
+  const top = (c: Record<string, number>) => { const v = Math.max(0, ...Object.values(c)); return { v, who: Object.keys(c).filter(id => c[id] === v) }; };
+  const out: Award[] = [];
+  const w = top(won), u = top(upset), y = top(byes);
+  if (w.v >= 1) out.push({ key: 'siege', label: tr('Meiste Siege', 'Most wins'), n: w.v, unit: '', who: w.who });
+  if (u.v >= 1) out.push({ key: 'aussen', label: tr('Außenseiter', 'Underdog'), n: u.v, unit: u.v === 1 ? tr('Sieg gegen Favoriten', 'win over a favourite') : tr('Siege gegen Favoriten', 'wins over favourites'), who: u.who });
+  if (y.v >= 1 && y.who.length < Object.keys(seed).length) out.push({ key: 'glueck', label: tr('Glückspilz', 'Lucky one'), n: y.v, unit: y.v === 1 ? tr('Freilos', 'bye') : tr('Freilose', 'byes'), who: y.who });
+  return out;
+}
+
+/** Turniere einer Person: Platz, Teilnehmerzahl, ob fertig, gewonnene Tische (auch von Hand eingetragene) */
+export interface TournamentLine { eventId: string; place: number; of: number; done: boolean; champ: boolean; won: number; played: number }
+export function tournamentLines(evs: { id: string; bracket?: Bracket | null; deletedAt?: string | null }[], pid: string): TournamentLine[] {
+  const out: TournamentLine[] = [];
+  for (const e of evs) {
+    const b = e.bracket; if (!b || e.deletedAt) continue;
+    const st = standings(b), me = st.find(x => x.playerId === pid); if (!me) continue;
+    const ms = b.rounds.flatMap(r => r.matches).filter(m => m.winners && !m.bye && !m.group && m.players.includes(pid) && m.players.length > 1);
+    const done = finished(b);
+    out.push({ eventId: e.id, place: me.place, of: st.length, done, champ: done && champion(b) === pid, won: ms.filter(m => m.winners!.includes(pid)).length, played: ms.length });
+  }
+  return out;
 }

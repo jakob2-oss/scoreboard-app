@@ -16,7 +16,7 @@ import { MenuSheet, PadSheet, ResultSheet } from './Sheets';
 import { keepAwake } from '../lib/device';
 import { TableDock, TableView, TokenSheet } from './Table';
 import { BidBar, MiniHand, TricksSheet } from './Wizard';
-import { entryMode } from '../lib/modes';
+import { singleHidden, entryMode } from '../lib/modes';
 import { accentStyle } from './accent';
 import { useReorder } from './PlayerSelect';
 
@@ -77,7 +77,7 @@ export function GameScreen() {
 
   const end = endState(g);
   // Spielerseiten nur auf Wunsch (oder wo das Spiel sie braucht); sonst wird direkt im Zettel eingetragen
-  const pages = !isCats(g) && (s.pages || needsPages(g));
+  const pages = !singleHidden() && !isCats(g) && (s.pages || needsPages(g));
   return (
     <section className={'screen' + (s.pad ? ' pad-open' : '') + (wizBlock ? ' wz' : '') + (wizBlock && s.bidBar ? ' bidding' : '')} id="s-game" ref={screenRef} style={accentStyle(g.game.rules.key)}>
       <div className="top gutter">
@@ -215,7 +215,7 @@ function Board({ g, edit }: { g: GameState; edit: Edit | null }) {
                     return (
                       <td key={p.id} className={'cell wzc ' + (has ? 'pend' : 'empty') + (v !== null && v < 0 ? ' neg' : '') + (turn ? ' turn' : '')}
                         onClick={() => (bar === r.id ? undefined : act().openPad(r.id, p.id))} aria-label={tr(`${p.name}, Runde ${ri + 1}`, `${p.name}, round ${ri + 1}`)}>
-                        {v !== null ? <>{(v > 0 ? '+' : '') + fmt(v)}<small>{b}/{t2}</small></>
+                        {v !== null ? <>{fmt(v)}<small>{b}/{t2}</small></>
                           : b !== null ? <span className="bidn">{b}</span> : turn ? <span className="bidn q">?</span> : ''}
                       </td>
                     );
@@ -228,8 +228,8 @@ function Board({ g, edit }: { g: GameState; edit: Edit | null }) {
                     <td key={p.id} className={'cell ' + (has ? 'pend' : 'empty') + (v !== null && v < 0 ? ' neg' : '') + (active ? ' active' : '') + (out === 1 ? ' out1' : out === 2 ? ' out2' : '') + (best ? ' best' : '')}
                       onClick={() => act().openPad(r.id, p.id)} aria-label={tr(`${p.name}, Runde ${ri + 1}${bid?.playerId === p.id ? `, spielt mit ${bid.gebot}` : ''}${out === 1 ? ', abgegangen' : out === 2 ? ', verfehlt' : ''}`, `${p.name}, round ${ri + 1}${bid?.playerId === p.id ? `, plays at ${bid.gebot}` : ''}${out === 1 ? ', conceded' : out === 2 ? ', bid missed' : ''}`)}>
                       {bid?.playerId === p.id && <small className="gb">{bid.gebot}</small>}
-                      {v === null ? (wiz || b === null ? '' : fmt(b)) : (wiz && v > 0 ? '+' : '') + fmt(v)}
-                      {has && (wiz ? <small>{b ?? '–'}/{t2 ?? '–'}</small> : v !== null && <small>{fmt(b ?? 0)} + {fmt(t2!)}</small>)}
+                      {v === null ? (wiz || b === null ? '' : fmt(b)) : fmt(v)}
+                      {has && (wiz ? <small>{b ?? '–'}/{t2 ?? '–'}</small> : v !== null && t2 !== null && <small>{fmt(b ?? 0)} + {fmt(t2)}</small>)}
                     </td>
                   );
                 }
@@ -295,7 +295,7 @@ function OverviewDock({ g, canUndo }: { g: GameState; canUndo: boolean }) {
   return (
     <>
       <button className="secondary" disabled={!canUndo} onClick={() => act().undo()} aria-label={tr('Rückgängig', 'Undo')}><IconUndo /></button>
-      {blockEntry(g) && !isCats(g) && step.kind !== 'result' && <button className="secondary mode-btn" id="mode-switch" onClick={() => act().switchEntry(g.game.rules.key)}>{entryMode(g.game.rules.key) === 'block' ? tr('Einzeln', 'One by one') : tr('Im Block', 'Whole round')}</button>}
+      {!singleHidden() && blockEntry(g) && !isCats(g) && step.kind !== 'result' && <button className="secondary mode-btn" id="mode-switch" onClick={() => act().switchEntry(g.game.rules.key)}>{entryMode(g.game.rules.key) === 'block' ? tr('Einzeln', 'One by one') : tr('Im Block', 'Whole round')}</button>}
       {isResultOnly(g)
         ? <button className="primary" id="evaluate" disabled={step.kind !== 'result'} onClick={() => act().openSheet('result')}>{tr('Auswerten', 'Evaluate')}</button>
         : step.kind === 'result'
@@ -354,7 +354,7 @@ function PlayerPage({ g, p, i, edit }: { g: GameState; p: Player; i: number; edi
           if (isBids(g)) {
             const b = fieldOf(g, r.id, p.id, 'bid'), t2 = fieldOf(g, r.id, p.id, 'tricks');
             if (k > currentRoundIndex(g) && b === null) return null;
-            return <button key={r.id} aria-current={r.id === ref} onClick={() => pick(r.id)}><small>R{k + 1} {b ?? '–'}/{t2 ?? '–'}</small><b>{v === null ? '–' : (v > 0 ? '+' : '') + fmt(v)}</b></button>;
+            return <button key={r.id} aria-current={r.id === ref} onClick={() => pick(r.id)}><small>R{k + 1} {b ?? '–'}/{t2 ?? '–'}</small><b>{v === null ? '–' : fmt(v)}</b></button>;
           }
           if (isRanks(g)) { const rk2 = rankIn(g, r.id, p.id); return <button key={r.id} onClick={() => act().openRanks(r.id)}><small>R{k + 1}</small><b>{rk2 === null ? '–' : roleOf(rk2, seated(g).length).abbr}</b></button>; }
           return <button key={r.id} aria-current={r.id === ref} onClick={() => pick(r.id)}><small>R{k + 1}</small><b>{v === null ? '–' : fmt(v)}</b></button>;
@@ -622,7 +622,7 @@ function BidderSheet({ g, roundRef }: { g: GameState; roundRef: RoundRef }) {
           </div>}
           <div className="pad-actions">
             <button className="secondary" id="bidder-skip" onClick={() => a.setBidder(null, null)}>{tr('Ohne Gebot', 'No bid')}</button>
-            <button className="primary" id="bidder-go" disabled={!who} onClick={() => a.setBidder(who, bid)}>{tr('Meldungen', 'Melds')}</button>
+            <button className="primary" id="bidder-go" disabled={!who} onClick={() => a.setBidder(who, bid)}>{tr('Meldungen', 'Meld')}</button>
           </div>
         </div>
       </div>
@@ -859,7 +859,7 @@ function BidEntry({ g, p, roundId, edit }: { g: GameState; p: Player; roundId: s
     <div className="pp-entry wz">
       <div className="wz-top">
         <div><div className="lbl">{tr(`Runde ${ri + 1} mit ${cards} ${cards === 1 ? 'Karte' : 'Karten'}`, `Round ${ri + 1} with ${cards} ${cards === 1 ? 'card' : 'cards'}`)}</div><small>{tr(`${players[ri % players.length].name} gibt`, `${players[ri % players.length].name} deals`)}</small></div>
-        <span className={'wz-sc' + (sc !== null && sc < 0 ? ' neg' : '')}>{sc === null ? '' : (sc > 0 ? '+' : '') + fmt(sc)}</span>
+        <span className={'wz-sc' + (sc !== null && sc < 0 ? ' neg' : '')}>{sc === null ? '' : fmt(sc)}</span>
       </div>
       <div className="wz-fields">{box('bid', tr('Ansage', 'Bid'))}{box('tricks', tr('Stiche', 'Tricks'))}</div>
       <div className={'wz-hint' + (wrong ? ' warn' : '')}>{hint}</div>

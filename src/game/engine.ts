@@ -363,6 +363,8 @@ export function gebotOf(s: GameState, roundId: RoundRef): { playerId: string; ge
   for (const p of seated(s)) { const g = fieldOf(s, roundId, p.id, 'gebot'); if (g !== null && g > 0) return { playerId: p.id, gebot: g }; }
   return null;
 }
+/** Binokel: der Spielmacher ist in dieser Runde abgegangen */
+export const conceded = (s: GameState, roundId: string) => seated(s).some(p => outOf(s, roundId, p.id) === 1);
 /** Binokel: Ausgang für den Spielmacher: 1 abgegangen (Gebot einfach negativ), 2 verfehlt (doppelt negativ), 0 sonst */
 export const outOf = (s: GameState, roundId: string, playerId: string): 0 | 1 | 2 => {
   const v = fieldOf(s, roundId, playerId, 'res');
@@ -395,6 +397,8 @@ export function scoreOf(s: GameState, roundId: string, playerId: string): number
   const sp = fieldsOf(s);
   if (sp) {
     const a = fieldOf(s, roundId, playerId, sp[0].key), b = fieldOf(s, roundId, playerId, sp[1].key);
+    // Binokel: ist der Spielmacher abgegangen, wird nicht gespielt; die anderen behalten ihre Meldung, Stiche bleiben leer
+    if (b === null && a !== null && conceded(s, roundId)) return a;
     return b !== null ? (a ?? 0) + b : null;
   }
   const v = rawScore(s, roundId, playerId);

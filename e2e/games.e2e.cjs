@@ -15,6 +15,8 @@ async function run(lang, only) {
   const b = await chromium.launch();
   const c = await b.newContext({ ...devices['iPhone 13'], locale: lang === 'en' ? 'en-US' : 'de-DE' });
   await c.addInitScript(l => { localStorage.setItem('pz:lang', l); localStorage.setItem('pz:quip', 'brav'); }, lang);
+  // Kacheln der Startseite für die Prüfung aufgeklappt
+  await c.addInitScript(() => { try { if (!localStorage.getItem('pz:tiles')) localStorage.setItem('pz:tiles', '"all"'); } catch {} });
   const p = await c.newPage();
   const errors = []; p.on('pageerror', e => errors.push(e.message));
   p.on('console', m => { if (m.type() === 'error' && !/fonts\.g/.test(m.text())) errors.push(m.text()); });

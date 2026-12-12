@@ -1,7 +1,8 @@
 import { shareText } from '../lib/native';
 import { heroSvg } from '../components/heroSvg';
 import { LiveSeries } from './Events';
-import { TallyRows } from './Tally';
+import { bannerHtml } from './banners';
+import { TallyMarks, TallyRows } from './Tally';
 import { useState } from 'react';
 import { createPortal } from 'react-dom';
 import { act, useApp } from '../store';
@@ -31,13 +32,19 @@ export function Home() {
   const hit = (name: string) => norm(name).includes(norm(q.trim()));
   // Favoriten oben, dann nach Spielart; eigene Spiele ohne Spielart in „Eigene Spiele“
   const favGames = GAMES.filter(d => d.family && favs.includes(d.template.key)), favOwn = templates.filter(t => favs.includes(t.key));
-  const ownOther = templates.filter(t => !familyOf(t));
-  const [closed, setClosed] = useState<string[]>(() => { try { return JSON.parse(localStorage.getItem('pz:closed') || '[]'); } catch { return []; } });
-  const isOpen = (id: string) => !closed.includes(id);
+  // Kacheln: Spielarten, eigene Spiele, Serien und Strichlisten; zu Beginn alle zu, gemerkt auf dem Gerät
+  const [open, setOpen] = useState<string[] | 'all'>(() => { try { return JSON.parse(localStorage.getItem('pz:tiles') || '[]'); } catch { return []; } });
+  const allIds = [...FAMILIES.map(f => f.id), 'own', 'series', 'tallies'];
+  const isOpen = (id: string) => open === 'all' || open.includes(id);
   const toggle = (id: string) => {
-    const next = closed.includes(id) ? closed.filter(x => x !== id) : [...closed, id];
-    setClosed(next); try { localStorage.setItem('pz:closed', JSON.stringify(next)); } catch { /* privater Modus */ }
+    const cur = open === 'all' ? allIds : open;
+    const next = cur.includes(id) ? cur.filter(x => x !== id) : [...cur, id];
+    setOpen(next); try { localStorage.setItem('pz:tiles', JSON.stringify(next)); } catch { /* privater Modus */ }
   };
+  // Favoriten bleiben ein eigener Block oben
+  const [favOpen, setFavOpen] = useState(() => { try { return localStorage.getItem('pz:favs-closed') !== '1'; } catch { return true; } });
+  const toggleFavs = () => { const n = !favOpen; setFavOpen(n); try { localStorage.setItem('pz:favs-closed', n ? '0' : '1'); } catch { /* privater Modus */ } };
+  const [searching, setSearching] = useState(false);
   const [settings, setSettings] = useState(false);
   return (
     <section className="screen" id="s-home">
@@ -59,21 +66,18 @@ export function Home() {
               <button className="icon-btn hb-theme" id="open-settings" onClick={() => setSettings(true)} aria-label={tr('Einstellungen', 'Settings')}>
                 <IconGear />
               </button>
+              <button className="icon-btn hb-theme hb-find" id="open-search" aria-pressed={searching} onClick={() => { setSearching(!searching); setQ(''); }} aria-label={tr('Spiel suchen', 'Search games')}>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5" /><path d="M16 16l4 4" /></svg>
+              </button>
               <h1 className="wordmark" aria-label="Oina no?"><span className="w1">OINA</span><span className="w2">NO?</span></h1>
               <div className="hb-ill" dangerouslySetInnerHTML={{ __html: heroSvg }} />
             </div>
-            <label className="hb-search">
+            {searching && <label className="hb-search">
               <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5" /><path d="M16 16l4 4" /></svg>
-              <input className="game-search" id="game-search" type="search" value={q} onChange={e => setQ(e.target.value)} placeholder={tr('Spiel suchen', 'Search games')} aria-label={tr('Spiel suchen', 'Search games')} autoComplete="off" />
-            </label>
+              <input className="game-search" id="game-search" type="search" autoFocus value={q} onChange={e => setQ(e.target.value)} placeholder={tr('Spiel suchen', 'Search games')} aria-label={tr('Spiel suchen', 'Search games')} autoComplete="off" />
+            </label>}
           </div>
           <div className="home-body">
-            {lives.length > 0 && (
-              <div className="group">
-                <div className="eyebrow">{lives.length > 1 ? tr('Laufende Serien', 'Running series') : tr('Laufende Serie', 'Running series')}</div>
-                <div className="live-list">{lives.map((e, i) => <LiveSeries key={e.id} ev={e} first={i === 0} compact />)}</div>
-              </div>
-            )}
             {running.length > 0 && (
               <div className="group">
                 <div className="eyebrow">{running.length > 1 ? tr('Laufende Partien', 'Games in progress') : tr('Laufende Partie', 'Game in progress')}</div>
@@ -106,7 +110,7 @@ export function Home() {
               </div>
             ) : <>
             {/* Oben: Schnelles Spiel (Zettel ohne Vorlage) und die Favoriten */}
-            <Section id="favs" title={tr('Favoriten', 'Favorites')} count={favGames.length + favOwn.length} open={isOpen('favs')} onToggle={toggle} grid>
+            <Section id="favs" title={tr('Favoriten', 'Favorites')} count={favGames.length + favOwn.length} open={favOpen} onToggle={toggleFavs} grid>
               <button className="fav-tile" id="new-free" onClick={() => act().openSetup()}>
                 <GameIcon icon={FREE_ICON} tint={FREE_TINT} /><b>{tr('Schnelles Spiel', 'Quick game')}</b>
               </button>
@@ -121,25 +125,37 @@ export function Home() {
                 </button>
               ); })}
             </Section>
-            {FAMILIES.map(f => {
-              const fixed = GAMES.filter(d => d.family === f.id), own = templates.filter(t => familyOf(t) === f.id);
-              return (
-                <Section key={f.id} id={f.id} title={f.label} count={fixed.length + own.length} open={isOpen(f.id)} onToggle={toggle}>
-                  {fixed.map(d => <GameRow key={d.template.key} d={d} />)}
-                  {own.map(t => <OwnRow key={t.key} t={t} />)}
-                </Section>
-              );
-            })}
-            <Section id="own" title={tr('Eigene Spiele', 'My games')} count={ownOther.length} open={isOpen('own')} onToggle={toggle} listId="my-games">
-              {ownOther.map(t => <OwnRow key={t.key} t={t} />)}
-              <button className="row tpl new-own" id="new-own" onClick={() => act().openSetup(true)}>
-                <span className="plus-ic" aria-hidden="true">+</span>
-                <span className="t"><b>{tr('Eigenes Spiel erstellen', 'Create your own game')}</b></span>
-              </button>
-            </Section>
-            <Section id="tallies" title={tr('Strichlisten', 'Tallies')} count={tallies.length} open={isOpen('tallies')} onToggle={toggle} listId="tally-list">
-              <TallyRows />
-            </Section>
+            <div className="tile-grid" id="game-tiles">
+              {FAMILIES.map(f => {
+                const fixed = GAMES.filter(d => d.family === f.id), own = templates.filter(t => familyOf(t) === f.id);
+                return (
+                  <Tile key={f.id} id={f.id} title={f.label} count={fixed.length + own.length} open={isOpen(f.id)} onToggle={toggle}
+                    icons={fixed.slice(0, 3).map(d => <GameIcon key={d.template.key} icon={GAME_ART[d.template.key].icon} tint={d.tint} />)}>
+                    {fixed.map(d => <GameRow key={d.template.key} d={d} />)}
+                    {own.map(t => <OwnRow key={t.key} t={t} />)}
+                  </Tile>
+                );
+              })}
+              <Tile id="own" title={tr('Eigenes Spiel', 'Own game')} count={templates.length} open={isOpen('own')} onToggle={toggle} listId="my-games"
+                icons={templates.length ? templates.slice(0, 3).map(t => { const ic = ownArt(t.key, t.name, t.params); return <GameIcon key={t.key} icon={ic.icon} tint={ic.tint} />; }) : [<span key="plus" className="plus-ic tile-plus" aria-hidden="true">+</span>]}>
+                {templates.map(t => <OwnRow key={t.key} t={t} />)}
+                <button className="row tpl new-own" id="new-own" onClick={() => act().openSetup(true)}>
+                  <span className="plus-ic" aria-hidden="true">+</span>
+                  <span className="t"><b>{tr('Eigenes Spiel erstellen', 'Create your own game')}</b></span>
+                </button>
+              </Tile>
+            </div>
+            <div className="tile-grid side" id="side-tiles">
+              <Tile id="series" title={lives.length > 1 ? tr('Laufende Serien', 'Running series') : tr('Laufende Serie', 'Running series')} count={lives.length} open={isOpen('series')} onToggle={toggle} listId="live-list"
+                icons={lives.length ? lives.slice(0, 2).map(e => <span key={e.id} className="ser-bicon" dangerouslySetInnerHTML={{ __html: bannerHtml(e) }} />) : [<TrophyMark key="t" />]}>
+                {lives.map((e, i) => <LiveSeries key={e.id} ev={e} first={i === 0} compact />)}
+                {!lives.length && <button className="row" id="series-go" onClick={() => act().openTab('events')}><span className="t"><b>{tr('Keine Serie läuft', 'No series running')}</b></span><Chevron /></button>}
+              </Tile>
+              <Tile id="tallies" title={tr('Strichlisten', 'Tallies')} count={tallies.length} open={isOpen('tallies')} onToggle={toggle} listId="tally-list"
+                icons={[<TallyMarks key="m" n={5} />]}>
+                <TallyRows />
+              </Tile>
+            </div>
             </>}
             <Feedback />
             <p className="version">Version {__APP_VERSION__}</p>
@@ -210,6 +226,23 @@ function GameRow({ d }: { d: GameDef }) {
       <Chevron />
     </button>
   );
+}
+
+/** Kachel, die sich an Ort und Stelle aufklappt und dann die ganze Breite nimmt */
+function Tile({ id, title, count, open, onToggle, listId, icons, children }: { id: string; title: string; count: number; open: boolean; onToggle: (id: string) => void; listId?: string; icons: React.ReactNode[]; children: React.ReactNode }) {
+  return (
+    <div className={'tile-box grp' + (open ? ' open' : '')}>
+      <button className="grp-head tile-head" id={`grp-${id}`} aria-expanded={open} onClick={() => onToggle(id)}>
+        {!open && <span className="tile-icons" aria-hidden="true">{icons}</span>}
+        <span className="tile-title">{title}</span>{count > 0 && <span className="grp-count">{count}</span>}
+        <svg className="grp-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10l5 5 5-5" /></svg>
+      </button>
+      {open && <div className="list" id={listId}>{children}</div>}
+    </div>
+  );
+}
+function TrophyMark() {
+  return <svg className="tile-trophy" viewBox="0 0 64 64" aria-hidden="true"><path d="M20 14h24v12a12 12 0 0 1-24 0z" fill="#f2cf86" /><rect x="29" y="37" width="6" height="8" fill="#e0b45e" /><rect x="22" y="45" width="20" height="6" rx="3" fill="#e0b45e" /></svg>;
 }
 
 /** Aufklappbare Gruppe mit Zahl der Spiele */

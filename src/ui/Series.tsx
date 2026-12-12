@@ -12,6 +12,7 @@ import { LeagueSettings, LeagueSetup, LeagueView, leagueEnds, leagueStatus } fro
 import { useRef, useState } from 'react';
 import type { GameEvent } from '../model/types';
 import { AWARD_ART } from './awardArt';
+import { bracketAwards, playedInApp } from '../game/bracket';
 import { Avatar } from './Avatar';
 import { GameIcon } from './GamePage';
 import { Crown, IconBack, IconGear } from './icons';
@@ -61,7 +62,7 @@ export function Series() {
     a.updateEvent(ev.id, { points: next });
   };
   const isDefault = JSON.stringify(pts) === JSON.stringify(DEFAULT_POINTS);
-  const awards = seriesAwards(games), names = (ids: string[]) => nameList(ids.map(id => playerOf(players, id).name));
+  const awards = tournamentAwards(ev, games), names = (ids: string[]) => nameList(ids.map(id => playerOf(players, id).name));
   // Beendet: Abschlussseite mit Otter, Sieger und Auszeichnungen. Bild: das meistgespielte Spiel
   const done = !!ev.endedAt && !ev.active && (games.length > 0 || (ev.kind === 'liga' && !!ev.league?.schedule?.some(f => f.result)));
   const lg = ev.kind === 'liga' && ev.league ? leagueEnds(ev, games) : null, lgPlayed = !!lg && (games.length > 0 || !!ev.league?.schedule?.some(f => f.result));
@@ -316,4 +317,11 @@ function KindSheet({ games, onClose }: { games: HistGame[]; onClose: () => void 
       </div>
     </>
   );
+}
+
+/** Auszeichnungen: im Turnier ohne Spielstände nur, was der Baum hergibt (Siege, Außenseiter, Freilose) */
+function tournamentAwards(ev: GameEvent, games: HistGame[]) {
+  const b = ev.bracket; if (!b) return seriesAwards(games);
+  const tree = bracketAwards(b);
+  return playedInApp(b) && games.length ? [...seriesAwards(games), ...tree.filter(x => x.key !== 'siege')] : tree;
 }

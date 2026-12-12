@@ -12,7 +12,13 @@ export const AWARD_ART: Record<string, string> = {
     <circle cx="44" cy="15" r="5" fill="#bba8e6"/><path d="M38 24l6-6 6 6z" fill="#bba8e6"/></svg>`,
   // Regenwolke
   pech: `<svg viewBox="0 0 64 64"><circle cx="24" cy="28" r="10" fill="#b7bfd6"/><circle cx="36" cy="22" r="12" fill="#c6cde1"/><circle cx="45" cy="30" r="8" fill="#b7bfd6"/><rect x="16" y="28" width="36" height="10" rx="5" fill="#c6cde1"/>
-    ${[22, 32, 42].map((x, k) => `<path d="M${x} ${44 + (k % 2) * 4}c1.5 3 2.6 4.8 2.6 6.2a2.6 2.6 0 0 1-5.2 0c0-1.4 1.1-3.2 2.6-6.2z" fill="#97c4e3"/>`).join('')}</svg>`
+    ${[22, 32, 42].map((x, k) => `<path d="M${x} ${44 + (k % 2) * 4}c1.5 3 2.6 4.8 2.6 6.2a2.6 2.6 0 0 1-5.2 0c0-1.4 1.1-3.2 2.6-6.2z" fill="#97c4e3"/>`).join('')}</svg>`,
+  // Steinschleuder mit Kiesel (David gegen Goliath)
+  aussen: `<svg viewBox="0 0 64 64"><path d="M29 54V36L18 16" fill="none" stroke="#c99a6e" stroke-width="6" stroke-linecap="round"/><path d="M29 36l11-20" fill="none" stroke="#c99a6e" stroke-width="6" stroke-linecap="round"/>
+    <path d="M18 16q11 14 22 0" fill="none" stroke="#eda7bf" stroke-width="3"/><circle cx="29" cy="23" r="5" fill="#b7bfd6"/><circle cx="48" cy="44" r="6" fill="#86cbb8"/></svg>`,
+  // Kleeblatt
+  glueck: `<svg viewBox="0 0 64 64"><circle cx="25" cy="24" r="9" fill="#86cbb8"/><circle cx="39" cy="24" r="9" fill="#9bd5c4"/><circle cx="25" cy="38" r="9" fill="#9bd5c4"/><circle cx="39" cy="38" r="9" fill="#86cbb8"/>
+    <path d="M34 40q6 10 4 18" fill="none" stroke="#6fb3a0" stroke-width="4" stroke-linecap="round"/><circle cx="32" cy="31" r="4" fill="#fffaf2"/></svg>`
 };
 
 // Rekorde: Pokal (beste Punktzahl), Berg mit Fahne (Vorsprung), Sanduhr (längste Partie), Blitz (schnellster Sieg)

@@ -245,7 +245,7 @@ export function duel(list: HistGame[], a: string, b: string, low = false): Duel 
 /** Auszeichnung einer Serie (Abend, Urlaub …): Titel, Wert und wer */
 export interface Award {
   /** Art, bestimmt die kleine Abbildung */
-  key: 'siege' | 'serie' | 'allround' | 'pech';
+  key: 'siege' | 'serie' | 'allround' | 'pech' | 'aussen' | 'glueck';
   label: string; n: number;
   /** Einheit hinter der Zahl, z. B. „Siege“ */
   unit: string; who: string[];

@@ -1,11 +1,11 @@
 import { LOCALE, tr } from '../i18n';
 import { useState } from 'react';
 import { act, useApp } from '../store';
-import { liveMarks, struckMarks, tallyCount, leadFor } from '../game/tally';
+import { liveMarks, struckMarks, tallyCount, leadFor, peopleOf, tallyLead } from '../game/tally';
 import type { Tally } from '../model/types';
 import { Avatar } from './Avatar';
 import { Chevron, IconBack, IconUndo } from './icons';
-import { playerOf } from './lookup';
+import { nameList, playerOf } from './lookup';
 
 /** Striche wie auf dem Bierdeckel: je vier senkrecht, der fünfte quer drüber */
 export function TallyMarks({ n, small }: { n: number; small?: boolean }) {
@@ -33,11 +33,11 @@ export function TallyRows() {
   return (
     <>
       {tallies.map(t => {
-        const [a, b] = tallyCount(t), pa = playerOf(players, t.a), pb = playerOf(players, t.b);
+        const c = tallyCount(t), ps = peopleOf(t).map(id => playerOf(players, id));
         return (
           <button key={t.id} className="row tally-row" onClick={() => act().openTally(t.id)}>
-            <span className="tally-duo"><Avatar p={pa} /><Avatar p={pb} /></span>
-            <span className="t"><b>{t.name || `${pa.name}${tr(' und ', ' and ')}${pb.name}`}</b><small className="num">{a}{tr(' zu ', ' to ')}{b}</small></span>
+            <span className="tally-duo">{ps.slice(0, 3).map((p, i) => <Avatar key={i} p={p} />)}</span>
+            <span className="t"><b>{t.name || nameList(ps.map(p => p.name))}</b><small className="num">{c.join(tr(' zu ', ' to '))}</small></span>
             <Chevron />
           </button>
         );
@@ -55,7 +55,7 @@ function NewTally({ onClose }: { onClose: () => void }) {
   const { players } = useApp();
   const [sel, setSel] = useState<string[]>([]);
   const [name, setName] = useState('');
-  const tap = (id: string) => setSel(s => (s.includes(id) ? s.filter(x => x !== id) : [...s, id].slice(-2)));
+  const tap = (id: string) => setSel(s => (s.includes(id) ? s.filter(x => x !== id) : [...s, id]));
   return (
     <>
       <div className="scrim" onClick={onClose} />
@@ -68,7 +68,7 @@ function NewTally({ onClose }: { onClose: () => void }) {
           </div>
           {!players.length && <p className="muted">{tr('Noch keine Spieler', 'No players yet')}</p>}
           <input id="tally-name" value={name} maxLength={28} autoComplete="off" placeholder={tr('Name, z. B. Wetten', 'Name, e.g. Bets')} onChange={e => setName(e.target.value)} />
-          <div className="pad-actions"><button className="primary" id="tally-start" disabled={sel.length !== 2} onClick={() => { act().newTally(sel[0], sel[1], name); onClose(); }}>{tr('Anlegen', 'Create')}</button></div>
+          <div className="pad-actions"><button className="primary" id="tally-start" disabled={sel.length < 2} onClick={() => { act().newTally(sel, name); onClose(); }}>{tr('Anlegen', 'Create')}</button></div>
         </div>
       </div>
     </>
@@ -82,14 +82,15 @@ export function TallyScreen() {
   const [confirm, setConfirm] = useState<'settle' | 'delete' | null>(null);
   const [ask, setAsk] = useState<{ kind: 'add' | 'del'; id: string } | null>(null);
   if (!t) return null;
-  const a = act(), [na, nb] = tallyCount(t), pa = playerOf(players, t.a), pb = playerOf(players, t.b);
-  const marks = liveMarks(t), struck = struckMarks(t);
-  const lead = na === nb ? tr('Gleichstand', 'All square') : tr(`${na > nb ? pa.name : pb.name} liegt ${Math.abs(na - nb)} vorn`, `${na > nb ? pa.name : pb.name} leads by ${Math.abs(na - nb)}`);
-  const who = (side: 0 | 1) => (side ? pb : pa);
+  const a = act(), counts = tallyCount(t), ps = peopleOf(t).map(id => playerOf(players, id));
+  const marks = liveMarks(t), struck = struckMarks(t), top = tallyLead(t);
+  const lead = !top ? tr('Gleichstand', 'All square') : tr(`${ps[top.index].name} liegt ${top.by} vorn`, `${ps[top.index].name} leads by ${top.by}`);
+  const who = (side: number) => ps[side] ?? ps[0];
+  const others = players.filter(p => !peopleOf(t).includes(p.id));
   const when = (iso: string) => new Date(iso).toLocaleString(LOCALE, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
-  const side = (p: { name: string; color: string }, n: number, k: 0 | 1) => (
-    <button className="tally-side" id={`tally-${k}`} style={{ ['--c' as string]: p.color }} aria-label={tr(`Strich für ${p.name}`, `Mark for ${p.name}`)}
-      onClick={() => { const id = a.tallyDo(k ? 'mark1' : 'mark0'); if (id) setAsk({ kind: 'add', id }); }}>
+  const side = (p: { name: string; color: string }, n: number, k: number) => (
+    <button key={k} className="tally-side" id={`tally-${k}`} style={{ ['--c' as string]: p.color }} aria-label={tr(`Strich für ${p.name}`, `Mark for ${p.name}`)}
+      onClick={() => { const id = a.tallyDo(k); if (id) setAsk({ kind: 'add', id }); }}>
       <Avatar p={p} big /><b>{p.name}</b><span className="tally-n num">{n}</span><TallyMarks n={n} />
     </button>
   );
@@ -103,7 +104,7 @@ export function TallyScreen() {
       <div className="scroll">
         <div className="gutter tally-body">
           <div className="tally-lead" id="tally-lead">{lead}</div>
-          <div className="tally-sides">{side(pa, na, 0)}{side(pb, nb, 1)}</div>
+          <div className={'tally-sides' + (ps.length > 2 ? ' many' : '')}>{ps.map((p, k) => side(p, counts[k], k))}</div>
           {marks.length > 0 && <div className="group"><div className="eyebrow">{tr('Verlauf', 'History')}</div>
             <div className="list" id="tally-hist">
               {[...marks].reverse().map(m => (
@@ -124,6 +125,14 @@ export function TallyScreen() {
                 </div>
               ))}
             </div>
+          </div>}
+          <div className="group"><div className="eyebrow">{tr('Name', 'Name')}</div>
+            <input className="ser-rename" id="tally-rename" key={t.id} defaultValue={t.name ?? ''} maxLength={28} autoComplete="off" aria-label={tr('Name der Strichliste', 'Tally name')}
+              placeholder={nameList(ps.map(p => p.name))}
+              onBlur={e => a.tallyEdit({ name: e.target.value })} onKeyDown={e => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur(); }} />
+          </div>
+          {others.length > 0 && <div className="group"><div className="eyebrow">{tr('Dazunehmen', 'Add someone')}</div>
+            <div className="chips" id="tally-join">{others.map(p => <button key={p.id} className="chip" onClick={() => a.tallyEdit({ join: p.id })}>{p.name}</button>)}</div>
           </div>}
           <div className="menu-list own-actions">
             {confirm === 'settle'
@@ -171,17 +180,17 @@ function MarkNote({ kind, title, initial, onDone }: { kind: 'add' | 'del'; title
 /** Profil: Bilanz in den Strichlisten dieser Person */
 export function TallyBalance({ pid }: { pid: string }) {
   const { tallies, players } = useApp();
-  const mine = tallies.filter((t: Tally) => t.a === pid || t.b === pid);
+  const mine = tallies.filter((t: Tally) => peopleOf(t).includes(pid));
   if (!mine.length) return null;
   return (
     <div className="group"><div className="eyebrow">{tr('Strichlisten', 'Tallies')}</div>
       <div className="list">
         {mine.map(t => {
-          const other = playerOf(players, t.a === pid ? t.b : t.a), d = leadFor(t, pid);
+          const rest = peopleOf(t).filter(id => id !== pid).map(id => playerOf(players, id)), d = leadFor(t, pid);
           return (
             <button key={t.id} className="row tally-row" onClick={() => act().openTally(t.id)}>
-              <Avatar p={other} />
-              <span className="t"><b>{t.name || tr(`Gegen ${other.name}`, `Against ${other.name}`)}</b><small>{d === 0 ? tr('Gleichstand', 'All square') : d > 0 ? tr(`${d} vorn`, `${d} ahead`) : tr(`${-d} hinten`, `${-d} behind`)}</small></span>
+              <span className="tally-duo">{rest.slice(0, 3).map((p, i) => <Avatar key={i} p={p} />)}</span>
+              <span className="t"><b>{t.name || tr(`Gegen ${nameList(rest.map(p => p.name))}`, `Against ${nameList(rest.map(p => p.name))}`)}</b><small>{d === 0 ? tr('Gleichstand', 'All square') : d > 0 ? tr(`${d} vorn`, `${d} ahead`) : tr(`${-d} hinten`, `${-d} behind`)}</small></span>
               <Chevron />
             </button>
           );
