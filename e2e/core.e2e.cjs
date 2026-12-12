@@ -736,6 +736,7 @@ const check = (name, ok, detail = '') => { console.log((ok ? '✓ ' : '✗ ') + 
   await shot('42b-series-live');
   await p.click('#tab-home'); await p.waitForTimeout(150);
   check('Startseite zeigt die laufende Serie', await p.isVisible('#series-live'));
+  await p.evaluate(() => document.querySelector('#series-live').scrollIntoView({ block: 'center' })); await shot('42b2-home-live');
   await p.click('#series-live'); await p.waitForTimeout(150);
   await p.click('#series-end'); await p.waitForTimeout(250);
   check('Serie beendet: Siegerbild oben statt Banner, Sieger und Auszeichnungen', await p.isVisible('#series-champ-top svg') && !(await p.isVisible('.ser-champ-card .ser-trophy')) && (await raw('.ser-champ')).endsWith('die Serie') && (await raw('.ser-awards')).includes('Meiste Siege'));
@@ -1030,12 +1031,23 @@ const check = (name, ok, detail = '') => { console.log((ok ? '✓ ' : '✗ ') + 
   check('Plätze: Schaubild mit Spiel um Platz 3', (await p.getAttribute('#tn-diagram svg', 'viewBox')) === '0 0 240 106');
   await p.click('#tn-start'); await p.waitForTimeout(300);
   const duel = async (ri, mi, who) => { await p.click(`.tn-round >> nth=${ri} >> .tn-match >> nth=${mi}`); await p.click(`#tn-match .chip >> text=${who}`); await p.click('#tn-set'); await p.waitForTimeout(200); };
-  await duel(0, 0, 'Ana'); await duel(0, 1, 'Dora');
+  // Paarung ändern, solange die Tische offen sind: Ben und Dora tauschen und wieder zurück
+  const swapP = async (ri, mi, from, to) => { await p.click(`.tn-round >> nth=${ri} >> .tn-match >> nth=${mi}`); await p.click('#tn-swap'); await p.click(`#tn-swap-from .chip >> text=${from}`); await p.click(`#tn-swap-to .chip >> text=${to}`); await p.waitForTimeout(200); };
+  await p.click('.tn-round >> nth=0 >> .tn-match >> nth=0'); await p.click('#tn-swap'); await p.click('#tn-swap-from .chip >> text=Ben'); await shot('52k-tn-swap'); await p.click('#tn-swap-to .chip >> text=Dora'); await p.waitForTimeout(200);
+  const pairs = async () => (await p.locator('.tn-round >> nth=0 >> .tn-match').allTextContents()).map(t => t.replace(/Spielen|Play/g, '').trim()).join(' | ');
+  check('Tauschen: Ben und Dora wechseln den Tisch', (await pairs()) === 'AAnaDDora | CCemBBen', await pairs());
+  await swapP(0, 0, 'Dora', 'Ben');
+  check('Tauschen: zurück wie vorher', (await pairs()) === 'AAnaBBen | CCemDDora', await pairs());
+  await duel(0, 0, 'Ana');
+  await p.click('.tn-round >> nth=0 >> .tn-match >> nth=1'); await p.waitForTimeout(150);
+  check('Tauschen: entschiedene Tische nicht mehr', !(await p.isVisible('#tn-swap')));
+  await p.click('#tn-match .chip >> text=Dora'); await p.click('#tn-set'); await p.waitForTimeout(200);
   check('Plätze: Spiel um Platz 3 neben dem Finale', (await text('.tn-round >> nth=1')).includes('Spiel um Platz 3'));
   await shot('52h-tn-third');
   await duel(1, 0, 'Dora'); await duel(1, 1, 'Ben');
   const stand2 = await p.evaluate(() => [...document.querySelectorAll('#tn-standings .prow')].map(r => r.querySelector('.place').textContent + ' ' + r.querySelector('.nm').firstChild.textContent).join(', '));
   check('Plätze: Endstand 1 bis 4', stand2 === '1 Dora, 2 Ana, 3 Ben, 4 Cem', stand2);
+  await p.evaluate(() => document.querySelector('#tn-champ').scrollIntoView({ block: 'start' })); await p.waitForTimeout(3500); await shot('52l-tn-champ'); await p.evaluate(() => { document.documentElement.dataset.theme = 'light'; }); await shot('52m-tn-champ-light'); await p.evaluate(() => { document.documentElement.dataset.theme = 'dark'; });
   // Zurücknehmen: das Halbfinale erst, wenn Finale und Spiel um Platz 3 zurückgenommen sind
   const tapMatch = async (ri, mi) => { await p.click(`.tn-round >> nth=${ri} >> .tn-match >> nth=${mi}`); await p.waitForTimeout(200); };
   const closeSheet = async () => { await p.mouse.click(195, 40); await p.waitForTimeout(200); };

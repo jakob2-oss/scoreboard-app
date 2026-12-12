@@ -68,7 +68,12 @@ export function Home() {
             </label>
           </div>
           <div className="home-body">
-            {lives.map((e, i) => <LiveSeries key={e.id} ev={e} first={i === 0} />)}
+            {lives.length > 0 && (
+              <div className="group">
+                <div className="eyebrow">{lives.length > 1 ? tr('Laufende Serien', 'Running series') : tr('Laufende Serie', 'Running series')}</div>
+                <div className="live-list">{lives.map((e, i) => <LiveSeries key={e.id} ev={e} first={i === 0} compact />)}</div>
+              </div>
+            )}
             {running.length > 0 && (
               <div className="group">
                 <div className="eyebrow">{running.length > 1 ? tr('Laufende Partien', 'Games in progress') : tr('Laufende Partie', 'Game in progress')}</div>

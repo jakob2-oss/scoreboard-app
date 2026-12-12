@@ -511,6 +511,11 @@ Ohne Rivalen steht gleich die Auswahl da. Der Ring der Spiele nutzt eine feste, 
 - Turnierergebnis zurücknehmen: nur wenn alle späteren Runden noch offen sind (erst Finale und Platzspiele, dann Halbfinale).
   Spätere leere Runden verschwinden, die Plätze werden neu berechnet. Gespielte Partien bleiben im Verlauf und in der Statistik.
 
+- Turnierbäume laufen unabhängig: Sobald die Tische eines Baums in einer Runde entschieden sind, entsteht seine nächste Runde.
+  Zurücknehmen sperrt nur, was auf dem eigenen Baum aufbaut. Endstand erst, wenn alle Tische entschieden sind.
+- Freilos: wer bisher die wenigsten hatte, bei Gleichstand der Letzte der Setzliste.
+- Paarung ändern: Tausch nur zwischen offenen Tischen (ohne Partie) im selben Baum derselben Runde.
+
 ## Online mit Accounts (Entwurf 11.12.2026, noch nicht umgesetzt)
 - Lokal zuerst bleibt: Jede Partie gehört einem Gerät (Gastgeber), nur dieses schreibt. Andere sehen live zu.
 - Später optional: Mitspieler tragen nur die eigene Zeile ein (eine Zelle hat genau einen Besitzer, daher keine Konflikte).

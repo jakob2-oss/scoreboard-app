@@ -3,6 +3,12 @@
 Wird am Ende jeder Arbeitseinheit aktualisiert. Stand: 06.12.2026 (Version 0.12.0 auf Deutsch und Englisch; App Store vorbereitet, es fehlen nur Jakobs Schritte mit Apple-Account, siehe docs/APPSTORE.md)
 
 ## Fertig
+- **Feedback 12.12.**
+  - Turnier: Jeder Baum läuft für sich weiter (Halbfinale wartet nicht auf Platzspiele und umgekehrt)
+  - Freilose reihum: wer die wenigsten hatte, bekommt das nächste
+  - Paarung ändern, solange beide Tische offen sind (auch Freilos neu vergeben) (`swapPlayers`, `swapCandidates`)
+  - Siegerbild neu: Krone sitzt auf der Figur, Otter klein daneben, Band auf der Bühne; „Turniersieg“ beim Turnier
+  - Startseite: laufende Serien und Turniere als kompakte Liste
 - **Feedback 11.12. (zweite Runde)**
   - Eingabe im Zettel ist Standard: „Runde eintragen“ öffnet den Ziffernblock unter dem Zettel, Spieler für Spieler. Spielerseiten im Spielmenü einschaltbar (gemerkt auf dem Gerät, `pz:pages`); Spiele mit Feldern je Runde oder Rollen behalten sie immer (`needsPages`)
   - Eigene Spiele: Motiv (Zettel, Karten, Würfel, Pokal, Krone, Figur, Herz, Deckel) passend zur Spielart oder Wertung, frei wählbar; eigenes Foto als Bild (`Look.motif`, `Look.photo`)

@@ -12,15 +12,15 @@ import { TabBar } from './TabBar';
 import { bannerHtml } from './banners';
 
 /** Laufende Serie als Karte: Name, Partien und wer führt (Startseite und Reiter Serien) */
-export function LiveSeries({ ev, first = true }: { ev: GameEvent; first?: boolean }) {
+export function LiveSeries({ ev, first = true, compact = false }: { ev: GameEvent; first?: boolean; compact?: boolean }) {
   const { history, players } = useApp();
   const games = history.filter(h => h.eventId === ev.id);
   const top = seriesTable(games, ev.points ?? DEFAULT_POINTS, 'perf', seriesOpts(ev))[0];
   const lead = top ? playerOf(players, top.playerId) : null;
   return (
-    <button className="ser-live" id={first ? 'series-live' : undefined} data-series={ev.name} onClick={() => act().openSeries(ev.id)}>
+    <button className={compact ? 'ser-live compact' : 'ser-live'} id={first ? 'series-live' : undefined} data-series={ev.name} onClick={() => act().openSeries(ev.id)}>
       <span className="ser-bicon" dangerouslySetInnerHTML={{ __html: bannerHtml(ev) }} />
-      <span className="t"><small>{tr('Läuft', 'Running')}</small><b>{ev.name}</b>
+      <span className="t">{!compact && <small>{tr('Läuft', 'Running')}</small>}<b>{ev.name}</b>
         <span className="sub">{games.length ? plural(games.length, 'Partie', 'Partien', 'game', 'games') + (lead ? tr(`, ${lead.name} führt`, `, ${lead.name} leads`) : '') : tr('Noch keine Partien', 'No games yet')}</span></span>
       {lead && <Avatar p={lead} />}
       <Chevron />
