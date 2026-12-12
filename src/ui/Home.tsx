@@ -223,6 +223,8 @@ function GameRow({ d }: { d: GameDef }) {
   );
 }
 
+/** leichte Schräglage wie hingelegte Karten */
+const TILT = [-1.2, 1, .8, -.9];
 type TileDef = { id: string; title: string; count: number; listId?: string; icons: React.ReactNode[]; body: React.ReactNode };
 /** Kacheln zu zweit nebeneinander; eine offene Kachel bleibt stehen, ihre Liste geht unter der Reihe auf */
 function TileGrid({ id, side, tiles, isOpen, onToggle }: { id: string; side?: boolean; tiles: TileDef[]; isOpen: (id: string) => boolean; onToggle: (id: string) => void }) {
@@ -232,10 +234,13 @@ function TileGrid({ id, side, tiles, isOpen, onToggle }: { id: string; side?: bo
     <div className={'tile-grid' + (side ? ' side' : '')} id={id}>
       {rows.map(row => <Fragment key={row[0].id}>
         {row.map(t => (
-          <button key={t.id} className={'tile-head' + (isOpen(t.id) ? ' on' : '')} id={`grp-${t.id}`} aria-expanded={isOpen(t.id)} onClick={() => onToggle(t.id)}>
-            <span className="tile-icons" aria-hidden="true">{t.icons}</span>
-            <span className="tile-title">{t.title}</span>{t.count > 0 && <span className="grp-count">{t.count}</span>}
-          </button>
+          <div key={t.id} className="tile-card" style={{ '--tilt': `${TILT[tiles.indexOf(t) % TILT.length]}deg` } as React.CSSProperties}>
+            <button className={'tile-head' + (isOpen(t.id) ? ' on' : '')} id={`grp-${t.id}`} aria-expanded={isOpen(t.id)} onClick={() => onToggle(t.id)}>
+              {t.count > 0 && <span className="grp-count">{t.count}</span>}
+              <span className="tile-icons" aria-hidden="true">{t.icons}</span>
+              <span className="tile-title">{t.title}</span>
+            </button>
+          </div>
         ))}
         {row.filter(t => isOpen(t.id)).map(t => <div key={t.id} className="list tile-panel" id={t.listId} data-panel={t.id}>{t.body}</div>)}
       </Fragment>)}
