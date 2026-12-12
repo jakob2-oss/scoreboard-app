@@ -9,7 +9,7 @@
 import { matchdays, seriesTable, type HistGame } from './stats';
 
 /** Duell im Spielplan: a gegen b an Spieltag day; result fehlt, solange es nicht gespielt ist */
-export interface Fixture { id: string; a: string; b: string; day: number; games?: string[]; result?: 'a' | 'b' | 'draw' | null }
+export interface Fixture { id: string; a: string; b: string; day: number; games?: string[]; result?: 'a' | 'b' | 'draw' | null; /** 2: Rückrunde */ leg?: 1 | 2 }
 export interface League {
   players: string[];
   /** Saisonlänge in Spieltagen (freie Spieltage); 0 oder fehlt: offen */
@@ -48,7 +48,7 @@ export function roundRobin(ids: string[], twice: boolean, uid: () => string): Fi
     ring = [ring[ring.length - 1], ...ring.slice(0, -1)];
   }
   // Rückrunde: dieselben Paarungen mit getauschtem Heimrecht
-  return twice ? [...out, ...out.map(f => ({ id: uid(), a: f.b, b: f.a, day: f.day + n - 1 }))] : out;
+  return twice ? [...out, ...out.map(f => ({ id: uid(), a: f.b, b: f.a, day: f.day + n - 1, leg: 2 as const }))] : out;
 }
 /** Spieltage im Spielplan */
 export const scheduleDays = (s: Fixture[]) => Math.max(0, ...s.map(f => f.day));
@@ -136,10 +136,36 @@ export function setFixture(l: League, fixtureId: string, result: Fixture['result
 /** Rückrunde an- oder abschalten; abschalten nur, solange in der Rückrunde nichts gespielt ist */
 export function setTwice(l: League, twice: boolean, uid: () => string): League {
   if (!l.schedule || !!l.twice === twice) return l;
-  const half = scheduleDays(l.schedule) / (l.twice ? 2 : 1);
-  if (twice) return { ...l, twice, schedule: [...l.schedule, ...l.schedule.map(f => ({ id: uid(), a: f.b, b: f.a, day: f.day + half }))] };
-  if (l.schedule.some(f => f.day > half && f.result)) return l;
-  return { ...l, twice, schedule: l.schedule.filter(f => f.day <= half) };
+  const last = scheduleDays(l.schedule);
+  if (twice) return { ...l, twice, schedule: [...l.schedule, ...l.schedule.map(f => ({ id: uid(), a: f.b, b: f.a, day: f.day + last, leg: 2 as const }))] };
+  const s = legs(l);
+  if (s.some(f => f.leg === 2 && f.result)) return l;
+  return { ...l, twice, schedule: compact(s.filter(f => f.leg !== 2)) };
+}
+
+/** Rückrunde markiert; ältere Spielpläne ohne Markierung: die zweite Hälfte der Spieltage */
+function legs(l: League): Fixture[] {
+  const s = l.schedule ?? [];
+  if (!l.twice || s.some(f => f.leg)) return s;
+  const half = scheduleDays(s) / 2;
+  return s.map(f => (f.day > half ? { ...f, leg: 2 as const } : f));
+}
+/** Spieltage ohne Lücken durchnummerieren */
+function compact(s: Fixture[]): Fixture[] {
+  const days = [...new Set(s.map(f => f.day))].sort((x, y) => x - y);
+  return s.map(f => ({ ...f, day: days.indexOf(f.day) + 1 }));
+}
+/** Wohin sich ein offenes Duell verlegen lässt: jeder Spieltag, der noch nicht fertig gespielt ist, oder ein neuer am Ende */
+export function moveTargets(l: League, fixtureId: string): number[] {
+  const s = l.schedule ?? [], f = s.find(x => x.id === fixtureId); if (!f || f.result) return [];
+  const last = scheduleDays(s), alone = !s.some(x => x.id !== f.id && x.day === f.day);
+  const open = [...new Set(s.filter(x => !x.result && x.day !== f.day).map(x => x.day))].sort((x, y) => x - y);
+  return alone && f.day === last ? open : [...open, last + 1];
+}
+/** Offenes Duell auf einen anderen Spieltag verlegen; leere Spieltage fallen weg */
+export function moveFixture(l: League, fixtureId: string, day: number): League {
+  if (!l.schedule || !moveTargets(l, fixtureId).includes(day)) return l;
+  return { ...l, schedule: compact(legs(l).map(f => (f.id === fixtureId ? { ...f, day } : f))) };
 }
 /** Saison vorbei: alle Duelle gespielt, oder die eingestellte Zahl Spieltage abgeschlossen */
 export function seasonDone(l: League, closedDays: number): boolean {

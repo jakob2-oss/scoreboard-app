@@ -1,7 +1,7 @@
 import { shown, tr, plural } from '../i18n';
 import { useState } from 'react';
 import { act, useApp } from '../store';
-import { currentDay, leagueMoves, leaguePlaces, leagueTable, restDay, roundRobin, scheduleDays, type Fixture, type League, type LeagueRow } from '../game/league';
+import { currentDay, leagueMoves, leaguePlaces, leagueTable, moveTargets, restDay, roundRobin, scheduleDays, type Fixture, type League, type LeagueRow } from '../game/league';
 import { DEFAULT_POINTS, matchdays } from '../game/stats';
 import type { GameEvent, Template } from '../model/types';
 import { Avatar } from './Avatar';
@@ -217,6 +217,7 @@ function FixtureSheet({ ev, f, onClose }: { ev: GameEvent; f: Fixture; onClose: 
   const { players } = useApp();
   const na = playerOf(players, f.a).name, nb = playerOf(players, f.b).name;
   const set = (r: Fixture['result']) => { act().leagueFixture(ev.id, f.id, r ?? null); onClose(); };
+  const targets = moveTargets(ev.league!, f.id), last = scheduleDays(ev.league!.schedule ?? []);
   return (
     <>
       <div className="scrim" onClick={onClose} />
@@ -233,6 +234,12 @@ function FixtureSheet({ ev, f, onClose }: { ev: GameEvent; f: Fixture; onClose: 
               <button className="chip" onClick={() => set('b')}>{tr(`${nb} gewinnt`, `${nb} wins`)}</button>
               <button className="chip" onClick={() => set('draw')}>{tr('Unentschieden', 'Draw')}</button>
             </div>
+            {ev.active && targets.length > 0 && <>
+              <div className="eyebrow">{tr('Verlegen auf', 'Move to')}</div>
+              <div className="chips" id="lg-move">
+                {targets.map(d => <button key={d} className="chip" onClick={() => { act().leagueMove(ev.id, f.id, d); onClose(); }}>{d > last ? tr('Neuer Spieltag', 'New matchday') : tr(`Spieltag ${d}`, `Matchday ${d}`)}</button>)}
+              </div>
+            </>}
           </>}
           {f.result && <>
             <p className="lg-result">{f.result === 'draw' ? tr('Unentschieden', 'Draw') : tr(`${f.result === 'a' ? na : nb} gewinnt`, `${f.result === 'a' ? na : nb} wins`)}</p>

@@ -4,7 +4,7 @@ import type { Category, End, GameEvent, Player, Result, Tally, Template } from '
 import { haptic } from './lib/device';
 import { entryMode, setEntryMode, playerPages, setPlayerPages, quipLevel, type EntryMode, type QuipLevel } from './lib/modes';
 import { quip, type QuipEvent } from './game/quips';
-import { leaguePlaces, leagueTable, nextSeason, recordFixture, seasonDone, setFixture, setTwice, type League } from './game/league';
+import { leaguePlaces, leagueTable, moveFixture, nextSeason, recordFixture, seasonDone, setFixture, setTwice, type League } from './game/league';
 import { champion, createBracket, findMatch, reconfigure, recordGame, resetMatch, setWinners, swapPlayers, type Bracket, type BracketOpts, type BracketPatch } from './game/bracket';
 import { addMark, createTally, noteLast, noteMark, removeMark, settle, undoMark } from './game/tally';
 import { cutsOf, DEFAULT_POINTS, matchdays, type HistGame, type SeriesSort, type TimeFilter } from './game/stats';
@@ -1247,6 +1247,14 @@ export function createStore(repo: Repo, clock: Clock = realClock, prefs: Prefs =
     leagueFixture(eventId: string, fixtureId: string, result: 'a' | 'b' | 'draw' | null) {
       const e = state.events.find(x => x.id === eventId); if (!e?.league) return;
       actions.saveLeague(e, setFixture(e.league, fixtureId, result));
+    },
+    /** Offenes Duell auf einen anderen Spieltag verlegen */
+    leagueMove(eventId: string, fixtureId: string, day: number) {
+      const e = state.events.find(x => x.id === eventId); if (!e?.league) return;
+      const l = moveFixture(e.league, fixtureId, day); if (l === e.league) return;
+      actions.saveLeague(e, l); haptic();
+      const d = l.schedule!.find(f => f.id === fixtureId)!.day;
+      toast(tr(`Auf Spieltag ${d} verlegt`, `Moved to matchday ${d}`));
     },
     leagueRecord(eventId: string, fixtureId: string, h: HistGame) {
       const e = state.events.find(x => x.id === eventId); if (!e?.league) return;

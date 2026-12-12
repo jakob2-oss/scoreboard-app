@@ -6,7 +6,7 @@ Wird am Ende jeder Arbeitseinheit aktualisiert. Stand: 06.12.2026 (Version 0.12.
 - **Liga als Saison (12.12.)** (`src/game/league.ts`, `src/ui/League.tsx`, `GameEvent.league`)
   - Einrichtung statt leerer Seite: Teilnehmer, Format „Spieltage“ oder „Jeder gegen jeden“
   - Spieltage: Ligapunkte nach Platz am Spieltag (Erster so viele wie Teilnehmer, jeder Platz einen weniger), wer fehlt 0; Saisonlänge offen oder fest, jederzeit änderbar; Streichergebnisse
-  - Jeder gegen jeden: Spielplan (Hinrunde, Rückrunde zuschaltbar), Sieg 3, Unentschieden 1; Duell spielen oder Ergebnis von Hand, zurücknehmen
+  - Jeder gegen jeden: Spielplan (Hinrunde, Rückrunde zuschaltbar), Sieg 3, Unentschieden 1; Duell spielen oder Ergebnis von Hand, zurücknehmen; offene Duelle auf einen offenen oder neuen Spieltag verlegen
   - Tabelle mit allen Teilnehmern ab dem Start; „Partie starten“ mit den Teilnehmern vorausgewählt, Partie gehört automatisch zur Liga
   - Saisonende automatisch (letzter Spieltag abgeschlossen oder alle Duelle gespielt), „Neue Saison“ mit Titelverteidiger
 - **Feedback 12.12.**

@@ -530,3 +530,6 @@ Ohne Rivalen steht gleich die Auswahl da. Der Ring der Spiele nutzt eine feste, 
 - Jeder gegen jeden für Duelle: Spielplan im Kreisverfahren, Rückrunde zuschaltbar, Sieg 3, Unentschieden 1.
 - Kein vorgegebenes Spiel je Spieltag (bewusst weggelassen). Auf- und Abstieg zwischen Ligen vorerst nicht.
 - Ältere Ligen ohne Einrichtung laufen weiter wie bisher (Tabelle nach Partien).
+- Offene Duelle lassen sich verlegen: auf jeden Spieltag, der noch nicht fertig gespielt ist, oder auf einen neuen am Ende.
+  Gegner bleiben fest, sonst wäre es nicht mehr jeder gegen jeden. Zwei Duelle am selben Tag sind erlaubt (Nachholspiel),
+  leere Spieltage fallen weg. Rückrundenspiele sind markiert (`Fixture.leg`), damit das Abschalten nach dem Verlegen stimmt.

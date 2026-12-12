@@ -1110,6 +1110,10 @@ const check = (name, ok, detail = '') => { console.log((ok ? '✓ ' : '✗ ') + 
   await p.click('#lg-twice'); check('Liga: Rückrunde verdoppelt', (await text('#lg-plan')).toLowerCase().startsWith('6 spieltage'));
   await p.click('#lg-once'); await p.click('#lg-start'); await p.waitForTimeout(300);
   check('Liga: Spieltag 1 mit zwei Duellen', (await p.locator('#lg-schedule .lg-fix').count()) === 2 && (await text('.ser-hero small')) === 'Spieltag 1 von 3');
+  await p.click('#lg-schedule .lg-fix >> nth=0'); await p.waitForTimeout(150);
+  check('Liga: Duell verlegbar auf Spieltag 2, 3 oder neu', (await text('#lg-move')).replace(/\s+/g, '') === 'Spieltag2Spieltag3NeuerSpieltag', await text('#lg-move'));
+  await shot('54h-league-move'); await p.click('#lg-move .chip >> text=Neuer Spieltag'); await p.waitForTimeout(250);
+  check('Liga: verlegt, Spieltag 1 mit einem Duell', (await p.locator('#lg-schedule .lg-fix').count()) === 1 && (await text('.ser-hero small')) === 'Spieltag 1 von 4');
   for (let i = 0; i < 6; i++) {
     await p.click('#lg-schedule .lg-fix:not(.done) >> nth=0'); await p.waitForTimeout(150);
     if (i === 0) await shot('54e-league-fixture');
