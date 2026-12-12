@@ -16,7 +16,7 @@ import { GameDetail } from './History';
 const shuffle = <T,>(a: T[]) => { const b = [...a]; for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [b[i], b[j]] = [b[j], b[i]]; } return b; };
 
 /** Spiele für Turniere: feste Spiele mit Spielart und eigene Spiele */
-const gamesFor = (templates: Template[]): Template[] => [...GAMES.filter(d => d.family).map(d => d.template), ...templates];
+export const gamesFor = (templates: Template[]): Template[] => [...GAMES.filter(d => d.family).map(d => d.template), ...templates];
 
 /** Turnier anlegen: Teilnehmer, Format (Duelle oder Tische), Paarung (auslosen oder von Hand), Vorschau der ersten Runde */
 export function TournamentSetup({ ev }: { ev: GameEvent }) {

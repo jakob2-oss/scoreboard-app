@@ -522,3 +522,11 @@ Ohne Rivalen steht gleich die Auswahl da. Der Ring der Spiele nutzt eine feste, 
 - Später optional: Mitspieler tragen nur die eigene Zeile ein (eine Zelle hat genau einen Besitzer, daher keine Konflikte).
 - Spieler übertragen: Einladungslink je lokalem Spieler; wer ihn annimmt, verknüpft sein Konto mit diesem Spieler,
   die bisherigen Partien werden ihm zugeordnet. Zusammenführen nur mit Zustimmung beider Seiten.
+
+## 12.12.2026: Liga als Saison, Serie bleibt lose Sammlung
+- Serie: jede Partie zählt, wer da ist, spielt mit, kein festes Ende.
+- Liga: feste Teilnehmer, gewertet wird der Spieltag (Ligapunkte nach Platz am Spieltag, wer fehlt 0), damit ein
+  Abend mit vielen Partien nicht mehr zählt als einer mit wenigen. Saisonlänge optional und änderbar, Streichergebnisse.
+- Jeder gegen jeden für Duelle: Spielplan im Kreisverfahren, Rückrunde zuschaltbar, Sieg 3, Unentschieden 1.
+- Kein vorgegebenes Spiel je Spieltag (bewusst weggelassen). Auf- und Abstieg zwischen Ligen vorerst nicht.
+- Ältere Ligen ohne Einrichtung laufen weiter wie bisher (Tabelle nach Partien).

@@ -1095,3 +1095,23 @@ button.ser-banner { display: block; width: 100%; padding: 0; border: 0; backgrou
 .ser-start-wrap .diagram, .tn-setup .diagram { margin: 0; }
 #tn-swap-box .eyebrow { margin-top: 18px; }
 #tn-swap { display: block; margin: 12px auto 0; }
+/* Liga */
+.lg-setup { display: flex; flex-direction: column; gap: 14px; margin-bottom: 18px; }
+.lg-setup .group { margin: 0; }
+.lg-rule { font-size: 14px; line-height: 1.45; color: var(--muted); margin: 0; }
+.lg-rule b { color: var(--fg); font-weight: 600; }
+.lg-plan { margin: 0 0 0 4px; }
+.lg-day + .lg-day { margin-top: 14px; }
+.lg-day .eyebrow { margin-bottom: 6px; }
+.lg-fix { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 8px; }
+.lg-side { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.lg-side b { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lg-side.r { justify-content: flex-end; text-align: right; }
+.lg-side.out { opacity: .5; }
+.lg-side.won b { font-weight: 700; }
+.lg-vs { font-size: 12px; color: var(--muted); text-align: center; min-width: 34px; }
+.lg-rest { display: block; font-size: 13px; color: var(--muted); padding: 6px 4px 0; }
+.lg-result { font-family: var(--f-display); font-size: 20px; font-weight: 600; margin: 4px 0 12px; }
+#lg-schedule { margin-top: 6px; }
+#lg-schedule .text-btn { display: block; margin: 8px auto 0; }
+#lg-play-sheet .eyebrow, #lg-fixture .eyebrow { margin-top: 14px; }
