@@ -189,10 +189,11 @@ PLAYS.binokel = async ({ p, start, click, padRound, snap, text, totals, finish, 
   await padRound(['+20', '+20', '+40']);
   await click('#round-go', 300);
   await snap('abgehen'); await click('#out-1', 200);
-  await padRound(['+50', '+50']);
+  // Abgegangen: es wird nicht gespielt, Ben und Cleo behalten ihre Meldung, Stiche bleiben leer
+  check('Nach Abgehen keine Stiche mehr', !(await p.isVisible('#pad')));
   const t = await totals();
   const ben = 160 + 150 >= g1 ? 310 : -2 * g1;
-  const exp = [40 + 50 - g2, ben + 20 + 50, 20 + 50 + 40 + 50];
+  const exp = [40 + 50 - g2, ben + 20, 20 + 50 + 40];
   check(`Summen nach Regel (Gebote ${g1}, ${g2})`, t.join(' ') === exp.join(' '), t.join(' ') + ' statt ' + exp.join(' '));
   check('Ergebnis nennt den Besten', (await finish(true)).length > 0);
 };
