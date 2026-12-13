@@ -476,3 +476,23 @@ describe('Qwixx', () => {
     expect(ranking(s)[0].player.name).toBe('Laura');
   });
 });
+
+describe('Jedes Spiel lässt sich starten', () => {
+  it('mit der kleinsten und der größten erlaubten Spielerzahl', async () => {
+    const { GAMES } = await import('./games');
+    const names = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J', 'K', 'L'];
+    for (const d of GAMES) {
+      const { min, max } = d.template.players;
+      for (const n of [min, Math.min(max, names.length)]) {
+        const s = createGame(d.template, players(...names.slice(0, n)), testClock());
+        expect(s.game.seats, d.template.key + ' mit ' + n).toHaveLength(n);
+      }
+    }
+  });
+  it('Wizard zu zweit: 30 Runden', async () => {
+    const { GAMES } = await import('./games');
+    const w = GAMES.find(d => d.template.key === 'wizard')!;
+    const s = createGame(w.template, players('A', 'B'), testClock());
+    expect(s.game.rules.end).toEqual({ type: 'rounds', value: 30 });
+  });
+});

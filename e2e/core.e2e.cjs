@@ -281,7 +281,19 @@ const check = (name, ok, detail = '') => { console.log((ok ? '✓ ' : '✗ ') + 
   check('Skyjo steht nicht mehr zur Wahl', (await p.locator('[data-game="skyjo"]').count()) === 0);
 
   // Wizard im Block: Ansagen unten in der Leiste, Stiche auf eigenem Blatt; einfache Eingabe im Menü
-  await p.click('[data-game="wizard"]'); await shot('11-wizard'); await p.click('#quick-start');
+  await p.click('[data-game="wizard"]'); await shot('11-wizard');
+  // Wizard zu zweit startbar; zu wenige: der Knopf nennt die Mindestzahl
+  await p.click('#s-gamepage button.secondary >> text="Spieler"'); await p.waitForTimeout(200);
+  const was = (await p.locator('#s-players .chip[aria-pressed="true"]').allTextContents());
+  for (const n of was) await p.click(`#s-players .chip >> text="${n}"`);
+  await p.click('#s-players .chip >> text="Anna"');
+  check('Wizard: allein gesperrt, Knopf nennt Mindestzahl', await p.isDisabled('#start-btn') && (await raw('#start-btn')) === 'Mindestens 2 Spieler', await raw('#start-btn'));
+  await p.click('#s-players .chip >> text="Ben"');
+  check('Wizard: zu zweit startbar', !(await p.isDisabled('#start-btn')) && (await raw('#start-btn')) === 'Los mit 2 Spielern');
+  for (const n of ['Anna', 'Ben']) await p.click(`#s-players .chip >> text="${n}"`);
+  for (const n of was) await p.click(`#s-players .chip >> text="${n}"`);
+  await p.click('#s-players [aria-label="Zurück"]'); await p.waitForTimeout(200);
+  await p.click('#quick-start');
   check('Wizard: 20 Runden bei 3 Spielern, ohne Untertitel', (await p.locator('tbody tr').count()) === 20 && !(await p.isVisible('#s-game .top .sub')));
   check('Wizard: kleines Kartensymbol mit 1, Knopf „Ansagen Runde 1“', (await raw('.wz-mini b')) === '1' && (await raw('#round-go')).startsWith('Ansagen Runde 1'));
   await p.click('#round-go'); await p.waitForTimeout(200);

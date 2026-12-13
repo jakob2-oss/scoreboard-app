@@ -14,6 +14,7 @@ Wird am Ende jeder Arbeitseinheit aktualisiert. Stand: 13.12.2026 (Version 0.12.
   - Einrichtung schlanker: Spiel als Kachel mit „Jedes Mal wählen“, Einteilung ausgelost oder von Hand im Blatt „Einteilen“ (`BracketOpts.fixed`)
   - Siegerfigur mit Profilbild als Kopf; Spielauswahl mit deutlich sichtbaren Kästen
   - Reiter Serien und Spieler: Listen enger, ohne Pfeile
+  - Wizard auch zu zweit (30 Runden); Startknopf nennt bei zu wenigen die Mindestzahl; Test startet jedes Spiel mit kleinster und größter Spielerzahl
   - Serie, Liga, Turnier: Beenden und Wertung (Leistung, Punkte, Schnitt) im Zahnrad-Blatt; Seite zeigt nur noch Stand und Spiel
 - **Feedback-Paket 12.12.**
   - Startseite: Spielarten, Eigenes Spiel (alle eigenen Spiele, auch die mit Spielart), laufende Serien und Strichlisten als Kacheln,

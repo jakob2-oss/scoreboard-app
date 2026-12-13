@@ -36,7 +36,7 @@ export function PlayerSelect() {
   const teamsOn = teamMode && canTeam(template) && n >= 2;
   const teamsUsed = new Set(chosen.map(p => teamOf[p!.id] ?? 0)).size;
   const label = teamsOn ? (teamsUsed < 2 ? tr('Mindestens zwei Teams', 'At least two teams') : tr(`Los mit ${teamsUsed} Teams`, `Start with ${teamsUsed} teams`))
-    : n < min ? tr('Spieler wählen', 'Choose players') : n > max ? tr(`Höchstens ${max} Spieler`, `At most ${max} players`) : tr(`Los mit ${n} ${n === 1 ? 'Spieler' : 'Spielern'}`, `Start with ${n} ${n === 1 ? 'player' : 'players'}`);
+    : n < min ? (n ? tr(`Mindestens ${min} Spieler`, `At least ${min} players`) : tr('Spieler wählen', 'Choose players')) : n > max ? tr(`Höchstens ${max} Spieler`, `At most ${max} players`) : tr(`Los mit ${n} ${n === 1 ? 'Spieler' : 'Spielern'}`, `Start with ${n} ${n === 1 ? 'player' : 'players'}`);
   const ready = teamsOn ? teamsUsed >= 2 : n >= min && n <= max;
   const submit = (e: React.FormEvent) => {
     e.preventDefault();

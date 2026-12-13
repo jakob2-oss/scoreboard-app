@@ -14,7 +14,8 @@ describe('Wizard', () => {
     expect(wizardRounds(3)).toBe(20);
     expect(wizardRounds(4)).toBe(15);
     expect(wizardRounds(6)).toBe(10);
-    expect(() => wizardRounds(2)).toThrow();
+    expect(wizardRounds(2)).toBe(30);   // zu zweit: 30 Runden
+    expect(() => wizardRounds(1)).toThrow();
   });
   it('lässt den Spieler links vom Geber beginnen', () => {
     expect(wizardOrder(3, 0)).toEqual([1, 2, 0]);
