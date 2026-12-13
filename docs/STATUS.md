@@ -147,7 +147,7 @@ Wird am Ende jeder Arbeitseinheit aktualisiert. Stand: 13.12.2026 (Version 1.0.0
   Regeln als Stichpunkte
 
 - **Tisch-Modus** (12.11.): `scoring: 'lives' | 'tokens'`, Logik in `engine.ts` (`lifeState`, `loseLife`, `fire`, `tokenState`,
-  `giveTokens`, `schockOut`, `moveSeat`), Oberfläche `src/ui/Table.tsx`, Zeichnung `src/ui/table.ts`.
+  `giveTokens`, `schockOut`, `moveSeat`), Oberfläche `src/ui/Table.tsx`, Zeichnung `src/ui/tableLayout.ts`.
   Schwimmen und Schocken als feste Spiele, im Erstellungsmodus „Leben verlieren“ und „Deckel verteilen“.
 
 - **12.11. (später):** Name „Oina no?“, Würfel-Icon, Revanche-Knopf, Verlierer-Otter, Chic (zweite Phase „Zurück in die Mitte“),

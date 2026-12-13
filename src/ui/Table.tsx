@@ -5,7 +5,7 @@ import { endState, halfLabel, isLives, lifeState, seated, tableRounds, tokenStat
 import type { Player } from '../model/types';
 import { Avatar } from './Avatar';
 import { IconUndo } from './icons';
-import { facing, FRONT, middleCards, room, SEATS, seatAngle, stack, TABLE, VIEW } from './table';
+import { facing, FRONT, middleCards, room, SEATS, seatAngle, stack, TABLE, VIEW } from './tableLayout';
 
 /** Platz i von n auf der Sitz-Ellipse, unten beginnend im Uhrzeigersinn (in viewBox-Koordinaten) */
 function seatPos(i: number, n: number) {
