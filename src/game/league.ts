@@ -1,38 +1,21 @@
 /**
- * Liga: eine Saison mit festen Teilnehmern. Zwei Formen:
- * - Freie Spieltage: an jedem Spieltag ergibt sich eine Rangliste (Platzpunkte der Partien, dann Siege);
- *   der Erste bekommt so viele Ligapunkte, wie die Liga Teilnehmer hat, jeder Platz einen weniger. Wer fehlt, bekommt 0.
- *   Optional fallen die schlechtesten Spieltage jedes Spielers weg (Streichergebnisse).
- * - Jeder gegen jeden: fester Spielplan aus Duellen (Hinrunde, optional Rückrunde). Sieg 3 Punkte, Unentschieden 1.
+ * Spielplan einer Serie: jeder gegen jeden in festen Duellen (Hinrunde, optional Rückrunde), verteilt auf Spieltage.
+ * Sieg 3 Punkte, Unentschieden 1. Paarungen bleiben anpassbar (verlegen, Gegner tauschen, löschen, dazunehmen).
+ * Früher eine eigene Art „Liga“; alte Ligen werden beim Laden zur Serie (migrateEvent).
  * Reine Funktionen, keine Oberfläche.
  */
-import { matchdays, seriesTable, type HistGame } from './stats';
 
 /** Duell im Spielplan: a gegen b an Spieltag day; result fehlt, solange es nicht gespielt ist */
 export interface Fixture { id: string; a: string; b: string; day: number; games?: string[]; result?: 'a' | 'b' | 'draw' | null; /** 2: Rückrunde */ leg?: 1 | 2 }
 export interface League {
   players: string[];
-  /** Saisonlänge in Spieltagen (freie Spieltage); 0 oder fehlt: offen */
-  days?: number | null;
-  /** So viele schlechteste Spieltage zählen nicht (freie Spieltage) */
-  drop?: number | null;
-  /** Spielplan jeder gegen jeden; fehlt: freie Spieltage */
+  /** Spielplan jeder gegen jeden */
   schedule?: Fixture[] | null;
   /** Spielplan mit Rückrunde */
   twice?: boolean;
-  /** Saison (ab 1) */
-  season?: number;
-  /** Meister der Vorsaison */
-  holder?: string | null;
 }
 
-export interface LeagueRow {
-  playerId: string; points: number;
-  /** Freie Spieltage: an wie vielen dabei, wie oft Tagessieger, gestrichene Punkte */
-  present: number; dayWins: number; dropped: number;
-  /** Jeder gegen jeden: Spiele, Siege, Unentschieden, Niederlagen */
-  played: number; wins: number; draws: number; losses: number;
-}
+export interface LeagueRow { playerId: string; points: number; played: number; wins: number; draws: number; losses: number }
 
 /** Spielplan jeder gegen jeden (Kreisverfahren): jeder spielt je Spieltag höchstens einmal; bei ungerader Zahl hat einer frei */
 export function roundRobin(ids: string[], twice: boolean, uid: () => string): Fixture[] {
@@ -57,63 +40,29 @@ export const currentDay = (s: Fixture[]) => s.filter(f => !f.result).reduce((m, 
 /** Wer an einem Spieltag spielfrei hat */
 export const restDay = (l: League, day: number) => l.players.filter(id => !(l.schedule ?? []).some(f => f.day === day && (f.a === id || f.b === id)));
 
-/** Rangliste eines Spieltags unter den Teilnehmern: Platzpunkte, dann Siege; Gleichstand teilt den Platz */
-export function dayRanks(games: HistGame[], players: string[], pts: number[]): Record<string, number> {
-  const inLeague = games.map(g => ({ ...g, results: g.results.filter(r => players.includes(r.playerId)) })).filter(g => g.results.length);
-  const rows = seriesTable(inLeague, pts, 'points').sort((x, y) => y.points - x.points || y.wins - x.wins);
-  const out: Record<string, number> = {};
-  rows.forEach(r => { out[r.playerId] = 1 + rows.filter(o => o.points > r.points || (o.points === r.points && o.wins > r.wins)).length; });
-  return out;
-}
+const empty = (playerId: string): LeagueRow => ({ playerId, points: 0, played: 0, wins: 0, draws: 0, losses: 0 });
 
-const empty = (playerId: string): LeagueRow => ({ playerId, points: 0, present: 0, dayWins: 0, dropped: 0, played: 0, wins: 0, draws: 0, losses: 0 });
-
-/** Tabelle der Liga: alle Teilnehmer, auch ohne Partie. Punkte zuerst, dann Tagessiege bzw. Siege, dann Reihenfolge der Anmeldung */
-export function leagueTable(l: League, games: HistGame[], pts: number[], cuts?: string[]): LeagueRow[] {
+/** Tabelle des Spielplans: alle Teilnehmer, auch ohne Duell. Punkte, dann Siege, dann Reihenfolge der Anmeldung */
+export function leagueTable(l: League): LeagueRow[] {
   const rows = new Map(l.players.map(id => [id, empty(id)]));
-  if (l.schedule) {
-    for (const f of l.schedule) {
-      if (!f.result) continue;
-      const a = rows.get(f.a), b = rows.get(f.b); if (!a || !b) continue;
-      a.played++; b.played++;
-      if (f.result === 'draw') { a.draws++; b.draws++; a.points++; b.points++; }
-      else { const [w, v] = f.result === 'a' ? [a, b] : [b, a]; w.wins++; w.points += 3; v.losses++; }
-    }
-  } else {
-    const days = matchdays(games, cuts), per = new Map<string, number[]>(l.players.map(id => [id, []]));
-    for (const d of days) {
-      const ranks = dayRanks(d.games, l.players, pts);
-      for (const id of l.players) {
-        const rk = ranks[id], r = rows.get(id)!;
-        per.get(id)!.push(rk ? l.players.length - rk + 1 : 0);
-        if (rk) { r.present++; if (rk === 1) r.dayWins++; }
-      }
-    }
-    const drop = l.drop ?? 0;
-    for (const [id, list] of per) {
-      const r = rows.get(id)!, sorted = [...list].sort((x, y) => x - y), cut = list.length > drop ? drop : 0;
-      r.dropped = sorted.slice(0, cut).reduce((s, v) => s + v, 0);
-      r.points = sorted.slice(cut).reduce((s, v) => s + v, 0);
-    }
+  for (const f of l.schedule ?? []) {
+    if (!f.result) continue;
+    const a = rows.get(f.a), b = rows.get(f.b); if (!a || !b) continue;
+    a.played++; b.played++;
+    if (f.result === 'draw') { a.draws++; b.draws++; a.points++; b.points++; }
+    else { const [w, v] = f.result === 'a' ? [a, b] : [b, a]; w.wins++; w.points += 3; v.losses++; }
   }
   const order = (r: LeagueRow) => l.players.indexOf(r.playerId);
-  return [...rows.values()].sort((x, y) => y.points - x.points || (y.dayWins + y.wins) - (x.dayWins + x.wins) || order(x) - order(y));
+  return [...rows.values()].sort((x, y) => y.points - x.points || y.wins - x.wins || order(x) - order(y));
 }
 /** Plätze in der Ligatabelle: gleiche Punkte und gleich viele (Tages-)Siege teilen den Platz */
-export const leaguePlaces = (rows: LeagueRow[]) => rows.map(r => 1 + rows.filter(o => o.points > r.points || (o.points === r.points && o.dayWins + o.wins > r.dayWins + r.wins)).length);
+export const leaguePlaces = (rows: LeagueRow[]) => rows.map(r => 1 + rows.filter(o => o.points > r.points || (o.points === r.points && o.wins > r.wins)).length);
 
-/** Bewegung seit dem letzten Spieltag: positiv = aufgestiegen */
-export function leagueMoves(l: League, games: HistGame[], pts: number[], cuts?: string[]): Record<string, number> {
-  let before: LeagueRow[];
-  if (l.schedule) {
-    const last = Math.max(0, ...l.schedule.filter(f => f.result).map(f => f.day)); if (last < 2) return {};
-    before = leagueTable({ ...l, schedule: l.schedule.map(f => (f.day >= last ? { ...f, result: null } : f)) }, games, pts, cuts);
-  } else {
-    const days = matchdays(games, cuts); if (days.length < 2) return {};
-    const skip = new Set(days[days.length - 1].games.map(g => g.id));
-    before = leagueTable(l, games.filter(g => !skip.has(g.id)), pts, cuts);
-  }
-  const now = leagueTable(l, games, pts, cuts), pb = leaguePlaces(before), pn = leaguePlaces(now), out: Record<string, number> = {};
+/** Bewegung seit dem letzten gespielten Spieltag: positiv = aufgestiegen */
+export function leagueMoves(l: League): Record<string, number> {
+  const s = l.schedule ?? [], last = Math.max(0, ...s.filter(f => f.result).map(f => f.day)); if (last < 2) return {};
+  const before = leagueTable({ ...l, schedule: s.map(f => (f.day >= last ? { ...f, result: null } : f)) });
+  const now = leagueTable(l), pb = leaguePlaces(before), pn = leaguePlaces(now), out: Record<string, number> = {};
   now.forEach((r, i) => { out[r.playerId] = pb[before.findIndex(x => x.playerId === r.playerId)] - pn[i]; });
   return out;
 }
@@ -167,12 +116,50 @@ export function moveFixture(l: League, fixtureId: string, day: number): League {
   if (!l.schedule || !moveTargets(l, fixtureId).includes(day)) return l;
   return { ...l, schedule: compact(legs(l).map(f => (f.id === fixtureId ? { ...f, day } : f))) };
 }
-/** Saison vorbei: alle Duelle gespielt, oder die eingestellte Zahl Spieltage abgeschlossen */
-export function seasonDone(l: League, closedDays: number): boolean {
-  if (l.schedule) return l.schedule.length > 0 && l.schedule.every(f => f.result);
-  return !!l.days && closedDays >= l.days;
+/** Spielplan durch: alle Duelle haben ein Ergebnis */
+export const planDone = (l: League) => !!l.schedule?.length && l.schedule.every(f => f.result);
+
+const same = (f: Fixture, x: string, y: string) => (f.a === x && f.b === y) || (f.a === y && f.b === x);
+/**
+ * Gegner tauschen: Spieler x (aus dem Duell fixtureId) tauscht mit y aus einem anderen offenen Duell desselben Spieltags.
+ * Damit trotzdem jeder einmal gegen jeden spielt, bekommen die späteren offenen Duelle derselben Runde, in denen die neuen
+ * Paarungen schon standen, die alten Paarungen.
+ */
+export function swapFixture(l: League, fixtureId: string, x: string, y: string): League {
+  const s = legs(l), f1 = s.find(f => f.id === fixtureId);
+  const f2 = f1 && s.find(f => f.id !== f1.id && f.day === f1.day && !f.result && (f.a === y || f.b === y));
+  if (!f1 || !f2 || f1.result || ![f1.a, f1.b].includes(x) || x === y) return l;
+  const a = f1.a === x ? f1.b : f1.a, b = f2.a === y ? f2.b : f2.a;
+  const sw = (f: Fixture, from: string, to: string): Fixture => ({ ...f, a: f.a === from ? to : f.a, b: f.b === from ? to : f.b });
+  const leg = f1.leg ?? 1, later = (f: Fixture) => !f.result && (f.leg ?? 1) === leg && f.id !== f1.id && f.id !== f2.id;
+  // Neu: y gegen a, x gegen b. Wo die schon später stehen, kommen dort die alten hin: x gegen a, y gegen b
+  const g1 = s.find(f => later(f) && same(f, y, a)), g2 = s.find(f => later(f) && same(f, x, b) && f.id !== g1?.id);
+  return { ...l, schedule: s.map(f => f.id === f1.id ? sw(f1, x, y) : f.id === f2.id ? sw(f2, y, x) : f.id === g1?.id ? sw(f, y, x) : f.id === g2?.id ? sw(f, x, y) : f) };
 }
-/** Nächste Saison: gleiche Teilnehmer und Regeln, neuer Spielplan, der Meister verteidigt den Titel */
-export function nextSeason(l: League, champion: string | null, uid: () => string): League {
-  return { ...l, season: (l.season ?? 1) + 1, holder: champion, ...(l.schedule ? { schedule: roundRobin(l.players, !!l.twice, uid) } : {}) };
+/** Wen x im Duell tauschen kann: Spieler der anderen offenen Duelle desselben Spieltags */
+export function swapTargets(l: League, fixtureId: string): string[] {
+  const s = l.schedule ?? [], f1 = s.find(f => f.id === fixtureId); if (!f1 || f1.result) return [];
+  return s.filter(f => f.id !== f1.id && f.day === f1.day && !f.result).flatMap(f => [f.a, f.b]);
+}
+/** Offenes Duell aus dem Spielplan nehmen; leere Spieltage fallen weg */
+export function removeFixture(l: League, fixtureId: string): League {
+  const s = l.schedule ?? [], f = s.find(x => x.id === fixtureId); if (!f || f.result) return l;
+  return { ...l, schedule: compact(s.filter(x => x.id !== fixtureId)) };
+}
+/** Duell dazunehmen, an einen bestehenden oder einen neuen Spieltag am Ende */
+export function addFixture(l: League, a: string, b: string, day: number, uid: () => string): League {
+  if (a === b || !l.players.includes(a) || !l.players.includes(b)) return l;
+  const s = l.schedule ?? [], d = Math.max(1, Math.min(day, scheduleDays(s) + 1));
+  return { ...l, schedule: [...s, { id: uid(), a, b, day: d }] };
+}
+
+/**
+ * Alte Ligen werden zur Serie: mit Spielplan behalten sie ihn, die frühere Liga mit freien Spieltagen wird eine
+ * gewöhnliche Serie (ihre Partien zählen dann nach Platzpunkten). Saison, Titelverteidiger und Streichergebnisse fallen weg.
+ */
+export function migrateEvent<E extends { kind?: string; league?: unknown; cuts?: unknown }>(e: E): E {
+  if (e.kind !== 'liga') return e;
+  const old = e.league as (League & Record<string, unknown>) | null | undefined;
+  const { cuts: _c, ...rest } = e;
+  return { ...rest, kind: 'serie', league: old?.schedule ? { players: old.players, schedule: old.schedule, ...(old.twice ? { twice: true } : {}) } : null } as E;
 }

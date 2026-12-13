@@ -867,16 +867,7 @@ td.cell.wzc.turn { box-shadow: inset 0 0 0 2px var(--acc-l); background: color-m
 .tally-hist.struck s { text-decoration-thickness: 2px; }
 .tally-hist .why { color: var(--fg) !important; font-size: 14px !important; font-style: italic; }
 
-/* Liga: Spieler des Spieltags, Bewegung in der Tabelle, Rote Laterne */
-.ser-star { position: relative; display: flex; align-items: center; gap: 12px; padding: 12px 16px; border-radius: 20px; margin-bottom: 14px; overflow: hidden;
-  background: color-mix(in srgb, #f0b13e 22%, var(--surface)); box-shadow: var(--soft); }
-.ser-star .t { display: flex; flex-direction: column; min-width: 0; }
-.ser-star small { font-size: 11px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
-.ser-star b { font-family: var(--f-display); font-size: 19px; font-weight: 500; }
-.ser-star .t span { font-size: 13px; color: var(--muted); }
-.ser-star .av { width: 44px; height: 44px; font-size: 18px; }
-.ser-star-ic { position: absolute; right: -10px; top: -14px; width: 76px; height: 76px; opacity: .5;
-  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Cpath d='M20 2l5 11 12 1-9 8 3 12-11-6-11 6 3-12-9-8 12-1z' fill='%23f0b13e'/%3E%3C/svg%3E") center / contain no-repeat; }
+/* Spielplan: Bewegung in der Tabelle */
 .ser-table-h { margin: 2px 0 0; }
 .mv { flex: none; display: inline-flex; align-items: center; gap: 2px; min-width: 24px; font-size: 11px; font-weight: 600; font-variant-numeric: tabular-nums; }
 .mv i { width: 0; height: 0; border-left: 4px solid transparent; border-right: 4px solid transparent; }
@@ -888,7 +879,6 @@ td.cell.wzc.turn { box-shadow: inset 0 0 0 2px var(--acc-l); background: color-m
 .ser-table .prow.lantern::before { content: ""; position: absolute; left: 12px; right: 12px; top: -5px; height: 2px; border-radius: 1px; background: var(--danger); opacity: .5; }
 .ser-table .prow.lantern small { color: var(--danger); font-weight: 500; }
 .lantern-ic { width: 14px; height: 20px; flex: none; }
-.ser-lantern { display: flex; align-items: center; justify-content: center; gap: 6px; padding: 0 16px 14px; color: var(--muted); font-size: 14px; }
 
 /* Serien-Art beim Anlegen, Turnier: Einrichtung, Baum mit Runden nebeneinander, Tisch-Blatt */
 .ser-start-wrap { display: flex; flex-direction: column; gap: 10px; margin-bottom: 16px; }
@@ -1130,7 +1120,6 @@ button.ser-banner { display: block; width: 100%; padding: 0; border: 0; backgrou
 .diagram { background: var(--surface); border-radius: var(--r); box-shadow: var(--soft); padding: 10px 12px; margin: 10px 0; }
 .diagram svg { display: block; width: 100%; height: auto; max-height: 92px; }
 .tn-gname { font-size: 12px; font-weight: 600; color: var(--muted); padding: 0 4px 2px; }
-.ser-start-wrap .diagram, .tn-setup .diagram { margin: 0; }
 #tn-swap-box .eyebrow { margin-top: 18px; }
 #tn-swap { display: block; margin: 12px auto 0; }
 /* Liga */

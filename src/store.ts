@@ -4,10 +4,10 @@ import type { Category, End, GameEvent, Player, Result, Tally, Template } from '
 import { haptic } from './lib/device';
 import { singleHidden, entryMode, setEntryMode, playerPages, setPlayerPages, quipLevel, type EntryMode, type QuipLevel } from './lib/modes';
 import { quip, type QuipEvent } from './game/quips';
-import { leaguePlaces, leagueTable, moveFixture, nextSeason, recordFixture, seasonDone, setFixture, setTwice, type League } from './game/league';
+import { addFixture, leaguePlaces, leagueTable, migrateEvent, moveFixture, planDone, recordFixture, removeFixture, roundRobin, setFixture, setTwice, swapFixture, type League } from './game/league';
 import { champion, correctWinners, createBracket, findMatch, reconfigure, recordGame, resetMatch, setWinners, swapPlayers, type Bracket, type BracketOpts, type BracketPatch } from './game/bracket';
 import { addMark, createTally, joinTally, leaveTally, noteLast, noteMark, removeMark, renameTally, settle, undoMark } from './game/tally';
-import { cutsOf, DEFAULT_POINTS, matchdays, type HistGame, type SeriesSort, type TimeFilter } from './game/stats';
+import { type HistGame, type SeriesSort, type TimeFilter } from './game/stats';
 import { configOf, copyAsOwn, defaultFreeConfig, makeFreeTemplate, updateFreeTemplate, type FreeConfig } from './game/templates';
 import { realClock, type Clock } from './lib/id';
 import { gameDef } from './game/games';
@@ -274,7 +274,8 @@ export function createStore(repo: Repo, clock: Clock = realClock, prefs: Prefs =
         const goneKeys = await repo.loadDeletedTemplateKeys();
         const formerPlayers = await repo.loadDeletedPlayers();
         // Frühere Freitext-Anlässe einmalig zu Serien machen
-        const events = [...ev0]; let history = hist0;
+        // Alte Ligen sind jetzt Serien (mit Spielplan, wenn sie einen hatten)
+        const events = ev0.map(e => { const m = migrateEvent(e); if (m !== e) repo.saveEvent(m).catch(() => undefined); return m; }); let history = hist0;
         const loose = [...new Set(hist0.filter(h => h.occasion && !h.eventId).map(h => h.occasion!))];
         if (loose.length) {
           const t = clock.now();
@@ -1221,10 +1222,11 @@ export function createStore(repo: Repo, clock: Clock = realClock, prefs: Prefs =
       return e;
     },
     /** Serie starten (Spieleabend, Urlaub …): läuft, bis sie beendet wird; neue Partien gehören dazu */
-    startEvent(name: string, kind: GameEvent['kind'] = 'serie'): GameEvent | null {
+    startEvent(name: string, kind: GameEvent['kind'] = 'serie', plan = false): GameEvent | null {
       const e0 = actions.createEvent(name); if (!e0) return null;
-      const e = { ...e0, kind, ...(kind === 'liga' ? { cuts: [] } : {}) };
-      if (kind !== 'serie') actions.updateEventRaw(e);
+      // Mit Spielplan: Teilnehmer und Runden werden auf der Seite der Serie gewählt
+      const e = { ...e0, kind, ...(plan ? { league: { players: [], schedule: [] } } : {}) };
+      if (kind !== 'serie' || plan) actions.updateEventRaw(e);
       actions.resumeEvent(e.id);
       return state.events.find(x => x.id === e.id) ?? e;
     },
@@ -1237,35 +1239,41 @@ export function createStore(repo: Repo, clock: Clock = realClock, prefs: Prefs =
       for (const e of events.filter(x => x.updatedAt === t)) repo.saveEvent(e).catch(() => toast(tr('Speichern auf dem Gerät nicht möglich', 'Could not save on this device')));
       try { localStorage.setItem('pz:lastEvent', id); } catch { /* egal */ }
     },
-    /** Liga: den laufenden Spieltag abschließen; folgende Partien zählen zum nächsten */
-    closeMatchday(id: string) {
-      const old = state.events.find(e => e.id === id); if (!old) return;
-      const games = state.history.filter(h => h.eventId === id);
-      const e = { ...old, cuts: [...cutsOf(games, old.cuts), clock.now()], updatedAt: clock.now() };
-      set({ events: state.events.map(x => (x.id === id ? e : x)) });
-      repo.saveEvent(e).catch(() => toast(tr('Speichern auf dem Gerät nicht möglich', 'Could not save on this device')));
-      toast(tr(`Spieltag ${matchdays(games, e.cuts).length} abgeschlossen`, `Matchday ${matchdays(games, e.cuts).length} closed`));
-      actions.leagueCheckEnd(id);
-    },
-    // ---------- Liga
-    /** Liga einrichten: Teilnehmer und Format stehen fest */
-    leagueCreate(eventId: string, l: League) {
-      const e = state.events.find(x => x.id === eventId); if (!e || l.players.length < 2) return;
+    // ---------- Spielplan einer Serie (jeder gegen jeden)
+    /** Spielplan erstellen: jeder gegen jeden, auf Wunsch mit Rückrunde */
+    leagueCreate(eventId: string, players: string[], twice: boolean) {
+      const e = state.events.find(x => x.id === eventId); if (!e || players.length < 2) return;
+      const l: League = { players, schedule: roundRobin(players, twice, clock.uid), ...(twice ? { twice: true } : {}) };
       actions.updateEventRaw({ ...e, league: l, updatedAt: clock.now() });
-      haptic('success'); toast(tr('Liga gestartet', 'League started'));
+      haptic('success'); toast(tr('Spielplan steht', 'Schedule is set'));
     },
-    /** Saisonlänge, Streichergebnisse oder Teilnehmer ändern */
-    leagueUpdate(eventId: string, patch: Partial<Pick<League, 'days' | 'drop' | 'players'>>) {
+    /** Spielplan wieder entfernen; gespielte Partien bleiben in der Serie */
+    leagueRemove(eventId: string) {
       const e = state.events.find(x => x.id === eventId); if (!e?.league) return;
-      if (patch.players && patch.players.length < 2) return;
-      actions.saveLeague(e, { ...e.league, ...patch });
+      actions.updateEventRaw({ ...e, league: null, updatedAt: clock.now() });
     },
     leagueTwice(eventId: string, twice: boolean) {
       const e = state.events.find(x => x.id === eventId); if (!e?.league) return;
       const l = setTwice(e.league, twice, clock.uid); if (l === e.league) return;
       actions.saveLeague(e, l);
     },
-    /** Partie der Liga starten: mit den gewählten Spielern, im Spielplan für ein Duell */
+    /** Gegner tauschen (x aus diesem Duell mit y aus einem anderen offenen Duell des Spieltags) */
+    leagueSwap(eventId: string, fixtureId: string, x: string, y: string) {
+      const e = state.events.find(x0 => x0.id === eventId); if (!e?.league) return;
+      const l = swapFixture(e.league, fixtureId, x, y); if (l === e.league) return;
+      actions.saveLeague(e, l); haptic();
+    },
+    leagueDrop(eventId: string, fixtureId: string) {
+      const e = state.events.find(x => x.id === eventId); if (!e?.league) return;
+      const l = removeFixture(e.league, fixtureId); if (l === e.league) return;
+      actions.saveLeague(e, l);
+    },
+    leagueAdd(eventId: string, a: string, b: string, day: number) {
+      const e = state.events.find(x => x.id === eventId); if (!e?.league) return;
+      const l = addFixture(e.league, a, b, day, clock.uid); if (l === e.league) return;
+      actions.saveLeague(e, l); haptic();
+    },
+    /** Partie aus dem Spielplan starten: die beiden des Duells */
     leaguePlay(eventId: string, players: string[], t: Template, fixtureId?: string) {
       const e = state.events.find(x => x.id === eventId); if (!e || players.length < 1) return;
       if (!e.active) actions.resumeEvent(e.id);
@@ -1297,28 +1305,14 @@ export function createStore(repo: Repo, clock: Clock = realClock, prefs: Prefs =
       actions.updateEventRaw(next);
       actions.leagueCheckEnd(next.id);
     },
-    /** Saison vorbei (alle Duelle gespielt oder letzter Spieltag abgeschlossen): Liga endet, der Meister steht fest */
+    /** Spielplan durch: die Serie endet, der Sieger steht fest */
     leagueCheckEnd(id: string) {
-      const e = state.events.find(x => x.id === id); if (!e?.league || !e.active) return;
-      const games = state.history.filter(h => h.eventId === id);
-      if (!seasonDone(e.league, matchdays(games, e.cuts).filter(d => !d.open).length)) return;
-      const rows = leagueTable(e.league, games, e.points ?? DEFAULT_POINTS, e.cuts), pl = leaguePlaces(rows);
+      const e = state.events.find(x => x.id === id); if (!e?.league || !e.active || !planDone(e.league)) return;
+      const rows = leagueTable(e.league), pl = leaguePlaces(rows);
       const champs = rows.filter((_, i) => pl[i] === 1).map(r => state.players.find(p => p.id === r.playerId)?.name ?? '');
       actions.endEvent(id);
       haptic('success');
-      toast(champs.length > 1 ? tr(`${names(champs)} holen den Titel`, `${names(champs)} take the title`) : tr(`${champs[0]} holt den Titel`, `${champs[0]} takes the title`));
-    },
-    /** Nächste Saison mit denselben Teilnehmern und Regeln; der Meister verteidigt den Titel */
-    newSeason(id: string) {
-      const old = state.events.find(e => e.id === id); if (!old?.league) return;
-      const games = state.history.filter(h => h.eventId === id);
-      const rows = leagueTable(old.league, games, old.points ?? DEFAULT_POINTS, old.cuts), pl = leaguePlaces(rows);
-      const champ = pl.filter(x => x === 1).length === 1 ? rows[0].playerId : null;
-      const e0 = actions.startEvent(old.name, 'liga'); if (!e0) return;
-      const e = { ...e0, league: nextSeason(old.league, champ, clock.uid), points: old.points, banner: old.banner, bannerPhoto: old.bannerPhoto, updatedAt: clock.now() };
-      actions.updateEventRaw(e);
-      actions.openSeries(e.id);
-      toast(tr(`Saison ${e.league.season} gestartet`, `Season ${e.league.season} started`));
+      toast(champs.length > 1 ? tr(`${names(champs)} gewinnen die Serie`, `${names(champs)} win the series`) : tr(`${champs[0]} gewinnt die Serie`, `${champs[0]} wins the series`));
     },
     /** Serie beenden: sie bekommt ihre Abschlussseite */
     endEvent(id: string) {

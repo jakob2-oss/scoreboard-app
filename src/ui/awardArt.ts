@@ -1,5 +1,7 @@
 /** Kleine flache Abbildungen für Auszeichnungen und Rekorde (64×64), siehe docs/DESIGN.md */
 export const AWARD_ART: Record<string, string> = {
+  laterne: `<svg viewBox="0 0 64 64"><rect x="29" y="6" width="6" height="7" rx="2" fill="#7e5136"/><path d="M20 14h24l-3 5v22l3 5H20l3-5V19z" fill="#d9463a"/>
+    <rect x="26" y="22" width="12" height="18" rx="5" fill="#ffd27a"/><rect x="17" y="46" width="30" height="7" rx="3.5" fill="#7e5136"/><circle cx="32" cy="31" r="3" fill="#fff6d8"/></svg>`,
   // Pokal mit Stern
   siege: `<svg viewBox="0 0 64 64"><path d="M20 14h24v12a12 12 0 0 1-24 0z" fill="#f2cf86"/><path d="M20 18h-6a6 6 0 0 0 8 8M44 18h6a6 6 0 0 1-8 8" fill="none" stroke="#e0b45e" stroke-width="4" stroke-linecap="round"/>
     <rect x="29" y="37" width="6" height="8" fill="#e0b45e"/><rect x="22" y="45" width="20" height="6" rx="3" fill="#e0b45e"/><circle cx="32" cy="24" r="4.5" fill="#fffaf2"/></svg>`,

@@ -144,10 +144,6 @@ export function matchdays(list: HistGame[], cuts?: string[]): { day: string; gam
   for (const g of sorted) { const d = dayOf(g.finishedAt); map.set(d, [...(map.get(d) ?? []), g]); }
   return [...map.entries()].map(([day, games]) => ({ day, games }));
 }
-/** Schnitte für das Abschließen eines Spieltags: bestehende oder (ältere Ligen) das Ende jedes Kalendertags */
-export function cutsOf(list: HistGame[], cuts?: string[]): string[] {
-  return cuts ? [...cuts] : matchdays(list).map(d => d.games[d.games.length - 1].finishedAt);
-}
 /** Bewegung in der Tabelle seit dem letzten Spieltag: positiv = aufgestiegen; neu = erst am letzten Spieltag dabei */
 export function tableMoves(list: HistGame[], pts: number[], sort: SeriesSort, cuts?: string[], o: SeriesOpts = {}): Record<string, number | 'neu'> {
   const days = matchdays(list, cuts); if (days.length < 2) return {};
@@ -245,7 +241,7 @@ export function duel(list: HistGame[], a: string, b: string, low = false): Duel 
 /** Auszeichnung einer Serie (Abend, Urlaub …): Titel, Wert und wer */
 export interface Award {
   /** Art, bestimmt die kleine Abbildung */
-  key: 'siege' | 'serie' | 'allround' | 'pech' | 'aussen' | 'glueck';
+  key: 'siege' | 'serie' | 'allround' | 'pech' | 'aussen' | 'glueck' | 'laterne';
   label: string; n: number;
   /** Einheit hinter der Zahl, z. B. „Siege“ */
   unit: string; who: string[];
