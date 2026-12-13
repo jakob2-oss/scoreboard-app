@@ -3,6 +3,7 @@
 Wird am Ende jeder Arbeitseinheit aktualisiert. Stand: 13.12.2026 (Version 0.12.0 auf Deutsch und Englisch; App Store vorbereitet, es fehlen nur Jakobs Schritte mit Apple-Account, siehe docs/APPSTORE.md)
 
 ## Fertig
+- **Startseite Karten (13.12.)**: rote Farben diagonal (♥ Kartenspiele links oben, ♦ Eigenes Spiel rechts unten), jede Karte zeigt ihre Zahl auch bei 0, unten rechts nur ein Punkt in der Kartenfarbe
 - **Liga gestrichen, Serie mit Spielplan (13.12.)** (`src/game/league.ts`, `src/ui/League.tsx`)
   - Nur noch Serie und Turnier; beim Anlegen einer Serie Schalter „Jeder gegen jeden“, auch später im Zahnrad-Blatt
   - Spielplan mit Hin- und Rückrunde wählbar, Sieg 3, Unentschieden 1
