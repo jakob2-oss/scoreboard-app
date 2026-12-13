@@ -6,7 +6,7 @@ import { singleHidden, entryMode, setEntryMode, playerPages, setPlayerPages, qui
 import { quip, type QuipEvent } from './game/quips';
 import { leaguePlaces, leagueTable, moveFixture, nextSeason, recordFixture, seasonDone, setFixture, setTwice, type League } from './game/league';
 import { champion, createBracket, findMatch, reconfigure, recordGame, resetMatch, setWinners, swapPlayers, type Bracket, type BracketOpts, type BracketPatch } from './game/bracket';
-import { addMark, createTally, joinTally, noteLast, noteMark, removeMark, renameTally, settle, undoMark } from './game/tally';
+import { addMark, createTally, joinTally, leaveTally, noteLast, noteMark, removeMark, renameTally, settle, undoMark } from './game/tally';
 import { cutsOf, DEFAULT_POINTS, matchdays, type HistGame, type SeriesSort, type TimeFilter } from './game/stats';
 import { configOf, copyAsOwn, defaultFreeConfig, makeFreeTemplate, updateFreeTemplate, type FreeConfig } from './game/templates';
 import { realClock, type Clock } from './lib/id';
@@ -816,12 +816,13 @@ export function createStore(repo: Repo, clock: Clock = realClock, prefs: Prefs =
       if (kind === 'settle') toast(tr('Ausgeglichen', 'Settled'));
       return typeof kind === 'number' ? nt.marks[nt.marks.length - 1].id : undefined;
     },
-    /** Name der Strichliste ändern oder eine Person dazunehmen */
-    tallyEdit(change: { name?: string; join?: string }) {
+    /** Name der Strichliste ändern, eine Person dazunehmen oder herausnehmen */
+    tallyEdit(change: { name?: string; join?: string; leave?: string }) {
       const t = state.tallies.find(x => x.id === state.tally); if (!t) return;
       let nt = t;
       if (change.name !== undefined) nt = renameTally(nt, change.name, clock);
       if (change.join) nt = joinTally(nt, change.join, clock);
+      if (change.leave) nt = leaveTally(nt, change.leave, clock);
       if (nt === t) return;
       repo.saveTally?.(nt).catch(() => toast(tr('Speichern auf dem Gerät nicht möglich', 'Could not save on this device')));
       set({ tallies: state.tallies.map(x => (x.id === t.id ? nt : x)) });
