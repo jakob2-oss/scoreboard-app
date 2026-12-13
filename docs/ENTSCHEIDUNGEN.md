@@ -561,4 +561,9 @@ Ohne Rivalen steht gleich die Auswahl da. Der Ring der Spiele nutzt eine feste, 
   Die Reihenfolge der Paarungen vermeidet, dass jemand zweimal hintereinander spielt, soweit möglich (bei 3 und 4 geht es nicht).
 - Paarung „von Hand“ nicht mehr über die Reihenfolge der Auswahl, sondern im Blatt „Einteilen“ je Spieler mit Gruppe oder Tisch.
 - Ein Standardspiel ist eine Kachel unter anderen; „Jedes Mal wählen“ ersetzt den Schalter Freie Wahl/Standardspiel.
-- Einstellungen gehören ins Zahnrad-Blatt, die Seite selbst bleibt dem Spiel (zuerst bei Strichlisten umgesetzt).
+- Einstellungen gehören ins Zahnrad-Blatt, die Seite selbst bleibt dem Spiel (Strichlisten; Serie, Liga und Turnier mit Beenden und Wertung).
+  Bleibt auf der Seite, was zum Spielablauf gehört: Spieltag abschließen, Partie starten, Eintragen im Spiel, Fortsetzen.
+
+## 13.12.2026: Wizard zu zweit
+- Wizard ist offiziell für 3 bis 6, zu zweit wird es trotzdem oft gespielt. Erlaubt mit 30 Runden (60 Karten durch 2).
+- Reicht die Spielerzahl nicht, sagt der Knopf „Mindestens N Spieler“ statt „Spieler wählen“.

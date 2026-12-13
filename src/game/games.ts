@@ -22,7 +22,7 @@ export interface GameDef {
 
 export const GAMES: GameDef[] = [
   {
-    template: { key: 'wizard', version: 1, name: 'Wizard', scoring: 'bids', win: 'high', end: { type: 'rounds', value: 0 }, players: { min: 3, max: 6 } },
+    template: { key: 'wizard', version: 1, name: 'Wizard', scoring: 'bids', win: 'high', end: { type: 'rounds', value: 0 }, players: { min: 2, max: 6 } },
     points: [[tr('Karten', 'Cards'), tr('jede Runde eine mehr', 'one more each round')], [tr('Ansage', 'Bid'), tr('vor dem Spiel sagt jeder seine Stiche an', 'before play, everyone bids their tricks')], [tr('Getroffen', 'Bid made'), tr('20 Punkte plus 10 je Stich', '20 points plus 10 per trick')], [tr('Daneben', 'Bid missed'), tr('minus 10 je Stich Abweichung', 'minus 10 per trick off')]],
     acc: '#9a7ad6', tint: '#ece6fb',
     text: tr('Jede Runde gibt es <b>eine Karte mehr</b>. Bevor gespielt wird, sagt jeder an, wie viele Stiche er holt. Wer <b>genau richtig liegt</b>, bekommt <b>20 Punkte plus 10 pro Stich</b>. Wer danebenliegt, verliert <b>10 Punkte pro Stich Abweichung</b>.', 'Each round deals <b>one more card</b>. Before play, everyone bids how many tricks they will take. Bid <b>exactly right</b> and score <b>20 points plus 10 per trick</b>. Miss and lose <b>10 points per trick off</b>.'),

@@ -5,7 +5,7 @@ export function wizardScore(bid: number, tricks: number): number {
 
 /** Rundenzahl: 60 Karten geteilt durch die Spielerzahl (3–6 Spieler). */
 export function wizardRounds(players: number): number {
-  if (players < 3 || players > 6) throw new RangeError('Wizard braucht 3 bis 6 Spieler');
+  if (players < 2 || players > 6) throw new RangeError('Wizard braucht 2 bis 6 Spieler');
   return Math.floor(60 / players);
 }
 
