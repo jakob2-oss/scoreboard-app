@@ -5,8 +5,8 @@ import { haptic } from './lib/device';
 import { singleHidden, entryMode, setEntryMode, playerPages, setPlayerPages, quipLevel, type EntryMode, type QuipLevel } from './lib/modes';
 import { quip, type QuipEvent } from './game/quips';
 import { leaguePlaces, leagueTable, moveFixture, nextSeason, recordFixture, seasonDone, setFixture, setTwice, type League } from './game/league';
-import { champion, createBracket, findMatch, reconfigure, recordGame, resetMatch, setWinners, swapPlayers, type Bracket, type BracketOpts, type BracketPatch } from './game/bracket';
-import { addMark, createTally, joinTally, noteLast, noteMark, removeMark, renameTally, settle, undoMark } from './game/tally';
+import { champion, correctWinners, createBracket, findMatch, reconfigure, recordGame, resetMatch, setWinners, swapPlayers, type Bracket, type BracketOpts, type BracketPatch } from './game/bracket';
+import { addMark, createTally, joinTally, leaveTally, noteLast, noteMark, removeMark, renameTally, settle, undoMark } from './game/tally';
 import { cutsOf, DEFAULT_POINTS, matchdays, type HistGame, type SeriesSort, type TimeFilter } from './game/stats';
 import { configOf, copyAsOwn, defaultFreeConfig, makeFreeTemplate, updateFreeTemplate, type FreeConfig } from './game/templates';
 import { realClock, type Clock } from './lib/id';
@@ -317,7 +317,8 @@ export function createStore(repo: Repo, clock: Clock = realClock, prefs: Prefs =
     /** Aus der Partie zurück: Turnier-Partien führen zu ihrem Turnier, alle anderen zum Start */
     leaveGame() {
       const id = tournamentOf(state.game);
-      if (id) set({ screen: 'series', series: { id, sort: 'perf' }, detail: null, pad: false, sheet: null, edit: null, editKey: null });
+      // die Partie bleibt nicht auf dem Zurück-Stapel, sonst führt Zurück im Turnier wieder in die Partie
+      if (id) { set({ screen: 'series', series: { id, sort: 'perf' }, detail: null, pad: false, sheet: null, edit: null, editKey: null }); stack = stack.filter(v => v.screen !== 'game'); }
       else actions.goHome();
     },
 
@@ -731,13 +732,15 @@ export function createStore(repo: Repo, clock: Clock = realClock, prefs: Prefs =
       haptic('success'); toast(tr('Turnier gestartet', 'Tournament started'));
     },
     /** Partie für einen Tisch starten: Spiel wählen, Spieler sind gesetzt */
-    bracketPlay(eventId: string, matchId: string, t: Template) {
+    bracketPlay(eventId: string, matchId: string, t: Template, only?: string[]) {
       const e = state.events.find(x => x.id === eventId), m = e?.bracket ? findMatch(e.bracket, matchId) : undefined; if (!e || !m) return;
       if (!e.active) actions.resumeEvent(e.id);
       // Läuft für diesen Tisch schon eine Partie, geht es dort weiter
-      const running = [state.game, ...state.parked].find(x => x?.game.matchId === matchId);
+      // (in der Gruppe mit Duellen nur, wenn es dieselbe Paarung ist)
+      const seat = only ?? m.players;
+      const running = [state.game, ...state.parked].find(x => x?.game.matchId === matchId && (!only || x!.players.every(p => only.includes(p.id))));
       if (running) { actions.resume(running.game.id); return; }
-      set({ template: structuredClone(t), selected: m.players.filter(id => state.players.some(p => p.id === id)), teamMode: false, teamOf: {}, pendingSave: false, pendingMatch: { eventId, matchId } });
+      set({ template: structuredClone(t), selected: seat.filter(id => state.players.some(p => p.id === id)), teamMode: false, teamOf: {}, pendingSave: false, pendingMatch: { eventId, matchId } });
       actions.start();
     },
     /** Format während des Turniers ändern (Tischgröße, Weiterkommende, Best of, Gruppenphase) */
@@ -773,6 +776,13 @@ export function createStore(repo: Repo, clock: Clock = realClock, prefs: Prefs =
       const b = setWinners(e.bracket, matchId, winners, clock.uid); if (b === e.bracket) return;
       actions.updateEventRaw({ ...e, bracket: b, updatedAt: clock.now() });
       actions.bracketToast(e.bracket, b);
+    },
+    /** Ergebnis eines entschiedenen Tisches ändern, solange die nächsten Partien seiner Spieler noch offen sind */
+    bracketCorrect(eventId: string, matchId: string, winners: string[]) {
+      const e = state.events.find(x => x.id === eventId); if (!e?.bracket) return;
+      const b = correctWinners(e.bracket, matchId, winners); if (b === e.bracket) return;
+      actions.updateEventRaw({ ...e, bracket: b, updatedAt: clock.now() });
+      haptic('success'); toast(tr('Ergebnis geändert', 'Result changed'));
     },
     bracketRecord(eventId: string, matchId: string, h: HistGame) {
       const e = state.events.find(x => x.id === eventId); if (!e?.bracket) return;
@@ -815,12 +825,13 @@ export function createStore(repo: Repo, clock: Clock = realClock, prefs: Prefs =
       if (kind === 'settle') toast(tr('Ausgeglichen', 'Settled'));
       return typeof kind === 'number' ? nt.marks[nt.marks.length - 1].id : undefined;
     },
-    /** Name der Strichliste ändern oder eine Person dazunehmen */
-    tallyEdit(change: { name?: string; join?: string }) {
+    /** Name der Strichliste ändern, eine Person dazunehmen oder herausnehmen */
+    tallyEdit(change: { name?: string; join?: string; leave?: string }) {
       const t = state.tallies.find(x => x.id === state.tally); if (!t) return;
       let nt = t;
       if (change.name !== undefined) nt = renameTally(nt, change.name, clock);
       if (change.join) nt = joinTally(nt, change.join, clock);
+      if (change.leave) nt = leaveTally(nt, change.leave, clock);
       if (nt === t) return;
       repo.saveTally?.(nt).catch(() => toast(tr('Speichern auf dem Gerät nicht möglich', 'Could not save on this device')));
       set({ tallies: state.tallies.map(x => (x.id === t.id ? nt : x)) });

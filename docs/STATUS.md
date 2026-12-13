@@ -1,8 +1,19 @@
 # Status
 
-Wird am Ende jeder Arbeitseinheit aktualisiert. Stand: 06.12.2026 (Version 0.12.0 auf Deutsch und Englisch; App Store vorbereitet, es fehlen nur Jakobs Schritte mit Apple-Account, siehe docs/APPSTORE.md)
+Wird am Ende jeder Arbeitseinheit aktualisiert. Stand: 13.12.2026 (Version 0.12.0 auf Deutsch und Englisch; App Store vorbereitet, es fehlen nur Jakobs Schritte mit Apple-Account, siehe docs/APPSTORE.md)
 
 ## Fertig
+- **Feedback-Paket 13.12.**
+  - Startseite: Kartenfarben je Kategorie (♥ ♦ ♣ ♠), Favoriten als Karten, Austeil-Effekt beim Aufklappen, Listen ohne Pfeile
+  - Wizard-Felder deckend; Zurück aus einer Turnierpartie ohne Schleife
+  - Strichlisten: Einstellungen als Blatt (Name, Personen dazu und raus, Ausgleichen, Löschen), einzelne Striche löschen (`leaveTally`)
+  - Turnier: Ergebnis ändern, solange die nächsten Partien der Spieler offen sind, auch neben Freilosen (`canCorrect`, `correctWinners`)
+  - Turnier: Rundenplan stimmt bei Tischen (`nextCount`, vorher bis zu 20 Runden)
+  - Gruppenphase „Jeder gegen jeden“: Paarungen je Gruppe, Tabelle nach Siegen (`GroupStage.duels`, `Match.pairs`, `pairsOf`)
+  - Mit allen Plätzen spielen auch die in der Gruppe Ausgeschiedenen ihre Plätze aus; kommende Platzbereiche sind vorgezeichnet (`plannedPlaceRanges`)
+  - Einrichtung schlanker: Spiel als Kachel mit „Jedes Mal wählen“, Einteilung ausgelost oder von Hand im Blatt „Einteilen“ (`BracketOpts.fixed`)
+  - Siegerfigur mit Profilbild als Kopf; Spielauswahl mit deutlich sichtbaren Kästen
+  - Reiter Serien und Spieler: Listen enger, ohne Pfeile
 - **Feedback-Paket 12.12.**
   - Startseite: Spielarten, Eigenes Spiel (alle eigenen Spiele, auch die mit Spielart), laufende Serien und Strichlisten als Kacheln,
     die sich an Ort und Stelle aufklappen (gemerkt in `pz:tiles`); Serien und Strichlisten leicht abgesetzt; Suche hinter einer Lupe; Serienkarte im Hellen hell

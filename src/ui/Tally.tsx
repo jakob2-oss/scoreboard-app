@@ -4,7 +4,7 @@ import { act, useApp } from '../store';
 import { liveMarks, struckMarks, tallyCount, leadFor, peopleOf, tallyLead } from '../game/tally';
 import type { Tally } from '../model/types';
 import { Avatar } from './Avatar';
-import { Chevron, IconBack, IconUndo } from './icons';
+import { IconBack, IconGear, IconUndo } from './icons';
 import { nameList, playerOf } from './lookup';
 
 /** Striche wie auf dem Bierdeckel: je vier senkrecht, der fünfte quer drüber */
@@ -38,7 +38,6 @@ export function TallyRows() {
           <button key={t.id} className="row tally-row" onClick={() => act().openTally(t.id)}>
             <span className="tally-duo">{ps.slice(0, 3).map((p, i) => <Avatar key={i} p={p} />)}</span>
             <span className="t"><b>{t.name || nameList(ps.map(p => p.name))}</b><small className="num">{c.join(tr(' zu ', ' to '))}</small></span>
-            <Chevron />
           </button>
         );
       })}
@@ -79,14 +78,13 @@ function NewTally({ onClose }: { onClose: () => void }) {
 export function TallyScreen() {
   const { tallies, tally, players } = useApp();
   const t = tallies.find(x => x.id === tally);
-  const [confirm, setConfirm] = useState<'settle' | 'delete' | null>(null);
+  const [settings, setSettings] = useState(false);
   const [ask, setAsk] = useState<{ kind: 'add' | 'del'; id: string } | null>(null);
   if (!t) return null;
   const a = act(), counts = tallyCount(t), ps = peopleOf(t).map(id => playerOf(players, id));
   const marks = liveMarks(t), struck = struckMarks(t), top = tallyLead(t);
   const lead = !top ? tr('Gleichstand', 'All square') : tr(`${ps[top.index].name} liegt ${top.by} vorn`, `${ps[top.index].name} leads by ${top.by}`);
   const who = (side: number) => ps[side] ?? ps[0];
-  const others = players.filter(p => !peopleOf(t).includes(p.id));
   const when = (iso: string) => new Date(iso).toLocaleString(LOCALE, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
   const side = (p: { name: string; color: string }, n: number, k: number) => (
     <button key={k} className="tally-side" id={`tally-${k}`} style={{ ['--c' as string]: p.color }} aria-label={tr(`Strich für ${p.name}`, `Mark for ${p.name}`)}
@@ -100,6 +98,7 @@ export function TallyScreen() {
       <div className="top gutter">
         <button className="icon-btn" onClick={() => a.goBack(() => a.openTally(null))} aria-label={tr('Zurück', 'Back')}><IconBack /></button>
         <div className="grow"><h2>{t.name || tr('Strichliste', 'Tally')}</h2></div>
+        <button className="icon-btn" id="tally-settings-open" onClick={() => setSettings(true)} aria-label={tr('Einstellungen', 'Settings')}><IconGear /></button>
       </div>
       <div className="scroll">
         <div className="gutter tally-body">
@@ -111,12 +110,12 @@ export function TallyScreen() {
                 <div key={m.id} className="row tally-hist">
                   <Avatar p={who(m.side)} />
                   <span className="t"><b className={m.note ? '' : 'ph'}>{m.note || tr(`Strich für ${who(m.side).name}`, `Mark for ${who(m.side).name}`)}</b><small>{when(m.at)}</small></span>
-                  <button className="rm" aria-label={tr('Strich streichen', 'Strike mark')} onClick={() => setAsk({ kind: 'del', id: m.id })}>✕</button>
+                  <button className="rm" aria-label={tr('Strich löschen', 'Delete mark')} onClick={() => setAsk({ kind: 'del', id: m.id })}>✕</button>
                 </div>
               ))}
             </div>
           </div>}
-          {struck.length > 0 && <div className="group"><div className="eyebrow">{tr('Gestrichen', 'Struck')}</div>
+          {struck.length > 0 && <div className="group"><div className="eyebrow">{tr('Gelöscht', 'Deleted')}</div>
             <div className="list" id="tally-struck">
               {struck.map(m => (
                 <div key={m.id} className="row tally-hist struck">
@@ -126,32 +125,56 @@ export function TallyScreen() {
               ))}
             </div>
           </div>}
-          <div className="group"><div className="eyebrow">{tr('Name', 'Name')}</div>
-            <input className="ser-rename" id="tally-rename" key={t.id} defaultValue={t.name ?? ''} maxLength={28} autoComplete="off" aria-label={tr('Name der Strichliste', 'Tally name')}
-              placeholder={nameList(ps.map(p => p.name))}
-              onBlur={e => a.tallyEdit({ name: e.target.value })} onKeyDown={e => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur(); }} />
-          </div>
-          {others.length > 0 && <div className="group"><div className="eyebrow">{tr('Dazunehmen', 'Add someone')}</div>
-            <div className="chips" id="tally-join">{others.map(p => <button key={p.id} className="chip" onClick={() => a.tallyEdit({ join: p.id })}>{p.name}</button>)}</div>
-          </div>}
-          <div className="menu-list own-actions">
-            {confirm === 'settle'
-              ? <div className="confirm-row"><span>{tr('Auf null setzen?', 'Reset to zero?')}</span><button className="no" onClick={() => setConfirm(null)}>{tr('Nein', 'No')}</button><button className="yes" id="tally-settle-yes" onClick={() => { a.tallyDo('settle'); setConfirm(null); }}>{tr('Ausgleichen', 'Settle up')}</button></div>
-              : <button id="tally-settle" disabled={!marks.length} onClick={() => setConfirm('settle')}>{tr('Ausgleichen', 'Settle up')}</button>}
-            {confirm === 'delete'
-              ? <div className="confirm-row"><span>{tr('Wirklich löschen?', 'Delete for good?')}</span><button className="no" onClick={() => setConfirm(null)}>{tr('Nein', 'No')}</button><button className="yes" id="tally-delete-yes" onClick={() => a.tallyDo('delete')}>{tr('Löschen', 'Delete')}</button></div>
-              : <button className="warn" id="tally-delete" onClick={() => setConfirm('delete')}>{tr('Strichliste löschen', 'Delete tally')}</button>}
-          </div>
         </div>
       </div>
       <div className="dock gutter">
         <button className="secondary" disabled={!marks.length} onClick={() => a.tallyDo('undo')} aria-label={tr('Letzten Strich zurücknehmen', 'Undo last mark')}><IconUndo /></button>
         <button className="secondary wide" onClick={() => a.openTally(null)}>{tr('Fertig', 'Done')}</button>
       </div>
-      {ask && askMark && <MarkNote key={ask.id} kind={ask.kind} title={ask.kind === 'add' ? tr(`Strich für ${who(askMark.side).name}`, `Mark for ${who(askMark.side).name}`) : tr('Strich streichen', 'Strike mark')}
+      {settings && <TallySettings t={t} onClose={() => setSettings(false)} />}
+      {ask && askMark && <MarkNote key={ask.id} kind={ask.kind} title={ask.kind === 'add' ? tr(`Strich für ${who(askMark.side).name}`, `Mark for ${who(askMark.side).name}`) : tr('Strich löschen', 'Delete mark')}
         initial={ask.kind === 'add' ? askMark.note ?? '' : ''}
         onDone={note => { if (ask.kind === 'add') a.tallyNoteMark(ask.id, note ?? ''); else if (note !== undefined) a.tallyRemove(ask.id, note); setAsk(null); }} />}
     </section>
+  );
+}
+
+/** Einstellungen der Strichliste: Name, Personen, Ausgleichen, Löschen; die Seite selbst bleibt für die Striche frei */
+function TallySettings({ t, onClose }: { t: Tally; onClose: () => void }) {
+  const { players } = useApp();
+  const a = act(), ids = peopleOf(t), ps = ids.map(id => playerOf(players, id));
+  const others = players.filter(p => !ids.includes(p.id));
+  const [confirm, setConfirm] = useState<'settle' | 'delete' | null>(null);
+  return (
+    <>
+      <div className="scrim" onClick={onClose} />
+      <div className="bsheet" id="tally-settings" role="dialog" aria-label={tr('Einstellungen', 'Settings')}>
+        <div className="grab" />
+        <div className="sheet-body">
+          <h3>{tr('Einstellungen', 'Settings')}</h3>
+          <div className="eyebrow">{tr('Name', 'Name')}</div>
+          <input className="ser-rename" id="tally-rename" key={t.id} defaultValue={t.name ?? ''} maxLength={28} autoComplete="off" aria-label={tr('Name der Strichliste', 'Tally name')}
+            placeholder={nameList(ps.map(p => p.name))}
+            onBlur={e => a.tallyEdit({ name: e.target.value })} onKeyDown={e => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur(); }} />
+          <div className="eyebrow">{tr('Dabei', 'In')}</div>
+          <div className="chips" id="tally-people">
+            {ps.map((p, i) => <button key={ids[i]} className="chip rmable" aria-pressed="true" disabled={ids.length <= 2} aria-label={tr(`${p.name} herausnehmen`, `Remove ${p.name}`)} onClick={() => a.tallyEdit({ leave: ids[i] })}>{p.name}<span aria-hidden="true">✕</span></button>)}
+          </div>
+          {others.length > 0 && <>
+            <div className="eyebrow">{tr('Dazunehmen', 'Add someone')}</div>
+            <div className="chips" id="tally-join">{others.map(p => <button key={p.id} className="chip" onClick={() => a.tallyEdit({ join: p.id })}>{p.name}</button>)}</div>
+          </>}
+          <div className="menu-list own-actions">
+            {confirm === 'settle'
+              ? <div className="confirm-row"><span>{tr('Auf null setzen?', 'Reset to zero?')}</span><button className="no" onClick={() => setConfirm(null)}>{tr('Nein', 'No')}</button><button className="yes" id="tally-settle-yes" onClick={() => { a.tallyDo('settle'); setConfirm(null); onClose(); }}>{tr('Ausgleichen', 'Settle up')}</button></div>
+              : <button id="tally-settle" disabled={!liveMarks(t).length} onClick={() => setConfirm('settle')}>{tr('Ausgleichen', 'Settle up')}</button>}
+            {confirm === 'delete'
+              ? <div className="confirm-row"><span>{tr('Wirklich löschen?', 'Delete for good?')}</span><button className="no" onClick={() => setConfirm(null)}>{tr('Nein', 'No')}</button><button className="yes" id="tally-delete-yes" onClick={() => a.tallyDo('delete')}>{tr('Löschen', 'Delete')}</button></div>
+              : <button className="warn" id="tally-delete" onClick={() => setConfirm('delete')}>{tr('Strichliste löschen', 'Delete tally')}</button>}
+          </div>
+        </div>
+      </div>
+    </>
   );
 }
 
@@ -166,10 +189,10 @@ function MarkNote({ kind, title, initial, onDone }: { kind: 'add' | 'del'; title
         <div className="grab" />
         <form className="sheet-body" onSubmit={e => { e.preventDefault(); onDone(v); }}>
           <h3>{title}</h3>
-          <input id="mark-note-input" autoFocus value={v} maxLength={60} autoComplete="off" placeholder={add ? tr('Notiz, z. B. Wette verloren', 'Note, e.g. lost a bet') : tr('Warum gestrichen?', 'Why struck?')} onChange={e => setV(e.target.value)} />
+          <input id="mark-note-input" autoFocus value={v} maxLength={60} autoComplete="off" placeholder={add ? tr('Notiz, z. B. Wette verloren', 'Note, e.g. lost a bet') : tr('Grund', 'Reason')} onChange={e => setV(e.target.value)} />
           <div className="pad-actions">
             <button type="button" className="secondary" id="mark-note-skip" onClick={() => onDone(add ? '' : undefined)}>{add ? tr('Ohne Notiz', 'No note') : tr('Abbrechen', 'Cancel')}</button>
-            <button type="submit" className="primary" id="mark-note-go">{add ? tr('Speichern', 'Save') : tr('Streichen', 'Strike')}</button>
+            <button type="submit" className="primary" id="mark-note-go">{add ? tr('Speichern', 'Save') : tr('Löschen', 'Delete')}</button>
           </div>
         </form>
       </div>
@@ -191,7 +214,6 @@ export function TallyBalance({ pid }: { pid: string }) {
             <button key={t.id} className="row tally-row" onClick={() => act().openTally(t.id)}>
               <span className="tally-duo">{rest.slice(0, 3).map((p, i) => <Avatar key={i} p={p} />)}</span>
               <span className="t"><b>{t.name || tr(`Gegen ${nameList(rest.map(p => p.name))}`, `Against ${nameList(rest.map(p => p.name))}`)}</b><small>{d === 0 ? tr('Gleichstand', 'All square') : d > 0 ? tr(`${d} vorn`, `${d} ahead`) : tr(`${-d} hinten`, `${-d} behind`)}</small></span>
-              <Chevron />
             </button>
           );
         })}

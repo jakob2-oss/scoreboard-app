@@ -553,3 +553,12 @@ Ohne Rivalen steht gleich die Auswahl da. Der Ring der Spiele nutzt eine feste, 
   (mit Karo), unten rechts ein Punkt. Serien und Strichlisten sind getönte Karten ohne Stapel.
 - Eigene Farben `--card*` für Hell (Kartenpapier) und Dunkel (Mitternacht etwas heller als die Fläche), damit Icons in beiden Modi lesbar bleiben.
 - Eigene Spiele stehen unter „Eigenes Spiel“ (mit Anzahl) und zusätzlich bei ihrer Spielart.
+
+## 13.12.2026: Turnier vereinfacht
+- Ergebnisse lassen sich ändern statt nur zurücknehmen: Die neuen Sieger übernehmen in späteren Runden die Plätze der alten.
+  Erlaubt, solange deren nächste Tische noch ohne Partie sind (Freilose zählen als offen). Zurücknehmen bleibt für den ganzen Baum.
+- Gruppenphase wahlweise alle an einem Tisch (Platzsumme) oder jeder gegen jeden (Siege, Unentschieden zählt nicht).
+  Die Reihenfolge der Paarungen vermeidet, dass jemand zweimal hintereinander spielt, soweit möglich (bei 3 und 4 geht es nicht).
+- Paarung „von Hand“ nicht mehr über die Reihenfolge der Auswahl, sondern im Blatt „Einteilen“ je Spieler mit Gruppe oder Tisch.
+- Ein Standardspiel ist eine Kachel unter anderen; „Jedes Mal wählen“ ersetzt den Schalter Freie Wahl/Standardspiel.
+- Einstellungen gehören ins Zahnrad-Blatt, die Seite selbst bleibt dem Spiel (zuerst bei Strichlisten umgesetzt).

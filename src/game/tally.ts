@@ -28,6 +28,13 @@ export function joinTally(t: Tally, pid: string, clock: Clock): Tally {
   const ps = peopleOf(t); if (ps.includes(pid)) return t;
   return { ...t, updatedAt: clock.now(), people: [...ps, pid] };
 }
+/** Person herausnehmen (mindestens zwei bleiben); ihre Striche fallen weg, die der anderen rücken nach */
+export function leaveTally(t: Tally, pid: string, clock: Clock): Tally {
+  const ps = peopleOf(t), i = ps.indexOf(pid); if (i < 0 || ps.length <= 2) return t;
+  const rest = ps.filter(x => x !== pid);
+  const marks = t.marks.filter(m => m.side !== i).map(m => (m.side > i ? { ...m, side: m.side - 1 } : m));
+  return { ...t, updatedAt: clock.now(), a: rest[0], b: rest[1], people: rest, marks };
+}
 /** Wer vorn liegt und mit wie viel Abstand zum Nächsten; null bei Gleichstand an der Spitze */
 export function tallyLead(t: Tally): { index: number; by: number } | null {
   const c = tallyCount(t), top = Math.max(...c), first = c.indexOf(top);

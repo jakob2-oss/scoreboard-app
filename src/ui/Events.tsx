@@ -7,7 +7,7 @@ import { DEFAULT_POINTS, seriesOpts, seriesPlaces, seriesTable } from '../game/s
 import { champion } from '../game/bracket';
 import type { GameEvent } from '../model/types';
 import { Avatar } from './Avatar';
-import { Chevron, Crown } from './icons';
+import { Crown } from './icons';
 import { playerOf, recentEvents, spanOf } from './lookup';
 import { TabBar } from './TabBar';
 import { bannerHtml } from './banners';
@@ -22,10 +22,9 @@ export function LiveSeries({ ev, first = true, compact = false }: { ev: GameEven
   return (
     <button className={compact ? 'ser-live compact' : 'ser-live'} id={first ? 'series-live' : undefined} data-series={ev.name} onClick={() => act().openSeries(ev.id)}>
       <span className="ser-bicon" dangerouslySetInnerHTML={{ __html: bannerHtml(ev) }} />
-      <span className="t">{!compact && <small>{tr('Läuft', 'Running')}</small>}<b>{ev.name}</b>
+      <span className="t"><b>{ev.name}</b>
         <span className="sub">{lg ? leagueStatus(ev, games) + (lead ? tr(`, ${lead.name} führt`, `, ${lead.name} leads`) : '') : games.length ? plural(games.length, 'Partie', 'Partien', 'game', 'games') + (lead ? tr(`, ${lead.name} führt`, `, ${lead.name} leads`) : '') : tr('Noch keine Partien', 'No games yet')}</span></span>
       {lead && <Avatar p={lead} />}
-      <Chevron />
     </button>
   );
 }
@@ -50,7 +49,7 @@ export function Events() {
           <h1 className="page-title">{tr('Serien', 'Series')}</h1>
           {lives.length > 0 && <div className="group">
             <div className="eyebrow">{tr('Aktuell', 'Current')}</div>
-            {lives.map((e, i) => <LiveSeries key={e.id} ev={e} first={i === 0} />)}
+            <div className="ser-lives">{lives.map((e, i) => <LiveSeries key={e.id} ev={e} first={i === 0} />)}</div>
           </div>}
           <div className="group">
           <div className="eyebrow">{tr('Neu', 'New')}</div>
@@ -86,7 +85,6 @@ export function Events() {
                       {rest.slice(0, champs.length ? 3 : 4).map(id => <Avatar key={id} p={playerOf(players, id)} />)}
                       {rest.length > (champs.length ? 3 : 4) && <span className="ser-more">+{rest.length - (champs.length ? 3 : 4)}</span>}
                     </span>
-                    <Chevron />
                   </button>
                 );
               })}

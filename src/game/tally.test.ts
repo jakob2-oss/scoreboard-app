@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Clock } from '../lib/id';
-import { addMark, createTally, joinTally, leadFor, peopleOf, renameTally, tallyLead, liveMarks, noteLast, noteMark, removeMark, settle, struckMarks, tallyCount, undoMark } from './tally';
+import { addMark, leaveTally, createTally, joinTally, leadFor, peopleOf, renameTally, tallyLead, liveMarks, noteLast, noteMark, removeMark, settle, struckMarks, tallyCount, undoMark } from './tally';
 
 function clock(): Clock { let n = 0, t = Date.UTC(2026, 0, 1); return { uid: () => 'id' + (++n), now: () => new Date(t += 1000).toISOString() }; }
 
@@ -51,5 +51,16 @@ describe('Strichliste', () => {
     expect(renameTally(t, 'Bierkonto', c)).toBe(t);
     const old = createTally(['x', 'y'], null, c);
     expect(peopleOf(joinTally(old, 'z', c))).toEqual(['x', 'y', 'z']);
+  });
+});
+
+describe('Person herausnehmen', () => {
+  it('nimmt ihre Striche mit, die anderen rücken nach', () => {
+    const clk = clock(); let t = createTally(["a", "b", "c"], null, clk);
+    t = addMark(t, 0, clk); t = addMark(t, 1, clk); t = addMark(t, 2, clk); t = addMark(t, 2, clk);
+    const n = leaveTally(t, 'b', clk);
+    expect(peopleOf(n)).toEqual(['a', 'c']);
+    expect(tallyCount(n)).toEqual([1, 2]);
+    expect(leaveTally(n, 'a', clk)).toBe(n);
   });
 });

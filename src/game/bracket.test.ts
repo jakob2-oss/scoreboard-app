@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { bracketAwards, playedInApp, champion, createBracket, finished, placeTreeName, placeTrees, swapCandidates, swapPlayers, plannedRounds, canReset, reconfigure, resetMatch, standings, tierName, recordGame, roundName, setWinners } from './bracket';
+import { bracketAwards, canCorrect, pairsOf, plannedPlaceRanges, groupTable, correctWinners, findMatch, playedInApp, champion, createBracket, finished, placeTreeName, placeTrees, swapCandidates, swapPlayers, plannedRounds, canReset, reconfigure, resetMatch, standings, tierName, recordGame, roundName, setWinners } from './bracket';
 
 const uidGen = () => { let n = 0; return () => 'm' + (++n); };
 const win = (a: string, b: string) => [{ playerId: a, place: 1 }, { playerId: b, place: 2 }];
@@ -237,5 +237,102 @@ describe('Turnier im K.-o.-System', () => {
     expect(aw.map(x => x.key)).toContain('aussen');
     expect(aw.find(x => x.key === 'aussen')!.who).toContain('b');
     expect(aw.find(x => x.key === 'glueck')!.who).toContain('e');
+  });
+});
+
+describe('Ergebnis ändern', () => {
+  it('geht trotz Freilos und unabhängiger Partie, der neue Sieger rückt nach', () => {
+    const u = (() => { let n = 0; return () => 'c' + (++n); })();
+    let b = createBracket(['p0', 'p1', 'p2', 'p3', 'p4'], { size: 2, advance: 1, bestOf: 1 }, u);
+    const [m1, m2] = b.rounds[0].matches;
+    b = setWinners(b, m1.id, ['p0'], u); b = setWinners(b, m2.id, ['p2'], u);
+    const duel = b.rounds[1].matches.find(m => !m.bye)!;
+    b = setWinners(b, duel.id, [duel.players[0]], u);
+    expect(canReset(b, m2.id)).toBe(false);
+    expect(canCorrect(b, m2.id)).toBe(true);
+    const c = correctWinners(b, m2.id, ['p3']);
+    expect(findMatch(c, m2.id)!.winners).toEqual(['p3']);
+    const later = c.rounds.slice(1).flatMap(r => r.matches).flatMap(m => m.players);
+    expect(later).toContain('p3'); expect(later).not.toContain('p2');
+    expect(findMatch(c, duel.id)!.winners).toEqual(findMatch(b, duel.id)!.winners);
+  });
+  it('geht nicht mehr, wenn der Sieger schon weitergespielt hat', () => {
+    const u = (() => { let n = 0; return () => 'd' + (++n); })();
+    let b = createBracket(['a', 'b', 'c', 'd'], { size: 2, advance: 1, bestOf: 1 }, u);
+    const [m1, m2] = b.rounds[0].matches;
+    b = setWinners(b, m1.id, [m1.players[0]], u); b = setWinners(b, m2.id, [m2.players[0]], u);
+    b = setWinners(b, b.rounds[1].matches[0].id, [m1.players[0]], u);
+    expect(canCorrect(b, m1.id)).toBe(false);
+  });
+});
+
+describe('Rundenplan', () => {
+  it('Tische zu dritt mit zwei Weiterkommenden enden bei vier Spielern nach zwei Runden', () => {
+    const b = createBracket(['a', 'b', 'c', 'd', 'e', 'f'], { size: 3, advance: 2, bestOf: 1, groups: { count: 2, games: 2, advance: 2 } }, uidGen());
+    expect(plannedRounds(b, 6)).toEqual([6, 4, 2]);
+    expect(roundName(b, 3, 6)).not.toBe('Finaltisch');
+  });
+});
+
+describe('Gruppen: jeder gegen jeden, Plätze, feste Einteilung', () => {
+  it('Paarungen reihum, niemand zweimal hintereinander, wo es geht', () => {
+    expect(pairsOf(['a', 'b', 'c', 'd'])).toHaveLength(6);   // bei 4 geht es nicht ohne Doppel
+    const p = pairsOf(['a', 'b', 'c', 'd', 'e']);
+    expect(p).toHaveLength(10);
+    for (let i = 1; i < p.length; i++) {
+      const prev = [p[i - 1].a, p[i - 1].b];
+      expect(prev.includes(p[i].a) || prev.includes(p[i].b)).toBe(false);
+    }
+  });
+  it('Gruppe mit Duellen: jede Paarung einmal, Tabelle nach Siegen, danach K.-o.', () => {
+    const uid = uidGen();
+    let b = createBracket(['a', 'b', 'c', 'd', 'e', 'f'], { size: 2, advance: 1, bestOf: 1, groups: { count: 2, games: 1, advance: 2, duels: true } }, uid);
+    const [g1, g2] = b.rounds[0].matches;
+    expect(g1.players).toEqual(['a', 'c', 'e']);
+    expect(g1.pairs).toHaveLength(3);
+    // dieselbe Paarung zählt nur einmal, fremde Spieler gar nicht
+    b = recordGame(b, g1.id, 'x1', win('e', 'a'), uid);
+    b = recordGame(b, g1.id, 'x2', win('a', 'e'), uid);
+    expect(findMatch(b, g1.id)!.games).toEqual(['x1']);
+    b = recordGame(b, g1.id, 'x3', win('e', 'c'), uid);
+    expect(findMatch(b, g1.id)!.winners).toBeNull();
+    b = recordGame(b, g1.id, 'x4', win('c', 'a'), uid);
+    const done = findMatch(b, g1.id)!;
+    expect(groupTable(done)).toEqual(['e', 'c', 'a']);
+    expect(done.winners).toEqual(['e', 'c']);
+    for (const [i, [x, y]] of [['b', 'd'], ['b', 'f'], ['d', 'f']].entries()) b = recordGame(b, g2.id, 'y' + i, win(x, y), uid);
+    expect(findMatch(b, g2.id)!.winners).toEqual(['b', 'd']);
+    expect(b.rounds).toHaveLength(2);
+    expect(b.rounds[1].matches.flatMap(m => m.players).sort()).toEqual(['b', 'c', 'd', 'e']);
+  });
+  it('Mit Plätzen spielen die Ausgeschiedenen weiter', () => {
+    const uid = uidGen();
+    let b = createBracket(['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'], { size: 2, advance: 1, bestOf: 1, places: true, groups: { count: 2, games: 1, advance: 2 } }, uid);
+    const [g1, g2] = b.rounds[0].matches;
+    b = setWinners(b, g1.id, ['a', 'c'], uid);
+    b = setWinners(b, g2.id, ['b', 'd'], uid);
+    const r = b.rounds[1].matches;
+    expect(r.filter(m => (m.tier ?? 1) === 1)).toHaveLength(2);
+    const lo = r.filter(m => m.tier === 5);
+    expect(lo.flatMap(m => m.players).sort()).toEqual(['e', 'f', 'g', 'h']);
+  });
+  it('Feste Einteilung von Hand', () => {
+    const uid = uidGen();
+    const b = createBracket(['a', 'b', 'c', 'd'], { size: 2, advance: 1, bestOf: 1, groups: { count: 2, games: 1, advance: 1 }, fixed: [['a', 'd'], ['b', 'c']] }, uid);
+    expect(b.rounds[0].matches.map(m => m.players)).toEqual([['a', 'd'], ['b', 'c']]);
+    const k = createBracket(['a', 'b', 'c'], { size: 2, advance: 1, bestOf: 1, fixed: [['c', 'a'], ['b']] }, uid);
+    expect(k.rounds[0].matches.map(m => m.players)).toEqual([['c', 'a'], ['b']]);
+    expect(k.rounds[0].matches[1].winners).toEqual(['b']);
+  });
+});
+
+describe('Vorgezeichnete Platzbereiche', () => {
+  it('Duelle mit 8 und Gruppen mit 8', () => {
+    const uid = uidGen();
+    const ko = createBracket(['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'], { size: 2, advance: 1, bestOf: 1, places: true }, uid);
+    expect(plannedPlaceRanges(ko, 8)).toEqual([{ lo: 5, hi: 8 }, { lo: 3, hi: 4 }]);
+    const gr = createBracket(['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'], { size: 2, advance: 1, bestOf: 1, places: true, groups: { count: 2, games: 1, advance: 2 } }, uid);
+    expect(plannedPlaceRanges(gr, 8)).toEqual([{ lo: 5, hi: 8 }, { lo: 3, hi: 4 }]);
+    expect(plannedPlaceRanges(createBracket(['a', 'b', 'c'], { size: 2, advance: 1, bestOf: 1 }, uid), 3)).toEqual([]);
   });
 });
