@@ -160,7 +160,7 @@ export interface FrontPage {
   variant: 'zeitung' | 'sport' | 'poster';
 }
 
-export interface FrontOpts { level: QuipLevel; names: Record<string, string>; events?: { id: string; name: string; kind?: string; points?: number[]; cuts?: string[] }[];
+export interface FrontOpts { level: QuipLevel; names: Record<string, string>; events?: { id: string; name: string; kind?: string; points?: number[]; cuts?: string[]; league?: unknown }[];
   /** intern: ohne Blick auf den Vorabend */
   inner?: boolean }
 
@@ -334,11 +334,11 @@ export function frontPage(all: HistGame[], day: string, o: FrontOpts): FrontPage
     brav: [`The *first* night, ${S} wins`], frech: [`First night, first winner: *${S}*`, `It begins. And ${S} has *already won*`], atzig: [`Night one. *${S}.*`]
   }), 'Premiere', E(`Der erste Abend in der Geschichte dieser Runde.`, `The first night in the history of this group.`), E(['ABEND', 'EINS.', `${S}.`], ['NIGHT', 'ONE.', `${S}.`]));
 
-  // Liga: der Abend gehört (überwiegend) zu einer Liga
+  // Serie mit Spielplan: der Abend gehört (überwiegend) zu ihr
   let liga: LigaInfo | null = null;
   const counts = new Map<string, number>(); tonight.forEach(g => g.eventId && counts.set(g.eventId, (counts.get(g.eventId) ?? 0) + 1));
   const evId = [...counts.entries()].sort((a, b) => b[1] - a[1])[0]?.[0];
-  const ev = evId ? o.events?.find(e => e.id === evId && e.kind === 'liga') : undefined;
+  const ev = evId ? o.events?.find(e => e.id === evId && !!e.league) : undefined;
   if (ev && counts.get(ev.id)! * 2 >= G) {
     const games = upto.filter(g => g.eventId === ev.id), pts = ev.points ?? DEFAULT_POINTS;
     const rows = seriesTable(games, pts, 'points'), moves = tableMoves(games, pts, 'points', ev.cuts), ds = dayStar(games, pts, ev.cuts);

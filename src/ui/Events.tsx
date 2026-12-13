@@ -16,14 +16,14 @@ import { bannerHtml } from './banners';
 export function LiveSeries({ ev, first = true, compact = false }: { ev: GameEvent; first?: boolean; compact?: boolean }) {
   const { history, players } = useApp();
   const games = history.filter(h => h.eventId === ev.id);
-  const lg = ev.league ? leagueEnds(ev, games) : null;
+  const lg = ev.league?.players.length ? leagueEnds(ev) : null;
   const top = lg ? (lg.champ.length === 1 ? { playerId: lg.champ[0] } : undefined) : seriesTable(games, ev.points ?? DEFAULT_POINTS, 'perf', seriesOpts(ev))[0];
   const lead = top ? playerOf(players, top.playerId) : null;
   return (
     <button className={compact ? 'ser-live compact' : 'ser-live'} id={first ? 'series-live' : undefined} data-series={ev.name} onClick={() => act().openSeries(ev.id)}>
       <span className="ser-bicon" dangerouslySetInnerHTML={{ __html: bannerHtml(ev) }} />
       <span className="t"><b>{ev.name}</b>
-        <span className="sub">{lg ? leagueStatus(ev, games) + (lead ? tr(`, ${lead.name} führt`, `, ${lead.name} leads`) : '') : games.length ? plural(games.length, 'Partie', 'Partien', 'game', 'games') + (lead ? tr(`, ${lead.name} führt`, `, ${lead.name} leads`) : '') : tr('Noch keine Partien', 'No games yet')}</span></span>
+        <span className="sub">{lg ? leagueStatus(ev) + (lead ? tr(`, ${lead.name} führt`, `, ${lead.name} leads`) : '') : games.length ? plural(games.length, 'Partie', 'Partien', 'game', 'games') + (lead ? tr(`, ${lead.name} führt`, `, ${lead.name} leads`) : '') : tr('Noch keine Partien', 'No games yet')}</span></span>
       {lead && <Avatar p={lead} />}
     </button>
   );
@@ -35,11 +35,12 @@ export function Events() {
   const lives = events.filter(e => e.active), live = lives[0];
   const [adding, setAdding] = useState(false);
   const [name, setName] = useState('');
-  const [kind, setKind] = useState<'serie' | 'liga' | 'turnier'>('serie');
+  const [kind, setKind] = useState<'serie' | 'turnier'>('serie');
+  const [rr, setRr] = useState(false), plan = kind === 'serie' && rr;
   const start = (e: React.FormEvent) => {
     e.preventDefault();
-    const ev = act().startEvent(name, kind);
-    if (ev) { setName(''); setAdding(false); if (kind !== 'serie') act().openSeries(ev.id); }
+    const ev = act().startEvent(name, kind, plan);
+    if (ev) { setName(''); setAdding(false); if (kind !== 'serie' || plan) act().openSeries(ev.id); }
   };
   const others = recentEvents(events, history).filter(e => !e.active);
   return (
@@ -56,11 +57,15 @@ export function Events() {
           {!live || adding
             ? <form className="ser-start-wrap" onSubmit={start}>
               <div className="seg" role="group" aria-label={tr('Art', 'Type')}>
-                {(['serie', 'liga', 'turnier'] as const).map(k => <button type="button" key={k} id={`kind-${k}`} aria-pressed={kind === k} onClick={() => setKind(k)}>{k === 'serie' ? tr('Serie', 'Series') : k === 'liga' ? tr('Liga', 'League') : tr('Turnier', 'Tournament')}</button>)}
+                {(['serie', 'turnier'] as const).map(k => <button type="button" key={k} id={`kind-${k}`} aria-pressed={kind === k} onClick={() => setKind(k)}>{k === 'serie' ? tr('Serie', 'Series') : tr('Turnier', 'Tournament')}</button>)}
               </div>
-              <Diagram kind={kind} id="kind-diagram" />
+              <Diagram kind={plan ? 'liga' : kind} id="kind-diagram" />
+              {kind === 'serie' && <label className="switch-row">
+                <input type="checkbox" id="kind-rr" checked={rr} onChange={e => setRr(e.target.checked)} />
+                <span className="t"><b>{tr('Jeder gegen jeden', 'Round robin')}</b></span>
+              </label>}
               <div className="ser-start">
-                <input id="series-name" value={name} maxLength={32} autoComplete="off" placeholder={kind === 'turnier' ? tr('Name des Turniers', 'Tournament name') : kind === 'liga' ? tr('Name der Liga', 'League name') : tr('Name der Serie', 'Series name')} onChange={e => setName(e.target.value)} />
+                <input id="series-name" value={name} maxLength={32} autoComplete="off" placeholder={kind === 'turnier' ? tr('Name des Turniers', 'Tournament name') : tr('Name der Serie', 'Series name')} onChange={e => setName(e.target.value)} />
                 <button className="primary" id="series-start" type="submit" disabled={!name.trim()}>{tr('Starten', 'Start')}</button>
               </div>
             </form>
@@ -74,7 +79,7 @@ export function Events() {
                 const table = seriesTable(games, e.points ?? DEFAULT_POINTS, 'perf', seriesOpts(e)), places = seriesPlaces(table, 'perf');
                 // Sieger mit Krone (nur abgeschlossen), danach die übrigen Teilnehmer
                 const tn = e.kind === 'turnier' && e.bracket ? champion(e.bracket) : null;
-                const champs = !e.endedAt ? [] : e.kind === 'turnier' ? (tn ? [tn] : []) : e.league ? leagueEnds(e, games).champ : table.filter((_, i) => places[i] === 1).map(r => r.playerId);
+                const champs = !e.endedAt ? [] : e.kind === 'turnier' ? (tn ? [tn] : []) : e.league?.players.length ? leagueEnds(e).champ : table.filter((_, i) => places[i] === 1).map(r => r.playerId);
                 const rest = table.map(r => r.playerId).filter(id => !champs.includes(id));
                 return (
                   <button key={e.id} className="row series-row" onClick={() => act().openSeries(e.id)}>

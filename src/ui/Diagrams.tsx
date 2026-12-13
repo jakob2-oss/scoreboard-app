@@ -57,7 +57,7 @@ function serie() {
   return svg(d);
 }
 
-/** Liga: Spieltage mit eigener Wertung, dazu eine Tabelle über alle */
+/** Jeder gegen jeden: Spieltage mit Duellen, dazu eine Tabelle über alle */
 function liga() {
   let d = '';
   for (let i = 0; i < 3; i++) d += tile(6 + i * 44, 6, 38, 64, 10, 'var(--fill)') + tile(13 + i * 44, 14, 24, 20, 6) + tile(13 + i * 44, 42, 24, 20, 6);

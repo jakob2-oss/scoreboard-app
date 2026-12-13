@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { suggestEvent, matchdays, cutsOf, tableMoves, dayStar, bidHits, byGame, filterGames, headToHead, eventIds, seriesGames, duel, performance, seriesTable, seriesPlaces, DEFAULT_POINTS, summary, seriesAwards, gameRecords, newRecords, playerTitles, type HistGame } from './stats';
+import { suggestEvent, matchdays, tableMoves, dayStar, bidHits, byGame, filterGames, headToHead, eventIds, seriesGames, duel, performance, seriesTable, seriesPlaces, DEFAULT_POINTS, summary, seriesAwards, gameRecords, newRecords, playerTitles, type HistGame } from './stats';
 
 const now = Date.UTC(2026, 10, 12);
 const day = 864e5;
@@ -188,7 +188,6 @@ describe('Liga in Serien', () => {
     expect(dayStar(list, [3, 2, 1], cuts)).toMatchObject({ playerId: 'a', index: 1 });
     expect(dayStar(list, [3, 2, 1], [])).toBeNull();
     expect(tableMoves(list, [3, 2, 1], 'points', cuts).d).toBe('neu');
-    expect(cutsOf(list)).toEqual(['2026-11-01T21:00:00', '2026-11-08T22:00:00']);
   });
 });
 

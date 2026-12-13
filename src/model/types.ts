@@ -182,6 +182,7 @@ export interface GameEvent extends Base {
   /** Nur die besten X Partien zählen für Punkte und Schnitt (fehlt oder 0: alle) */
   bestOf?: number | null;
   /** Art: Serie (einfache Tabelle), Liga (Spieltage, Bewegung, Rote Laterne) oder Turnier (K.-o.-System) */
+  /** 'liga' nur in alten Daten, wird beim Laden zur Serie */
   kind?: 'serie' | 'liga' | 'turnier';
   /** Turnier: Baum mit Runden und Tischen; fehlt, solange es noch nicht ausgelost ist */
   bracket?: import('../game/bracket').Bracket | null;

@@ -65,8 +65,8 @@ describe('Titelseite', () => {
     expect(fp.lead.poster).toEqual(['ALLES', 'Dora.']);
     expect(fp.variant).toBe('poster');
   });
-  it('Liga wird Sportseite mit Spieltag und Spitze', () => {
-    const ev = { id: 'L', name: 'Hüttenliga', kind: 'liga' };
+  it('Serie mit Spielplan wird Sportseite mit Spieltag und Spitze', () => {
+    const ev = { id: 'L', name: 'Hüttenliga', kind: 'serie', league: { players: ['a', 'b'] } };
     const hist = [g(at(1, 20), ['a', 'b'], { eventId: 'L' }), g(at(1, 21), ['a', 'b'], { eventId: 'L' }), g(at(14, 20), ['b', 'a'], { eventId: 'L' }), g(at(14, 21), ['b', 'a'], { eventId: 'L' }), g(at(14, 22), ['b', 'a'], { eventId: 'L' })];
     const fp = frontPage(hist, '2026-11-14', { level: 'brav', names, events: [ev] })!;
     expect(fp.variant).toBe('sport');

@@ -3,6 +3,14 @@
 Wird am Ende jeder Arbeitseinheit aktualisiert. Stand: 13.12.2026 (Version 0.12.0 auf Deutsch und Englisch; App Store vorbereitet, es fehlen nur Jakobs Schritte mit Apple-Account, siehe docs/APPSTORE.md)
 
 ## Fertig
+- **Startseite Karten (13.12.)**: rote Farben diagonal (♥ Kartenspiele links oben, ♦ Eigenes Spiel rechts unten), jede Karte zeigt ihre Zahl auch bei 0, unten rechts nur ein Punkt in der Kartenfarbe
+- **Liga gestrichen, Serie mit Spielplan (13.12.)** (`src/game/league.ts`, `src/ui/League.tsx`)
+  - Nur noch Serie und Turnier; beim Anlegen einer Serie Schalter „Jeder gegen jeden“, auch später im Zahnrad-Blatt
+  - Spielplan mit Hin- und Rückrunde wählbar, Sieg 3, Unentschieden 1
+  - Paarungen anpassbar: verlegen, Gegner tauschen (spätere Duelle tauschen mit, jedes Paar bleibt genau einmal je Runde), Duell löschen, Duell dazunehmen
+  - Alte Ligen werden beim Laden zur Serie (`migrateEvent`), ein vorhandener Spielplan bleibt
+  - Rote Laterne als Auszeichnung am Ende einer Serie ab 3 Spielern
+  - Weggefallen: Ligapunkte nach Platz, Streichergebnisse, Neue Saison, Spieler des Spieltags, „Spieltag abschließen“
 - **Feedback-Paket 13.12.**
   - Startseite: Kartenfarben je Kategorie (♥ ♦ ♣ ♠), Favoriten als Karten, Austeil-Effekt beim Aufklappen, Listen ohne Pfeile
   - Wizard-Felder deckend; Zurück aus einer Turnierpartie ohne Schleife
@@ -15,7 +23,7 @@ Wird am Ende jeder Arbeitseinheit aktualisiert. Stand: 13.12.2026 (Version 0.12.
   - Siegerfigur mit Profilbild als Kopf; Spielauswahl mit deutlich sichtbaren Kästen
   - Reiter Serien und Spieler: Listen enger, ohne Pfeile
   - Wizard auch zu zweit (30 Runden); Startknopf nennt bei zu wenigen die Mindestzahl; Test startet jedes Spiel mit kleinster und größter Spielerzahl
-  - Serie, Liga, Turnier: Beenden und Wertung (Leistung, Punkte, Schnitt) im Zahnrad-Blatt; Seite zeigt nur noch Stand und Spiel
+  - Serie und Turnier: Beenden und Wertung (Leistung, Punkte, Schnitt) im Zahnrad-Blatt; Seite zeigt nur noch Stand und Spiel
 - **Feedback-Paket 12.12.**
   - Startseite: Spielarten, Eigenes Spiel (alle eigenen Spiele, auch die mit Spielart), laufende Serien und Strichlisten als Kacheln,
     die sich an Ort und Stelle aufklappen (gemerkt in `pz:tiles`); Serien und Strichlisten leicht abgesetzt; Suche hinter einer Lupe; Serienkarte im Hellen hell

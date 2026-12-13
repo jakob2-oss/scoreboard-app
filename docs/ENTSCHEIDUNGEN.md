@@ -567,3 +567,11 @@ Ohne Rivalen steht gleich die Auswahl da. Der Ring der Spiele nutzt eine feste, 
 ## 13.12.2026: Wizard zu zweit
 - Wizard ist offiziell für 3 bis 6, zu zweit wird es trotzdem oft gespielt. Erlaubt mit 30 Runden (60 Karten durch 2).
 - Reicht die Spielerzahl nicht, sagt der Knopf „Mindestens N Spieler“ statt „Spieler wählen“.
+
+## 13.12.2026: Liga geht in der Serie auf
+- Die App war mit Serie, Liga und Turnier zu verschachtelt. Es bleiben Serie und Turnier.
+- Eine Serie kann einen Spielplan „Jeder gegen jeden“ haben (`GameEvent.league`), Hin- und Rückrunde wählbar, Sieg 3, Unentschieden 1.
+- Paarungen bleiben anpassbar: verlegen, Gegner tauschen, löschen, dazunehmen. Beim Tauschen tauschen spätere offene Duelle derselben Runde mit, damit jedes Paar genau einmal vorkommt.
+- Alte Ligen werden beim Laden zur Serie (`migrateEvent`); `cuts`, Ligapunkte nach Platz, Streichergebnisse und Saisons fallen weg.
+- Die Rote Laterne wird eine Auszeichnung der Serie.
+

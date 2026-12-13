@@ -223,7 +223,7 @@ function GameRow({ d }: { d: GameDef }) {
 /** leichte Schräglage wie hingelegte Karten */
 const TILT = [-1.2, 1, .8, -.9];
 /** jede Kategorie hat ihre eigene Kartenfarbe */
-const SUIT: Record<string, string> = { karten: '♥', wuerfel: '♦', brett: '♣', own: '♠', series: '♥', tallies: '♣' };
+const SUIT: Record<string, string> = { karten: '♥', wuerfel: '♣', brett: '♠', own: '♦', series: '♥', tallies: '♣' };
 const RED = new Set(['♥', '♦']);
 type TileDef = { id: string; suit?: string; title: string; count: number; listId?: string; icons: React.ReactNode[]; body: React.ReactNode };
 /** Kacheln zu zweit nebeneinander; eine offene Kachel bleibt stehen, ihre Liste geht unter der Reihe auf */
@@ -236,8 +236,8 @@ function TileGrid({ id, side, tiles, isOpen, onToggle }: { id: string; side?: bo
         {row.map(t => (
           <div key={t.id} className="tile-card" style={{ '--tilt': `${TILT[tiles.indexOf(t) % TILT.length]}deg` } as React.CSSProperties}>
             <button className={'tile-head' + (isOpen(t.id) ? ' on' : '')} id={`grp-${t.id}`} aria-expanded={isOpen(t.id)} onClick={() => onToggle(t.id)}>
-              {t.count > 0 && <span className={'grp-count' + (RED.has(t.suit ?? '') ? ' red' : '')} data-suit={t.suit ?? '♦'}>{t.count}</span>}
-              {t.count > 0 && <span className={'grp-count br' + (RED.has(t.suit ?? '') ? ' red' : '')} data-suit={t.suit ?? '♦'} aria-hidden="true">{t.count}</span>}
+              <span className={'grp-count' + (RED.has(t.suit ?? '') ? ' red' : '')} data-suit={t.suit ?? '♦'}>{t.count}</span>
+              <span className={'tile-dot' + (RED.has(t.suit ?? '') ? ' red' : '')} aria-hidden="true" />
               <span className="tile-icons" aria-hidden="true">{t.icons}</span>
               <span className="tile-title">{t.title}</span>
             </button>
