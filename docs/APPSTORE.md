@@ -12,10 +12,12 @@ Stand 13.12.2026. Account, Bundle-ID, App und Store-Eintrag (Version 1.0.0) sind
 - Datenschutz: https://jakob2-oss.github.io/scoreboard-app/datenschutz.html
 - Hilfe (Support-URL): https://jakob2-oss.github.io/scoreboard-app/hilfe.html
 - Workflow `.github/workflows/ios.yml`: baut, signiert und lädt zu TestFlight hoch (nur von Hand gestartet)
-- Store-Bilder 6,9 Zoll (1320 × 2868) in `docs/store/`
+- Store-Bilder 6,9 Zoll (1320 × 2868) in `docs/store/`, Stand 13.12.2026. Neu erzeugen: Startseite, Kniffel und Sieger mit
+  `SHOTS=<Ordner> node e2e/store.cjs` (Dateien `de-*`, `en-*`), Schocken, Titelseite und Serie mit
+  `STORE=1 STORE_EN=1 SHOTS=<Ordner> npm run e2e` (`37f-schocken-tisch`, `front-page`, `store-6-serie`, `en-*`)
 - Kopfzeile der Produktseite (5244 × 2950, PNG, ohne Text außer dem Namen, für beide Sprachen): `docs/store/kopfzeile.png`,
   Vorlage `assets/store/kopfzeile.html` (gerendert im Browser mit 2622 × 1475 und doppelter Auflösung). Gilt auch für die Suchergebnisse.
-- Umzug der Daten aus der Browser-Version: Reiter Spieler, Daten, „Sicherung speichern“, in der App „Sicherung einlesen“
+- Umzug der Daten aus der Browser-Version: Zahnrad auf der Startseite, Daten, „Sicherung speichern“, in der App „Sicherung einlesen“
 
 ## Schritte für Jakob (alles am iPhone möglich)
 1. **Apple Developer Program** beitreten (App „Apple Developer“, als Einzelperson, 99 € im Jahr).
@@ -90,8 +92,7 @@ Unverändert ankommen sie als ZIP oder direkt von GitHub in Safari, über „In 
 
 ## Store-Eintrag Englisch
 In App Store Connect unter „App-Informationen“ die Sprache **Englisch (USA)** hinzufügen und dort eintragen.
-Bilder: `docs/store/en/` (1320 × 2868, gleiche Szenen wie die deutschen). Neu erzeugen mit
-`STORE=1 STORE_EN=1 SHOTS=<Ordner> npm run e2e` (Dateien `en-*.png`; die zwei Meldungs-Prüfungen schlagen dabei erwartbar fehl, weil Meldungen ausgeblendet sind).
+Bilder: `docs/store/en/` (1320 × 2868, gleiche Szenen wie die deutschen, Erzeugung wie oben; beim Klicktest mit STORE schlagen die zwei Meldungs-Prüfungen erwartbar fehl, weil Meldungen ausgeblendet sind).
 
 Kamera- und Fotohinweis: `ios/App/App/de.lproj` und `en.lproj/InfoPlist.strings`, iOS wählt die Sprache selbst.
 
