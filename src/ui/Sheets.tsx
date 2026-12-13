@@ -177,7 +177,7 @@ export function ResultSheet({ g }: { g: GameState }) {
   // Ergebnisspiele: eigene Szenen (Siedler auf der Insel, Monopoly im Geldregen, eigene auf der Bühne)
   const base = rules.params?.base ?? rules.key;
   const scene = isTokens(g) && tokenState(g).loser ? loserRoom(icon, 'deckel')
-    : isResultOnly(g) ? themeRoom(base === 'siedler' ? 'insel' : base === 'monopoly' ? 'geld' : 'buehne') : trophyRoom(icon, undefined, winners.length === 1 ? { name: winners[0].player.name, color: winners[0].player.color } : undefined);
+    : isResultOnly(g) ? themeRoom(base === 'siedler' ? 'insel' : base === 'monopoly' ? 'geld' : 'buehne') : trophyRoom(icon, undefined, winners.length === 1 ? { name: winners[0].player.name, color: winners[0].player.color, photo: winners[0].player.photo } : undefined);
   const stats = started ? highlights(g) : [];
   // Neue Rekorde: diese Partie gegen den Verlauf desselben Spiels
   const cur: HistGame = {

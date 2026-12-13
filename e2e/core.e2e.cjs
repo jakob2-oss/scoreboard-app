@@ -1002,7 +1002,15 @@ const check = (name, ok, detail = '') => { console.log((ok ? '✓ ' : '✗ ') + 
   for (const n of ['Ana', 'Ben', 'Cem', 'Dora', 'Eli', 'Finn', 'Gil', 'Hanna']) {
     await p.fill('#tn-add-name', n); await p.click('.add-row button[type=submit]'); await p.waitForTimeout(80);
   }
-  await p.click('#tn-manual'); await p.click('#tn-groups'); await p.waitForTimeout(150);
+  await p.click('#tn-groups'); await p.waitForTimeout(150);
+  await p.click('#tn-gduels'); await p.waitForTimeout(100);
+  check('Gruppen: jeder gegen jeden ohne Partienzahl', !(await p.isVisible('#tn-ggames')));
+  await p.click('#tn-gtable'); await p.waitForTimeout(100);
+  // Von Hand einteilen: Startpunkt ist die Reihenfolge der Auswahl
+  await p.click('#tn-arrange'); await p.waitForTimeout(200);
+  check('Einteilen: Blatt mit allen Spielern', (await p.locator('.tn-arr-row').count()) === 8);
+  await shot('52n-tn-arrange');
+  await p.click('#tn-arrange-done'); await p.waitForTimeout(150);
   check('Schaubild zum Format', await p.isVisible('#tn-diagram svg'));
   check('Gruppen: zwei Gruppen vorgeschlagen', (await text('#tn-gcount')) === '2' && (await text('#tn-gadv')) === '2');
   await p.click('#tn-ggames ~ .pt-btn'); // 4 Partien
@@ -1051,7 +1059,8 @@ const check = (name, ok, detail = '') => { console.log((ok ? '✓ ' : '✗ ') + 
   if (await p.isVisible('#series-create')) await p.click('#series-create');
   await p.click('#kind-turnier'); await p.fill('#series-name', 'Platzturnier'); await p.click('#series-start'); await p.waitForTimeout(300);
   for (const n of ['Ana', 'Ben', 'Cem', 'Dora']) await p.click(`#tn-setup .chip >> text="${n}"`);
-  await p.click('#tn-manual'); await p.click('#tn-duel'); await p.click('#tn-places'); await p.waitForTimeout(100);
+  await p.click('#tn-duel'); await p.click('#tn-places'); await p.waitForTimeout(100);
+  await p.click('#tn-arrange'); await p.waitForTimeout(150); await p.click('#tn-arrange-done'); await p.waitForTimeout(150);
   check('Plätze: Schaubild mit Spiel um Platz 3', (await p.getAttribute('#tn-diagram svg', 'viewBox')) === '0 0 240 106');
   await p.click('#tn-start'); await p.waitForTimeout(300);
   const duel = async (ri, mi, who) => { await p.click(`.tn-round >> nth=${ri} >> .tn-match >> nth=${mi}`); await p.click(`#tn-match .chip >> text=${who}`); await p.click('#tn-set'); await p.waitForTimeout(200); };
@@ -1067,6 +1076,13 @@ const check = (name, ok, detail = '') => { console.log((ok ? '✓ ' : '✗ ') + 
   check('Tauschen: entschiedene Tische nicht mehr', !(await p.isVisible('#tn-swap')));
   await p.click('#tn-match .chip >> text=Dora'); await p.click('#tn-set'); await p.waitForTimeout(200);
   check('Plätze: Spiel um Platz 3 getrennt vom Hauptbaum', (await text('#tn-places .tn-pl-title')) === 'Spiel um Platz 3' && !(await text('.tn-round >> nth=1')).includes('Platz 3') && (await p.locator('.tn-round >> nth=1 >> .tn-match').count()) === 1);
+  // Ergebnis ändern, solange Finale und Spiel um Platz 3 offen sind
+  await p.click('.tn-round >> nth=0 >> .tn-match >> nth=0'); await p.waitForTimeout(150);
+  await p.click('#tn-win-chips .chip >> text=Ben'); await p.click('#tn-correct'); await p.waitForTimeout(200);
+  check('Ändern: Ben statt Ana im Finale, Ana spielt um Platz 3', (await text('.tn-round >> nth=1')).includes('Ben') && (await text('#tn-places')).includes('Ana'));
+  await p.click('.tn-round >> nth=0 >> .tn-match >> nth=0'); await p.waitForTimeout(150);
+  await p.click('#tn-win-chips .chip >> text=Ana'); await p.click('#tn-correct'); await p.waitForTimeout(200);
+  check('Ändern: wieder Ana im Finale', (await text('.tn-round >> nth=1')).includes('Ana') && (await text('#tn-places')).includes('Ben'));
   // Finale mittig zwischen den Halbfinals
   const mid = await p.evaluate(() => { const c = r => { const x = r.getBoundingClientRect(); return x.top + x.height / 2; }; const [a, b] = document.querySelectorAll('.tn-round')[0].querySelectorAll('.tn-match'); const f = document.querySelectorAll('.tn-round')[1].querySelector('.tn-match'); return Math.abs(c(f) - (c(a) + c(b)) / 2); });
   check('Plätze: Finale zwischen den Halbfinals', mid < 3, mid);

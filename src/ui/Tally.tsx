@@ -4,7 +4,7 @@ import { act, useApp } from '../store';
 import { liveMarks, struckMarks, tallyCount, leadFor, peopleOf, tallyLead } from '../game/tally';
 import type { Tally } from '../model/types';
 import { Avatar } from './Avatar';
-import { Chevron, IconBack, IconGear, IconUndo } from './icons';
+import { IconBack, IconGear, IconUndo } from './icons';
 import { nameList, playerOf } from './lookup';
 
 /** Striche wie auf dem Bierdeckel: je vier senkrecht, der fünfte quer drüber */
@@ -214,7 +214,6 @@ export function TallyBalance({ pid }: { pid: string }) {
             <button key={t.id} className="row tally-row" onClick={() => act().openTally(t.id)}>
               <span className="tally-duo">{rest.slice(0, 3).map((p, i) => <Avatar key={i} p={p} />)}</span>
               <span className="t"><b>{t.name || tr(`Gegen ${nameList(rest.map(p => p.name))}`, `Against ${nameList(rest.map(p => p.name))}`)}</b><small>{d === 0 ? tr('Gleichstand', 'All square') : d > 0 ? tr(`${d} vorn`, `${d} ahead`) : tr(`${-d} hinten`, `${-d} behind`)}</small></span>
-              <Chevron />
             </button>
           );
         })}

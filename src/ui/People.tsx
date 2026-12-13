@@ -4,7 +4,6 @@ import { act, useApp } from '../store';
 import { summary, filterGames, performance } from '../game/stats';
 import { fmtPerf } from './lookup';
 import { Avatar } from './Avatar';
-import { Chevron } from './icons';
 import { TabBar } from './TabBar';
 
 /** Spielerseite: oben das eigene Profil, darunter die Mitspieler */
@@ -24,10 +23,10 @@ export function People() {
           <h1 className="page-title">{tr('Spieler', 'Players')}</h1>
           {me
             ? <button className="me-card" id="me-card" onClick={() => act().openProfile(me.id)}>
-                <Avatar p={me} big /><span className="t"><b>{me.name}</b><small>{line(stat(me.id))}</small></span><Chevron />
+                <Avatar p={me} big /><span className="t"><b>{me.name}</b><small>{line(stat(me.id))}</small></span>
               </button>
             : <button className="me-card" id="me-card" onClick={() => setPick(true)}>
-                <span className="av big me-empty" aria-hidden="true">?</span><span className="t"><b>{tr('Dein Profil', 'Your profile')}</b><small>{tr('Noch niemand ausgewählt', 'Nobody selected yet')}</small></span><Chevron />
+                <span className="av big me-empty" aria-hidden="true">?</span><span className="t"><b>{tr('Dein Profil', 'Your profile')}</b><small>{tr('Noch niemand ausgewählt', 'Nobody selected yet')}</small></span>
               </button>}
           <div className="group">
             <div className="eyebrow">{tr('Mitspieler', 'Other players')}</div>
@@ -43,7 +42,6 @@ export function People() {
                     <Avatar p={p} big />
                     <span className="t"><b>{p.name}</b><small>{line(s)}</small></span>
                     {s.played > 0 && <span className="perf-badge">{fmtPerf(performance(history, p.id).score)}</span>}
-                    <Chevron />
                   </button>
                 ))}
               </div>

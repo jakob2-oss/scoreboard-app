@@ -71,7 +71,7 @@ export function Series() {
   const tnChamp = kind0(ev) === 'turnier' && ev.bracket ? champion(ev.bracket) : null;
   // Der Otter krönt den Sieger, wenn es genau einen gibt
   const champId = kind0(ev) === 'turnier' ? tnChamp : champ.length === 1 ? champ[0] : null;
-  const crowned = champId ? { name: playerOf(players, champId).name, color: playerOf(players, champId).color } : undefined;
+  const crowned = champId ? { name: playerOf(players, champId).name, color: playerOf(players, champId).color, photo: playerOf(players, champId).photo } : undefined;
   const champTop = !!ev.endedAt && !ev.active && (kind0(ev) === 'turnier' ? !!tnChamp : lg ? lgPlayed && champ.length > 0 : games.length > 0 && rows.length > 0);
   // Liga: Spieltage, Bewegung seit dem letzten Spieltag, Spieler des Spieltags, Rote Laterne für den Letzten (ab drei)
   const kind = ev.kind ?? 'serie', liga = kind === 'liga';
