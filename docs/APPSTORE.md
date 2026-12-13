@@ -1,6 +1,6 @@
 # App Store
 
-Stand 18.11.2026. Alles, wofür Jakob nicht gebraucht wird, ist erledigt. Offen sind nur die Schritte mit Apple-Account.
+Stand 13.12.2026. Account, Bundle-ID, App und Store-Eintrag (Version 1.0.0) sind angelegt. Es fehlt der erste Build: API-Schlüssel, Secrets, Workflow (Schritte 5 bis 7).
 
 ## Schon fertig (im Repo)
 - iPhone-Projekt mit Capacitor unter `ios/` (nur iPhone, Hochformat, Deutsch und Englisch), Bundle-ID `de.oinano.app`
@@ -55,12 +55,13 @@ Eigene Spiele legt ihr in einer Minute an, mit Punkten, Runden, Leben oder Decke
 
 Nach dem Abend wartet die Titelseite: eine Zeitung über eure Partien, mit Schlagzeile, Dauerduellen und Roter Laterne, fertig zum Teilen in der Gruppe.
 
-Serien über mehrere Abende, Turniere, Profile mit Bilanz und Direktvergleich und Strichlisten für offene Runden gehören dazu.
+Serien über mehrere Abende, auf Wunsch jeder gegen jeden, Turniere, Profile mit Bilanz und Direktvergleich und Strichlisten für offene Runden gehören dazu.
 
 Alles bleibt auf eurem Gerät. Kein Konto, keine Werbung, keine Datensammlung.
 
 **Stichwörter** (100 Zeichen):
-punkte,spieleabend,kartenspiel,würfel,wizard,kniffel,schafkopf,doppelkopf,skat,schocken,rommé,zähler
+turnier,turnierplan,liga,kartenspiel,würfel,wizard,kniffel,schafkopf,doppelkopf,skat,schocken,rommé
+(„punkte“ und „spieleabend“ stehen schon im Untertitel, Apple durchsucht beides gemeinsam)
 
 **Support-URL:** https://jakob2-oss.github.io/scoreboard-app/hilfe.html
 **Datenschutz-URL:** https://jakob2-oss.github.io/scoreboard-app/datenschutz.html
@@ -74,6 +75,18 @@ um Geld, keine Inhalte von Nutzern, kein Web-Zugang, kein Teilen des Standorts. 
 **Exportvorschriften:** in `Info.plist` gesetzt (keine eigene Verschlüsselung), Apple fragt nicht mehr nach.
 
 **Preis:** kostenlos
+
+**Verfügbarkeit:** alle Länder außer Festlandchina (verlangt Sicherheitsbewertung, AIGC-Erklärung und Registrierung)
+
+**EU-Händlerstatus (DSA):** kein Händler (kostenlos, keine Einnahmen)
+
+**Copyright:** Jahr und voller Name des Rechteinhabers, ohne ©
+
+**Kopfzeile und Suchergebnisse** (Kreativinhalte, ab iOS 27): vorerst leer, dann nimmt Apple die Bildschirmfotos.
+Apple will darin kein Logo, nur kurzen Text, das Wichtige in der sicheren Mitte (bei 5244 × 2950 etwa 1400 × 960), Format PNG.
+`docs/store/kopfzeile.png` passt deshalb nicht (Logo, Motive am Rand) und wird neu gemacht.
+Bilder nie über Fotos oder geteilt aus der Claude-App hochladen: Die werden verkleinert und heißen „image.jpeg“, das lehnt Apple ab.
+Unverändert ankommen sie als ZIP oder direkt von GitHub in Safari, über „In Dateien sichern“.
 
 ## Store-Eintrag Englisch
 In App Store Connect unter „App-Informationen“ die Sprache **Englisch (USA)** hinzufügen und dort eintragen.
