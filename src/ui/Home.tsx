@@ -237,6 +237,7 @@ function TileGrid({ id, side, tiles, isOpen, onToggle }: { id: string; side?: bo
           <div key={t.id} className="tile-card" style={{ '--tilt': `${TILT[tiles.indexOf(t) % TILT.length]}deg` } as React.CSSProperties}>
             <button className={'tile-head' + (isOpen(t.id) ? ' on' : '')} id={`grp-${t.id}`} aria-expanded={isOpen(t.id)} onClick={() => onToggle(t.id)}>
               {t.count > 0 && <span className={'grp-count' + (RED.has(t.suit ?? '') ? ' red' : '')} data-suit={t.suit ?? '♦'}>{t.count}</span>}
+              {t.count > 0 && <span className={'grp-count br' + (RED.has(t.suit ?? '') ? ' red' : '')} data-suit={t.suit ?? '♦'} aria-hidden="true">{t.count}</span>}
               <span className="tile-icons" aria-hidden="true">{t.icons}</span>
               <span className="tile-title">{t.title}</span>
             </button>
