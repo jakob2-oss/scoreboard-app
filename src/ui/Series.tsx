@@ -132,7 +132,7 @@ export function Series() {
           {setup && <LeagueSetup ev={ev} />}
           {!setup && (ev.active
             ? <>{canClose && !lg && <button className="primary ser-end" id="matchday-close" onClick={() => a.closeMatchday(ev.id)}>{tr(`Spieltag ${days.length} abschließen`, `Close matchday ${days.length}`)}</button>}
-              {!lg && <button className="secondary ser-end" id="series-end" onClick={() => a.endEvent(ev.id)}>{ev.kind === 'turnier' ? tr('Turnier beenden', 'End tournament') : ev.kind === 'liga' ? tr('Liga beenden', 'End league') : tr('Serie beenden', 'End series')}</button>}</>
+</>
             : <>{lg && ev.endedAt && <button className="primary ser-end" id="league-next" onClick={() => a.newSeason(ev.id)}>{tr('Neue Saison', 'New season')}</button>}
               <button className="secondary ser-end" id="series-resume" onClick={() => a.resumeEvent(ev.id)}>{ev.endedAt ? tr('Fortsetzen', 'Continue') : tr('Starten', 'Start')}</button></>)}
           <FrontStrip eventId={ev.id} />
@@ -173,13 +173,8 @@ export function Series() {
               <span className="t"><small>{tr('Spieler des Spieltags', 'Player of the matchday')}</small><b>{playerOf(players, star.playerId).name}</b>
                 <span>{tr(`${star.points} Punkte, ${star.wins} ${star.wins === 1 ? 'Sieg' : 'Siege'} am ${dateShort(star.day + 'T12:00:00')}`, `${star.points} points, ${star.wins} ${star.wins === 1 ? 'win' : 'wins'} on ${dateShort(star.day + 'T12:00:00')}`)}</span></span>
             </div>}
-{!lg && <>
+{!lg && <div className="group">
             <div className="eyebrow ser-table-h">{liga && closed ? tr(`Tabelle nach Spieltag ${closed}`, `Table after matchday ${closed}`) : tr('Tabelle', 'Table')}</div>
-            <div className="seg" role="group" aria-label={tr('Wertung', 'Ranking')}>
-              <button id="sort-perf" aria-pressed={series.sort === 'perf'} onClick={() => a.setSeriesSort('perf')}>{tr('Leistung', 'Performance')}</button>
-              <button id="sort-points" aria-pressed={series.sort === 'points'} onClick={() => a.setSeriesSort('points')}>{tr('Punkte', 'Points')}</button>
-              <button id="sort-avg" aria-pressed={series.sort === 'avg'} onClick={() => a.setSeriesSort('avg')}>{tr('Schnitt', 'Average')}</button>
-            </div>
             <div className="podium ser-table">
               {rows.map((r, i) => {
                 const p = playerOf(players, r.playerId);
@@ -192,7 +187,7 @@ export function Series() {
                 );
               })}
             </div>
-</>}
+</div>}
             <div className="group"><div className="eyebrow">{tr('Spiele', 'Games')}</div>
               <div className="list">
                 {seriesGames(games).map(x => {
@@ -209,7 +204,6 @@ export function Series() {
             </div>
             {!ev.league?.schedule && dayList}
           </>}
-          {lg && ev.active && <button className="secondary ser-end lg-end" id="series-end" onClick={() => a.endEvent(ev.id)}>{tr('Liga beenden', 'End league')}</button>}
         </div>
       </div>
       {settings && <>
@@ -247,6 +241,11 @@ export function Series() {
               </div>
             </div>}
             {kind !== 'turnier' && !lg && <div className="group"><div className="eyebrow">{tr('Wertung', 'Ranking')}</div>
+              <div className="seg" role="group" aria-label={tr('Wertung', 'Ranking')}>
+              <button id="sort-perf" aria-pressed={series.sort === 'perf'} onClick={() => a.setSeriesSort('perf')}>{tr('Leistung', 'Performance')}</button>
+              <button id="sort-points" aria-pressed={series.sort === 'points'} onClick={() => a.setSeriesSort('points')}>{tr('Punkte', 'Points')}</button>
+              <button id="sort-avg" aria-pressed={series.sort === 'avg'} onClick={() => a.setSeriesSort('avg')}>{tr('Schnitt', 'Average')}</button>
+              </div>
               <div className="card ser-points">
                 <div className="pt-row">
                   <span className="pt-place">{tr('Mindestens Partien', 'Minimum games')}</span>
@@ -264,6 +263,7 @@ export function Series() {
             </div>}
             {kind === 'turnier' && ev.bracket && <FormatEditor ev={ev} />}
             {kind === 'turnier' && ev.bracket && <div className="group"><div className="eyebrow">{tr('Standardspiel', 'Default game')}</div><DefaultGamePicker ev={ev} /></div>}
+            {ev.active && !setup && <button className="secondary ser-end" id="series-end" onClick={() => { setSettings(false); a.endEvent(ev.id); }}>{ev.kind === 'turnier' ? tr('Turnier beenden', 'End tournament') : ev.kind === 'liga' ? tr('Liga beenden', 'End league') : tr('Serie beenden', 'End series')}</button>}
             <DeleteSeries id={ev.id} kind={kind} />
           </div>
         </div>

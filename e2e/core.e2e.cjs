@@ -734,15 +734,16 @@ const check = (name, ok, detail = '') => { console.log((ok ? '✓ ' : '✗ ') + 
   await p.click('[aria-label="Beste Partien mehr"]'); await p.waitForTimeout(100);
   check('Serie: beste Partien einstellbar', (await text('#best-of')) === '1' && (await text('#min-games')) === 'Keine' && (await p.locator('.ser-table .prow.short').count()) === 0);
   await p.click('[aria-label="Beste Partien weniger"]');
-  await p.mouse.click(195, 40); await p.waitForTimeout(300);
   check('Serie: Leistung ist Standard', (await p.getAttribute('#sort-perf', 'aria-pressed')) === 'true' && (await text('.ser-table .prow .pts >> nth=0')).endsWith('×'));
-  await shot('41-series');
-  await p.evaluate(() => { document.documentElement.dataset.theme = 'light'; }); await shot('41-series-light'); await p.evaluate(() => { document.documentElement.dataset.theme = 'dark'; });
   await p.click('#sort-avg'); await p.waitForTimeout(100);
   check('Serie: Schnitt umschaltbar, keine Quote mehr', (await p.getAttribute('#sort-avg', 'aria-pressed')) === 'true' && !(await p.isVisible('#sort-rate')));
-  await p.click('#sort-points');
-  const before = await text('.ser-table .prow .pts >> nth=0');
+  await p.click('#sort-perf'); await p.waitForTimeout(100);
+  await p.mouse.click(195, 40); await p.waitForTimeout(300);
+  await shot('41-series');
+  await p.evaluate(() => { document.documentElement.dataset.theme = 'light'; }); await shot('41-series-light'); await p.evaluate(() => { document.documentElement.dataset.theme = 'dark'; });
   await p.click('#series-settings-open'); await p.waitForTimeout(250);
+  await p.click('#sort-points'); await p.waitForTimeout(100);
+  const before = await text('.ser-table .prow .pts >> nth=0');
   await p.click('[aria-label="Platz 1 mehr"]'); await p.click('[aria-label="Platz 1 mehr"]'); await p.waitForTimeout(100);
   check('Serie: Platzpunkte anpassbar', (await text('#pt-1')) === '5' && (await text('.ser-table .prow .pts >> nth=0')) !== before);
   check('Serie: Vorschlag wieder herstellbar', await p.isVisible('.pt-reset'));
@@ -751,7 +752,7 @@ const check = (name, ok, detail = '') => { console.log((ok ? '✓ ' : '✗ ') + 
   await p.mouse.click(195, 40); await p.waitForTimeout(300);
   // Serie starten: läuft, steht oben in Serien und auf der Startseite; beenden zeigt die Abschlussseite
   await p.click('#series-resume'); await p.waitForTimeout(150);
-  check('Serie läuft', (await raw('.ser-badge')) === 'Läuft' && await p.isVisible('#series-end'));
+  check('Serie läuft, Beenden steckt in den Einstellungen', (await raw('.ser-badge')) === 'Läuft' && !(await p.isVisible('#series-end')));
   await p.click('[aria-label="Zurück"]'); await p.waitForTimeout(100);
   check('Serien: laufende Serie als Karte', (await raw('#series-live .t b')) === 'Südamerika 2026' && (await raw('#series-live')).includes('führt'));
   await shot('42b-series-live');
@@ -759,6 +760,7 @@ const check = (name, ok, detail = '') => { console.log((ok ? '✓ ' : '✗ ') + 
   check('Startseite zeigt die laufende Serie', await p.isVisible('#series-live'));
   await p.evaluate(() => document.querySelector('#series-live').scrollIntoView({ block: 'center' })); await shot('42b2-home-live');
   await p.click('#series-live'); await p.waitForTimeout(150);
+  await p.click('#series-settings-open'); await p.waitForTimeout(250); await p.evaluate(() => document.querySelector('#series-end').scrollIntoView());
   await p.click('#series-end'); await p.waitForTimeout(250);
   check('Serie beendet: Siegerbild oben statt Banner, Sieger und Auszeichnungen', await p.isVisible('#series-champ-top svg') && !(await p.isVisible('.ser-champ-card .ser-trophy')) && (await raw('.ser-champ')).endsWith('die Serie') && (await raw('.ser-awards')).includes('Meiste Siege'));
   await shot('42c-series-done'); await p.evaluate(() => document.querySelector('.ser-awards').scrollIntoView({ block: 'center' })); await shot('42d-series-awards');
