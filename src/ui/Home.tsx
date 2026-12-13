@@ -101,7 +101,6 @@ export function Home() {
                     <button key={d.template.key} className="row tpl" data-game={d.template.key} onClick={() => act().openGame(d.template)}>
                       <GameIcon icon={GAME_ART[d.template.key].icon} tint={d.tint} />
                       <span className="t"><b>{d.template.name}</b></span>
-                      <Chevron />
                     </button>
                   ))}
                   {templates.filter(t => hit(t.name)).map(t => <OwnRow key={t.key} t={t} />)}
@@ -128,11 +127,11 @@ export function Home() {
             <TileGrid id="game-tiles" isOpen={isOpen} onToggle={toggle} tiles={[
               ...FAMILIES.map((f): TileDef => {
                 const fixed = GAMES.filter(d => d.family === f.id), own = templates.filter(t => familyOf(t) === f.id);
-                return { id: f.id, title: f.label, count: fixed.length + own.length,
+                return { id: f.id, suit: SUIT[f.id], title: f.label, count: fixed.length + own.length,
                   icons: fixed.slice(0, 3).map(d => <GameIcon key={d.template.key} icon={GAME_ART[d.template.key].icon} tint={d.tint} />),
                   body: <>{fixed.map(d => <GameRow key={d.template.key} d={d} />)}{own.map(t => <OwnRow key={t.key} t={t} />)}</> };
               }),
-              { id: 'own', title: tr('Eigenes Spiel', 'Own game'), count: templates.length, listId: 'my-games',
+              { id: 'own', suit: SUIT.own, title: tr('Eigenes Spiel', 'Own game'), count: templates.length, listId: 'my-games',
                 icons: templates.length ? templates.slice(0, 3).map(t => { const ic = ownArt(t.key, t.name, t.params); return <GameIcon key={t.key} icon={ic.icon} tint={ic.tint} />; }) : [<span key="plus" className="plus-ic tile-plus" aria-hidden="true">+</span>],
                 body: <>
                   {templates.map(t => <OwnRow key={t.key} t={t} />)}
@@ -143,13 +142,13 @@ export function Home() {
                 </> },
             ]} />
             <TileGrid id="side-tiles" side isOpen={isOpen} onToggle={toggle} tiles={[
-              { id: 'series', title: lives.length > 1 ? tr('Laufende Serien', 'Running series') : tr('Laufende Serie', 'Running series'), count: lives.length, listId: 'live-list',
+              { id: 'series', suit: SUIT.series, title: lives.length > 1 ? tr('Laufende Serien', 'Running series') : tr('Laufende Serie', 'Running series'), count: lives.length, listId: 'live-list',
                 icons: lives.length ? lives.slice(0, 2).map(e => <span key={e.id} className="ser-bicon" dangerouslySetInnerHTML={{ __html: bannerHtml(e) }} />) : [<TrophyMark key="t" />],
                 body: <>
                   {lives.map((e, i) => <LiveSeries key={e.id} ev={e} first={i === 0} compact />)}
-                  {!lives.length && <button className="row" id="series-go" onClick={() => act().openTab('events')}><span className="t"><b>{tr('Keine Serie läuft', 'No series running')}</b></span><Chevron /></button>}
+                  {!lives.length && <button className="row" id="series-go" onClick={() => act().openTab('events')}><span className="t"><b>{tr('Keine Serie läuft', 'No series running')}</b></span></button>}
                 </> },
-              { id: 'tallies', title: tr('Strichlisten', 'Tallies'), count: tallies.length, listId: 'tally-list', icons: [<TallyMarks key="m" n={5} />], body: <TallyRows /> },
+              { id: 'tallies', suit: SUIT.tallies, title: tr('Strichlisten', 'Tallies'), count: tallies.length, listId: 'tally-list', icons: [<TallyMarks key="m" n={5} />], body: <TallyRows /> },
             ]} />
             </>}
             <Feedback />
@@ -205,7 +204,6 @@ function OwnRow({ t }: { t: Template }) {
     <button className="row tpl" data-own={t.key} onClick={() => act().editTemplate(t)}>
       <GameIcon icon={ic.icon} tint={ic.tint} />
       <span className="t"><b>{t.name}</b><small>{t.params?.resultOnly ? (t.params.unit === 'Platz' ? tr('Platz am Ende', 'Place at the end') : tr('Punkte am Ende', 'Points at the end')) : describeTemplate(t)}</small></span>
-      <Chevron />
     </button>
   );
 }
@@ -218,14 +216,16 @@ function GameRow({ d }: { d: GameDef }) {
     <button className="row tpl" data-game={d.template.key} onClick={() => act().openGame(d.template)}>
       <GameIcon icon={GAME_ART[d.template.key].icon} tint={d.tint} />
       <span className="t"><b>{d.template.name}</b></span>
-      <Chevron />
     </button>
   );
 }
 
 /** leichte Schräglage wie hingelegte Karten */
 const TILT = [-1.2, 1, .8, -.9];
-type TileDef = { id: string; title: string; count: number; listId?: string; icons: React.ReactNode[]; body: React.ReactNode };
+/** jede Kategorie hat ihre eigene Kartenfarbe */
+const SUIT: Record<string, string> = { karten: '♥', wuerfel: '♦', brett: '♣', own: '♠', series: '♥', tallies: '♣' };
+const RED = new Set(['♥', '♦']);
+type TileDef = { id: string; suit?: string; title: string; count: number; listId?: string; icons: React.ReactNode[]; body: React.ReactNode };
 /** Kacheln zu zweit nebeneinander; eine offene Kachel bleibt stehen, ihre Liste geht unter der Reihe auf */
 function TileGrid({ id, side, tiles, isOpen, onToggle }: { id: string; side?: boolean; tiles: TileDef[]; isOpen: (id: string) => boolean; onToggle: (id: string) => void }) {
   const rows: TileDef[][] = [];
@@ -236,7 +236,7 @@ function TileGrid({ id, side, tiles, isOpen, onToggle }: { id: string; side?: bo
         {row.map(t => (
           <div key={t.id} className="tile-card" style={{ '--tilt': `${TILT[tiles.indexOf(t) % TILT.length]}deg` } as React.CSSProperties}>
             <button className={'tile-head' + (isOpen(t.id) ? ' on' : '')} id={`grp-${t.id}`} aria-expanded={isOpen(t.id)} onClick={() => onToggle(t.id)}>
-              {t.count > 0 && <span className="grp-count">{t.count}</span>}
+              {t.count > 0 && <span className={'grp-count' + (RED.has(t.suit ?? '') ? ' red' : '')} data-suit={t.suit ?? '♦'}>{t.count}</span>}
               <span className="tile-icons" aria-hidden="true">{t.icons}</span>
               <span className="tile-title">{t.title}</span>
             </button>

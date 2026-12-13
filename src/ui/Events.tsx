@@ -25,7 +25,7 @@ export function LiveSeries({ ev, first = true, compact = false }: { ev: GameEven
       <span className="t">{!compact && <small>{tr('Läuft', 'Running')}</small>}<b>{ev.name}</b>
         <span className="sub">{lg ? leagueStatus(ev, games) + (lead ? tr(`, ${lead.name} führt`, `, ${lead.name} leads`) : '') : games.length ? plural(games.length, 'Partie', 'Partien', 'game', 'games') + (lead ? tr(`, ${lead.name} führt`, `, ${lead.name} leads`) : '') : tr('Noch keine Partien', 'No games yet')}</span></span>
       {lead && <Avatar p={lead} />}
-      <Chevron />
+      {!compact && <Chevron />}
     </button>
   );
 }

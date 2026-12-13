@@ -38,7 +38,6 @@ export function TallyRows() {
           <button key={t.id} className="row tally-row" onClick={() => act().openTally(t.id)}>
             <span className="tally-duo">{ps.slice(0, 3).map((p, i) => <Avatar key={i} p={p} />)}</span>
             <span className="t"><b>{t.name || nameList(ps.map(p => p.name))}</b><small className="num">{c.join(tr(' zu ', ' to '))}</small></span>
-            <Chevron />
           </button>
         );
       })}

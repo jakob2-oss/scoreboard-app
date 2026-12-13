@@ -317,7 +317,8 @@ export function createStore(repo: Repo, clock: Clock = realClock, prefs: Prefs =
     /** Aus der Partie zurück: Turnier-Partien führen zu ihrem Turnier, alle anderen zum Start */
     leaveGame() {
       const id = tournamentOf(state.game);
-      if (id) set({ screen: 'series', series: { id, sort: 'perf' }, detail: null, pad: false, sheet: null, edit: null, editKey: null });
+      // die Partie bleibt nicht auf dem Zurück-Stapel, sonst führt Zurück im Turnier wieder in die Partie
+      if (id) { set({ screen: 'series', series: { id, sort: 'perf' }, detail: null, pad: false, sheet: null, edit: null, editKey: null }); stack = stack.filter(v => v.screen !== 'game'); }
       else actions.goHome();
     },
 
