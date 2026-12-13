@@ -918,7 +918,7 @@ td.cell.wzc.turn { box-shadow: inset 0 0 0 2px var(--acc-l); background: color-m
 .people-add { margin-bottom: 14px; }
 
 /* ---------------------------------------------------------------- Titelseite nach dem Abend */
-.front-ov { position: fixed; inset: 0; z-index: 60; background: var(--bg); display: flex; flex-direction: column; padding: max(10px, env(safe-area-inset-top)) 16px max(14px, env(safe-area-inset-bottom)); }
+.front-ov { position: fixed; inset: 0; z-index: 60; background: var(--bg); display: flex; flex-direction: column; padding: max(10px, var(--safe-top)) 16px max(14px, var(--safe-bottom)); }
 .front-top { display: flex; align-items: center; gap: 10px; }
 .front-top .front-seg { flex: 1; }
 .front-top .ghost { visibility: hidden; }

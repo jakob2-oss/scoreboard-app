@@ -10,6 +10,9 @@ body {
 button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; touch-action: manipulation; }
 button:focus-visible, input:focus-visible { outline: 3px solid var(--sky); outline-offset: 2px; }
 button:disabled { cursor: default; }
+/* Abstand zu Statusleiste, Dynamic Island und Home-Leiste. Im Browser meist 0, in der iPhone-App reicht die Seite bis unter die Statusleiste */
+:root { --safe-top: env(safe-area-inset-top, 0px); --safe-bottom: env(safe-area-inset-bottom, 0px); }
+#root { padding-top: var(--safe-top); padding-bottom: var(--safe-bottom); }
 .screen { height: 100%; display: flex; flex-direction: column; background: var(--bg); }
 .gutter { padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
 .scroll { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; min-height: 0; }
@@ -220,7 +223,7 @@ table.grid { border-collapse: separate; border-spacing: 0; min-width: 100%; user
 .scrim { position: fixed; inset: 0; background: var(--scrim); z-index: 20; }
 .bsheet {
   position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; background: var(--bg); border-radius: var(--r-lg) var(--r-lg) 0 0;
-  border-top: 0; padding-bottom: calc(12px + env(safe-area-inset-bottom, 0px)); max-height: 88%; overflow-y: auto;
+  border-top: 0; padding-bottom: calc(12px + var(--safe-bottom)); max-height: 88%; overflow-y: auto;
   padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
   animation: up .24s cubic-bezier(.2, .9, .3, 1.2);
 }
@@ -268,7 +271,7 @@ table.grid { border-collapse: separate; border-spacing: 0; min-width: 100%; user
 .prow .pts { font-family: var(--f-num); font-size: 22px; font-weight: 500; }
 
 .toast {
-  position: fixed; left: 50%; transform: translateX(-50%); top: calc(60px + env(safe-area-inset-top, 0px)); z-index: 50;
+  position: fixed; left: 50%; transform: translateX(-50%); top: calc(60px + var(--safe-top)); z-index: 50;
   background: var(--surface); color: var(--fg); border: 0; box-shadow: var(--stick);
   padding: 9px 18px; border-radius: 999px; font-family: var(--f-display); font-size: 15px; font-weight: 500; white-space: nowrap;
 }
