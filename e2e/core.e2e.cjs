@@ -1240,6 +1240,7 @@ const check = (name, ok, detail = '') => { console.log((ok ? '✓ ' : '✗ ') + 
     await p.click('#lg-schedule .lg-fix:not(.done) >> nth=0'); await p.waitForTimeout(150);
     if (i === 0) {
       // Duell spielen: Zurück führt in die Liga, gespeichert zählt es; das nächste Duell bietet dasselbe Spiel an
+      const lgLast = await p.evaluate(k => localStorage.getItem(k), 'pz:lastPlayers');
       check('Liga: ohne gespielte Partie alle Spiele zur Wahl', !(await p.isVisible('#lg-play-last')) && (await p.locator('#lg-fixture .tn-game').count()) > 0);
       await p.click('#lg-fixture .tn-game >> text=Monopoly'); await p.waitForTimeout(300);
       await p.click('#s-game [aria-label="Zur Serie"]'); await p.waitForTimeout(300);
@@ -1258,6 +1259,7 @@ const check = (name, ok, detail = '') => { console.log((ok ? '✓ ' : '✗ ') + 
       await p.click('#lg-played .ser-game'); await p.waitForTimeout(250);
       await p.click('#hist-delete'); await p.click('.hist-del .confirm-row .yes'); await p.waitForTimeout(300);
       check('Liga: gelöschte Partie öffnet das Duell wieder', (await p.locator('#lg-schedule .lg-fix.done').count()) === 0);
+      await p.evaluate(([k, v]) => { if (v) localStorage.setItem(k, v); }, ['pz:lastPlayers', lgLast]);
       await p.click('#lg-all'); await p.waitForTimeout(150);
       await p.evaluate(() => window.scrollTo(0, 0));
       await p.click('#lg-schedule .lg-fix:not(.done) >> nth=0'); await p.waitForTimeout(150);
