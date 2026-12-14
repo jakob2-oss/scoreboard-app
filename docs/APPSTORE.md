@@ -150,3 +150,23 @@ score,scorekeeper,game night,card game,dice,wizard,yahtzee,phase 10,skat,rummy,t
 - **Mitgliedschaft** (99 € im Jahr) verlängern: läuft sie aus, verschwindet die App aus dem Store.
 - **Neue Funktionen mit Daten** (Konto, Online-Sync, Analyse, Werbung) ändern die Angaben zum App-Datenschutz
   und die Datenschutzseite. Vor so einer Änderung beides anpassen.
+
+## Rückfrage der Prüfung (14.12.2026, Richtlinie 2.1, Information Needed)
+Apple wollte eine Bildschirmaufnahme vom echten Gerät und Antworten auf sieben Fragen.
+Die Antwort steht auch im Feld „Notizen“ unter „Informationen zur App-Prüfung“, damit sie bei Updates dabei ist.
+
+```
+1. Screen recording: attached (iPhone, latest iOS). It starts with launching the app and shows the typical flow: choosing a game, adding players, entering scores round by round, finishing the game, the winner screen, game history and player profiles. The app has no account registration or login, no user-generated content shared with others, and no paid content.
+
+2. Purpose and audience: Oina no? is a digital score sheet for board and card game nights with friends and family. Instead of pen and paper, players enter their points per round; the app knows the scoring rules of common games (e.g. Yahtzee, Rummy, Phase 10, Skat, Doppelkopf, Schafkopf), adds everything up, shows who is ahead and celebrates the winner. Series over several evenings, simple tournaments, player profiles with head-to-head records and tally lists are included. Target audience: people of all ages who play board and card games together.
+
+3. Setup and main features: no setup, login or sample files needed. Open the app, tap a game (for example "Kniffel"/"Yahtzee") or "Schnelles Spiel"/"Quick game", add two or more player names, start, enter points for each round, then tap "Beenden"/"Finish" to see the result. History, series and player statistics are in the tabs at the bottom. The app is available in German and English (follows the device language).
+
+4. External services: none. The app works completely offline. All data is stored locally on the device. There are no analytics, ads, accounts, payment processors or AI services. The only system features used are the iOS share sheet, haptic feedback and local file storage for backups.
+
+5. Regional differences: none. The app works the same in all regions.
+
+6. Regulated industry / third-party material: not applicable. The app does not operate in a regulated industry. Game names are used only to identify which game is being scored; the app contains no rules texts, artwork or other material from these games and is not affiliated with their publishers.
+
+7. In-App Purchase: none. The app is completely free, with no purchases or subscriptions.
+```
