@@ -65,10 +65,10 @@ export function GameScreen() {
   };
   useEffect(() => () => window.clearTimeout(settle.current), []);
 
-  // Platz für den Ziffernblock im Bottom-Sheet freihalten
+  // Platz für den Ziffernblock im Bottom-Sheet freihalten (die Home-Leiste hält #root schon frei, das Blatt reicht darüber)
   useLayoutEffect(() => {
     const el = screenRef.current; if (!el) return;
-    el.style.paddingBottom = s.pad && padRef.current ? padRef.current.offsetHeight + 'px' : '';
+    el.style.paddingBottom = s.pad && padRef.current ? `max(0px, calc(${padRef.current.offsetHeight}px - var(--safe-bottom)))` : '';
   });
 
   const wizBlock = isBids(g) && entryMode(g.game.rules.key) === 'block';
