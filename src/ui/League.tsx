@@ -7,7 +7,7 @@ import { Avatar } from './Avatar';
 import { Crown } from './icons';
 import { GameIcon } from './GamePage';
 import { iconFor, nameList, playerOf } from './lookup';
-import { gamesFor } from './Tournament';
+import { gamesFor, lastGameOf } from './Tournament';
 
 /** Teilnehmer wählen; neue Namen werden gleich angelegt */
 function PlayerPick({ sel, setSel }: { sel: string[]; setSel: (f: (s: string[]) => string[]) => void }) {
@@ -121,27 +121,34 @@ export function LeagueView({ ev }: { ev: GameEvent }) {
 }
 
 function FixtureRow({ f, onOpen }: { f: Fixture; onOpen: () => void }) {
-  const { players } = useApp();
+  const { players, game, parked } = useApp();
   const pa = playerOf(players, f.a), pb = playerOf(players, f.b);
+  // Läuft für das Duell eine Partie, führt es direkt dorthin zurück
+  const running = !f.result ? [game, ...parked].find(x => x?.game.matchId === f.id) : undefined;
   return (
-    <button className={'row lg-fix' + (f.result ? ' done' : '')} onClick={onOpen}>
+    <button className={'row lg-fix' + (f.result ? ' done' : '')} onClick={() => (running ? act().resume(running.game.id) : onOpen())}>
       <span className={'lg-side' + (f.result === 'a' ? ' won' : f.result === 'b' ? ' out' : '')}><Avatar p={pa} /><b>{pa.name}</b></span>
-      <small className="lg-vs">{f.result === 'draw' ? tr('Remis', 'Draw') : f.result ? '' : tr('gegen', 'vs.')}</small>
+      <small className={'lg-vs' + (running ? ' tn-live' : '')}>{f.result === 'draw' ? tr('Remis', 'Draw') : f.result ? '' : running ? tr('Weiter', 'Resume') : tr('gegen', 'vs.')}</small>
       <span className={'lg-side r' + (f.result === 'b' ? ' won' : f.result === 'a' ? ' out' : '')}><b>{pb.name}</b><Avatar p={pb} /></span>
     </button>
   );
 }
 
-/** Spiel wählen: alle Spiele, die zur Spielerzahl passen */
-function GameGrid({ n, onPick }: { n: number; onPick: (t: Template) => void }) {
-  const { templates } = useApp();
-  return (
-    <div className="tn-games">
-      {gamesFor(templates).filter(t => t.players.min <= n && t.players.max >= n).map(t => { const ic = iconFor(t.params?.base ?? t.key, t.name); return (
+/** Spiel wählen: das zuletzt in der Liga gespielte gleich als Knopf, die übrigen passenden dahinter */
+function GameGrid({ ev, n, onPick }: { ev: GameEvent; n: number; onPick: (t: Template) => void }) {
+  const { templates, history } = useApp();
+  const fits = (t: Template) => t.players.min <= n && t.players.max >= n;
+  const last = lastGameOf(history, ev.id, gamesFor(templates), fits);
+  const [more, setMore] = useState(!last);
+  return <>
+    {last && <button className="primary tn-play" id="lg-play-last" onClick={() => onPick(last)}>{tr(`${shown(last.name)} spielen`, `Play ${shown(last.name)}`)}</button>}
+    {last && !more && <button className="text-btn" id="lg-other-game" onClick={() => setMore(true)}>{tr('Anderes Spiel', 'Other game')}</button>}
+    {more && <div className="tn-games">
+      {gamesFor(templates).filter(t => fits(t) && t.key !== last?.key).map(t => { const ic = iconFor(t.params?.base ?? t.key, t.name); return (
         <button key={t.key} className="tn-game" onClick={() => onPick(t)}><GameIcon icon={ic.icon} tint={ic.tint} /><span>{shown(t.name)}</span></button>
       ); })}
-    </div>
-  );
+    </div>}
+  </>;
 }
 
 /** Duell im Spielplan: spielen, Ergebnis von Hand, Gegner tauschen, verlegen, löschen; gespielt: zurücknehmen */
@@ -150,7 +157,7 @@ function FixtureSheet({ ev, f, onClose }: { ev: GameEvent; f: Fixture; onClose: 
   const na = playerOf(players, f.a).name, nb = playerOf(players, f.b).name;
   const set = (r: Fixture['result']) => { act().leagueFixture(ev.id, f.id, r ?? null); onClose(); };
   const l = ev.league!, targets = moveTargets(l, f.id), last = scheduleDays(l.schedule ?? []), swaps = swapTargets(l, f.id);
-  const [who, setWho] = useState<string | null>(null);
+  const [who, setWho] = useState<string | null>(null), [sure, setSure] = useState(false);
   return (
     <>
       <div className="scrim" onClick={onClose} />
@@ -160,7 +167,7 @@ function FixtureSheet({ ev, f, onClose }: { ev: GameEvent; f: Fixture; onClose: 
           <h3>{tr(`${na} gegen ${nb}`, `${na} vs. ${nb}`)}</h3>
           <div className="eyebrow">{tr(`Spieltag ${f.day}`, `Matchday ${f.day}`)}</div>
           {!f.result && <>
-            <GameGrid n={2} onPick={t => { onClose(); act().leaguePlay(ev.id, [f.a, f.b], t, f.id); }} />
+            <GameGrid ev={ev} n={2} onPick={t => { onClose(); act().leaguePlay(ev.id, [f.a, f.b], t, f.id); }} />
             <div className="eyebrow">{tr('Ergebnis von Hand', 'Result by hand')}</div>
             <div className="chips" id="lg-result">
               <button className="chip" onClick={() => set('a')}>{tr(`${na} gewinnt`, `${na} wins`)}</button>
@@ -178,7 +185,11 @@ function FixtureSheet({ ev, f, onClose }: { ev: GameEvent; f: Fixture; onClose: 
                 {targets.map(d => <button key={d} className="chip" onClick={() => { act().leagueMove(ev.id, f.id, d); onClose(); }}>{d > last ? tr('Neuer Spieltag', 'New matchday') : tr(`Spieltag ${d}`, `Matchday ${d}`)}</button>)}
               </div>
             </>}
-            <div className="menu-list hist-del"><button className="warn" id="lg-drop" onClick={() => { act().leagueDrop(ev.id, f.id); onClose(); }}>{tr('Duell löschen', 'Delete duel')}</button></div>
+            <div className="menu-list hist-del">
+              {!sure
+                ? <button className="warn" id="lg-drop" onClick={() => setSure(true)}>{tr('Duell löschen', 'Delete duel')}</button>
+                : <div className="confirm-row"><button className="no" onClick={() => setSure(false)}>{tr('Abbrechen', 'Cancel')}</button><button className="yes" id="lg-drop-yes" onClick={() => { act().leagueDrop(ev.id, f.id); onClose(); }}>{tr('Wirklich löschen', 'Delete for good')}</button></div>}
+            </div>
           </>}
           {f.result && <>
             <p className="lg-result">{f.result === 'draw' ? tr('Unentschieden', 'Draw') : tr(`${f.result === 'a' ? na : nb} gewinnt`, `${f.result === 'a' ? na : nb} wins`)}</p>

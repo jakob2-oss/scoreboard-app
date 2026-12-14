@@ -1,5 +1,5 @@
 import { shown, tr, ordinal } from '../i18n';
-import type { Category, End, Entry, Game, Player, Round, SheetRow, SplitField, Template } from '../model/types';
+import type { Category, End, Entry, Game, Player, QuickKey, Round, SheetRow, SplitField, Template } from '../model/types';
 import type { Clock } from '../lib/id';
 import { wizardOrder, wizardRounds, wizardScore } from '../rules/wizard';
 import { distinctColors } from '../lib/color';
@@ -378,6 +378,15 @@ export function fieldOf(s: GameState, roundId: string, playerId: string, field: 
   if (!e) return null;
   const v = (e.values as Record<string, unknown>)[field];
   return typeof v === 'number' ? v : null;
+}
+
+/** Schnelltaste „Raus“: setzt 0 und beendet die Eingabe des Spielers (keine Zahl, kein Platz) */
+export const isOutKey = (k: QuickKey) => k.op === 'set' && k.v === 0 && !/^\d/.test(k.label);
+
+/** Ist in dieser Runde schon ein anderer Spieler raus (hat 0)? Dann braucht es „Raus“ nicht mehr. */
+export function someoneOut(s: GameState, ref: string, playerId: string): boolean {
+  if (ref === 'new' || isCats(s)) return false;
+  return seated(s).some(p => p.id !== playerId && scoreOf(s, ref, p.id) === 0);
 }
 
 export function scoreOf(s: GameState, roundId: string, playerId: string): number | null {

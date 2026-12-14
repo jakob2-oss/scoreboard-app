@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { addFixture, currentDay, leagueMoves, leagueTable, migrateEvent, moveFixture, moveTargets, planDone, recordFixture, removeFixture, restDay, roundRobin, scheduleDays, setFixture, setTwice, swapFixture, swapTargets, type League } from './league';
+import { addFixture, currentDay, dropFixtureGame, leagueMoves, leagueTable, migrateEvent, moveFixture, moveTargets, planDone, recordFixture, removeFixture, restDay, roundRobin, scheduleDays, setFixture, setTwice, swapFixture, swapTargets, type League } from './league';
 
 const uidGen = () => { let n = 0; return () => 'f' + (++n); };
 
@@ -112,5 +112,18 @@ describe('Alte Ligen werden zur Serie', () => {
     expect(free).toMatchObject({ kind: 'serie', league: null });
     const serie = { id: 'S', kind: 'serie' };
     expect(migrateEvent(serie)).toBe(serie);
+  });
+});
+
+describe('Partie fällt weg', () => {
+  it('öffnet das Duell wieder, andere bleiben', () => {
+    let l: League = { players: ['a', 'b', 'c'], schedule: roundRobin(['a', 'b', 'c'], false, uidGen()) };
+    const [f1, f2] = l.schedule!;
+    l = recordFixture(l, f1.id, 'g1', [{ playerId: f1.a, place: 1 }, { playerId: f1.b, place: 2 }]);
+    l = recordFixture(l, f2.id, 'g2', [{ playerId: f2.a, place: 2 }, { playerId: f2.b, place: 1 }]);
+    const d = dropFixtureGame(l, 'g1');
+    expect(d.schedule!.find(f => f.id === f1.id)!.result).toBeNull();
+    expect(d.schedule!.find(f => f.id === f2.id)!.result).toBe('b');
+    expect(dropFixtureGame(l, 'gx')).toBe(l);
   });
 });

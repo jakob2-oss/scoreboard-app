@@ -15,7 +15,7 @@ import { rivalStory } from '../game/frontpage';
 import { findMatch } from '../game/bracket';
 import { RecordCards, recordOpts } from './Records';
 import { names } from './Home';
-import { isResultOnly, needsPages, isTable, isCats as isCatsS, unitOf, hasPhases, phasesDone, phaseIn, liveRounds, fieldsOf, fieldOf, fieldLabel, gebotOf, isNoteField, anyScore, ranking, roundNumber, scoreOf, seated, totals, type GameState, membersOf, isLives, isTokens, tokenState, playedRounds, blockEntry, zeroWins, roundWins } from '../game/engine';
+import { isResultOnly, needsPages, isTable, isCats as isCatsS, unitOf, hasPhases, phasesDone, phaseIn, liveRounds, fieldsOf, fieldOf, fieldLabel, gebotOf, isNoteField, anyScore, ranking, roundNumber, scoreOf, seated, totals, type GameState, membersOf, isLives, isTokens, tokenState, playedRounds, blockEntry, zeroWins, roundWins, isOutKey, someoneOut } from '../game/engine';
 import { fmt, onColor } from '../lib/color';
 import { RaceChart } from './RaceChart';
 import { stepsOf } from '../game/templates';
@@ -88,11 +88,13 @@ export const PadSheet = forwardRef<HTMLDivElement, { g: GameState; edit: Edit; k
             <button id="out-2" className={short ? 'suggest' : ''} onClick={() => a.binokelOut(2)}>{tr('Verfehlt', 'Bid missed')} <b>−{bid!.gebot * 2}</b></button>
           </div>}
           <div className="quick pad-quick">
-            {keys.map(k => <button key={k.label} className={k.label.length > 3 ? 'wide' : ''}
+            {keys.filter(k => !(isOutKey(k) && someoneOut(g, edit.ref, p.id))).map(k => <button key={k.label} className={k.label.length > 3 ? 'wide' : ''}
               onClick={() => {
                 if (k.op === 'add') a.add(k.v); else if (k.op === 'mul') a.mul(k.v); else if (k.op === 'rest') a.rest(); else a.setValue(k.v);
                 // Wer bei Phase 10 raus ist, hat seine Phase geschafft
                 if (phaseNo > 0 && k.op === 'set' && k.v === 0 && !phaseOk) a.togglePhase();
+                // Raus ist fertig eingetragen: gleich weiter zum Nächsten
+                if (isOutKey(k)) a.next();
               }}>{shown(k.label)}</button>)}
           </div>
           <div className="keys">

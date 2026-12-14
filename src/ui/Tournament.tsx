@@ -19,6 +19,16 @@ const shuffle = <T,>(a: T[]) => { const b = [...a]; for (let i = b.length - 1; i
 /** Spiele für Turniere: feste Spiele mit Spielart und eigene Spiele */
 export const gamesFor = (templates: Template[]): Template[] => [...GAMES.filter(d => d.family).map(d => d.template), ...templates];
 
+/** Zuletzt in dieser Serie gespieltes Spiel, das zur Spielerzahl passt: gleich wieder anbieten */
+export function lastGameOf(history: { eventId?: string | null; key: string }[], eventId: string, list: Template[], fits: (t: Template) => boolean): Template | undefined {
+  for (const h of history) {
+    if (h.eventId !== eventId) continue;
+    const t = list.find(x => x.key === h.key);
+    if (t && fits(t)) return t;
+  }
+  return undefined;
+}
+
 /** Turnier anlegen: Teilnehmer, Format, Spiel, Einteilung (ausgelost oder von Hand im Blatt), Vorschau der ersten Runde */
 export function TournamentSetup({ ev }: { ev: GameEvent }) {
   const { players } = useApp();
@@ -258,7 +268,9 @@ function MatchSheet({ ev, b, m, title, onClose, onGame }: { ev: GameEvent; b: Br
   const px = pair !== null ? m.pairs?.[pair] : undefined, seat = px ? [px.a, px.b] : undefined;
   // Spiele, die zur Zahl am Tisch passen; das Standardspiel nur, wenn es passt (Präsident braucht drei)
   const n = m.pairs ? 2 : m.players.length, fits = (t: Template) => t.players.min <= n && t.players.max >= n;
-  const fixed = b.game ? gamesFor(templates).find(t => t.key === b.game) : undefined, fixedGame = fixed && fits(fixed) ? fixed : undefined;
+  // Ohne festes Spiel: das zuletzt im Turnier gespielte, das passt
+  const fixed = b.game ? gamesFor(templates).find(t => t.key === b.game) : undefined;
+  const fixedGame = fixed && fits(fixed) ? fixed : lastGameOf(history, ev.id, gamesFor(templates), fits);
   const [more, setMore] = useState(!fixedGame);
   const others: Template[] = gamesFor(templates).filter(t => t.key !== fixedGame?.key && fits(t));
   const cands = swapCandidates(b, m.id), [swapOpen, setSwapOpen] = useState(false), [pick, setPick] = useState<string | null>(m.players.length === 1 ? m.players[0] : null);
