@@ -37,7 +37,9 @@ export default defineConfig(({ mode }) => {
         ]
       },
       workbox: {
-        globPatterns: ['**/*.{js,css,html,svg,png,woff2}']
+        globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
+        // Datenschutzseiten nie durch die App ersetzen, auch nicht aus einem alten Zwischenspeicher
+        navigateFallbackDenylist: [/datenschutz\.html$/, /privacy\.html$/]
       }
     })
   ],
