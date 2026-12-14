@@ -90,10 +90,9 @@ export const PadSheet = forwardRef<HTMLDivElement, { g: GameState; edit: Edit; k
           <div className="quick pad-quick">
             {keys.filter(k => !(isOutKey(k) && someoneOut(g, edit.ref, p.id))).map(k => <button key={k.label} className={k.label.length > 3 ? 'wide' : ''}
               onClick={() => {
+                // Raus ist fertig eingetragen (bei Phase 10 mit Haken): gleich weiter zum Nächsten
+                if (isOutKey(k) && !isCatsS(g)) { a.markOut(); return; }
                 if (k.op === 'add') a.add(k.v); else if (k.op === 'mul') a.mul(k.v); else if (k.op === 'rest') a.rest(); else a.setValue(k.v);
-                // Wer bei Phase 10 raus ist, hat seine Phase geschafft
-                if (phaseNo > 0 && k.op === 'set' && k.v === 0 && !phaseOk) a.togglePhase();
-                // Raus ist fertig eingetragen: gleich weiter zum Nächsten
                 if (isOutKey(k)) a.next();
               }}>{shown(k.label)}</button>)}
           </div>

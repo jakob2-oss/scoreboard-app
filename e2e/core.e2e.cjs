@@ -413,6 +413,11 @@ const check = (name, ok, detail = '') => { console.log((ok ? '✓ ' : '✗ ') + 
   await p.click('#pad [aria-label="Ziffernblock schließen"]');
   await p.click('#mode-switch'); await p.waitForTimeout(400);
   check('Phase 10: Haken auch auf der Spielerseite', (await p.getAttribute('section[aria-label="Anna"] #phase-toggle', 'aria-pressed')) === 'true');
+  // Raus auf der Spielerseite: Phase abgehakt, gleich weiter, beim Nächsten keine Raus-Taste mehr
+  await p.click('section[aria-label="Anna"] #phase-toggle'); await p.waitForTimeout(150);
+  await p.click('section[aria-label="Anna"] .pp-panel .quick button >> text="Raus"'); await p.waitForTimeout(400);
+  check('Phase 10 Spielerseite: Raus hakt ab und springt zu Ben', (await page()) === 1 && (await p.getAttribute('section[aria-label="Anna"] #phase-toggle', 'aria-pressed')) === 'true', String(await page()));
+  check('Phase 10 Spielerseite: Ben ohne Raus', (await p.locator('section[aria-label="Ben"] .pp-panel .quick button >> text="Raus"').count()) === 0);
   // Mehrere Partien gleichzeitig: Phase 10 parken, Uno starten, zurück zu Phase 10
   await p.click('#s-game [aria-label="Zum Start"]'); await p.click('[data-game="uno"]'); await p.click('#quick-start'); await p.waitForTimeout(300);
   check('zweite Partie startet ohne Nachfrage', (await raw('#s-game')).includes('Uno'));
@@ -1135,6 +1140,27 @@ const check = (name, ok, detail = '') => { console.log((ok ? '✓ ' : '✗ ') + 
   await p.click('#s-game [aria-label="Menü"]'); await p.click('.bsheet button.warn >> text=Partie verwerfen'); await p.click('.confirm-row .yes'); await p.waitForTimeout(250);
   await p.click('#series-settings-open'); await p.waitForTimeout(250); await p.evaluate(() => document.querySelector('#series-delete').scrollIntoView());
   await p.click('#series-delete'); await p.click('#series-delete-yes'); await p.waitForTimeout(300);
+  // Best of 3 ohne festes Spiel: erst Spielauswahl, dann das zuletzt gespielte als Knopf; Oina no am offenen Tisch zählt weiter
+  if (await p.isVisible('#series-create')) await p.click('#series-create');
+  await p.click('#kind-turnier'); await p.fill('#series-name', 'Bestof'); await p.click('#series-start'); await p.waitForTimeout(300);
+  for (const n of ['Ana', 'Ben']) await p.click(`#tn-setup .chip >> text="${n}"`);
+  await p.click('#tn-duel'); await p.click('#tn-bo-3'); await p.click('#tn-free'); await p.click('#tn-start'); await p.waitForTimeout(300);
+  const bo = '.tn-round >> nth=0 >> .tn-match >> nth=0';
+  const mono = async (winner, after) => { await p.locator('.res-row', { hasText: winner }).click(); await p.waitForTimeout(250); await p.click('#evaluate'); await p.waitForTimeout(250); await p.click(after); await p.waitForTimeout(400); };
+  await p.click(bo); await p.waitForTimeout(150);
+  check('Best of: ohne Partie alle Spiele zur Wahl', !(await p.isVisible('#tn-play-default')) && (await p.locator('#tn-match .tn-game').count()) > 0);
+  await p.click('#tn-match .tn-game >> text=Monopoly'); await p.waitForTimeout(300);
+  await mono('Ana', '.bsheet .pad-actions .primary');
+  await p.click(bo); await p.waitForTimeout(150);
+  check('Best of: zuletzt gespieltes Spiel als Knopf', /^monopoly spielen$/i.test(await text('#tn-play-default')) && !(await p.isVisible('#tn-match .tn-game')));
+  await shot('52s-tn-last-game');
+  await p.click('#tn-play-default'); await p.waitForTimeout(300);
+  await mono('Ben', '#oina-no');
+  check('Best of: Oina no am offenen Tisch gehört zum Turnier', await p.isVisible('#s-game [aria-label="Zum Turnier"]'));
+  await mono('Ana', '.bsheet .pad-actions .primary');
+  check('Best of: dritte Partie entscheidet, Ana gewinnt', await p.isVisible('#tn-champ') && (await text('#tn-champ')).includes('Ana'), await text('#s-series').catch(() => ''));
+  await p.click('#series-settings-open'); await p.waitForTimeout(250); await p.evaluate(() => document.querySelector('#series-delete').scrollIntoView());
+  await p.click('#series-delete'); await p.click('#series-delete-yes'); await p.waitForTimeout(300);
   await p.evaluate(([k, v]) => { if (v) localStorage.setItem(k, v); }, ['pz:lastPlayers', lastSel]);   // zuletzt Gewählte wie vorher
 
   // Duelle mit allen Plätzen: Spiel um Platz 3
@@ -1259,6 +1285,13 @@ const check = (name, ok, detail = '') => { console.log((ok ? '✓ ' : '✗ ') + 
       await p.click('#lg-played .ser-game'); await p.waitForTimeout(250);
       await p.click('#hist-delete'); await p.click('.hist-del .confirm-row .yes'); await p.waitForTimeout(300);
       check('Liga: gelöschte Partie öffnet das Duell wieder', (await p.locator('#lg-schedule .lg-fix.done').count()) === 0);
+      // Partie verwerfen führt ebenfalls zurück in die Liga
+      await p.evaluate(() => window.scrollTo(0, 0));
+      await p.click('#lg-schedule .lg-fix:not(.done) >> nth=0'); await p.waitForTimeout(150);
+      await p.click('#lg-fixture .tn-game >> text=Monopoly'); await p.waitForTimeout(300);
+      await p.click('#s-game [aria-label="Menü"]'); await p.click('.bsheet button.warn >> text=Partie verwerfen'); await p.click('.confirm-row .yes'); await p.waitForTimeout(300);
+      check('Liga: Verwerfen führt in die Liga', await p.isVisible('#lg-schedule'));
+      await p.evaluate(() => document.querySelector('#lg-schedule').scrollIntoView({ block: 'start' })); await shot('54e3-plan-played');
       await p.evaluate(([k, v]) => { if (v) localStorage.setItem(k, v); }, ['pz:lastPlayers', lgLast]);
       await p.click('#lg-all'); await p.waitForTimeout(150);
       await p.evaluate(() => window.scrollTo(0, 0));

@@ -828,7 +828,7 @@ function Keypad({ g, edit, canUndo }: { g: GameState; edit: Edit; canUndo: boole
       ) : <div className="quick">
         {(isCats(g) ? catKeys(g, edit.ref) : (splitKeys ?? quickKeys(g)).filter(k => !(isOutKey(k) && someoneOut(g, edit.ref, edit.playerId)))).map(k => (
           <button key={k.label} className={k.label.length > 3 || ((k.op === 'set' || k.op === 'rest') && k.label.length > 2) ? 'strike wide' : k.v < 0 ? 'strike' : ''}
-            onClick={() => { if (k.op === 'add') a.add(k.v); else if (k.op === 'mul') a.mul(k.v); else if (k.op === 'rest') a.rest(); else a.setValue(k.v); if (isOutKey(k) && !isCats(g)) a.next(); }}>{shown(k.label)}</button>
+            onClick={() => { if (isOutKey(k) && !isCats(g)) a.markOut(); else if (k.op === 'add') a.add(k.v); else if (k.op === 'mul') a.mul(k.v); else if (k.op === 'rest') a.rest(); else a.setValue(k.v); }}>{shown(k.label)}</button>
         ))}
       </div>}
       <div className="keys pp-keys">
