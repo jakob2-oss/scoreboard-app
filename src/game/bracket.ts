@@ -10,8 +10,10 @@ import type { Award } from './stats';
  */
 /** pts: Platzsumme je Spieler (nur in der Gruppenphase) */
 export interface Match { id: string; players: string[]; games: string[]; wins: Record<string, number>; winners: string[] | null; bye?: boolean; group?: boolean; pts?: Record<string, number>; tier?: number; pairs?: Pair[] }
-/** Gruppe mit Duellen: jede Paarung einmal; w: Sieger (null bei Unentschieden), game: die Partie */
+/** Gruppe mit Duellen: jede Paarung einmal; w: Sieger (null bei Unentschieden), game: die Partie (fehlt, wenn von Hand eingetragen) */
 export interface Pair { a: string; b: string; w?: string | null; game?: string }
+/** Paarung entschieden: gespielt oder von Hand eingetragen */
+export const pairDone = (p: Pair) => !!p.game || p.w !== undefined;
 export interface BracketRound { matches: Match[] }
 /** Gruppenphase: Zahl der Gruppen, Partien je Gruppe, Weiterkommende je Gruppe */
 export interface GroupStage { count: number; games: number; advance: number; duels?: boolean }
@@ -84,6 +86,8 @@ export function pairsOf(ids: string[]): Pair[] {
 }
 /** Partien einer Gruppe: mit Duellen jede Paarung, sonst die eingestellte Zahl gemeinsamer Partien */
 export const groupGames = (b: Bracket, m: Match) => m.pairs?.length ?? b.groups?.games ?? 1;
+/** Schon gespielte Partien einer Gruppe (mit Duellen: entschiedene Paarungen, auch von Hand) */
+export const groupPlayed = (m: Match) => (m.pairs ? m.pairs.filter(pairDone).length : m.games.length);
 
 /** Name einer Gruppe: A, B, C … */
 export const groupLetter = (i: number) => String.fromCharCode(65 + i);
@@ -184,16 +188,21 @@ function dependents(b: Bracket, matchId: string): Match[] {
 /** Ist ein Turnier ganz fertig: alle Tische entschieden und ein Sieger steht fest */
 export const finished = (b: Bracket) => !!champion(b) && b.rounds.every(r => r.matches.every(m => m.winners));
 
-/**
- * Ergebnis eines Tisches zurücknehmen geht nur, solange nichts darauf aufbaut: Alle späteren Runden sind noch
- * ohne Partie und ohne Sieger (Freilose zählen nicht). Sonst erst die spätere Runde zurücknehmen.
- */
+/** Hat ein Tisch schon ein Ergebnis (Sieger, Partie oder eingetragenes Duell) */
+const hasResult = (m: Match) => !!m.winners || m.games.length > 0 || !!m.pairs?.some(pairDone);
+/** Ergebnis eines Tisches zurücknehmen geht immer, wenn er eines hat (Freilose ausgenommen) */
 export function canReset(b: Bracket, matchId: string): boolean {
   const m = findMatch(b, matchId);
-  if (!m || m.bye || (!m.winners && !m.games.length)) return false;
-  return dependents(b, matchId).every(x => x.bye || (!x.winners && !x.games.length));
+  return !!m && !m.bye && hasResult(m);
 }
-/** Tisch wieder offen: Partien, Siege und Sieger weg, die darauf aufgebauten leeren Tische ebenso */
+/** Spätere Tische mit Ergebnis, die beim Zurücknehmen mit verloren gehen */
+export function resetLoses(b: Bracket, matchId: string): Match[] {
+  return findMatch(b, matchId) ? dependents(b, matchId).filter(x => !x.bye && hasResult(x)) : [];
+}
+/**
+ * Tisch wieder offen: Partien, Siege und Sieger weg. Alle späteren Tische, die darauf aufbauen, fallen weg
+ * (auch mit Ergebnis); sie entstehen neu, sobald die Runde wieder entschieden ist. Die Partien bleiben im Verlauf.
+ */
 export function resetMatch(b: Bracket, matchId: string): Bracket {
   if (!canReset(b, matchId)) return b;
   const drop = new Set(dependents(b, matchId).map(m => m.id)), { ids } = groupOf(b, matchId);
@@ -241,7 +250,7 @@ export function correctWinners(b: Bracket, matchId: string, winners: string[]): 
 }
 
 /** Wer mit wem tauschen kann: Spieler offener Tische im selben Baum derselben Runde (ohne Partie, Freilos zählt als offen) */
-const swappable = (m: Match) => !m.games.length && (m.bye || !m.winners);
+const swappable = (m: Match) => !m.games.length && !m.pairs?.some(pairDone) && (m.bye || !m.winners);
 export function swapCandidates(b: Bracket, matchId: string): string[] {
   const m = findMatch(b, matchId); if (!m || !swappable(m)) return [];
   const ri = b.rounds.findIndex(r => r.matches.some(x => x.id === matchId));
@@ -312,14 +321,14 @@ export function recordGame(b: Bracket, matchId0: string, gameId: string, places:
   if (m0.group && m0.pairs) {
     // Gruppe mit Duellen: die Partie zählt für ihre Paarung; Sieg zählt, Unentschieden nicht
     if (mine.length !== 2) return b;
-    const k = m0.pairs.findIndex(p => !p.game && [p.a, p.b].every(id => mine.some(x => x.playerId === id)));
+    const k = m0.pairs.findIndex(p => !pairDone(p) && [p.a, p.b].every(id => mine.some(x => x.playerId === id)));
     if (k < 0) return b;
     const best = Math.min(...mine.map(x => x.place)), top = mine.filter(x => x.place === best);
     const w = top.length === 1 ? top[0].playerId : null;
     const wins2 = { ...m0.wins }; if (w) wins2[w] = (wins2[w] ?? 0) + 1;
     const pairs = m0.pairs.map((p, i) => (i === k ? { ...p, w, game: gameId } : p));
     const m = { ...m0, games: [...m0.games, gameId], wins: wins2, pairs, winners: null as string[] | null };
-    if (pairs.every(p => p.game)) m.winners = groupTable(m).slice(0, advanceOf(b, m0));
+    if (pairs.every(pairDone)) m.winners = groupTable(m).slice(0, advanceOf(b, m0));
     return setRound(b, matchId, m, uid);
   }
   if (m0.group) {
@@ -338,6 +347,17 @@ export function recordGame(b: Bracket, matchId0: string, gameId: string, places:
     winners = [...mine].sort((x, y) => x.place - y.place).slice(0, advanceOf(b, m0)).map(p => p.playerId);
   }
   return setRound(b, matchId, { ...m0, games: [...m0.games, gameId], wins, winners }, uid);
+}
+
+/** Duell einer Gruppe von Hand eintragen: Sieger oder null für Unentschieden; nur offene Paarungen */
+export function setPairResult(b: Bracket, matchId: string, k: number, w: string | null, uid: () => string): Bracket {
+  const m0 = findMatch(b, matchId), p = m0?.pairs?.[k];
+  if (!m0 || !p || m0.winners || pairDone(p) || (w !== null && w !== p.a && w !== p.b)) return b;
+  const wins = { ...m0.wins }; if (w) wins[w] = (wins[w] ?? 0) + 1;
+  const pairs = m0.pairs!.map((x, i) => (i === k ? { ...x, w } : x));
+  const m = { ...m0, wins, pairs, winners: null as string[] | null };
+  if (pairs.every(pairDone)) m.winners = groupTable(m).slice(0, advanceOf(b, m0));
+  return setRound(b, matchId, m, uid);
 }
 
 /** Sieger von Hand eintragen (wenn ohne App gespielt wurde); leer nimmt die Entscheidung zurück, solange die nächste Runde noch offen ist */
@@ -417,7 +437,7 @@ export function reconfigure(b0: Bracket, p: BracketPatch, uid: () => string): Br
   const b: Bracket = { ...b0, size, advance, bestOf: p.bestOf ?? b0.bestOf, ...(groups ? { groups } : {}) };
   const rounds = b.rounds.map(r => ({ matches: r.matches.map(m => {
     if (m.winners) return m;
-    if (m.group) return (m.pairs ? m.pairs.every(p => p.game) : m.games.length >= b.groups!.games) ? { ...m, winners: groupTable(m).slice(0, advanceOf(b, m)) } : m;
+    if (m.group) return (m.pairs ? m.pairs.every(pairDone) : m.games.length >= b.groups!.games) ? { ...m, winners: groupTable(m).slice(0, advanceOf(b, m)) } : m;
     if (m.players.length === 2) { const w = m.players.find(id => (m.wins[id] ?? 0) >= winsNeeded(b)); return w ? { ...m, winners: [w] } : m; }
     return m;
   }) }));

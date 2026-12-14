@@ -200,6 +200,7 @@ body { margin: 0; }
 .pf-name { font: inherit; color: inherit; background: none; border: 0; padding: 0; width: 100%; border-radius: 8px; }
 .pf-name:focus { background: var(--fill); outline: none; padding: 0 6px; }
 .hist-del { margin-top: 14px; }
+.tn-reset-note { padding: 14px 16px 0; color: var(--muted); font-size: 15px; }
 
 /* ---------- Bewegte Szenen (dezent) ---------- */
 .scene .an-float { animation: sc-float 6s ease-in-out infinite; }

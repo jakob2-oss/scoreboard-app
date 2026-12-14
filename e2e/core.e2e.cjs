@@ -1070,6 +1070,37 @@ const check = (name, ok, detail = '') => { console.log((ok ? '✓ ' : '✗ ') + 
   await p.reload(); await p.waitForSelector('.wordmark'); await p.click('#tab-events'); await p.waitForTimeout(200);
   check('bleibt nach Neuladen gelöscht', !(await text('#s-events')).includes('Gruppenturnier'));
 
+  const lastSel = await p.evaluate(k => localStorage.getItem(k), 'pz:lastPlayers');
+  // Gruppen jeder gegen jeden mit Arschloch als Spiel: das passt nicht zu zweit, also Spielauswahl; Duelle auch von Hand
+  if (await p.isVisible('#series-create')) await p.click('#series-create');
+  await p.click('#kind-turnier'); await p.fill('#series-name', 'Duellgruppen'); await p.click('#series-start'); await p.waitForTimeout(300);
+  for (const n of ['Ana', 'Ben', 'Cem', 'Dora', 'Eli', 'Finn']) await p.click(`#tn-setup .chip >> text="${n}"`);
+  await p.click('#tn-groups'); await p.waitForTimeout(100); await p.click('#tn-gduels'); await p.waitForTimeout(100);
+  await p.click('#tn-one-games .tn-game >> text=Arschloch'); await p.click('#tn-start'); await p.waitForTimeout(300);
+  await p.click('.tn-match.grp >> nth=0'); await p.waitForTimeout(150);
+  await p.click('#tn-pairs .tn-pair >> nth=0'); await p.waitForTimeout(100);
+  check('Duellgruppe: Arschloch passt nicht zu zweit, andere Spiele zur Wahl', !(await p.isVisible('#tn-play-default')) && (await p.locator('#tn-match .tn-game').count()) > 0);
+  check('Duellgruppe: Duell von Hand eintragen', await p.isVisible('#tn-pair-chips'));
+  await shot('52o-tn-pair'); await p.evaluate(() => { document.documentElement.dataset.theme = 'light'; }); await shot('52p-tn-pair-light'); await p.evaluate(() => { document.documentElement.dataset.theme = 'dark'; });
+  await p.click('#tn-pair-chips .chip >> nth=0'); await p.click('#tn-pair-set'); await p.waitForTimeout(200);
+  check('Duellgruppe: Duell eingetragen', (await p.locator('#tn-pairs .tn-pair.done').count()) === 1 && /partie 2 von 3/i.test(await text('#tn-match .eyebrow')), await text('#tn-match .eyebrow'));
+  await p.click('#tn-pairs .tn-pair >> nth=1'); await p.click('#tn-pair-chips .chip >> text=Unentschieden'); await p.click('#tn-pair-set'); await p.waitForTimeout(200);
+  check('Duellgruppe: Unentschieden eingetragen', (await text('#tn-pairs')).includes('Unentschieden'));
+  await p.click('#tn-pairs .tn-pair >> nth=2'); await p.click('#tn-match .tn-game >> nth=0'); await p.waitForTimeout(300);
+  check('Duellgruppe: Partie aus der Gruppe startet', await p.isVisible('#s-game'));
+  await p.click('#s-game [aria-label="Menü"]'); await p.click('.bsheet button.warn >> text=Partie verwerfen'); await p.click('.confirm-row .yes'); await p.waitForTimeout(250);
+  // K.-o.-Tisch zu zweit mit Arschloch: Spielauswahl statt eines toten Knopfs
+  await p.click('.tn-match.grp >> nth=0'); await p.click('#tn-win-chips .chip >> nth=0'); await p.click('#tn-win-chips .chip >> nth=1'); await p.click('#tn-set'); await p.waitForTimeout(200);
+  await p.click('.tn-match.grp >> nth=1'); await p.click('#tn-win-chips .chip >> nth=0'); await p.click('#tn-win-chips .chip >> nth=1'); await p.click('#tn-set'); await p.waitForTimeout(200);
+  await p.click('.tn-round >> nth=1 >> .tn-match >> nth=0'); await p.waitForTimeout(150);
+  check('K.-o. zu zweit: Spiele zur Wahl', !(await p.isVisible('#tn-play-default')) && (await p.locator('#tn-match .tn-game').count()) > 0);
+  await p.click('#tn-match .tn-game >> nth=0'); await p.waitForTimeout(300);
+  check('K.-o. zu zweit: Partie startet', await p.isVisible('#s-game'));
+  await p.click('#s-game [aria-label="Menü"]'); await p.click('.bsheet button.warn >> text=Partie verwerfen'); await p.click('.confirm-row .yes'); await p.waitForTimeout(250);
+  await p.click('#series-settings-open'); await p.waitForTimeout(250); await p.evaluate(() => document.querySelector('#series-delete').scrollIntoView());
+  await p.click('#series-delete'); await p.click('#series-delete-yes'); await p.waitForTimeout(300);
+  await p.evaluate(([k, v]) => { if (v) localStorage.setItem(k, v); }, ['pz:lastPlayers', lastSel]);   // zuletzt Gewählte wie vorher
+
   // Duelle mit allen Plätzen: Spiel um Platz 3
   if (await p.isVisible('#series-create')) await p.click('#series-create');
   await p.click('#kind-turnier'); await p.fill('#series-name', 'Platzturnier'); await p.click('#series-start'); await p.waitForTimeout(300);
@@ -1117,15 +1148,17 @@ const check = (name, ok, detail = '') => { console.log((ok ? '✓ ' : '✗ ') + 
   // Zurücknehmen: das Halbfinale erst, wenn Finale und Spiel um Platz 3 zurückgenommen sind
   const tapMatch = async (ri, mi) => { await p.click(`.tn-round >> nth=${ri} >> .tn-match >> nth=${mi}`); await p.waitForTimeout(200); };
   const closeSheet = async () => { await p.mouse.click(195, 40); await p.waitForTimeout(200); };
-  await tapMatch(0, 0);
-  check('Zurücknehmen: Halbfinale gesperrt, solange das Finale steht', !(await p.isVisible('#tn-reset')));
-  await closeSheet();
+  await tapMatch(0, 0); await p.click('#tn-reset'); await p.waitForTimeout(100);
+  check('Zurücknehmen: Halbfinale fragt nach, weil Finale und Platz 3 mit wegfallen', await p.isVisible('#tn-reset-yes') && (await text('.tn-reset-note')).includes('2 spätere'), await text('.tn-reset-note').catch(() => ''));
+  await shot('52q-tn-reset-confirm');
+  await p.click('#tn-match .confirm-row .no'); await closeSheet();
   await tapMatch(1, 0); await shot('52i-tn-reset'); await p.evaluate(() => { document.documentElement.dataset.theme = 'light'; }); await shot('52j-tn-reset-light'); await p.evaluate(() => { document.documentElement.dataset.theme = 'dark'; }); await p.click('#tn-reset'); await p.waitForTimeout(200);
+  await tapMatch(1, 0);
   check('Zurücknehmen: Finale wieder offen', await p.isVisible('#tn-set') && !(await p.isVisible('#tn-standings')));
   await closeSheet();
-  await p.click('#tn-places .tn-match'); await p.waitForTimeout(200); await p.click('#tn-reset'); await closeSheet();
-  await tapMatch(0, 0); await p.click('#tn-reset'); await p.waitForTimeout(200);
-  check('Zurücknehmen: Halbfinale offen, Finale verschwindet', await p.isVisible('#tn-set') && (await p.locator('.tn-round:not(.plan)').count()) === 1);
+  await tapMatch(0, 0); await p.click('#tn-reset'); await p.waitForTimeout(100); await p.click('#tn-reset-yes'); await p.waitForTimeout(200);
+  await tapMatch(0, 0);
+  check('Zurücknehmen: Halbfinale offen, Finale und Platz 3 verschwinden', await p.isVisible('#tn-set') && (await p.locator('.tn-round:not(.plan)').count()) === 1 && !(await p.isVisible('#tn-places .tn-match:not(.tn-empty)')));
   await p.click('#tn-match .chip >> text=Ben'); await p.click('#tn-set'); await p.waitForTimeout(200);
   check('Ändern: neuer Sieger im Finale', (await text('.tn-round >> nth=1')).includes('Ben'));
   await p.click('#series-settings-open'); await p.waitForTimeout(250); await p.evaluate(() => document.querySelector('#series-delete').scrollIntoView());

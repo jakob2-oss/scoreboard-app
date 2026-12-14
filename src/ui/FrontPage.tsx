@@ -16,9 +16,14 @@ function useLook(): FrontLook {
     return { names: Object.fromEntries(all.map(p => [p.id, p.name])), colors: Object.fromEntries(all.map(p => [p.id, p.color])) };
   }, [players, formerPlayers]);
 }
-function useFront(day: string | null): FP | null {
+/** Titelseite eines Abends; „Tag@Serie“ zeigt nur die Partien dieser Serie oder dieses Turniers */
+function useFront(key: string | null): FP | null {
   const { history, events } = useApp(), look = useLook();
-  return useMemo(() => (day ? frontPage(history, day, { level: quipLevel(), names: look.names, events }) : null), [day, history, events, look]);
+  return useMemo(() => {
+    if (!key) return null;
+    const [day, eventId] = key.split('@');
+    return frontPage(eventId ? history.filter(g => g.eventId === eventId) : history, day, { level: quipLevel(), names: look.names, events });
+  }, [key, history, events, look]);
 }
 
 const VARIANTS: { id: FrontVariant; label: string }[] = [{ id: 'zeitung', label: tr('Zeitung', 'Newspaper') }, { id: 'sport', label: 'Sport' }, { id: 'poster', label: 'Poster' }];
@@ -70,9 +75,13 @@ export function seriesOfEvening(games: { eventId?: string | null }[], known: Set
 export function FrontStrip({ eventId }: { eventId?: string }) {
   const { history, events } = useApp(), look = useLook();
   const list = useMemo(() => {
+    // In einer Serie oder einem Turnier zählen nur deren Partien, Nebenspiele des Abends bleiben draußen
+    if (eventId) {
+      const mine = history.filter(g => g.eventId === eventId);
+      return evenings(mine).reverse().map(e => frontPage(mine, e.day, { level: quipLevel(), names: look.names, events })).filter((x): x is FP => !!x);
+    }
     const known = new Set(events.map(e => e.id));
-    const evs = evenings(history).filter(e => seriesOfEvening(e.games, known) === (eventId ?? null));
-    return (eventId ? evs : evs.slice(-12)).reverse()
+    return evenings(history).filter(e => seriesOfEvening(e.games, known) === null).slice(-12).reverse()
       .map(e => frontPage(history, e.day, { level: quipLevel(), names: look.names, events })).filter((x): x is FP => !!x);
   }, [history, events, look, eventId]);
   if (!list.length) return null;
@@ -81,7 +90,7 @@ export function FrontStrip({ eventId }: { eventId?: string }) {
       <div className="eyebrow">{tr('Titelseiten', 'Front pages')}</div>
       <div className={'front-strip' + (eventId ? ' thumbs' : '')} id={eventId ? 'series-fronts' : 'front-strip'}>
         {list.map(fp => eventId
-          ? <button key={fp.day} className="front-thumb" aria-label={tr(`Titelseite vom ${dateShort(fp.day + 'T12:00:00')}`, `Front page of ${dateShort(fp.day + 'T12:00:00')}`)} onClick={() => act().openFront(fp.day)}
+          ? <button key={fp.day} className="front-thumb" aria-label={tr(`Titelseite vom ${dateShort(fp.day + 'T12:00:00')}`, `Front page of ${dateShort(fp.day + 'T12:00:00')}`)} onClick={() => act().openFront(fp.day + '@' + eventId)}
             dangerouslySetInnerHTML={{ __html: frontSvg(fp, fp.variant, look) }} />
           : <button key={fp.day} className="front-mini" onClick={() => act().openFront(fp.day)}>
             <small>{dateShort(fp.day + 'T12:00:00')}</small>

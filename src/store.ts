@@ -5,7 +5,7 @@ import { haptic } from './lib/device';
 import { singleHidden, entryMode, setEntryMode, playerPages, setPlayerPages, quipLevel, type EntryMode, type QuipLevel } from './lib/modes';
 import { quip, type QuipEvent } from './game/quips';
 import { addFixture, leaguePlaces, leagueTable, migrateEvent, moveFixture, planDone, recordFixture, removeFixture, roundRobin, setFixture, setTwice, swapFixture, type League } from './game/league';
-import { champion, correctWinners, createBracket, findMatch, reconfigure, recordGame, resetMatch, setWinners, swapPlayers, type Bracket, type BracketOpts, type BracketPatch } from './game/bracket';
+import { champion, correctWinners, createBracket, findMatch, finished, reconfigure, recordGame, resetMatch, setPairResult, setWinners, swapPlayers, type Bracket, type BracketOpts, type BracketPatch } from './game/bracket';
 import { addMark, createTally, joinTally, leaveTally, noteLast, noteMark, removeMark, renameTally, settle, undoMark } from './game/tally';
 import { type HistGame, type SeriesSort, type TimeFilter } from './game/stats';
 import { configOf, copyAsOwn, defaultFreeConfig, makeFreeTemplate, updateFreeTemplate, type FreeConfig } from './game/templates';
@@ -17,6 +17,18 @@ import {
   type BidField, type GameState, type RoundRef
 } from './game/engine';
 import type { Repo } from './db';
+
+/**
+ * Turnier fertig gespielt: es endet von selbst und steht unter „Frühere“. Wird ein Ergebnis zurückgenommen,
+ * läuft es wieder. Serien ohne Baum bleiben, wie sie sind.
+ */
+export function tournamentState<E extends { kind?: string; bracket?: Bracket | null; active?: boolean; endedAt?: string | null; deletedAt?: string | null }>(e: E, t: string, reopen = true): E {
+  if (e.kind !== 'turnier' || !e.bracket || e.deletedAt) return e;
+  const done = finished(e.bracket);
+  if (done && (e.active || !e.endedAt)) return { ...e, active: false, endedAt: e.endedAt ?? t };
+  if (reopen && !done && !e.active && e.endedAt) return { ...e, active: true, endedAt: null };
+  return e;
+}
 
 /** Was eine Seite ausmacht (für Zurück) */
 const NAV_KEYS = ['screen', 'detail', 'front', 'profile', 'editPlayer', 'series', 'tally', 'histTab', 'editKey', 'setupTemplate', 'setupEditing', 'template'] as const;
@@ -275,7 +287,7 @@ export function createStore(repo: Repo, clock: Clock = realClock, prefs: Prefs =
         const formerPlayers = await repo.loadDeletedPlayers();
         // Frühere Freitext-Anlässe einmalig zu Serien machen
         // Alte Ligen sind jetzt Serien (mit Spielplan, wenn sie einen hatten)
-        const events = ev0.map(e => { const m = migrateEvent(e); if (m !== e) repo.saveEvent(m).catch(() => undefined); return m; }); let history = hist0;
+        const events = ev0.map(e => { const m = tournamentState(migrateEvent(e), e.updatedAt, false); if (m !== e) repo.saveEvent(m).catch(() => undefined); return m; }); let history = hist0;
         const loose = [...new Set(hist0.filter(h => h.occasion && !h.eventId).map(h => h.occasion!))];
         if (loose.length) {
           const t = clock.now();
@@ -760,6 +772,13 @@ export function createStore(repo: Repo, clock: Clock = realClock, prefs: Prefs =
     },
     /** Standardspiel des Turniers setzen oder aufheben */
     /** Paarung ändern: zwei Spieler offener Tische tauschen */
+    /** Duell einer Gruppe von Hand eintragen (Sieger oder null für Unentschieden) */
+    bracketPair(eventId: string, matchId: string, k: number, w: string | null) {
+      const e = state.events.find(x => x.id === eventId); if (!e?.bracket) return;
+      const b = setPairResult(e.bracket, matchId, k, w, clock.uid); if (b === e.bracket) return;
+      actions.updateEventRaw({ ...e, bracket: b, updatedAt: clock.now() });
+      haptic(); actions.bracketToast(e.bracket, b);
+    },
     bracketSwap(eventId: string, matchId: string, a: string, c: string) {
       const e = state.events.find(x => x.id === eventId); if (!e?.bracket) return;
       const b = swapPlayers(e.bracket, matchId, a, c); if (b === e.bracket) return;
@@ -800,7 +819,10 @@ export function createStore(repo: Repo, clock: Clock = realClock, prefs: Prefs =
       if (changed?.winners) toast(tr(`${names(changed.winners.map(name))} ${changed.winners.length > 1 ? 'kommen' : 'kommt'} weiter`, `${names(changed.winners.map(name))} ${changed.winners.length > 1 ? 'go' : 'goes'} through`));
     },
     /** Serie vollständig speichern (Turnierbaum) */
-    updateEventRaw(e: GameEvent) {
+    updateEventRaw(e0: GameEvent) {
+      // Wieder offen nur, wenn das Turnier vorher fertig war: von Hand beendete Turniere bleiben beendet
+      const old = state.events.find(x => x.id === e0.id), wasDone = !!old?.bracket && finished(old.bracket);
+      const e = old?.bracket === e0.bracket ? e0 : tournamentState(e0, clock.now(), wasDone);
       set({ events: state.events.map(x => (x.id === e.id ? e : x)) });
       repo.saveEvent(e).catch(() => toast(tr('Speichern auf dem Gerät nicht möglich', 'Could not save on this device')));
     },

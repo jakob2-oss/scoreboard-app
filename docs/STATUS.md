@@ -1,8 +1,14 @@
 # Status
 
-Wird am Ende jeder Arbeitseinheit aktualisiert. Stand: 13.12.2026 (Version 1.0.0 auf Deutsch und Englisch; Store-Eintrag in App Store Connect angelegt, es fehlt der erste Build, siehe docs/APPSTORE.md)
+Wird am Ende jeder Arbeitseinheit aktualisiert. Stand: 14.12.2026 (Version 1.0.0 auf Deutsch und Englisch; Store-Eintrag in App Store Connect angelegt, es fehlt der erste Build, siehe docs/APPSTORE.md)
 
 ## Fertig
+- **Turnier-Feedback (14.12.)**
+  - Standardspiel nur, wenn es zur Zahl am Tisch passt (Arschloch braucht 3); sonst gleich die Spielauswahl. Vorher startete „spielen“ ohne Meldung nicht
+  - Gruppe jeder gegen jeden: Paarung antippen, dann spielen oder Sieger bzw. Unentschieden von Hand eintragen (`setPairResult`, `pairDone`, `groupPlayed`)
+  - Ergebnis zurücknehmen geht immer; spätere Tische, die darauf aufbauen, fallen mit weg, mit Rückfrage („2 spätere Ergebnisse fallen mit weg“, `resetLoses`)
+  - Fertig gespielte Turniere enden von selbst und stehen unter „Frühere“, auch schon vorhandene (`tournamentState`); Zurücknehmen öffnet sie wieder, von Hand beendete bleiben beendet
+  - Titelseiten im Turnier und in der Serie nur aus deren Partien; Nebenspiele des Abends erscheinen dort nicht mehr (`openFront('Tag@Serie')`)
 - **iPhone-App: Abstand zur Statusleiste** (13.12.): In der App reichte die Seite unter Statusleiste und Home-Leiste, „Beenden“ und andere Knöpfe oben waren kaum zu treffen.
   `#root` hält jetzt `--safe-top` und `--safe-bottom` frei (aus `env(safe-area-inset-*)`), Blätter, Titelseite und Meldungen nutzen dieselben Variablen.
   Prüfen im Browser: `:root { --safe-top: 59px; --safe-bottom: 34px }` setzen.

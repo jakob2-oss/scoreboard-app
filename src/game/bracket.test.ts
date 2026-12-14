@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { bracketAwards, canCorrect, pairsOf, plannedPlaceRanges, groupTable, correctWinners, findMatch, playedInApp, champion, createBracket, finished, placeTreeName, placeTrees, swapCandidates, swapPlayers, plannedRounds, canReset, reconfigure, resetMatch, standings, tierName, recordGame, roundName, setWinners } from './bracket';
+import { bracketAwards, canCorrect, pairsOf, plannedPlaceRanges, groupTable, correctWinners, findMatch, playedInApp, champion, createBracket, finished, placeTreeName, placeTrees, swapCandidates, swapPlayers, plannedRounds, canReset, reconfigure, resetLoses, resetMatch, setPairResult, groupPlayed, standings, tierName, recordGame, roundName, setWinners } from './bracket';
 
 const uidGen = () => { let n = 0; return () => 'm' + (++n); };
 const win = (a: string, b: string) => [{ playerId: a, place: 1 }, { playerId: b, place: 2 }];
@@ -139,7 +139,7 @@ describe('Turnier im K.-o.-System', () => {
     expect(b.rounds).toHaveLength(2);
     expect(b.rounds[1].matches.map(m => m.players)).toEqual([['a', 'd'], ['b', 'c']]);
   });
-  it('Ergebnis zurücknehmen nur, wenn nichts darauf aufbaut: erst das Finale, dann das Halbfinale', () => {
+  it('Ergebnis zurücknehmen nimmt spätere Tische mit, auch entschiedene', () => {
     const uid = uidGen();
     let b = createBracket(['a', 'b', 'c', 'd'], { size: 2, advance: 1, bestOf: 1, places: true }, uid);
     const [s1, s2] = b.rounds[0].matches;
@@ -150,11 +150,10 @@ describe('Turnier im K.-o.-System', () => {
     expect(canReset(b, s1.id)).toBe(true);          // Finale noch leer
     const fin = b.rounds[1].matches[0];
     b = setWinners(b, fin.id, ['d'], uid);
-    expect(canReset(b, s1.id)).toBe(false);         // Finale entschieden
+    expect(canReset(b, s1.id)).toBe(true);          // Finale entschieden, fällt mit weg
+    expect(resetLoses(b, s1.id).map(m => m.id)).toEqual([fin.id]);
     expect(canReset(b, fin.id)).toBe(true);
-    b = resetMatch(b, s1.id); expect(b.rounds).toHaveLength(2);   // unverändert
-    b = resetMatch(b, fin.id);
-    expect(b.rounds[1].matches[0].winners).toBeNull();
+    expect(resetLoses(b, fin.id)).toEqual([]);
     b = resetMatch(b, s1.id);
     expect(b.rounds).toHaveLength(1);
     expect(b.rounds[0].matches[0].winners).toBeNull();
@@ -248,7 +247,7 @@ describe('Ergebnis ändern', () => {
     b = setWinners(b, m1.id, ['p0'], u); b = setWinners(b, m2.id, ['p2'], u);
     const duel = b.rounds[1].matches.find(m => !m.bye)!;
     b = setWinners(b, duel.id, [duel.players[0]], u);
-    expect(canReset(b, m2.id)).toBe(false);
+    expect(resetLoses(b, m2.id)).toHaveLength(1);   // Zurücknehmen nähme das Duell mit, Ändern nicht
     expect(canCorrect(b, m2.id)).toBe(true);
     const c = correctWinners(b, m2.id, ['p3']);
     expect(findMatch(c, m2.id)!.winners).toEqual(['p3']);
@@ -334,5 +333,27 @@ describe('Vorgezeichnete Platzbereiche', () => {
     const gr = createBracket(['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'], { size: 2, advance: 1, bestOf: 1, places: true, groups: { count: 2, games: 1, advance: 2 } }, uid);
     expect(plannedPlaceRanges(gr, 8)).toEqual([{ lo: 5, hi: 8 }, { lo: 3, hi: 4 }]);
     expect(plannedPlaceRanges(createBracket(['a', 'b', 'c'], { size: 2, advance: 1, bestOf: 1 }, uid), 3)).toEqual([]);
+  });
+  it('Duelle einer Gruppe von Hand eintragen, auch Unentschieden', () => {
+    const uid = uidGen();
+    let b = createBracket(['a', 'b', 'c', 'd'], { size: 2, advance: 1, bestOf: 1, groups: { count: 1, games: 1, advance: 2, duels: true } }, uid);
+    const g = b.rounds[0].matches[0];
+    b = setPairResult(b, g.id, 0, g.pairs![0].a, uid);
+    expect(groupPlayed(findMatch(b, g.id)!)).toBe(1);
+    expect(setPairResult(b, g.id, 0, null, uid)).toBe(b);          // schon entschieden
+    expect(setPairResult(b, g.id, 1, 'x', uid)).toBe(b);           // nicht in der Paarung
+    expect(swapCandidates(b, g.id)).toEqual([]);                   // Einteilung steht
+    b = setPairResult(b, g.id, 1, null, uid);
+    for (const k of [2, 3, 4]) b = setPairResult(b, g.id, k, g.pairs![k].b, uid);
+    expect(findMatch(b, g.id)!.winners).toBeNull();
+    // Die letzte Paarung kommt als gespielte Partie dazu
+    const last = findMatch(b, g.id)!.pairs![5];
+    b = recordGame(b, g.id, 'p3', [{ playerId: last.a, place: 1 }, { playerId: last.b, place: 2 }], uid);
+    const m = findMatch(b, g.id)!;
+    expect(m.winners).toHaveLength(1);              // einzige Gruppe: ihr Bester gewinnt
+    expect(canReset(b, g.id)).toBe(true);
+    b = resetMatch(b, g.id);
+    expect(findMatch(b, g.id)!.winners).toBeNull();
+    expect(groupPlayed(findMatch(b, g.id)!)).toBe(0);
   });
 });
