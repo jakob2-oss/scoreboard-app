@@ -222,6 +222,15 @@ const check = (name, ok, detail = '') => { console.log((ok ? '✓ ' : '✗ ') + 
   await p.click('#new-free');
   await p.click('.seg >> text=Runden'); await p.fill('#setup-end', '10');
   check('Tasten erst auf Wunsch', !(await p.isVisible('.step-chips')) && !(await p.isVisible('#key-name')) && (await text('#keys-open')).includes('+1'), await text('#keys-open').catch(() => ''));
+  // Vorschau der Wertung je Art
+  check('Wertung: Vorschau Punkte mit Summe', await p.isVisible('#scoring-preview[data-kind="points"]') && (await p.locator('#scoring-preview .sp-sum .win').count()) === 1);
+  for (const k of ['split', 'rank', 'lives', 'tokens', 'points']) {
+    await p.click('#kind-' + k); await p.waitForTimeout(80);
+    if (k !== 'points') { await p.evaluate(() => document.querySelector('#scoring-preview').scrollIntoView({ block: 'center' })); await shot('16e-preview-' + k); }
+    check('Wertung: Vorschau ' + k, await p.isVisible(`#scoring-preview[data-kind="${k}"]`));
+  }
+  await p.evaluate(() => { document.documentElement.dataset.theme = 'light'; }); await p.click('#kind-split'); await p.evaluate(() => document.querySelector('#scoring-preview').scrollIntoView({ block: 'center' })); await shot('16f-preview-split-light'); await p.click('#kind-points'); await p.evaluate(() => { document.documentElement.dataset.theme = 'dark'; });
+  await p.click('#kind-tokens'); await p.click('#kind-points'); await p.click('.seg >> text=Runden').catch(() => undefined); await p.fill('#setup-end', '10');
   await shot('16c-keys-closed'); await p.click('#keys-open'); await p.waitForTimeout(100); await shot('16d-keys-open');
   for (const n of ['1', '5']) await p.click(`.step-chips .chip >> text="${n}"`);   // abwählen
   for (const n of ['2', '20', '50']) await p.click(`.step-chips .chip >> text="${n}"`);

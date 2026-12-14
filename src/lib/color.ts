@@ -17,3 +17,20 @@ export function onColor(hex: string): string {
 
 /** Zahl mit echtem Minuszeichen. */
 export const fmt = (n: number): string => (n < 0 ? '−' + Math.abs(n) : String(n));
+
+/**
+ * Gleiche Farben an einem Tisch: Wer später sitzt und eine schon vergebene Farbe hat, bekommt für diese Partie
+ * die erste noch freie Farbe der Palette. Sind alle vergeben, bleibt die eigene.
+ */
+export function distinctColors<P extends { color: string }>(players: P[], palette: string[] = PLAYER_COLORS): P[] {
+  const used = new Set<string>();
+  return players.map(p => {
+    const c = p.color.toLowerCase();
+    if (!used.has(c)) { used.add(c); return p; }
+    const free = palette.find(x => !used.has(x.toLowerCase()) && !players.some(q => q.color.toLowerCase() === x.toLowerCase()))
+      ?? palette.find(x => !used.has(x.toLowerCase()));
+    if (!free) return p;
+    used.add(free.toLowerCase());
+    return { ...p, color: free };
+  });
+}

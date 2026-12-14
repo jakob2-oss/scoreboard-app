@@ -3,6 +3,13 @@
 Wird am Ende jeder Arbeitseinheit aktualisiert. Stand: 14.12.2026 (Version 1.0.0 auf Deutsch und Englisch; Store-Eintrag in App Store Connect angelegt, es fehlt der erste Build, siehe docs/APPSTORE.md)
 
 ## Fertig
+- **Feedback 14.12. (zweite Runde)**
+  - Kopfleiste: Inhalt blendet beim Hochschieben weich aus (Maske, `--fade` aus `main.tsx`); aus, solange ein Blatt offen ist, und nie im Zettel
+  - Spiel-Editor: Schnelltasten und eigene Tasten hinter „Tasten: Anpassen“, zu sehen sind nur die Plus-Tasten und eigenen Tasten
+  - Spiel-Editor: Vorschau je Wertung (Punkte, Zwei Werte mit Summe beider, Rang, Leben, Deckel, nur am Ende mit Punkten oder Platz) (`ScoringPreview`)
+  - Reihenfolge ziehen: auf dem iPhone kein Markieren mehr (`user-select`, `touch-callout`, Klasse `reordering`)
+  - Gleiche Farben am Tisch: Der Spätere bekommt für diese Partie die erste freie Farbe (`distinctColors` in `createGame`)
+  - Fotos: Laden über `createImageBitmap`, sonst `onload`, sonst data:-URL; `img.decode()` scheiterte in der iPhone-App vermutlich an großen Kamerafotos. Auf dem Gerät noch zu prüfen (neuer TestFlight-Build nötig)
 - **Turnier-Feedback (14.12.)**
   - Standardspiel nur, wenn es zur Zahl am Tisch passt (Arschloch braucht 3); sonst gleich die Spielauswahl. Vorher startete „spielen“ ohne Meldung nicht
   - Gruppe jeder gegen jeden: Paarung antippen, dann spielen oder Sieger bzw. Unentschieden von Hand eintragen (`setPairResult`, `pairDone`, `groupPlayed`)

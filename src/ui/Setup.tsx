@@ -4,6 +4,7 @@ import { act, useApp } from '../store';
 import { MAX_KEYS, MAX_STEPS, STEP_CHOICES, TABLE_START, fallbackName, isTableKind, makeFreeTemplate, stepsOf, updateFreeTemplate } from '../game/templates';
 import type { End, Template } from '../model/types';
 import { GameRecords } from './Records';
+import { ScoringPreview } from './ScoringPreview';
 import { GamePage } from './GamePage';
 import { FREE_ICON, FREE_SCENE, LOOK_COLORS, LOOK_PATTERNS, MOTIFS, MOTIF_NAMES, motifIcon, ownArt, lookOf } from './art';
 import { bannerFromFile } from '../lib/photo';
@@ -236,6 +237,7 @@ export function Setup() {
               </div>}
             </div>
           )}
+          {(result || kindEditable) && <ScoringPreview kind={setup.kind} result={result} unit={setup.unit} win={setup.win} split={setup.splitNames} start={setup.start} />}
           {tableKind && !setupTemplate && <div className="field">
             <label htmlFor="table-start">{setup.kind === 'lives' ? tr('Leben je Spieler', 'Lives per player') : tr('Deckel in der Mitte', 'Lids in the middle')}</label>
             <input id="table-start" inputMode="numeric" pattern="[0-9]*" value={setup.start || TABLE_START[setup.kind as 'lives' | 'tokens']}
