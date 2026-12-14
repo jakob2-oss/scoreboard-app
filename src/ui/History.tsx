@@ -10,6 +10,19 @@ import { useState } from 'react';
 import { dateLong, dateShort, iconFor, monthOf, playerOf } from './lookup';
 import { SeriesPicker } from './SeriesPicker';
 import { FrontStrip } from './FrontPage';
+import { BracketLoss } from './BracketLoss';
+import { matchOfGame, resetLoses, type Bracket, type Match } from '../game/bracket';
+
+/** Turnier, Tisch und spätere Tische, die an einer Partie hängen */
+function useBracketOf(h: HistGame): { b: Bracket; matches: Match[]; games: number } | null {
+  const { events } = useApp();
+  const e = h.eventId ? events.find(x => x.id === h.eventId) : undefined, m = e?.bracket ? matchOfGame(e.bracket, h.id) : undefined;
+  if (!e?.bracket || !m) return null;
+  const later = resetLoses(e.bracket, m.id);
+  // In der Gruppe mit Duellen fällt nur diese Paarung weg
+  const pair = m.pairs?.find(p => p.game === h.id), own = pair ? { ...m, players: [pair.a, pair.b] } : m;
+  return { b: e.bracket, matches: [own, ...later], games: later.reduce((a, x) => a + x.games.length, 0) };
+}
 
 /** Verlauf: alle abgeschlossenen Partien, nach Monat gruppiert */
 export function History() {
@@ -56,6 +69,8 @@ export function History() {
 /** Eine abgeschlossene Partie: Datum, Serie, Löschen, Plätze (aus dem Verlauf und aus einer Serie) */
 export function GameDetail({ h: open, onClose }: { h: HistGame; onClose?: () => void }) {
   const { players } = useApp();
+  // Partie aus einem Turnier: vor dem Verschieben erinnern, was dort wegfällt
+  const tn = useBracketOf(open), [move, setMove] = useState<string | null | undefined>(undefined);
   return (
         <>
         <div className="scrim" onClick={() => (onClose ? onClose() : act().openDetail(null))} />
@@ -65,9 +80,13 @@ export function GameDetail({ h: open, onClose }: { h: HistGame; onClose?: () => 
             <div className="eyebrow">{dateLong(open.finishedAt)}</div>
             <h3>{open.name}</h3>
             <div className="field"><label>{tr('Serie', 'Series')}</label>
-              <SeriesPicker value={open.eventId ?? null} onChange={id => act().setGameEvent(open.id, id)} />
+              <SeriesPicker value={move !== undefined ? move : open.eventId ?? null} onChange={id => (tn && id !== open.eventId ? setMove(id) : (setMove(undefined), act().setGameEvent(open.id, id)))} />
             </div>
-            <DeleteGame id={open.id} />
+            {move !== undefined && tn && <div className="menu-list hist-del">
+              <BracketLoss b={tn.b} matches={tn.matches} games={tn.games} />
+              <div className="confirm-row"><button className="no" onClick={() => setMove(undefined)}>{tr('Abbrechen', 'Cancel')}</button><button className="yes" id="hist-move-yes" onClick={() => { act().setGameEvent(open.id, move); setMove(undefined); }}>{tr('Verschieben', 'Move')}</button></div>
+            </div>}
+            {move === undefined && <DeleteGame id={open.id} tn={tn} />}
             <div className="podium">
               {open.results.map(r => {
                 const p = playerOf(players, r.playerId);
@@ -85,10 +104,11 @@ export function GameDetail({ h: open, onClose }: { h: HistGame; onClose?: () => 
   );
 }
 
-function DeleteGame({ id }: { id: string }) {
+function DeleteGame({ id, tn }: { id: string; tn: ReturnType<typeof useBracketOf> }) {
   const [confirm, setConfirm] = useState(false);
   return (
     <div className="menu-list hist-del">
+      {confirm && tn && <BracketLoss b={tn.b} matches={tn.matches} games={tn.games} />}
       {!confirm
         ? <button className="warn" id="hist-delete" onClick={() => setConfirm(true)}>{tr('Partie löschen', 'Delete game')}</button>
         : <div className="confirm-row"><button className="no" onClick={() => setConfirm(false)}>{tr('Abbrechen', 'Cancel')}</button><button className="yes" id="hist-delete-yes" onClick={() => act().deleteHistoryGame(id)}>{tr('Wirklich löschen', 'Delete for good')}</button></div>}

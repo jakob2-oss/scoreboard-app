@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { bracketAwards, canCorrect, pairsOf, plannedPlaceRanges, groupTable, correctWinners, findMatch, playedInApp, champion, createBracket, finished, placeTreeName, placeTrees, swapCandidates, swapPlayers, plannedRounds, canReset, reconfigure, resetLoses, resetMatch, setPairResult, groupPlayed, standings, tierName, recordGame, roundName, setWinners } from './bracket';
+import { bracketAwards, canCorrect, pairsOf, plannedPlaceRanges, groupTable, correctWinners, findMatch, playedInApp, champion, createBracket, finished, placeTreeName, placeTrees, swapCandidates, swapPlayers, plannedRounds, canReset, matchOfGame, matchTitle, removeGame, resetImpact, reconfigure, resetLoses, resetMatch, setPairResult, groupPlayed, standings, tierName, recordGame, roundName, setWinners } from './bracket';
 
 const uidGen = () => { let n = 0; return () => 'm' + (++n); };
 const win = (a: string, b: string) => [{ playerId: a, place: 1 }, { playerId: b, place: 2 }];
@@ -355,5 +355,27 @@ describe('Vorgezeichnete Platzbereiche', () => {
     b = resetMatch(b, g.id);
     expect(findMatch(b, g.id)!.winners).toBeNull();
     expect(groupPlayed(findMatch(b, g.id)!)).toBe(0);
+  });
+  it('Partie verlässt das Turnier: Tisch neu gerechnet, spätere fallen weg', () => {
+    const uid = uidGen();
+    let b = createBracket(['a', 'b', 'c', 'd'], { size: 2, advance: 1, bestOf: 3 }, uid);
+    const [s1, s2] = b.rounds[0].matches;
+    const win = (w: string, l: string) => [{ playerId: w, place: 1 }, { playerId: l, place: 2 }];
+    const pl: Record<string, { playerId: string; place: number }[]> = { g1: win('a', 'b'), g2: win('a', 'b'), g3: win('c', 'd'), g4: win('c', 'd'), f1: win('a', 'c') };
+    for (const [id, m] of [['g1', s1], ['g2', s1], ['g3', s2], ['g4', s2]] as const) b = recordGame(b, m.id, id, pl[id], uid);
+    const fin = b.rounds[1].matches[0];
+    b = recordGame(b, fin.id, 'f1', pl.f1, uid);
+    expect(matchOfGame(b, 'g2')!.id).toBe(s1.id);
+    expect(matchTitle(b, s1.id)).toBe('Halbfinale');
+    expect(resetImpact(b, s1.id)).toMatchObject({ games: ['g1', 'g2', 'f1'] });
+    const r = removeGame(b, 'g2', id => pl[id], uid);
+    expect(r.lost.map(m => m.id)).toEqual([fin.id]);
+    expect(r.games).toEqual(['f1']);
+    const m = findMatch(r.bracket, s1.id)!;
+    expect(m.games).toEqual(['g1']);
+    expect(m.wins).toEqual({ a: 1 });
+    expect(m.winners).toBeNull();
+    expect(r.bracket.rounds).toHaveLength(1);
+    expect(removeGame(b, 'xx', id => pl[id], uid).bracket).toBe(b);
   });
 });

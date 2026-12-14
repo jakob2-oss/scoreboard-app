@@ -1,7 +1,7 @@
 import { shown, tr } from '../i18n';
 import { useMemo, useState } from 'react';
 import { act, useApp } from '../store';
-import { advanceOf, canCorrect, canReset, groupGames, groupPlayed, pairDone, resetLoses, champion, createBracket, finished, swapCandidates, groupLetter, groupTable, placeTreeName, placeTrees, plannedPlaceRanges, plannedRounds, roundName, standings, tierName, winsNeeded, type Bracket, type Match } from '../game/bracket';
+import { advanceOf, canCorrect, canReset, groupGames, groupPlayed, pairDone, resetImpact, resetLoses, champion, createBracket, finished, swapCandidates, groupLetter, groupTable, placeTreeName, placeTrees, plannedPlaceRanges, plannedRounds, roundName, standings, tierName, winsNeeded, type Bracket, type Match } from '../game/bracket';
 import { GAMES } from '../game/games';
 import type { GameEvent, Template } from '../model/types';
 import { Avatar } from './Avatar';
@@ -12,6 +12,7 @@ import { DEFAULT_POINTS, seriesTable } from '../game/stats';
 import { seriesChampScene } from './banners';
 import { Diagram } from './Diagrams';
 import { GameDetail } from './History';
+import { BracketLoss } from './BracketLoss';
 
 const shuffle = <T,>(a: T[]) => { const b = [...a]; for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [b[i], b[j]] = [b[j], b[i]]; } return b; };
 
@@ -261,7 +262,7 @@ function MatchSheet({ ev, b, m, title, onClose, onGame }: { ev: GameEvent; b: Br
   const [more, setMore] = useState(!fixedGame);
   const others: Template[] = gamesFor(templates).filter(t => t.key !== fixedGame?.key && fits(t));
   const cands = swapCandidates(b, m.id), [swapOpen, setSwapOpen] = useState(false), [pick, setPick] = useState<string | null>(m.players.length === 1 ? m.players[0] : null);
-  const [sure, setSure] = useState(false), loses = resetLoses(b, m.id);
+  const [sure, setSure] = useState(false), loses = resetLoses(b, m.id), impact = resetImpact(b, m.id);
   const tap = (id: string) => setWin(w => (w.includes(id) ? w.filter(x => x !== id) : [...w, id].slice(-need)));
   const fix = !!m.winners && canCorrect(b, m.id), same = !!m.winners && win.length === m.winners.length && win.every(id => m.winners!.includes(id));
   const name = (id: string) => playerOf(players, id).name;
@@ -327,9 +328,9 @@ function MatchSheet({ ev, b, m, title, onClose, onGame }: { ev: GameEvent; b: Br
           </div>}
           {!px && canReset(b, m.id) && <div className="menu-list hist-del">
             {!sure
-              ? <button className="warn" id="tn-reset" onClick={() => (loses.length ? setSure(true) : (act().bracketReset(ev.id, m.id), onClose()))}>{tr('Ergebnis zurücknehmen', 'Undo result')}</button>
+              ? <button className="warn" id="tn-reset" onClick={() => (loses.length || impact.games.length ? setSure(true) : (act().bracketReset(ev.id, m.id), onClose()))}>{tr('Ergebnis zurücknehmen', 'Undo result')}</button>
               : <>
-                <div className="tn-reset-note">{loses.length === 1 ? tr('Ein späteres Ergebnis fällt mit weg.', 'One later result goes with it.') : tr(`${loses.length} spätere Ergebnisse fallen mit weg.`, `${loses.length} later results go with it.`)}</div>
+                <BracketLoss b={b} matches={loses} games={impact.games.length} />
                 <div className="confirm-row"><button className="no" onClick={() => setSure(false)}>{tr('Abbrechen', 'Cancel')}</button><button className="yes" id="tn-reset-yes" onClick={() => { act().bracketReset(ev.id, m.id); onClose(); }}>{tr('Zurücknehmen', 'Undo')}</button></div>
               </>}
           </div>}

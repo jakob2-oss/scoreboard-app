@@ -1092,9 +1092,26 @@ const check = (name, ok, detail = '') => { console.log((ok ? '✓ ' : '✗ ') + 
   check('Duellgruppe: Duell eingetragen', (await p.locator('#tn-pairs .tn-pair.done').count()) === 1 && /partie 2 von 3/i.test(await text('#tn-match .eyebrow')), await text('#tn-match .eyebrow'));
   await p.click('#tn-pairs .tn-pair >> nth=1'); await p.click('#tn-pair-chips .chip >> text=Unentschieden'); await p.click('#tn-pair-set'); await p.waitForTimeout(200);
   check('Duellgruppe: Unentschieden eingetragen', (await text('#tn-pairs')).includes('Unentschieden'));
-  await p.click('#tn-pairs .tn-pair >> nth=2'); await p.click('#tn-match .tn-game >> nth=0'); await p.waitForTimeout(300);
+  await p.click('#tn-pairs .tn-pair >> nth=2'); await p.click('#tn-match .tn-game >> text=Monopoly'); await p.waitForTimeout(300);
   check('Duellgruppe: Partie aus der Gruppe startet', await p.isVisible('#s-game'));
-  await p.click('#s-game [aria-label="Menü"]'); await p.click('.bsheet button.warn >> text=Partie verwerfen'); await p.click('.confirm-row .yes'); await p.waitForTimeout(250);
+  await p.click('.res-row >> nth=0'); await p.waitForTimeout(300); await p.click('#evaluate'); await p.waitForTimeout(200);
+  await p.click('.bsheet .primary'); await p.waitForTimeout(400);
+  await p.click('.tn-match.grp >> nth=0'); await p.waitForTimeout(150);
+  check('Duellgruppe: gespielte Partie zählt', (await p.locator('#tn-pairs .tn-pair.done').count()) === 3);
+  // Gespielte Partie löschen: Erinnerung nennt den Tisch im Turnier
+  await p.click('#tn-pairs .tn-pair >> nth=2'); await p.waitForTimeout(250);
+  await p.click('#hist-delete'); await p.waitForTimeout(100);
+  check('Löschen: Erinnerung nennt Gruppe A', (await text('#tn-loss')).includes('Gruppe A'), await text('#tn-loss').catch(() => ''));
+  await shot('52r-tn-delete-game');
+  await p.click('.hist-del .confirm-row .no'); await p.waitForTimeout(100);
+  // Andere Serie: erst nach Rückfrage, dann ist das Duell wieder offen
+  await p.click('.bsheet .field button >> text=Keine'); await p.waitForTimeout(150);
+  check('Verschieben: Erinnerung vor dem Wechsel', await p.isVisible('#hist-move-yes') && (await text('#tn-loss')).includes('Gruppe A'));
+  await p.click('#hist-move-yes'); await p.waitForTimeout(250);
+  await p.mouse.click(195, 40); await p.waitForTimeout(250);
+  await p.click('.tn-match.grp >> nth=0'); await p.waitForTimeout(150);
+  check('Verschieben: Duell wieder offen', (await p.locator('#tn-pairs .tn-pair.done').count()) === 2, String(await p.locator('#tn-pairs .tn-pair.done').count()));
+  await p.mouse.click(195, 40); await p.waitForTimeout(250);
   // K.-o.-Tisch zu zweit mit Arschloch: Spielauswahl statt eines toten Knopfs
   await p.click('.tn-match.grp >> nth=0'); await p.click('#tn-win-chips .chip >> nth=0'); await p.click('#tn-win-chips .chip >> nth=1'); await p.click('#tn-set'); await p.waitForTimeout(200);
   await p.click('.tn-match.grp >> nth=1'); await p.click('#tn-win-chips .chip >> nth=0'); await p.click('#tn-win-chips .chip >> nth=1'); await p.click('#tn-set'); await p.waitForTimeout(200);
@@ -1155,7 +1172,7 @@ const check = (name, ok, detail = '') => { console.log((ok ? '✓ ' : '✗ ') + 
   const tapMatch = async (ri, mi) => { await p.click(`.tn-round >> nth=${ri} >> .tn-match >> nth=${mi}`); await p.waitForTimeout(200); };
   const closeSheet = async () => { await p.mouse.click(195, 40); await p.waitForTimeout(200); };
   await tapMatch(0, 0); await p.click('#tn-reset'); await p.waitForTimeout(100);
-  check('Zurücknehmen: Halbfinale fragt nach, weil Finale und Platz 3 mit wegfallen', await p.isVisible('#tn-reset-yes') && (await text('.tn-reset-note')).includes('2 spätere'), await text('.tn-reset-note').catch(() => ''));
+  check('Zurücknehmen: Halbfinale fragt nach, weil Finale und Platz 3 mit wegfallen', await p.isVisible('#tn-reset-yes') && (await p.locator('#tn-loss .row').count()) === 2 && (await text('#tn-loss')).includes('Finale') && (await text('#tn-loss')).includes('Spiel um Platz 3'), await text('#tn-loss').catch(() => ''));
   await shot('52q-tn-reset-confirm');
   await p.click('#tn-match .confirm-row .no'); await closeSheet();
   await tapMatch(1, 0); await shot('52i-tn-reset'); await p.evaluate(() => { document.documentElement.dataset.theme = 'light'; }); await shot('52j-tn-reset-light'); await p.evaluate(() => { document.documentElement.dataset.theme = 'dark'; }); await p.click('#tn-reset'); await p.waitForTimeout(200);

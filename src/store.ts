@@ -5,7 +5,7 @@ import { haptic } from './lib/device';
 import { singleHidden, entryMode, setEntryMode, playerPages, setPlayerPages, quipLevel, type EntryMode, type QuipLevel } from './lib/modes';
 import { quip, type QuipEvent } from './game/quips';
 import { addFixture, leaguePlaces, leagueTable, migrateEvent, moveFixture, planDone, recordFixture, removeFixture, roundRobin, setFixture, setTwice, swapFixture, type League } from './game/league';
-import { champion, correctWinners, createBracket, findMatch, finished, reconfigure, recordGame, resetMatch, setPairResult, setWinners, swapPlayers, type Bracket, type BracketOpts, type BracketPatch } from './game/bracket';
+import { champion, correctWinners, createBracket, findMatch, finished, matchOfGame, reconfigure, recordGame, removeGame, resetImpact, resetMatch, setPairResult, setWinners, swapPlayers, type Bracket, type BracketOpts, type BracketPatch } from './game/bracket';
 import { addMark, createTally, joinTally, leaveTally, noteLast, noteMark, removeMark, renameTally, settle, undoMark } from './game/tally';
 import { type HistGame, type SeriesSort, type TimeFilter } from './game/stats';
 import { configOf, copyAsOwn, defaultFreeConfig, makeFreeTemplate, updateFreeTemplate, type FreeConfig } from './game/templates';
@@ -766,8 +766,10 @@ export function createStore(repo: Repo, clock: Clock = realClock, prefs: Prefs =
     /** Ergebnis eines Tisches zurücknehmen (nur solange keine spätere Runde darauf aufbaut) */
     bracketReset(eventId: string, matchId: string) {
       const e = state.events.find(x => x.id === eventId); if (!e?.bracket) return;
+      const { games } = resetImpact(e.bracket, matchId);
       const b = resetMatch(e.bracket, matchId); if (b === e.bracket) return;
       actions.updateEventRaw({ ...e, bracket: b, updatedAt: clock.now() });
+      actions.unlinkGames(games);
       toast(tr('Ergebnis zurückgenommen', 'Result undone'));
     },
     /** Standardspiel des Turniers setzen oder aufheben */
@@ -1365,7 +1367,24 @@ export function createStore(repo: Repo, clock: Clock = realClock, prefs: Prefs =
       toast(tr(`${old.name} gelöscht`, `${old.name} deleted`));
     },
     /** Partie im Verlauf einer Serie zuordnen oder lösen */
+    /** Partien bleiben im Verlauf, gehören aber zu keiner Serie mehr (nach Zurücknehmen im Turnier) */
+    unlinkGames(ids: string[]) {
+      const drop = new Set(ids.filter(id => state.history.some(h => h.id === id && h.eventId))); if (!drop.size) return;
+      set({ history: state.history.map(h => (drop.has(h.id) ? { ...h, eventId: null, occasion: null } : h)) });
+      for (const id of drop) repo.setGameEvent(id, null, clock.now()).catch(() => undefined);
+    },
+    /** Partie verlässt ihr Turnier (gelöscht oder umgehängt): Tisch neu rechnen, Abhängiges fällt weg */
+    leaveBracket(gameId: string) {
+      const h = state.history.find(x => x.id === gameId), e = h?.eventId ? state.events.find(x => x.id === h.eventId) : undefined;
+      if (!e?.bracket || !matchOfGame(e.bracket, gameId)) return;
+      const places = (id: string) => state.history.find(x => x.id === id)?.results.map(r => ({ playerId: r.playerId, place: r.place }));
+      const { bracket, games } = removeGame(e.bracket, gameId, places, clock.uid);
+      actions.updateEventRaw({ ...e, bracket, updatedAt: clock.now() });
+      actions.unlinkGames(games.filter(id => id !== gameId));
+    },
     setGameEvent(gameId: string, eventId: string | null) {
+      const old = state.history.find(h => h.id === gameId);
+      if (old?.eventId && old.eventId !== eventId) actions.leaveBracket(gameId);
       const ev = eventId ? state.events.find(e => e.id === eventId) : undefined;
       set({ history: state.history.map(h => (h.id === gameId ? { ...h, eventId: ev?.id ?? null, occasion: ev?.name ?? null } : h)) });
       repo.setGameEvent(gameId, ev?.id ?? null, clock.now()).catch(() => toast(tr('Speichern auf dem Gerät nicht möglich', 'Could not save on this device')));
@@ -1373,6 +1392,7 @@ export function createStore(repo: Repo, clock: Clock = realClock, prefs: Prefs =
     /** Partie aus dem Verlauf löschen; Statistik rechnet ohne sie */
     deleteHistoryGame(id: string) {
       const h = state.history.find(x => x.id === id); if (!h) return;
+      actions.leaveBracket(id);
       set({ history: state.history.filter(x => x.id !== id), detail: null });
       repo.deleteGame(id, clock.now()).catch(() => toast(tr('Speichern auf dem Gerät nicht möglich', 'Could not save on this device')));
       toast(tr(`${h.name} gelöscht`, `${h.name} deleted`));

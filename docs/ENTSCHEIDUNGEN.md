@@ -575,3 +575,10 @@ Ohne Rivalen steht gleich die Auswahl da. Der Ring der Spiele nutzt eine feste, 
 - Alte Ligen werden beim Laden zur Serie (`migrateEvent`); `cuts`, Ligapunkte nach Platz, Streichergebnisse und Saisons fallen weg.
 - Die Rote Laterne wird eine Auszeichnung der Serie.
 
+
+## Turnier: Zurücknehmen und Partien herausnehmen (14.12.2026)
+- Ein Ergebnis lässt sich immer zurücknehmen. Spätere Tische, die darauf aufbauen, fallen mit weg und entstehen neu, sobald die Runde wieder entschieden ist.
+- Vorher kommt immer eine Erinnerung „Fällt mit weg“ mit jedem betroffenen Tisch (Name und Spieler) und der Zahl der Partien, die das Turnier verlassen.
+- Partien aus zurückgenommenen Tischen bleiben im Verlauf, gehören aber zu keiner Serie mehr, damit Auszeichnungen und Titelseite zum Baum passen.
+- Wird eine Turnierpartie gelöscht oder einer anderen Serie gegeben, gilt dasselbe: Erinnerung, dann wird ihr Tisch aus den übrigen Partien neu gerechnet; von Hand eingetragene Duelle bleiben.
+- Fertig gespielte Turniere enden von selbst; Zurücknehmen öffnet sie wieder, von Hand beendete bleiben beendet.

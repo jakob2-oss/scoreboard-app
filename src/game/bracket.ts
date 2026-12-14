@@ -349,6 +349,44 @@ export function recordGame(b: Bracket, matchId0: string, gameId: string, places:
   return setRound(b, matchId, { ...m0, games: [...m0.games, gameId], wins, winners }, uid);
 }
 
+/** Alle Partien eines Tisches (auch die der Gruppenduelle) */
+const gamesOf = (m: Match) => [...new Set([...m.games, ...(m.pairs ?? []).map(p => p.game).filter((g): g is string => !!g)])];
+/** Tisch, für den eine Partie gezählt hat */
+export const matchOfGame = (b: Bracket, gameId: string) => b.rounds.flatMap(r => r.matches).find(m => gamesOf(m).includes(gameId));
+
+/** Name eines Tisches: „Gruppe A“, „Spiel um Platz 3“, „Halbfinale“ */
+export function matchTitle(b: Bracket, matchId: string): string {
+  const ri = b.rounds.findIndex(r => r.matches.some(m => m.id === matchId)), r = b.rounds[ri], m = r?.matches.find(x => x.id === matchId);
+  if (!m) return '';
+  if (m.group) return tr(`Gruppe ${groupLetter(r.matches.indexOf(m))}`, `Group ${groupLetter(r.matches.indexOf(m))}`);
+  return tierName(r, m) ?? roundName(b, ri, b.rounds[0].matches.reduce((a, x) => a + x.players.length, 0));
+}
+
+/**
+ * Was beim Zurücknehmen eines Tisches wegfällt: der Tisch selbst und alle späteren mit Ergebnis,
+ * dazu die Partien, die für sie gezählt haben (sie bleiben im Verlauf, gehören aber nicht mehr zum Turnier).
+ */
+export function resetImpact(b: Bracket, matchId: string): { matches: Match[]; games: string[] } {
+  const m = findMatch(b, matchId); if (!m || !canReset(b, matchId)) return { matches: [], games: [] };
+  const matches = [m, ...resetLoses(b, matchId)];
+  return { matches, games: matches.flatMap(gamesOf) };
+}
+
+/**
+ * Eine Partie fällt aus dem Turnier (gelöscht oder einer anderen Serie zugeordnet). Ihr Tisch wird aus den
+ * übrigen Partien neu gerechnet, von Hand eingetragene Duelle bleiben. Spätere Tische, die darauf aufbauten,
+ * fallen weg (wie beim Zurücknehmen). places: Plätze der übrigen Partien aus dem Verlauf.
+ */
+export function removeGame(b: Bracket, gameId: string, places: (id: string) => { playerId: string; place: number }[] | undefined, uid: () => string): { bracket: Bracket; lost: Match[]; games: string[] } {
+  const m = matchOfGame(b, gameId); if (!m) return { bracket: b, lost: [], games: [] };
+  const lost = resetLoses(b, m.id), games = lost.flatMap(gamesOf);
+  let out = resetMatch(b, m.id);
+  // Übrige Partien in ihrer Reihenfolge wieder zählen, Duelle von Hand wieder eintragen
+  for (const g of m.games.filter(x => x !== gameId)) { const pl = places(g); if (pl) out = recordGame(out, m.id, g, pl, uid); }
+  (m.pairs ?? []).forEach((p, k) => { if (!p.game && p.w !== undefined) out = setPairResult(out, m.id, k, p.w, uid); });
+  return { bracket: out, lost, games };
+}
+
 /** Duell einer Gruppe von Hand eintragen: Sieger oder null für Unentschieden; nur offene Paarungen */
 export function setPairResult(b: Bracket, matchId: string, k: number, w: string | null, uid: () => string): Bracket {
   const m0 = findMatch(b, matchId), p = m0?.pairs?.[k];
