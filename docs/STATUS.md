@@ -4,7 +4,7 @@ Wird am Ende jeder Arbeitseinheit aktualisiert. Stand: 14.12.2026 (Version 1.0.0
 
 ## Fertig
 - **Prüfung Spielrunden, Turniere und Ligen (14.12.)**, Maßstab: schnell, einfach, flexibel
-  - Rommé und Phase 10: „Raus“ trägt ein und springt gleich zum Nächsten; ist einer raus, fehlt die Taste bei den anderen (`isOutKey`, `someoneOut`)
+  - Rommé und Phase 10: „Raus“ trägt ein, hakt bei Phase 10 die Phase ab (auch auf der Spielerseite) und springt gleich zum Nächsten; ist einer raus, fehlt die Taste bei den anderen (`isOutKey`, `someoneOut`, `markOut`)
   - Binokel: Gebot über Stufen (Grundgebot bis +300), fein weiter mit Plus und Minus
   - Qwixx: Zahl der Kreuze direkt eintippen, Plus und Minus bleiben
   - Wizard und Kniffel bleiben: Halt nach den Ansagen ist gewollt (man spielt und sieht die Ansagen), Kniffel per Feld antippen braucht schon nur zwei Tipps
