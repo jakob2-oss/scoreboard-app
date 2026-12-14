@@ -3,6 +3,7 @@
 Wird am Ende jeder Arbeitseinheit aktualisiert. Stand: 14.12.2026 (Version 1.0.0 auf Deutsch und Englisch; Store-Eintrag in App Store Connect angelegt, es fehlt der erste Build, siehe docs/APPSTORE.md)
 
 ## Fertig
+- **Datenschutzseiten (14.12.):** Service Worker ersetzt `datenschutz.html` und `privacy.html` nie durch die App (`navigateFallbackDenylist`); Klicktest prüft beide
 - **Prüfung Spielrunden, Turniere und Ligen (14.12.)**, Maßstab: schnell, einfach, flexibel
   - Rommé und Phase 10: „Raus“ trägt ein, hakt bei Phase 10 die Phase ab (auch auf der Spielerseite) und springt gleich zum Nächsten; ist einer raus, fehlt die Taste bei den anderen (`isOutKey`, `someoneOut`, `markOut`)
   - Binokel: Gebot über Stufen (Grundgebot bis +300), fein weiter mit Plus und Minus
