@@ -416,8 +416,10 @@ const check = (name, ok, detail = '') => { console.log((ok ? '✓ ' : '✗ ') + 
   // Raus auf der Spielerseite: Phase abgehakt, gleich weiter, beim Nächsten keine Raus-Taste mehr
   await p.click('section[aria-label="Anna"] #phase-toggle'); await p.waitForTimeout(150);
   await p.click('.dock .pp-panel .quick button >> text="Raus"'); await p.waitForTimeout(400);
-  check('Phase 10 Spielerseite: Raus hakt ab und springt zu Ben', (await page()) === 1 && (await p.getAttribute('section[aria-label="Anna"] #phase-toggle', 'aria-pressed')) === 'true', String(await page()));
+  check('Phase 10 Spielerseite: Raus springt zu Ben', (await page()) === 1, String(await page()));
   check('Phase 10 Spielerseite: Ben ohne Raus', (await p.locator('.dock .pp-panel .quick button >> text="Raus"').count()) === 0 && (await p.locator('.dock .pp-panel .quick button').count()) > 0);
+  await p.click('.pp-tab[aria-label="Überblick"]'); await p.waitForTimeout(400);
+  check('Phase 10 Spielerseite: Raus hakt die Phase ab', (await p.locator('td.cell.ph-ok').count()) === 2, String(await p.locator('td.cell.ph-ok').count()));
   // Mehrere Partien gleichzeitig: Phase 10 parken, Uno starten, zurück zu Phase 10
   await p.click('#s-game [aria-label="Zum Start"]'); await p.click('[data-game="uno"]'); await p.click('#quick-start'); await p.waitForTimeout(300);
   check('zweite Partie startet ohne Nachfrage', (await raw('#s-game')).includes('Uno'));
@@ -1300,7 +1302,7 @@ const check = (name, ok, detail = '') => { console.log((ok ? '✓ ' : '✗ ') + 
     await p.click(`#lg-result .chip >> nth=${i === 1 ? 2 : 0}`); await p.waitForTimeout(200);
     if (i === 1) { await p.evaluate(() => document.querySelector('#lg-schedule').scrollIntoView({ block: 'start' })); await shot('54f-plan-results'); }
     if (i === 2) { await p.click('#lg-all'); await p.click('#lg-schedule .lg-fix.done >> nth=0'); await p.click('#lg-reset'); await p.waitForTimeout(200);
-      check('Ergebnis zurückgenommen', (await p.locator('#lg-schedule .lg-fix.done').count()) === 2); await p.click('#lg-all'); }
+      check('Ergebnis zurückgenommen', (await p.locator('#lg-schedule .lg-fix.done').count()) === 2, String(await p.locator('#lg-schedule .lg-fix.done').count())); await p.click('#lg-all'); }
     if (!(await p.isVisible('#lg-schedule .lg-fix:not(.done)')) && await p.isVisible('#lg-all')) { await p.click('#lg-all'); }
   }
   check('Spielplan durch: Serie beendet mit Siegerbild', await p.isVisible('#series-champ-top') && (await text('.ser-champ')).includes('gewinnt die Serie'));
