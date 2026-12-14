@@ -415,9 +415,9 @@ const check = (name, ok, detail = '') => { console.log((ok ? '✓ ' : '✗ ') + 
   check('Phase 10: Haken auch auf der Spielerseite', (await p.getAttribute('section[aria-label="Anna"] #phase-toggle', 'aria-pressed')) === 'true');
   // Raus auf der Spielerseite: Phase abgehakt, gleich weiter, beim Nächsten keine Raus-Taste mehr
   await p.click('section[aria-label="Anna"] #phase-toggle'); await p.waitForTimeout(150);
-  await p.click('section[aria-label="Anna"] .pp-panel .quick button >> text="Raus"'); await p.waitForTimeout(400);
+  await p.click('.dock .pp-panel .quick button >> text="Raus"'); await p.waitForTimeout(400);
   check('Phase 10 Spielerseite: Raus hakt ab und springt zu Ben', (await page()) === 1 && (await p.getAttribute('section[aria-label="Anna"] #phase-toggle', 'aria-pressed')) === 'true', String(await page()));
-  check('Phase 10 Spielerseite: Ben ohne Raus', (await p.locator('section[aria-label="Ben"] .pp-panel .quick button >> text="Raus"').count()) === 0);
+  check('Phase 10 Spielerseite: Ben ohne Raus', (await p.locator('.dock .pp-panel .quick button >> text="Raus"').count()) === 0 && (await p.locator('.dock .pp-panel .quick button').count()) > 0);
   // Mehrere Partien gleichzeitig: Phase 10 parken, Uno starten, zurück zu Phase 10
   await p.click('#s-game [aria-label="Zum Start"]'); await p.click('[data-game="uno"]'); await p.click('#quick-start'); await p.waitForTimeout(300);
   check('zweite Partie startet ohne Nachfrage', (await raw('#s-game')).includes('Uno'));
