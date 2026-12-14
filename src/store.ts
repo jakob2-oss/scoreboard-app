@@ -13,7 +13,7 @@ import { realClock, type Clock } from './lib/id';
 import { gameDef } from './game/games';
 import { PLAYER_COLORS, pastel } from './lib/color';
 import {
-  isRanks, needsPages, rankIn, setOrder, setEnd, isDoubled, forbiddenBid, restScores, enderOf, skatScores, SKAT_GAMES, dealScores, bockLeft, dealerOf, sendOut, chicLoss, blockEntry, catChoices, gebotOf, zeroWins, roundWins, playedRounds, bidTurn, isTable, isLives, loseLife, fire, giveTokens, schockOut, returnTokens, tokenState, lifeState, moveSeat, createTeamGame, membersOf, playsIn, isTeamGame, notesOf, noteKey, isNoteField, setNotes, upperSum, bidPhase, fieldsOf, hasFields, isSplit, fieldLabel, restOf, addRound, addCategory, isCats, phaseIn, removeCategory, setPhase, anyScore, ranking, createGame, isResultOnly, sheetOf, fieldOf, inputOrder, isBids, setField, defaultRef, finish, liveRounds, nextStep, restore, roundFull, roundNumber, scoreOf, seated, setScore, setWin,
+  isRanks, needsPages, rankIn, setOrder, setEnd, isDoubled, forbiddenBid, restScores, enderOf, skatScores, SKAT_GAMES, dealScores, bockLeft, dealerOf, sendOut, chicLoss, blockEntry, catChoices, gebotOf, zeroWins, roundWins, playedRounds, bidTurn, isTable, isLives, loseLife, fire, giveTokens, schockOut, returnTokens, tokenState, lifeState, moveSeat, createTeamGame, membersOf, playsIn, isTeamGame, notesOf, noteKey, isNoteField, setNotes, upperSum, bidPhase, fieldsOf, hasFields, isSplit, fieldLabel, restOf, addRound, addCategory, isCats, phaseIn, hasPhases, removeCategory, setPhase, anyScore, ranking, createGame, isResultOnly, sheetOf, fieldOf, inputOrder, isBids, setField, defaultRef, finish, liveRounds, nextStep, restore, roundFull, roundNumber, scoreOf, seated, setScore, setWin,
   type BidField, type GameState, type RoundRef
 } from './game/engine';
 import type { Repo } from './db';
@@ -656,6 +656,13 @@ export function createStore(repo: Repo, clock: Clock = realClock, prefs: Prefs =
       if (next) { set({ edit: makeEdit(g, e.ref, next.id) }); return; }
       set({ sheet: null, edit: null });
       if (roundFull(g, e.ref)) toast(tr('Ergebnis komplett', 'Result complete'));
+    },
+    /** „Raus“: 0 eintragen, bei Phase 10 die Phase abhaken, dann gleich weiter */
+    markOut() {
+      actions.setValue(0);
+      const g = state.game, e = state.edit;
+      if (g && e && hasPhases(g) && !(e.ref !== 'new' && phaseIn(g, e.ref, e.playerId))) actions.togglePhase();
+      actions.next();
     },
     togglePhase() {
       haptic('tap');
