@@ -8,6 +8,7 @@ import { Crown } from './icons';
 import { GameIcon } from './GamePage';
 import { iconFor, nameList, playerOf } from './lookup';
 import { gamesFor, lastGameOf } from './Tournament';
+import { GameDetail } from './History';
 
 /** Teilnehmer wählen; neue Namen werden gleich angelegt */
 function PlayerPick({ sel, setSel }: { sel: string[]; setSel: (f: (s: string[]) => string[]) => void }) {
@@ -74,9 +75,10 @@ function Move({ m }: { m: number | undefined }) {
 
 /** Spielplan in der Serie: aktueller Spieltag (oder alle), Tabelle mit allen Teilnehmern */
 export function LeagueView({ ev }: { ev: GameEvent }) {
-  const { players } = useApp();
+  const { players, history } = useApp();
   const l = ev.league!;
-  const [fix, setFix] = useState<string | null>(null), [all, setAll] = useState(false);
+  const [fix, setFix] = useState<string | null>(null), [all, setAll] = useState(false), [game, setGame] = useState<string | null>(null);
+  const shownGame = game ? history.find(h => h.id === game) : undefined;
   const { rows, places } = leagueEnds(ev), started = rows.some(r => r.played > 0);
   const moves = leagueMoves(l);
   const sub = (r: LeagueRow) => [...(r.played ? [plural(r.played, 'Spiel', 'Spiele', 'game', 'games')] : []), ...(r.wins ? [plural(r.wins, 'Sieg', 'Siege', 'win', 'wins')] : []), ...(r.draws ? [plural(r.draws, 'Unentschieden', 'Unentschieden', 'draw', 'draws')] : [])].join(', ');
@@ -115,7 +117,8 @@ export function LeagueView({ ev }: { ev: GameEvent }) {
           })}
         </div>
       </div>
-      {f && <FixtureSheet ev={ev} f={f} onClose={() => setFix(null)} />}
+      {f && <FixtureSheet ev={ev} f={f} onClose={() => setFix(null)} onGame={id => { setFix(null); setGame(id); }} />}
+      {shownGame && <GameDetail h={shownGame} onClose={() => setGame(null)} />}
     </>
   );
 }
@@ -152,8 +155,9 @@ function GameGrid({ ev, n, onPick }: { ev: GameEvent; n: number; onPick: (t: Tem
 }
 
 /** Duell im Spielplan: spielen, Ergebnis von Hand, Gegner tauschen, verlegen, löschen; gespielt: zurücknehmen */
-function FixtureSheet({ ev, f, onClose }: { ev: GameEvent; f: Fixture; onClose: () => void }) {
-  const { players } = useApp();
+function FixtureSheet({ ev, f, onClose, onGame }: { ev: GameEvent; f: Fixture; onClose: () => void; onGame: (id: string) => void }) {
+  const { players, history } = useApp();
+  const played = (f.games ?? []).map(id => history.find(h => h.id === id)).filter((h): h is NonNullable<typeof h> => !!h);
   const na = playerOf(players, f.a).name, nb = playerOf(players, f.b).name;
   const set = (r: Fixture['result']) => { act().leagueFixture(ev.id, f.id, r ?? null); onClose(); };
   const l = ev.league!, targets = moveTargets(l, f.id), last = scheduleDays(l.schedule ?? []), swaps = swapTargets(l, f.id);
@@ -193,6 +197,14 @@ function FixtureSheet({ ev, f, onClose }: { ev: GameEvent; f: Fixture; onClose: 
           </>}
           {f.result && <>
             <p className="lg-result">{f.result === 'draw' ? tr('Unentschieden', 'Draw') : tr(`${f.result === 'a' ? na : nb} gewinnt`, `${f.result === 'a' ? na : nb} wins`)}</p>
+            {played.length > 0 && <div className="list tn-played" id="lg-played">
+              {played.map(h => { const ic = iconFor(h.key, h.name); return (
+                <button key={h.id} className="row ser-game" onClick={() => onGame(h.id)}>
+                  <GameIcon icon={ic.icon} tint={ic.tint} /><span className="t"><b>{h.name}</b></span>
+                  <span className="win-stack">{h.results.filter(r => r.place === 1).slice(0, 2).map(w => <Avatar key={w.playerId} p={playerOf(players, w.playerId)} />)}</span>
+                </button>
+              ); })}
+            </div>}
             <div className="menu-list hist-del"><button className="warn" id="lg-reset" onClick={() => set(null)}>{tr('Ergebnis zurücknehmen', 'Undo result')}</button></div>
           </>}
         </div>

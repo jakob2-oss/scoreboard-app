@@ -1253,10 +1253,12 @@ const check = (name, ok, detail = '') => { console.log((ok ? '✓ ' : '✗ ') + 
       await shot('54e2-plan-last-game');
       await p.mouse.click(195, 40); await p.waitForTimeout(200);
       // Partie löschen: das Duell ist wieder offen
-      await p.evaluate(() => document.querySelector('.ser-game')?.scrollIntoView({ block: 'center' }));
-      await p.click('.ser-game >> nth=0'); await p.waitForTimeout(250);
+      await p.click('#lg-all'); await p.click('#lg-schedule .lg-fix.done >> nth=0'); await p.waitForTimeout(150);
+      check('Liga: gespieltes Duell zeigt seine Partie', (await p.locator('#lg-played .ser-game').count()) === 1);
+      await p.click('#lg-played .ser-game'); await p.waitForTimeout(250);
       await p.click('#hist-delete'); await p.click('.hist-del .confirm-row .yes'); await p.waitForTimeout(300);
       check('Liga: gelöschte Partie öffnet das Duell wieder', (await p.locator('#lg-schedule .lg-fix.done').count()) === 0);
+      await p.click('#lg-all'); await p.waitForTimeout(150);
       await p.evaluate(() => window.scrollTo(0, 0));
       await p.click('#lg-schedule .lg-fix:not(.done) >> nth=0'); await p.waitForTimeout(150);
     }

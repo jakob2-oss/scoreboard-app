@@ -13,6 +13,7 @@ Wird am Ende jeder Arbeitseinheit aktualisiert. Stand: 14.12.2026 (Version 1.0.0
   - Liga: Zurück und Verwerfen führen in die Liga statt zum Start; Duell mit laufender Partie zeigt „Weiter“ und springt hinein
   - Liga: gelöschte oder verschobene Partie öffnet ihr Duell wieder (`dropFixtureGame`); vorher blieb das Ergebnis stehen
   - Liga: „Duell löschen“ mit Rückfrage
+  - Liga: gespieltes Duell zeigt seine Partie, antippen öffnet Punkte und Löschen (vorher war eine Ligapartie in der Serie nirgends zu finden)
 - **Feedback 14.12. (zweite Runde)**
   - Kopfleiste: Inhalt blendet beim Hochschieben weich aus (Maske, `--fade` aus `main.tsx`); aus, solange ein Blatt offen ist, und nie im Zettel
   - Spiel-Editor: Schnelltasten und eigene Tasten hinter „Tasten: Anpassen“, zu sehen sind nur die Plus-Tasten und eigenen Tasten
