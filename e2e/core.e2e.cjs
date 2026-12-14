@@ -896,7 +896,7 @@ const check = (name, ok, detail = '') => { console.log((ok ? '✓ ' : '✗ ') + 
   await qxPlus('rot', 4); await qxPlus('gelb', 3); await qxPlus('gruen', 7); await qxPlus('blau', 8); await qxPlus('fehl', 2);
   check('Qwixx: 4, 3, 7, 8 Kreuze und zwei Fehlwürfe ergeben 70', (await text('#xsheet .pad-display')) === '70' && (await text('.xs-row[data-row="fehl"] .xs-pts')) === '−10', await text('#xsheet .pad-display'));
   await qxPlus('fehl', 2);
-  check('Qwixx: höchstens vier Fehlwürfe', (await text('.xs-row[data-row="fehl"] .xs-n')) === '4' && await p.isDisabled('.xs-row[data-row="fehl"] [aria-label$="mehr"]'));
+  check('Qwixx: höchstens vier Fehlwürfe', (await p.inputValue('.xs-row[data-row="fehl"] .xs-n')) === '4' && await p.isDisabled('.xs-row[data-row="fehl"] [aria-label$="mehr"]'));
   await shot('50-qwixx-sheet');
   for (let k = 0; k < 8 && await p.isVisible('#xsheet'); k++) { if (!(await p.isDisabled('#xsheet-next'))) { await p.click('#xsheet-next'); continue; } await qxPlus('blau', 2); }
   await p.waitForTimeout(200);
@@ -1242,7 +1242,7 @@ const check = (name, ok, detail = '') => { console.log((ok ? '✓ ' : '✗ ') + 
       // Duell spielen: Zurück führt in die Liga, gespeichert zählt es; das nächste Duell bietet dasselbe Spiel an
       check('Liga: ohne gespielte Partie alle Spiele zur Wahl', !(await p.isVisible('#lg-play-last')) && (await p.locator('#lg-fixture .tn-game').count()) > 0);
       await p.click('#lg-fixture .tn-game >> text=Monopoly'); await p.waitForTimeout(300);
-      await p.click('#s-game [aria-label="Zurück"]'); await p.waitForTimeout(300);
+      await p.click('#s-game [aria-label="Zur Serie"]'); await p.waitForTimeout(300);
       check('Liga: Zurück aus der Partie führt in die Liga, das Duell zeigt „Weiter“', await p.isVisible('#lg-schedule') && (await text('#lg-schedule .lg-fix >> nth=0')).includes('Weiter'));
       await p.click('#lg-schedule .lg-fix:not(.done) >> nth=0'); await p.waitForTimeout(400);
       await p.click('.res-row >> nth=0'); await p.waitForTimeout(300); await p.click('#evaluate'); await p.waitForTimeout(200);
