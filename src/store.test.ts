@@ -1,3 +1,5 @@
+import { tournamentState } from './store';
+import { createBracket, setWinners } from './game/bracket';
 import { describe, expect, it } from 'vitest';
 import { createStore, type Prefs } from './store';
 import type { Repo } from './db';
@@ -1031,5 +1033,19 @@ describe('Zurück', () => {
     a.openProfile(id); a.openTab('history');
     expect(a.goBack(() => a.openTab('home'))).toBe(false);
     expect(st.get().screen).toBe('home');
+  });
+});
+
+describe('Turnier endet von selbst', () => {
+  const uid = (() => { let n = 0; return () => 'u' + (++n); })();
+  const ev = (b: ReturnType<typeof createBracket>, active: boolean, endedAt: string | null = null) => ({ id: 'e', name: 'T', kind: 'turnier', bracket: b, active, endedAt, createdAt: 't0', updatedAt: 't0' });
+  it('fertig gespielt: beendet; zurückgenommen: läuft wieder; von Hand beendet bleibt beendet', () => {
+    let b = createBracket(['a', 'b'], { size: 2, advance: 1, bestOf: 1 }, uid);
+    expect(tournamentState(ev(b, true), 't1')).toEqual(ev(b, true));
+    b = setWinners(b, b.rounds[0].matches[0].id, ['a'], uid);
+    expect(tournamentState(ev(b, true), 't1')).toMatchObject({ active: false, endedAt: 't1' });
+    const open = createBracket(['a', 'b'], { size: 2, advance: 1, bestOf: 1 }, uid);
+    expect(tournamentState(ev(open, false, 't1'), 't2')).toMatchObject({ active: true, endedAt: null });
+    expect(tournamentState(ev(open, false, 't1'), 't2', false)).toMatchObject({ active: false, endedAt: 't1' });
   });
 });

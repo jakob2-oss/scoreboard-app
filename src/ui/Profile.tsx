@@ -12,6 +12,7 @@ import { Avatar } from './Avatar';
 import { GameIcon } from './GamePage';
 import { Crown, IconBack } from './icons';
 import { dateShort, fmtPerf, iconFor, playerOf } from './lookup';
+import { GameDetail } from './History';
 
 const css = (v: Record<string, string>) => v as React.CSSProperties;
 const same = (a: TimeFilter, b: TimeFilter) => JSON.stringify(a) === JSON.stringify(b);
@@ -23,6 +24,8 @@ export function Profile() {
   const [why, setWhy] = useState(false);
   const [pick, setPick] = useState(false);
   const [cmp, setCmp] = useState(false);
+  // Geöffnete Partie, gemerkt mit dem Spieler: Wechsel zu einem anderen Profil schließt sie
+  const [shown, setShown] = useState<{ pid: string; id: string } | null>(null);
   if (!profile) return null;
   const me = playerOf(players, profile.id), a = act();
   const mine = filterGames(history, profile.id, 'all', null);
@@ -155,12 +158,12 @@ export function Profile() {
                 {list.slice(0, 8).map(g => {
                   const r = resultOf(g, profile.id)!, ic = iconFor(g.key, g.name);
                   return (
-                    <div key={g.id} className="row">
+                    <button key={g.id} className="row pf-game" onClick={() => setShown({ pid: profile.id, id: g.id })}>
                       <GameIcon icon={ic.icon} tint={ic.tint} />
                       <span className="t"><b>{g.name}</b><small>{dateShort(g.finishedAt)}{g.occasion ? `, ${g.occasion}` : ''}</small></span>
                       <span className={'place-badge' + (r.place === 1 ? ' win' : '')} style={css({ '--c': me.color, '--on': onColor(me.color) })}>{r.place === 1 && <Crown />}{r.place}.</span>
                       <span className="pts-sm">{fmt(r.total)}</span>
-                    </div>
+                    </button>
                   );
                 })}
                 {!list.length && <div className="row"><span className="t"><small>{tr('Keine Partien in diesem Zeitraum', 'No games in this period')}</small></span></div>}
@@ -171,6 +174,7 @@ export function Profile() {
           {!mine.length && <TallyBalance pid={profile.id} />}
         </div>
       </div>
+      {shown?.pid === profile.id && (() => { const g = history.find(h => h.id === shown.id); return g ? <GameDetail h={g} onClose={() => setShown(null)} /> : null; })()}
     </section>
   );
 }

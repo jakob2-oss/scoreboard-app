@@ -2,6 +2,7 @@ import { shown, tr, ordinal } from '../i18n';
 import type { Category, End, Entry, Game, Player, Round, SheetRow, SplitField, Template } from '../model/types';
 import type { Clock } from '../lib/id';
 import { wizardOrder, wizardRounds, wizardScore } from '../rules/wizard';
+import { distinctColors } from '../lib/color';
 
 /** Alles, was zu einer Partie gehört. Reine Daten, keine Oberfläche. */
 export interface GameState {
@@ -725,7 +726,8 @@ export function createGame(rules: Template, players: Player[], clock: Clock): Ga
   const cats = rules.scoring === 'categories' ? rules.params?.categories ?? [] : null;
   const n = cats ? cats.length : rules.scoring === 'lives' || rules.scoring === 'tokens' ? 0 : end.type === 'rounds' ? end.value : 1;
   const rounds: Round[] = Array.from({ length: n }, (_, index) => ({ id: clock.uid(), createdAt: t, updatedAt: t, gameId: game.id, index, ...(cats ? { cat: { ...cats[index] } } : {}) }));
-  return { game, players: players.map(p => ({ ...p })), rounds, entries: [] };
+  // Gleiche Farben am Tisch: für diese Partie eine freie Farbe
+  return { game, players: distinctColors(players.map(p => ({ ...p }))), rounds, entries: [] };
 }
 
 function touch(s: GameState, clock: Clock): Game {

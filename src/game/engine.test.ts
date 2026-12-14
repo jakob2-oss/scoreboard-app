@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { Player, Template } from '../model/types';
 import type { Clock } from '../lib/id';
 import { TPL } from '../test/fixtures';
+import { PLAYER_COLORS } from '../lib/color';
 import {
   anyScore, canAddRound, createGame, setEnd, currentRoundIndex, defaultRef, endState, finish, liveRounds, nextStep,
   ranking, restore, roundFull, scoreOf, seated, setScore, setWin, totals, type GameState,
@@ -494,5 +495,19 @@ describe('Jedes Spiel lässt sich starten', () => {
     const w = GAMES.find(d => d.template.key === 'wizard')!;
     const s = createGame(w.template, players('A', 'B'), testClock());
     expect(s.game.rules.end).toEqual({ type: 'rounds', value: 30 });
+  });
+});
+
+describe('Farben am Tisch', () => {
+  it('gleiche Farbe: der Spätere bekommt für die Partie eine freie Farbe', () => {
+    const clock = { now: () => '2026-12-14T20:00:00.000Z', uid: (() => { let n = 0; return () => 'x' + (++n); })() };
+    const pl = [{ id: 'a', name: 'A', color: PLAYER_COLORS[0] }, { id: 'b', name: 'B', color: PLAYER_COLORS[0] }, { id: 'c', name: 'C', color: PLAYER_COLORS[1] }];
+    const g = createGame(TPL.free, pl as never, clock);
+    const cs = g.players.map(p => p.color);
+    expect(cs[0]).toBe(PLAYER_COLORS[0]);
+    expect(cs[2]).toBe(PLAYER_COLORS[1]);
+    expect(new Set(cs).size).toBe(3);
+    expect(cs[1]).toBe(PLAYER_COLORS[2]);
+    expect(pl[1].color).toBe(PLAYER_COLORS[0]);   // Spieler selbst bleibt unverändert
   });
 });

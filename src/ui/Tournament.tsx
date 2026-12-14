@@ -1,7 +1,7 @@
 import { shown, tr } from '../i18n';
 import { useMemo, useState } from 'react';
 import { act, useApp } from '../store';
-import { advanceOf, canCorrect, canReset, groupGames, champion, createBracket, finished, swapCandidates, groupLetter, groupTable, placeTreeName, placeTrees, plannedPlaceRanges, plannedRounds, roundName, standings, tierName, winsNeeded, type Bracket, type Match } from '../game/bracket';
+import { advanceOf, canCorrect, canReset, groupGames, groupPlayed, pairDone, resetImpact, resetLoses, champion, createBracket, finished, swapCandidates, groupLetter, groupTable, placeTreeName, placeTrees, plannedPlaceRanges, plannedRounds, roundName, standings, tierName, winsNeeded, type Bracket, type Match } from '../game/bracket';
 import { GAMES } from '../game/games';
 import type { GameEvent, Template } from '../model/types';
 import { Avatar } from './Avatar';
@@ -12,6 +12,7 @@ import { DEFAULT_POINTS, seriesTable } from '../game/stats';
 import { seriesChampScene } from './banners';
 import { Diagram } from './Diagrams';
 import { GameDetail } from './History';
+import { BracketLoss } from './BracketLoss';
 
 const shuffle = <T,>(a: T[]) => { const b = [...a]; for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [b[i], b[j]] = [b[j], b[i]]; } return b; };
 
@@ -226,7 +227,7 @@ function MatchCard({ b, m, label, onOpen }: { b: Bracket; m: Match; label?: stri
   // Läuft für diesen Tisch eine Partie, führt der Tisch direkt dorthin zurück
   const running = playable ? [game, ...parked].find(x => x?.game.matchId === m.id) : undefined;
   // In der Gruppe stehen die Spieler nach ihrer Platzsumme, sobald gespielt wurde
-  const list = m.group && m.games.length ? groupTable(m) : m.players;
+  const list = m.group && groupPlayed(m) ? groupTable(m) : m.players;
   return (
     <button className={'tn-match' + (m.winners ? ' done' : '') + (m.bye ? ' bye' : '') + (m.group ? ' grp' : '')} onClick={() => (running ? act().resume(running.game.id) : onOpen())} disabled={m.bye && !swap} aria-label={label ?? m.players.map(id => playerOf(players, id).name).join(tr(' gegen ', ' vs. '))}>
       {label && <small className="tn-gname">{label}</small>}
@@ -236,34 +237,39 @@ function MatchCard({ b, m, label, onOpen }: { b: Bracket; m: Match; label?: stri
           <span key={id} className={'tn-p' + (won ? ' won' : m.winners ? ' out' : '')}>
             <Avatar p={p} /><span className="nm">{p.name}</span>
             {!m.group && b.bestOf > 1 && m.players.length === 2 && <b className="num">{m.wins[id] ?? 0}</b>}
-            {m.group && m.games.length > 0 && <b className="num">{m.pairs ? m.wins[id] ?? 0 : m.pts?.[id] ?? 0}</b>}
+            {m.group && groupPlayed(m) > 0 && <b className="num">{m.pairs ? m.wins[id] ?? 0 : m.pts?.[id] ?? 0}</b>}
           </span>
         );
       })}
       {m.bye && <small className="tn-bye">{tr('Freilos', 'Bye')}</small>}
       {running && <small className="tn-go tn-live">{tr('Weiter', 'Resume')}</small>}
-      {playable && !running && <small className="tn-go">{m.group ? tr(`Partie ${m.games.length + 1} von ${groupGames(b, m)}`, `Game ${m.games.length + 1} of ${groupGames(b, m)}`) : tr('Spielen', 'Play')}</small>}
+      {playable && !running && <small className="tn-go">{m.group ? tr(`Partie ${groupPlayed(m) + 1} von ${groupGames(b, m)}`, `Game ${groupPlayed(m) + 1} of ${groupGames(b, m)}`) : tr('Spielen', 'Play')}</small>}
     </button>
   );
 }
 
-/** Ein Tisch: Spiel wählen und starten, oder Sieger von Hand eintragen */
+/** Ein Tisch: Spiel wählen und starten, oder Sieger von Hand eintragen. In der Gruppe mit Duellen erst die Paarung wählen */
 function MatchSheet({ ev, b, m, title, onClose, onGame }: { ev: GameEvent; b: Bracket; m: Match; title: string; onClose: () => void; onGame: (id: string) => void }) {
   const { players, templates, history } = useApp();
   const played = m.games.map(id => history.find(h => h.id === id)).filter((h): h is NonNullable<typeof h> => !!h);
   const need = advanceOf(b, m);
   const [win, setWin] = useState<string[]>(m.winners ?? []);
-  const fixedGame = b.game ? gamesFor(templates).find(t => t.key === b.game) : undefined;
+  const [pair, setPair] = useState<number | null>(null), [pairWin, setPairWin] = useState<string | null | undefined>(undefined);
+  const px = pair !== null ? m.pairs?.[pair] : undefined, seat = px ? [px.a, px.b] : undefined;
+  // Spiele, die zur Zahl am Tisch passen; das Standardspiel nur, wenn es passt (Präsident braucht drei)
+  const n = m.pairs ? 2 : m.players.length, fits = (t: Template) => t.players.min <= n && t.players.max >= n;
+  const fixed = b.game ? gamesFor(templates).find(t => t.key === b.game) : undefined, fixedGame = fixed && fits(fixed) ? fixed : undefined;
   const [more, setMore] = useState(!fixedGame);
-  const others: Template[] = gamesFor(templates).filter(t => t.key !== fixedGame?.key && t.players.min <= m.players.length && t.players.max >= m.players.length);
+  const others: Template[] = gamesFor(templates).filter(t => t.key !== fixedGame?.key && fits(t));
   const cands = swapCandidates(b, m.id), [swapOpen, setSwapOpen] = useState(false), [pick, setPick] = useState<string | null>(m.players.length === 1 ? m.players[0] : null);
+  const [sure, setSure] = useState(false), loses = resetLoses(b, m.id), impact = resetImpact(b, m.id);
   const tap = (id: string) => setWin(w => (w.includes(id) ? w.filter(x => x !== id) : [...w, id].slice(-need)));
-  // Gruppe mit Duellen: erst die Paarung, dann das Spiel
-  const [pair, setPair] = useState<string[] | null>(null);
-  const seat = pair ?? undefined, n = pair?.length ?? m.players.length;
-  const choices = gamesFor(templates).filter(t => t.key !== fixedGame?.key && t.players.min <= n && t.players.max >= n);
   const fix = !!m.winners && canCorrect(b, m.id), same = !!m.winners && win.length === m.winners.length && win.every(id => m.winners!.includes(id));
   const name = (id: string) => playerOf(players, id).name;
+  const choose = (k: number | null) => { setPair(k); setPairWin(undefined); setMore(!fixedGame); };
+  const play = (t: Template) => { onClose(); act().bracketPlay(ev.id, m.id, t, seat); };
+  // Ohne Duelle immer, mit Duellen sobald eine Paarung gewählt ist
+  const canPlay = !m.winners && (!m.pairs || !!px);
   return (
     <>
       <div className="scrim" onClick={onClose} />
@@ -271,8 +277,8 @@ function MatchSheet({ ev, b, m, title, onClose, onGame }: { ev: GameEvent; b: Br
         <div className="grab" />
         <div className="sheet-body">
           <h3>{title}</h3>
-          <div className="eyebrow">{nameList(m.players.map(id => playerOf(players, id).name))}{m.group && !m.winners ? tr(`, Partie ${Math.min(m.games.length + 1, groupGames(b, m))} von ${groupGames(b, m)}`, `, game ${Math.min(m.games.length + 1, groupGames(b, m))} of ${groupGames(b, m)}`) : ''}{!m.group && b.bestOf > 1 && m.players.length === 2 ? tr(`, Best of ${b.bestOf}, ${winsNeeded(b)} Siege nötig`, `, best of ${b.bestOf}, ${winsNeeded(b)} wins needed`) : ''}</div>
-          {played.length > 0 && <div className="list tn-played" id="tn-played">
+          <div className="eyebrow">{nameList(m.players.map(id => playerOf(players, id).name))}{m.group && !m.winners ? tr(`, Partie ${Math.min(groupPlayed(m) + 1, groupGames(b, m))} von ${groupGames(b, m)}`, `, game ${Math.min(groupPlayed(m) + 1, groupGames(b, m))} of ${groupGames(b, m)}`) : ''}{!m.group && b.bestOf > 1 && m.players.length === 2 ? tr(`, Best of ${b.bestOf}, ${winsNeeded(b)} Siege nötig`, `, best of ${b.bestOf}, ${winsNeeded(b)} wins needed`) : ''}</div>
+          {played.length > 0 && !m.pairs && <div className="list tn-played" id="tn-played">
             {played.map(h => { const ic = iconFor(h.key, h.name); return (
               <button key={h.id} className="row ser-game" onClick={() => onGame(h.id)}>
                 <GameIcon icon={ic.icon} tint={ic.tint} /><span className="t"><b>{h.name}</b></span>
@@ -281,30 +287,38 @@ function MatchSheet({ ev, b, m, title, onClose, onGame }: { ev: GameEvent; b: Br
             ); })}
           </div>}
           {m.pairs && <div className="list tn-pairs" id="tn-pairs">
-            {m.pairs.map((x, i) => { const open = !x.game && !m.winners, on = pair?.[0] === x.a && pair?.[1] === x.b; return (
-              <button key={i} className={'row tn-pair' + (on ? ' on' : '') + (x.game ? ' done' : '')} disabled={!open && !x.game}
-                onClick={() => (x.game ? onGame(x.game) : fixedGame ? (onClose(), act().bracketPlay(ev.id, m.id, fixedGame, [x.a, x.b])) : setPair(on ? null : [x.a, x.b]))}>
+            {m.pairs.map((x, i) => { const done = pairDone(x), on = pair === i; return (
+              <button key={i} className={'row tn-pair' + (on ? ' on' : '') + (done ? ' done' : '')} disabled={done ? !x.game : !!m.winners}
+                onClick={() => (x.game ? onGame(x.game) : choose(on ? null : i))}>
                 <span className={'t' + (x.w === x.a ? ' w' : '')}>{name(x.a)}</span><small>{tr('gegen', 'vs.')}</small><span className={'t' + (x.w === x.b ? ' w' : '')}>{name(x.b)}</span>
-                {x.game && x.w === null && <small className="tn-draw">{tr('Unentschieden', 'Draw')}</small>}
+                {done && x.w === null && <small className="tn-draw">{tr('Unentschieden', 'Draw')}</small>}
               </button>
             ); })}
           </div>}
-          {!m.winners && !m.pairs && fixedGame && <button className="primary tn-play" id="tn-play-default" onClick={() => { onClose(); act().bracketPlay(ev.id, m.id, fixedGame); }}>{tr(`${shown(fixedGame.name)} spielen`, `Play ${shown(fixedGame.name)}`)}</button>}
-          {!m.winners && !m.pairs && fixedGame && !more && <button className="text-btn" id="tn-other-game" onClick={() => setMore(true)}>{tr('Anderes Spiel', 'Other game')}</button>}
-          {!m.winners && (m.pairs ? pair && !fixedGame : more) && <div className="tn-games">
-            {(m.pairs ? choices : others).map(t => { const ic = iconFor(t.params?.base ?? t.key, t.name); return (
-              <button key={t.key} className="tn-game" onClick={() => { onClose(); act().bracketPlay(ev.id, m.id, t, seat); }}><GameIcon icon={ic.icon} tint={ic.tint} /><span>{shown(t.name)}</span></button>
+          {canPlay && fixedGame && <button className="primary tn-play" id="tn-play-default" onClick={() => play(fixedGame)}>{tr(`${shown(fixedGame.name)} spielen`, `Play ${shown(fixedGame.name)}`)}</button>}
+          {canPlay && fixedGame && !more && <button className="text-btn" id="tn-other-game" onClick={() => setMore(true)}>{tr('Anderes Spiel', 'Other game')}</button>}
+          {canPlay && more && <div className="tn-games">
+            {others.map(t => { const ic = iconFor(t.params?.base ?? t.key, t.name); return (
+              <button key={t.key} className="tn-game" onClick={() => play(t)}><GameIcon icon={ic.icon} tint={ic.tint} /><span>{shown(t.name)}</span></button>
             ); })}
           </div>}
-          {((!m.winners && !m.bye) || fix) && <>
+          {px && !m.winners && <>
+            <div className="eyebrow">{tr('Sieger von Hand', 'Pick the winner by hand')}</div>
+            <div className="chips" id="tn-pair-chips">
+              {[px.a, px.b].map(id => <button key={id} className="chip" aria-pressed={pairWin === id} onClick={() => setPairWin(pairWin === id ? undefined : id)}>{name(id)}</button>)}
+              <button className="chip" aria-pressed={pairWin === null} onClick={() => setPairWin(pairWin === null ? undefined : null)}>{tr('Unentschieden', 'Draw')}</button>
+            </div>
+            <div className="pad-actions"><button className="secondary" id="tn-pair-set" disabled={pairWin === undefined} onClick={() => { act().bracketPair(ev.id, m.id, pair!, pairWin!); choose(null); }}>{tr('Eintragen', 'Enter')}</button></div>
+          </>}
+          {!px && ((!m.winners && !m.bye) || fix) && <>
             <div className="eyebrow">{fix ? (need > 1 ? tr(`Die ${need} Besten`, `Top ${need}`) : tr('Sieger', 'Winner')) : need > 1 ? tr(`Die ${need} Besten von Hand`, `Pick the top ${need} by hand`) : tr('Sieger von Hand', 'Pick the winner by hand')}</div>
             <div className="chips" id="tn-win-chips">{m.players.map(id => <button key={id} className="chip" aria-pressed={win.includes(id)} onClick={() => tap(id)}>{name(id)}</button>)}</div>
             <div className="pad-actions">{fix
               ? <button className="secondary" id="tn-correct" disabled={win.length !== need || same} onClick={() => { act().bracketCorrect(ev.id, m.id, win); onClose(); }}>{tr('Ergebnis ändern', 'Change result')}</button>
               : <button className="secondary" id="tn-set" disabled={win.length !== need} onClick={() => { act().bracketWinners(ev.id, m.id, win); onClose(); }}>{tr('Eintragen', 'Enter')}</button>}</div>
           </>}
-          {cands.length > 0 && !swapOpen && !m.bye && <button className="text-btn" id="tn-swap" onClick={() => setSwapOpen(true)}>{tr('Paarung ändern', 'Change pairing')}</button>}
-          {cands.length > 0 && (swapOpen || m.bye) && <div id="tn-swap-box">
+          {!px && cands.length > 0 && !swapOpen && !m.bye && <button className="text-btn" id="tn-swap" onClick={() => setSwapOpen(true)}>{tr('Paarung ändern', 'Change pairing')}</button>}
+          {!px && cands.length > 0 && (swapOpen || m.bye) && <div id="tn-swap-box">
             {m.players.length > 1 && <>
               <div className="eyebrow">{tr('Wer tauscht', 'Who swaps')}</div>
               <div className="chips" id="tn-swap-from">{m.players.map(id => <button key={id} className="chip" aria-pressed={pick === id} onClick={() => setPick(id)}>{playerOf(players, id).name}</button>)}</div>
@@ -312,8 +326,13 @@ function MatchSheet({ ev, b, m, title, onClose, onGame }: { ev: GameEvent; b: Br
             <div className="eyebrow">{m.bye ? tr('Freilos geben an', 'Give the bye to') : tr('Tauschen mit', 'Swap with')}</div>
             <div className="chips" id="tn-swap-to">{cands.map(id => <button key={id} className="chip" disabled={!pick} onClick={() => { act().bracketSwap(ev.id, m.id, pick!, id); onClose(); }}>{playerOf(players, id).name}</button>)}</div>
           </div>}
-          {(m.winners || m.games.length > 0) && canReset(b, m.id) && <div className="menu-list hist-del">
-            <button className="warn" id="tn-reset" onClick={() => act().bracketReset(ev.id, m.id)}>{tr('Ergebnis zurücknehmen', 'Undo result')}</button>
+          {!px && canReset(b, m.id) && <div className="menu-list hist-del">
+            {!sure
+              ? <button className="warn" id="tn-reset" onClick={() => (loses.length || impact.games.length ? setSure(true) : (act().bracketReset(ev.id, m.id), onClose()))}>{tr('Ergebnis zurücknehmen', 'Undo result')}</button>
+              : <>
+                <BracketLoss b={b} matches={loses} games={impact.games.length} />
+                <div className="confirm-row"><button className="no" onClick={() => setSure(false)}>{tr('Abbrechen', 'Cancel')}</button><button className="yes" id="tn-reset-yes" onClick={() => { act().bracketReset(ev.id, m.id); onClose(); }}>{tr('Zurücknehmen', 'Undo')}</button></div>
+              </>}
           </div>}
         </div>
       </div>

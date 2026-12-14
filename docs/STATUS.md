@@ -1,8 +1,24 @@
 # Status
 
-Wird am Ende jeder Arbeitseinheit aktualisiert. Stand: 13.12.2026 (Version 1.0.0 auf Deutsch und Englisch; Store-Eintrag in App Store Connect angelegt, es fehlt der erste Build, siehe docs/APPSTORE.md)
+Wird am Ende jeder Arbeitseinheit aktualisiert. Stand: 14.12.2026 (Version 1.0.0 auf Deutsch und Englisch; Store-Eintrag in App Store Connect angelegt, es fehlt der erste Build, siehe docs/APPSTORE.md)
 
 ## Fertig
+- **Feedback 14.12. (zweite Runde)**
+  - Kopfleiste: Inhalt blendet beim Hochschieben weich aus (Maske, `--fade` aus `main.tsx`); aus, solange ein Blatt offen ist, und nie im Zettel
+  - Spiel-Editor: Schnelltasten und eigene Tasten hinter „Tasten: Anpassen“, zu sehen sind nur die Plus-Tasten und eigenen Tasten
+  - Spiel-Editor: Vorschau je Wertung (Punkte, Zwei Werte mit Summe beider, Rang, Leben, Deckel, nur am Ende mit Punkten oder Platz) (`ScoringPreview`)
+  - Reihenfolge ziehen: auf dem iPhone kein Markieren mehr (`user-select`, `touch-callout`, Klasse `reordering`)
+  - Gleiche Farben am Tisch: Der Spätere bekommt für diese Partie die erste freie Farbe (`distinctColors` in `createGame`)
+  - Fotos: Laden über `createImageBitmap`, sonst `onload`, sonst data:-URL; `img.decode()` scheiterte in der iPhone-App vermutlich an großen Kamerafotos. Auf dem Gerät noch zu prüfen (neuer TestFlight-Build nötig)
+- **Turnier-Feedback (14.12.)**
+  - Standardspiel nur, wenn es zur Zahl am Tisch passt (Arschloch braucht 3); sonst gleich die Spielauswahl. Vorher startete „spielen“ ohne Meldung nicht
+  - Gruppe jeder gegen jeden: Paarung antippen, dann spielen oder Sieger bzw. Unentschieden von Hand eintragen (`setPairResult`, `pairDone`, `groupPlayed`)
+  - Ergebnis zurücknehmen geht immer; spätere Tische, die darauf aufbauen, fallen mit weg. Rückfrage „Fällt mit weg“ nennt jeden Tisch mit Namen und Spielern (`BracketLoss`, `resetImpact`)
+  - Partien, die so aus dem Baum fallen, bleiben im Verlauf, gehören aber nicht mehr zum Turnier (`unlinkGames`)
+  - Turnierpartie im Verlauf löschen oder einer anderen Serie geben: vorher dieselbe Erinnerung, danach wird ihr Tisch aus den übrigen Partien neu gerechnet (`removeGame`, `leaveBracket`). Vorher blieb das Ergebnis im Baum stehen
+  - Fertig gespielte Turniere enden von selbst und stehen unter „Frühere“, auch schon vorhandene (`tournamentState`); Zurücknehmen öffnet sie wieder, von Hand beendete bleiben beendet
+  - Profil: „Letzte Partien“ antippen öffnet die Partie mit Plätzen und Punkten aller
+  - Titelseiten im Turnier und in der Serie nur aus deren Partien; Nebenspiele des Abends erscheinen dort nicht mehr (`openFront('Tag@Serie')`)
 - **iPhone-App: Abstand zur Statusleiste** (13.12.): In der App reichte die Seite unter Statusleiste und Home-Leiste, „Beenden“ und andere Knöpfe oben waren kaum zu treffen.
   `#root` hält jetzt `--safe-top` und `--safe-bottom` frei (aus `env(safe-area-inset-*)`), Blätter, Titelseite und Meldungen nutzen dieselben Variablen.
   Prüfen im Browser: `:root { --safe-top: 59px; --safe-bottom: 34px }` setzen.

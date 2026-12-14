@@ -4,6 +4,7 @@ import { act, useApp } from '../store';
 import { MAX_KEYS, MAX_STEPS, STEP_CHOICES, TABLE_START, fallbackName, isTableKind, makeFreeTemplate, stepsOf, updateFreeTemplate } from '../game/templates';
 import type { End, Template } from '../model/types';
 import { GameRecords } from './Records';
+import { ScoringPreview } from './ScoringPreview';
 import { GamePage } from './GamePage';
 import { FREE_ICON, FREE_SCENE, LOOK_COLORS, LOOK_PATTERNS, MOTIFS, MOTIF_NAMES, motifIcon, ownArt, lookOf } from './art';
 import { bannerFromFile } from '../lib/photo';
@@ -83,6 +84,8 @@ export function Setup() {
   const [keyName, setKeyName] = useState('');
   const [keyOp, setKeyOp] = useState<'add' | 'set' | 'mul'>('add');
   const [keyVal, setKeyVal] = useState('');
+  // Schnelltasten und eigene Tasten erst auf Wunsch, damit die Einrichtung schlank bleibt
+  const [keysOpen, setKeysOpen] = useState(false);
   const addKey = (e: React.FormEvent) => {
     e.preventDefault();
     const v = parseInt(keyVal, 10), label = keyName.trim();
@@ -234,6 +237,7 @@ export function Setup() {
               </div>}
             </div>
           )}
+          {(result || kindEditable) && <ScoringPreview kind={setup.kind} result={result} unit={setup.unit} win={setup.win} split={setup.splitNames} start={setup.start} />}
           {tableKind && !setupTemplate && <div className="field">
             <label htmlFor="table-start">{setup.kind === 'lives' ? tr('Leben je Spieler', 'Lives per player') : tr('Deckel in der Mitte', 'Lids in the middle')}</label>
             <input id="table-start" inputMode="numeric" pattern="[0-9]*" value={setup.start || TABLE_START[setup.kind as 'lives' | 'tokens']}
@@ -276,7 +280,14 @@ export function Setup() {
                 value={endValue || ''} onChange={e => setEnd(endKind, parseInt(e.target.value.replace(/\D/g, ''), 10) || 0)} />
             )}
           </div>}
-          {!rank && <div className="field">
+          {!rank && !keysOpen && <div className="field">
+            <label>{tr('Tasten', 'Keys')}</label>
+            <button className="keys-open" id="keys-open" onClick={() => setKeysOpen(true)}>
+              <span className="quick step-preview" aria-hidden="true">{preview.filter(n => n > 0).map(n => <span key={n}>{'+' + n}</span>)}{setup.keys.map(k => <span key={k.label}>{k.label}</span>)}</span>
+              <b>{tr('Anpassen', 'Adjust')}</b>
+            </button>
+          </div>}
+          {!rank && keysOpen && <div className="field">
             <label>{tr('Schnelltasten', 'Quick keys')}</label>
             <div className="chips step-chips">
               {[...new Set([...STEP_CHOICES, ...setup.steps])].sort((x, y) => x - y).map(n => (
@@ -296,7 +307,7 @@ export function Setup() {
             <input type="checkbox" id="zero-sum" checked={setup.zeroSum} onChange={e => a.updateSetup({ zeroSum: e.target.checked })} />
             <span className="t"><b>{tr('Nullsumme', 'Zero sum')}</b></span>
           </label>}
-          {!rank && <div className="field">
+          {!rank && keysOpen && <div className="field">
             <label>{tr('Eigene Tasten', 'Own keys')}</label>
             {setup.keys.length > 0 && <div className="chips note-chips">
               {setup.keys.map(k => <button key={k.label} className="chip on" aria-label={tr(`${k.label} entfernen`, `Remove ${k.label}`)} onClick={() => a.updateSetup({ keys: setup.keys.filter(x => x !== k) })}>{k.label} ✕</button>)}
