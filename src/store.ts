@@ -4,7 +4,7 @@ import type { Category, End, GameEvent, Player, Result, Tally, Template } from '
 import { haptic } from './lib/device';
 import { singleHidden, entryMode, setEntryMode, playerPages, setPlayerPages, quipLevel, type EntryMode, type QuipLevel } from './lib/modes';
 import { quip, type QuipEvent } from './game/quips';
-import { addFixture, leaguePlaces, leagueTable, migrateEvent, moveFixture, planDone, recordFixture, removeFixture, roundRobin, setFixture, setTwice, swapFixture, type League } from './game/league';
+import { addFixture, dropFixtureGame, leaguePlaces, leagueTable, migrateEvent, moveFixture, planDone, recordFixture, removeFixture, roundRobin, setFixture, setTwice, swapFixture, type League } from './game/league';
 import { champion, correctWinners, createBracket, findMatch, finished, matchOfGame, reconfigure, recordGame, removeGame, resetImpact, resetMatch, setPairResult, setWinners, swapPlayers, type Bracket, type BracketOpts, type BracketPatch } from './game/bracket';
 import { addMark, createTally, joinTally, leaveTally, noteLast, noteMark, removeMark, renameTally, settle, undoMark } from './game/tally';
 import { type HistGame, type SeriesSort, type TimeFilter } from './game/stats';
@@ -209,7 +209,8 @@ export function createStore(repo: Repo, clock: Clock = realClock, prefs: Prefs =
   const pagesOn = (g: GameState) => !prefs.singleHidden?.() && (state.pages || needsPages(g));
   const names = (l: string[]) => (l.length < 2 ? l.join('') : l.slice(0, -1).join(', ') + tr(' und ', ' and ') + l[l.length - 1]);
   /** Turnier, zu dem eine Partie gehört (über ihren Tisch) */
-  const tournamentOf = (g: GameState | null) => (g?.game.matchId ? state.events.find(e => e.bracket && findMatch(e.bracket, g.game.matchId!))?.id ?? null : null);
+  // Turnier- oder Ligapartie: die Serie, zu der ihr Tisch oder ihr Duell gehört
+  const tournamentOf = (g: GameState | null) => (g?.game.matchId ? state.events.find(e => (e.bracket && findMatch(e.bracket, g.game.matchId!)) || e.league?.schedule?.some(f => f.id === g.game.matchId))?.id ?? null : null);
   const persist = (g: GameState) => {
     repo.saveGame(g).catch(() => toast(tr('Speichern auf dem Gerät nicht möglich', 'Could not save on this device')));
   };
@@ -1223,11 +1224,15 @@ export function createStore(repo: Repo, clock: Clock = realClock, prefs: Prefs =
       const g = state.game; if (!g) return;
       const rules = structuredClone(g.game.rules), order = seated(g), teams = g.game.teams;
       const person = (id: string) => state.players.find(p => p.id === id);
+      const mid = g.game.matchId;
       actions.finishGame(eventId);
-      const ng = teams?.length
+      let ng = teams?.length
         ? createTeamGame(rules, order.map(tp => ({ members: (teams.find(t => t.id === tp.id)?.members ?? []).map(person).filter((p): p is Player => !!p) })), clock)
         : createGame(rules, order.map(p => person(p.id)).filter((p): p is Player => !!p), clock);
       if (seated(ng).length < Math.max(1, rules.players.min)) return;
+      // Turnier: ist der Tisch noch offen (Best of, Gruppe), zählt die neue Partie gleich wieder für ihn
+      const te = mid ? state.events.find(e => e.bracket && findMatch(e.bracket, mid)) : undefined, tm = te && mid ? findMatch(te.bracket!, mid) : undefined;
+      if (te && tm && !tm.winners && !tm.pairs) ng = { ...ng, game: { ...ng.game, eventId: te.id, matchId: mid } };
       set({ bidBar: null, game: ng, undo: [], screen: 'game', page: -1, edit: null, pad: false, sheet: null, fireMode: false, chicMode: null, tokenTo: null });
       persist(ng);
       toast(tr('Oina no! Neue Partie läuft', 'Oina no! New game on'));
@@ -1376,6 +1381,8 @@ export function createStore(repo: Repo, clock: Clock = realClock, prefs: Prefs =
     /** Partie verlässt ihr Turnier (gelöscht oder umgehängt): Tisch neu rechnen, Abhängiges fällt weg */
     leaveBracket(gameId: string) {
       const h = state.history.find(x => x.id === gameId), e = h?.eventId ? state.events.find(x => x.id === h.eventId) : undefined;
+      // Liga: das Duell der Partie ist wieder offen
+      if (e?.league?.schedule) { const l = dropFixtureGame(e.league, gameId); if (l !== e.league) actions.saveLeague(e, l); }
       if (!e?.bracket || !matchOfGame(e.bracket, gameId)) return;
       const places = (id: string) => state.history.find(x => x.id === id)?.results.map(r => ({ playerId: r.playerId, place: r.place }));
       const { bracket, games } = removeGame(e.bracket, gameId, places, clock.uid);

@@ -4,7 +4,7 @@ import { unitName } from './lookup';
 import { act, useApp, type Edit } from '../store';
 import {
   anyScore, hasPhases, isCats, phaseIn, phasesDone, upperSum, roundFull, canAddRound, bidPhase, isResultOnly, sheetOf, sheetPoints, unitOf, fieldOf, inputOrder, isBids, defaultRef, endState, liveRounds, nextStep, ranking, roundNumber, scoreOf, seated, totals,
-  currentRoundIndex, bidTurn, roundLow, isDoubled, SKAT_GAMES, skatValue, schafkopfValue, bockLeft, blockEntry, zeroWins, runningTotals, phaseAt, lowerSum, gebotOf, outOf, dealerOf, isTable, isRanks, rankIn, roleOf, fieldsOf, fieldLabel, isSplit, catChoices, notesOf, noteKey, isNoteField, type GameState, type RoundRef,
+  currentRoundIndex, bidTurn, roundLow, isDoubled, SKAT_GAMES, skatValue, schafkopfValue, bockLeft, blockEntry, zeroWins, runningTotals, phaseAt, lowerSum, gebotOf, outOf, dealerOf, isTable, isRanks, rankIn, roleOf, fieldsOf, fieldLabel, isSplit, catChoices, notesOf, noteKey, isNoteField, isOutKey, someoneOut, type GameState, type RoundRef,
   needsPages,
 } from '../game/engine';
 import { fmt, onColor } from '../lib/color';
@@ -81,7 +81,7 @@ export function GameScreen() {
   return (
     <section className={'screen' + (s.pad ? ' pad-open' : '') + (wizBlock ? ' wz' : '') + (wizBlock && s.bidBar ? ' bidding' : '')} id="s-game" ref={screenRef} style={accentStyle(g.game.rules.key)}>
       <div className="top gutter">
-        <button className="icon-btn" onClick={() => act().leaveGame()} aria-label={g.game.matchId ? tr('Zum Turnier', 'To tournament') : tr('Zum Start', 'Home')}><IconBack /></button>
+        <button className="icon-btn" onClick={() => act().leaveGame()} aria-label={!g.game.matchId ? tr('Zum Start', 'Home') : s.events.some(e => e.id === g.game.eventId && e.bracket) ? tr('Zum Turnier', 'To tournament') : tr('Zur Serie', 'To series')}><IconBack /></button>
         <div className="grow"><h2>{shown(g.game.rules.name)}</h2></div>
         <button className="text-btn" onClick={() => act().openSheet('result')}>{tr('Beenden', 'Finish')}</button>
         <button className="icon-btn" onClick={() => act().openSheet('menu')} aria-label={tr('Menü', 'Menu')}><IconDots /></button>
@@ -599,7 +599,10 @@ function EnderSheet({ g, roundRef }: { g: GameState; roundRef: RoundRef }) {
 /** Binokel: wer spielt, und optional das Gebot (in Zehnern) */
 function BidderSheet({ g, roundRef }: { g: GameState; roundRef: RoundRef }) {
   const [who, setWho] = useState<string | null>(null);
-  const [bid, setBid] = useState(seated(g).length === 3 ? 200 : 150);
+  const base = seated(g).length === 3 ? 200 : 150;
+  const [bid, setBid] = useState(base);
+  // Übliche Gebote als Stufen, feiner mit Plus und Minus
+  const steps = [0, 50, 100, 150, 200, 300].map(d => base + d);
   const a = act();
   return (
     <>
@@ -619,6 +622,9 @@ function BidderSheet({ g, roundRef }: { g: GameState; roundRef: RoundRef }) {
             <button className="step" aria-label={tr('10 weniger', '10 less')} onClick={() => setBid(b => Math.max(10, b - 10))}>−</button>
             <b id="gebot-val">{bid}</b>
             <button className="step" aria-label={tr('10 mehr', '10 more')} onClick={() => setBid(b => b + 10)}>+</button>
+          </div>}
+          {who && <div className="gebot-steps" id="gebot-steps">
+            {steps.map(v => <button key={v} aria-pressed={bid === v} onClick={() => setBid(v)}>{v}</button>)}
           </div>}
           <div className="pad-actions">
             <button className="secondary" id="bidder-skip" onClick={() => a.setBidder(null, null)}>{tr('Ohne Gebot', 'No bid')}</button>
@@ -677,7 +683,14 @@ function XSheet({ g, edit }: { g: GameState; edit: Edit }) {
                   <span className="xs-lbl">{shown(row.label ?? '')}</span>
                   <div className="xs-step">
                     <button className="pt-btn" aria-label={tr(`${shown(row.label ?? '')} weniger`, `${shown(row.label ?? '')} less`)} disabled={n <= 0} onClick={() => a.setSheet(row.key, n - 1)}>−</button>
-                    <b className="xs-n">{n}</b>
+                    <input className="xs-n" type="text" inputMode="numeric" pattern="[0-9]*" value={n} aria-label={tr(`Kreuze ${shown(row.label ?? '')}`, `Crosses ${shown(row.label ?? '')}`)}
+                      onFocus={e => e.currentTarget.select()}
+                      onChange={e => {
+                        // Zwei Ziffern; passt das nicht, zählt die zuletzt getippte
+                        const t = e.currentTarget.value.replace(/\D/g, '').slice(-2);
+                        let v = parseInt(t, 10); if (v > row.max) v = parseInt(t.slice(-1), 10);
+                        a.setSheet(row.key, Number.isNaN(v) ? 0 : Math.min(row.max, v));
+                      }} />
                     <button className="pt-btn" aria-label={tr(`${shown(row.label ?? '')} mehr`, `${shown(row.label ?? '')} more`)} disabled={n >= row.max} onClick={() => a.setSheet(row.key, n + 1)}>+</button>
                   </div>
                   <span className={'xs-pts' + (sheetPoints(row, n) < 0 ? ' neg' : '')}>{fmt(sheetPoints(row, n))}</span>
@@ -813,9 +826,9 @@ function Keypad({ g, edit, canUndo }: { g: GameState; edit: Edit; canUndo: boole
           {Array.from({ length: cards + 1 }, (_, k) => <button key={k} onClick={() => a.pick(k)}>{k}</button>)}
         </div>
       ) : <div className="quick">
-        {(isCats(g) ? catKeys(g, edit.ref) : splitKeys ?? quickKeys(g)).map(k => (
+        {(isCats(g) ? catKeys(g, edit.ref) : (splitKeys ?? quickKeys(g)).filter(k => !(isOutKey(k) && someoneOut(g, edit.ref, edit.playerId)))).map(k => (
           <button key={k.label} className={k.label.length > 3 || ((k.op === 'set' || k.op === 'rest') && k.label.length > 2) ? 'strike wide' : k.v < 0 ? 'strike' : ''}
-            onClick={() => (k.op === 'add' ? a.add(k.v) : k.op === 'mul' ? a.mul(k.v) : k.op === 'rest' ? a.rest() : a.setValue(k.v))}>{shown(k.label)}</button>
+            onClick={() => { if (k.op === 'add') a.add(k.v); else if (k.op === 'mul') a.mul(k.v); else if (k.op === 'rest') a.rest(); else a.setValue(k.v); if (isOutKey(k) && !isCats(g)) a.next(); }}>{shown(k.label)}</button>
         ))}
       </div>}
       <div className="keys pp-keys">

@@ -51,7 +51,7 @@ async function run(lang, only) {
     if (v < 0) await click('#pad .key[aria-label="Vorzeichen"], #pad .key[aria-label="Sign"]', 30);
   };
   const padRound = async (vals, shot) => {
-    for (let i = 0; i < vals.length; i++) { for (const x of [].concat(vals[i])) await padIn(x); if (shot && i === 0) await snap(shot); await click('#pad .pad-actions .primary', 120); }
+    for (let i = 0; i < vals.length; i++) { for (const x of [].concat(vals[i])) await padIn(x); if (shot && i === 0) await snap(shot); if (vals[i] !== 'Raus') await click('#pad .pad-actions .primary', 120); else await p.waitForTimeout(120); }
   };
   const menu = () => click('.icon-btn[aria-label="Menü"], .icon-btn[aria-label="Menu"]', 300);
   const ctx = { p, lang, padRound, padIn, menu, T, snap, text, has, click, key, check: (name, ok, d) => check(`[${lang}] ${game}: ${name}`, ok, d), totals, finish };
@@ -176,8 +176,10 @@ PLAYS.binokel = async ({ p, start, click, padRound, snap, text, totals, finish, 
   await start(['Anna', 'Ben', 'Cleo']);
   // Runde 1: Ben spielt und schafft das Gebot
   await click('#round-go', 300); await p.locator('.rank-row', { hasText: 'Ben' }).click(); await p.waitForTimeout(150);
+  await p.locator('#gebot-steps button').nth(2).click(); await p.waitForTimeout(100);
   await snap('gebot');
-  const g1 = parseInt((await text('#bidder')).match(/(\d{3,})/)[1], 10);
+  const g1 = parseInt(await text('#gebot-val'), 10);
+  check('Gebot per Stufe: 300', g1 === 300, String(g1));
   await click('#bidder-go', 300);
   await padRound(['+40', ['+100', '+60'], '+20'], 'meldung');       // Anna 40, Ben 160, Cleo 20
   await click('#round-go', 300);
@@ -352,7 +354,9 @@ PLAYS.qwixx = async ({ p, start, click, snap, finish, check }) => {
   const tri = n => n * (n + 1) / 2, exp = marks.map(m => m.slice(0, 4).reduce((a, n) => a + tri(n), 0) - 5 * m[4]);
   await click('.res-row >> nth=0', 250);
   for (let i = 0; i < 3; i++) {
-    for (let c = 0; c < 5; c++) for (let k = 0; k < marks[i][c]; k++) await p.locator('#xsheet .pt-btn').nth(c * 2 + 1).click();
+    // Anna tippt die Zahlen direkt ein, die anderen zählen mit Plus
+    if (i === 0) for (let c = 0; c < 5; c++) { if (marks[i][c]) { await p.locator('#xsheet .xs-n').nth(c).click(); await p.keyboard.type(String(marks[i][c])); } }
+    else for (let c = 0; c < 5; c++) for (let k = 0; k < marks[i][c]; k++) await p.locator('#xsheet .pt-btn').nth(c * 2 + 1).click();
     if (i === 0) await snap('kreuze');
     await click('#xsheet-next', 250);
   }

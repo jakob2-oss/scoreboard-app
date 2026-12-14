@@ -7,7 +7,7 @@ import {
   anyScore, canAddRound, createGame, setEnd, currentRoundIndex, defaultRef, endState, finish, liveRounds, nextStep,
   ranking, restore, roundFull, scoreOf, seated, setScore, setWin, totals, type GameState,
   addCategory, removeCategory, setPhase, phasesDone, upperSum, catTurn,
-  loseLife, fire, lifeState, giveTokens, schockOut, tokenState, returnTokens, dealerOf, sendOut, chicLoss, setField, isDoubled, roundLow, dealScores, schafkopfValue, skatValue, skatScores, restScores, forbiddenBid
+  loseLife, fire, lifeState, giveTokens, schockOut, tokenState, returnTokens, dealerOf, sendOut, chicLoss, setField, isDoubled, roundLow, dealScores, schafkopfValue, skatValue, skatScores, restScores, forbiddenBid, isOutKey, someoneOut
 } from './engine';
 import { gameDef } from './games';
 
@@ -509,5 +509,22 @@ describe('Farben am Tisch', () => {
     expect(new Set(cs).size).toBe(3);
     expect(cs[1]).toBe(PLAYER_COLORS[2]);
     expect(pl[1].color).toBe(PLAYER_COLORS[0]);   // Spieler selbst bleibt unverändert
+  });
+});
+
+describe('Raus-Taste', () => {
+  it('erkennt Raus, aber keine Zahl- oder Platztasten', () => {
+    expect(isOutKey({ label: 'Raus', op: 'set', v: 0 })).toBe(true);
+    expect(isOutKey({ label: '1.', op: 'set', v: 1 })).toBe(false);
+    expect(isOutKey({ label: '0', op: 'set', v: 0 })).toBe(false);
+    expect(isOutKey({ label: '+5', op: 'add', v: 5 })).toBe(false);
+  });
+  it('ist nach dem Ersten, der raus ist, für die anderen weg', () => {
+    const c = testClock();
+    let s = createGame(gameDef('romme')!.template, players('Ann', 'Ben', 'Cleo'), c);
+    const r = setScore(s, 'new', 'p0', 0, c); s = r.state;
+    expect(someoneOut(s, r.roundId!, 'p1')).toBe(true);
+    expect(someoneOut(s, r.roundId!, 'p0')).toBe(false);
+    expect(someoneOut(s, 'new', 'p1')).toBe(false);
   });
 });

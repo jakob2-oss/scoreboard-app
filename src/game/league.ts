@@ -82,6 +82,11 @@ export function setFixture(l: League, fixtureId: string, result: Fixture['result
   if (!l.schedule) return l;
   return { ...l, schedule: l.schedule.map(f => (f.id === fixtureId ? { ...f, result: result ?? null, ...(result ? {} : { games: [] }) } : f)) };
 }
+/** Partie fällt weg (gelöscht oder aus der Serie genommen): ihr Duell ist wieder offen */
+export function dropFixtureGame(l: League, gameId: string): League {
+  if (!l.schedule?.some(f => f.games?.includes(gameId))) return l;
+  return { ...l, schedule: l.schedule.map(f => (f.games?.includes(gameId) ? { ...f, result: null, games: [] } : f)) };
+}
 /** Rückrunde an- oder abschalten; abschalten nur, solange in der Rückrunde nichts gespielt ist */
 export function setTwice(l: League, twice: boolean, uid: () => string): League {
   if (!l.schedule || !!l.twice === twice) return l;

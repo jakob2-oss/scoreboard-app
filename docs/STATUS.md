@@ -3,6 +3,17 @@
 Wird am Ende jeder Arbeitseinheit aktualisiert. Stand: 14.12.2026 (Version 1.0.0 auf Deutsch und Englisch; Store-Eintrag in App Store Connect angelegt, es fehlt der erste Build, siehe docs/APPSTORE.md)
 
 ## Fertig
+- **Prüfung Spielrunden, Turniere und Ligen (14.12.)**, Maßstab: schnell, einfach, flexibel
+  - Rommé und Phase 10: „Raus“ trägt ein und springt gleich zum Nächsten; ist einer raus, fehlt die Taste bei den anderen (`isOutKey`, `someoneOut`)
+  - Binokel: Gebot über Stufen (Grundgebot bis +300), fein weiter mit Plus und Minus
+  - Qwixx: Zahl der Kreuze direkt eintippen, Plus und Minus bleiben
+  - Wizard und Kniffel bleiben: Halt nach den Ansagen ist gewollt (man spielt und sieht die Ansagen), Kniffel per Feld antippen braucht schon nur zwei Tipps
+  - Turnier ohne festes Spiel und Liga: das zuletzt in der Serie gespielte Spiel ist gleich der Knopf „… spielen“, die übrigen hinter „Anderes Spiel“ (`lastGameOf`)
+  - Turnier: „Oina no?“ an einem noch offenen Tisch (Best of, Gruppe am Tisch) zählt die neue Partie gleich wieder für ihn
+  - Liga: Zurück und Verwerfen führen in die Liga statt zum Start; Duell mit laufender Partie zeigt „Weiter“ und springt hinein
+  - Liga: gelöschte oder verschobene Partie öffnet ihr Duell wieder (`dropFixtureGame`); vorher blieb das Ergebnis stehen
+  - Liga: „Duell löschen“ mit Rückfrage
+  - Liga: gespieltes Duell zeigt seine Partie, antippen öffnet Punkte und Löschen (vorher war eine Ligapartie in der Serie nirgends zu finden)
 - **Feedback 14.12. (zweite Runde)**
   - Kopfleiste: Inhalt blendet beim Hochschieben weich aus (Maske, `--fade` aus `main.tsx`); aus, solange ein Blatt offen ist, und nie im Zettel
   - Spiel-Editor: Schnelltasten und eigene Tasten hinter „Tasten: Anpassen“, zu sehen sind nur die Plus-Tasten und eigenen Tasten

@@ -274,7 +274,8 @@ const check = (name, ok, detail = '') => { console.log((ok ? '✓ ' : '✗ ') + 
   check('Rommé: Umschalter „Einzeln“ im Block', (await raw('#mode-switch')) === 'Einzeln');
   await p.click('#round-go'); await p.waitForTimeout(300);
   check('Rommé: Ziffernblock direkt im Block, mit Rommé-Tasten', await p.isVisible('#pad .pad-quick') && (await raw('#pad .who b')) === 'Anna');
-  await p.click('#pad .pad-quick >> text="Raus"'); await p.click('#pad .pad-actions .primary'); await p.waitForTimeout(200);
+  await p.click('#pad .pad-quick >> text="Raus"'); await p.waitForTimeout(200);
+  check('Rommé: Raus springt gleich zu Ben und fehlt dort', (await raw('#pad .who b')) === 'Ben' && !(await p.isVisible('#pad .pad-quick >> text="Raus"')));
   await p.click('#pad .pad-quick >> text="+20"'); await p.click('#pad .pad-quick >> text="+5"'); await p.click('#pad .pad-quick >> text="×2"');
   check('Rommé: (20 + 5) × 2 = 50', (await raw('#pad .pad-display .val')) === '50' && (await raw('#pad .who b')) === 'Ben');
   await shot('09-romme-play');
@@ -401,10 +402,9 @@ const check = (name, ok, detail = '') => { console.log((ok ? '✓ ' : '✗ ') + 
   check('Phase 10: Geber als Schild', await p.isVisible('.dealer-tag'));
   await p.click('#round-go'); await p.waitForTimeout(300);
   check('Phase 10: im Block mit Phasen-Knopf', (await raw('#pad-phase')).endsWith('Phase 1') && (await p.getAttribute('#pad-phase', 'aria-pressed')) === 'false');
-  await p.click('#pad .pad-quick >> text="Raus"'); await p.waitForTimeout(150);
-  check('Phase 10: Raus hakt die Phase ab', (await p.getAttribute('#pad-phase', 'aria-pressed')) === 'true' && (await raw('#pad-phase')).includes('geschafft'));
   await shot('35-phase10-pad');
-  await p.click('#pad .pad-actions .primary'); await p.waitForTimeout(150);
+  await p.click('#pad .pad-quick >> text="Raus"'); await p.waitForTimeout(150);
+  check('Phase 10: Raus springt gleich weiter zu Ben', (await raw('#pad .who b')) === 'Ben');
   await p.click('#pad .pad-quick >> text="+25"'); await p.click('#pad .pad-actions .primary'); await p.waitForTimeout(150);
   await p.click('#pad .pad-quick >> text="+10"'); await p.click('#pad .pad-actions .primary'); await p.waitForTimeout(300);
   check('Phase 10: geschafft grün, gescheitert rot, nächste Phase im Kopf', (await p.locator('td.cell.ph-ok').count()) === 1 && (await p.locator('td.cell.ph-no').count()) === 2 && (await raw('thead th:nth-child(2) .ph-n')) === 'Phase 2');
@@ -896,7 +896,7 @@ const check = (name, ok, detail = '') => { console.log((ok ? '✓ ' : '✗ ') + 
   await qxPlus('rot', 4); await qxPlus('gelb', 3); await qxPlus('gruen', 7); await qxPlus('blau', 8); await qxPlus('fehl', 2);
   check('Qwixx: 4, 3, 7, 8 Kreuze und zwei Fehlwürfe ergeben 70', (await text('#xsheet .pad-display')) === '70' && (await text('.xs-row[data-row="fehl"] .xs-pts')) === '−10', await text('#xsheet .pad-display'));
   await qxPlus('fehl', 2);
-  check('Qwixx: höchstens vier Fehlwürfe', (await text('.xs-row[data-row="fehl"] .xs-n')) === '4' && await p.isDisabled('.xs-row[data-row="fehl"] [aria-label$="mehr"]'));
+  check('Qwixx: höchstens vier Fehlwürfe', (await p.inputValue('.xs-row[data-row="fehl"] .xs-n')) === '4' && await p.isDisabled('.xs-row[data-row="fehl"] [aria-label$="mehr"]'));
   await shot('50-qwixx-sheet');
   for (let k = 0; k < 8 && await p.isVisible('#xsheet'); k++) { if (!(await p.isDisabled('#xsheet-next'))) { await p.click('#xsheet-next'); continue; } await qxPlus('blau', 2); }
   await p.waitForTimeout(200);
@@ -1227,7 +1227,7 @@ const check = (name, ok, detail = '') => { console.log((ok ? '✓ ' : '✗ ') + 
   check('Duell verlegbar auf Spieltag 2, 3 oder neu', (await text('#lg-move')).replace(/\s+/g, '') === 'Spieltag2Spieltag3NeuerSpieltag', await text('#lg-move'));
   await p.click('#lg-move .chip >> text=Neuer Spieltag'); await p.waitForTimeout(250);
   check('Verlegt: Spieltag 1 mit einem Duell', (await p.locator('#lg-schedule .lg-fix').count()) === 1 && (await text('.ser-hero small')) === 'Spieltag 1 von 4');
-  await p.click('#lg-schedule .lg-fix >> nth=0'); await p.click('#lg-drop'); await p.waitForTimeout(250);
+  await p.click('#lg-schedule .lg-fix >> nth=0'); await p.click('#lg-drop'); await p.click('#lg-drop-yes'); await p.waitForTimeout(250);
   check('Gelöscht: Spieltag 1 fällt weg', (await text('.ser-hero small')) === 'Spieltag 1 von 3');
   await p.click('#series-settings-open'); await p.waitForTimeout(250);
   await p.evaluate(() => document.querySelector('#plan-settings').scrollIntoView({ block: 'center' }));
@@ -1238,6 +1238,32 @@ const check = (name, ok, detail = '') => { console.log((ok ? '✓ ' : '✗ ') + 
   // Alles eintragen, einmal zurücknehmen; der Plan endet die Serie
   for (let i = 0; i < 12 && await p.isVisible('#lg-schedule .lg-fix:not(.done)').catch(() => false); i++) {
     await p.click('#lg-schedule .lg-fix:not(.done) >> nth=0'); await p.waitForTimeout(150);
+    if (i === 0) {
+      // Duell spielen: Zurück führt in die Liga, gespeichert zählt es; das nächste Duell bietet dasselbe Spiel an
+      const lgLast = await p.evaluate(k => localStorage.getItem(k), 'pz:lastPlayers');
+      check('Liga: ohne gespielte Partie alle Spiele zur Wahl', !(await p.isVisible('#lg-play-last')) && (await p.locator('#lg-fixture .tn-game').count()) > 0);
+      await p.click('#lg-fixture .tn-game >> text=Monopoly'); await p.waitForTimeout(300);
+      await p.click('#s-game [aria-label="Zur Serie"]'); await p.waitForTimeout(300);
+      check('Liga: Zurück aus der Partie führt in die Liga, das Duell zeigt „Weiter“', await p.isVisible('#lg-schedule') && (await text('#lg-schedule .lg-fix >> nth=0')).includes('Weiter'));
+      await p.click('#lg-schedule .lg-fix:not(.done) >> nth=0'); await p.waitForTimeout(400);
+      await p.click('.res-row >> nth=0'); await p.waitForTimeout(300); await p.click('#evaluate'); await p.waitForTimeout(200);
+      await p.click('.bsheet .primary'); await p.waitForTimeout(400);
+      check('Liga: Partie zählt fürs Duell', (await p.locator('#lg-schedule .lg-fix.done').count()) === 1);
+      await p.click('#lg-schedule .lg-fix:not(.done) >> nth=0'); await p.waitForTimeout(150);
+      check('Liga: dasselbe Spiel gleich als Knopf', (await p.isVisible('#lg-play-last')) && /^monopoly spielen$/i.test(await text('#lg-play-last')) && !(await p.isVisible('#lg-fixture .tn-game')), await p.evaluate(() => document.querySelector('.bsheet')?.innerText.slice(0, 200) ?? 'kein Blatt'));
+      await shot('54e2-plan-last-game');
+      await p.mouse.click(195, 40); await p.waitForTimeout(200);
+      // Partie löschen: das Duell ist wieder offen
+      await p.click('#lg-all'); await p.click('#lg-schedule .lg-fix.done >> nth=0'); await p.waitForTimeout(150);
+      check('Liga: gespieltes Duell zeigt seine Partie', (await p.locator('#lg-played .ser-game').count()) === 1);
+      await p.click('#lg-played .ser-game'); await p.waitForTimeout(250);
+      await p.click('#hist-delete'); await p.click('.hist-del .confirm-row .yes'); await p.waitForTimeout(300);
+      check('Liga: gelöschte Partie öffnet das Duell wieder', (await p.locator('#lg-schedule .lg-fix.done').count()) === 0);
+      await p.evaluate(([k, v]) => { if (v) localStorage.setItem(k, v); }, ['pz:lastPlayers', lgLast]);
+      await p.click('#lg-all'); await p.waitForTimeout(150);
+      await p.evaluate(() => window.scrollTo(0, 0));
+      await p.click('#lg-schedule .lg-fix:not(.done) >> nth=0'); await p.waitForTimeout(150);
+    }
     await p.click(`#lg-result .chip >> nth=${i === 1 ? 2 : 0}`); await p.waitForTimeout(200);
     if (i === 1) { await p.evaluate(() => document.querySelector('#lg-schedule').scrollIntoView({ block: 'start' })); await shot('54f-plan-results'); }
     if (i === 2) { await p.click('#lg-all'); await p.click('#lg-schedule .lg-fix.done >> nth=0'); await p.click('#lg-reset'); await p.waitForTimeout(200);

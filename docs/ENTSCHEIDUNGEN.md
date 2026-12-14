@@ -582,3 +582,9 @@ Ohne Rivalen steht gleich die Auswahl da. Der Ring der Spiele nutzt eine feste, 
 - Partien aus zurückgenommenen Tischen bleiben im Verlauf, gehören aber zu keiner Serie mehr, damit Auszeichnungen und Titelseite zum Baum passen.
 - Wird eine Turnierpartie gelöscht oder einer anderen Serie gegeben, gilt dasselbe: Erinnerung, dann wird ihr Tisch aus den übrigen Partien neu gerechnet; von Hand eingetragene Duelle bleiben.
 - Fertig gespielte Turniere enden von selbst; Zurücknehmen öffnet sie wieder, von Hand beendete bleiben beendet.
+
+## Abkürzungen beim Eintragen (14.12.2026)
+- Leitlinie: den häufigsten Fall abkürzen, ohne einen Weg wegzunehmen. Eintippen, Plus und Minus bleiben überall.
+- Eine Taste, die einen Spieler fertig macht („Raus“), springt gleich weiter. Tasten mit Werten, die noch verändert werden (Null 23 bei Skat, dann „Verloren“), springen nicht.
+- Wizard hält nach den Ansagen an: Während gespielt wird, steht der Block mit den Ansagen offen.
+- Turnier und Liga bieten das zuletzt in der Serie gespielte Spiel als Hauptknopf an; ein festes Turnierspiel geht vor.
