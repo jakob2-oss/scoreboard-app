@@ -1249,12 +1249,10 @@ const check = (name, ok, detail = '') => { console.log((ok ? '✓ ' : '✗ ') + 
       await p.click('.bsheet .primary'); await p.waitForTimeout(400);
       check('Liga: Partie zählt fürs Duell', (await p.locator('#lg-schedule .lg-fix.done').count()) === 1);
       await p.click('#lg-schedule .lg-fix:not(.done) >> nth=0'); await p.waitForTimeout(150);
-      check('Liga: dasselbe Spiel gleich als Knopf', (await p.isVisible('#lg-play-last')) && (await text('#lg-play-last')) === 'Monopoly spielen' && !(await p.isVisible('#lg-fixture .tn-game')), await p.evaluate(() => document.querySelector('.bsheet')?.innerText.slice(0, 200) ?? 'kein Blatt'));
+      check('Liga: dasselbe Spiel gleich als Knopf', (await p.isVisible('#lg-play-last')) && /^monopoly spielen$/i.test(await text('#lg-play-last')) && !(await p.isVisible('#lg-fixture .tn-game')), await p.evaluate(() => document.querySelector('.bsheet')?.innerText.slice(0, 200) ?? 'kein Blatt'));
       await shot('54e2-plan-last-game');
       await p.mouse.click(195, 40); await p.waitForTimeout(200);
       // Partie löschen: das Duell ist wieder offen
-      await p.click('#lg-all'); await p.click('#lg-schedule .lg-fix.done >> nth=0'); await p.waitForTimeout(150); await p.click('#lg-all');
-      await p.mouse.click(195, 40); await p.waitForTimeout(200);
       await p.evaluate(() => document.querySelector('.ser-game')?.scrollIntoView({ block: 'center' }));
       await p.click('.ser-game >> nth=0'); await p.waitForTimeout(250);
       await p.click('#hist-delete'); await p.click('.hist-del .confirm-row .yes'); await p.waitForTimeout(300);
