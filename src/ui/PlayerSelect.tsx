@@ -11,6 +11,8 @@ export function useReorder(count: number, move: (from: number, to: number) => vo
   const [state, setState] = useState<{ index: number; offset: number } | null>(null);
   const onDown = (index: number) => (e: React.PointerEvent<HTMLElement>) => {
     const row = e.currentTarget.closest('.order-row') as HTMLElement | null;
+    // iPhone: kein Markieren von Text, solange gezogen wird
+    e.preventDefault(); window.getSelection()?.removeAllRanges(); document.documentElement.classList.add('reordering');
     e.currentTarget.setPointerCapture(e.pointerId);
     drag.current = { index, startY: e.clientY, rowH: row?.offsetHeight || 52 };
     setState({ index, offset: 0 });
@@ -22,7 +24,7 @@ export function useReorder(count: number, move: (from: number, to: number) => vo
     else if (dy < -d.rowH / 2 && d.index > 0) { move(d.index, d.index - 1); d.index--; d.startY -= d.rowH; dy += d.rowH; }
     setState({ index: d.index, offset: dy });
   };
-  const onUp = () => { drag.current = null; setState(null); };
+  const onUp = () => { drag.current = null; setState(null); document.documentElement.classList.remove('reordering'); window.getSelection()?.removeAllRanges(); };
   return { state, onDown, onMove, onUp };
 }
 

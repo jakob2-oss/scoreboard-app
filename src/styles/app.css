@@ -30,6 +30,9 @@ body { margin: 0; }
 
 /* Spielerreihenfolge per Drag-and-drop */
 .order { overflow: visible; }
+/* iPhone markiert sonst Namen beim langen Drücken und Ziehen */
+.order-row, .order-row * { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.reordering, .reordering * { -webkit-user-select: none !important; user-select: none !important; -webkit-touch-callout: none !important; }
 .order-row .grip { width: 36px; height: 40px; margin-left: -8px; display: grid; place-items: center; color: var(--muted); cursor: grab; touch-action: none; flex: none; }
 .order-row .grip svg { width: 22px; height: 22px; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; fill: none; }
 .order-row.dragging { position: relative; z-index: 2; background: var(--surface); border-radius: var(--r); box-shadow: 0 12px 28px -10px rgba(0, 0, 0, .35); }
@@ -1193,3 +1196,10 @@ b, strong { font-weight: 600; }
 .tn-loss { padding: 14px 16px 0; }
 .tn-loss .list { margin: 6px 0 0; }
 .tn-loss-games { margin: 12px 0 0; color: var(--muted); font-size: 15px; }
+.keys-open { display: flex; align-items: center; gap: 10px; width: 100%; padding: 8px 16px 8px 10px; border-radius: 22px; background: var(--fill); text-align: left; }
+.keys-open .step-preview { margin: 0; padding: 0; flex: 1; min-width: 0; overflow: hidden; justify-content: flex-start; gap: 6px; }
+.keys-open .step-preview span { height: 34px; min-width: 38px; font-size: 14px; box-shadow: none; }
+.keys-open b { color: var(--primary); font-weight: 500; flex: none; }
+/* Weicher Übergang unter der Kopfleiste (--fade setzt main.tsx beim Scrollen); nicht im Zettel, dort steht die Kopfzeile fest.
+   Solange ein Blatt offen ist, aus: die Maske würde Blätter in der Seite unter die Tab-Leiste legen */
+.screen:not(#s-game) > .scroll:not(:has(.scrim, .bsheet, [role=dialog])) { -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 var(--fade, 0px)); mask-image: linear-gradient(to bottom, transparent 0, #000 var(--fade, 0px)); }

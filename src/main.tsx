@@ -24,6 +24,15 @@ createRoot(document.getElementById('root')!).render(
   </StrictMode>
 );
 
+// Weicher Übergang unter der Kopfleiste: Inhalt blendet beim Hochschieben aus, statt hart abgeschnitten zu werden.
+// Die Blende wächst mit den ersten Pixeln Scrollweg, oben angekommen ist sie weg.
+document.addEventListener('scroll', e => {
+  const el = e.target;
+  if (!(el instanceof HTMLElement) || !el.classList.contains('scroll')) return;
+  const f = Math.round(Math.min(28, Math.max(0, el.scrollTop)));
+  if (el.dataset.fade !== String(f)) { el.dataset.fade = String(f); el.style.setProperty('--fade', f + 'px'); }
+}, { capture: true, passive: true });
+
 // Dauerhafter Speicher: das iPhone soll die Spieldaten nicht bei Speichermangel löschen
 navigator.storage?.persist?.().catch(() => undefined);
 

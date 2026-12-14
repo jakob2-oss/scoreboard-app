@@ -221,6 +221,8 @@ const check = (name, ok, detail = '') => { console.log((ok ? '✓ ' : '✗ ') + 
   // Zweites freies Spiel: feste Rundenzahl, eigene Zählschritte, ohne Vorlage
   await p.click('#new-free');
   await p.click('.seg >> text=Runden'); await p.fill('#setup-end', '10');
+  check('Tasten erst auf Wunsch', !(await p.isVisible('.step-chips')) && !(await p.isVisible('#key-name')) && (await text('#keys-open')).includes('+1'), await text('#keys-open').catch(() => ''));
+  await shot('16c-keys-closed'); await p.click('#keys-open'); await p.waitForTimeout(100); await shot('16d-keys-open');
   for (const n of ['1', '5']) await p.click(`.step-chips .chip >> text="${n}"`);   // abwählen
   for (const n of ['2', '20', '50']) await p.click(`.step-chips .chip >> text="${n}"`);
   check('höchstens drei Zählschritte', (await p.locator('.step-chips .chip[aria-pressed="true"]').count()) === 3);
@@ -244,7 +246,7 @@ const check = (name, ok, detail = '') => { console.log((ok ? '✓ ' : '✗ ') + 
   check('Partie gespeichert', (await text('.toast')) === 'Partie gespeichert');
   check('zwei eigene Spiele', (await p.locator('#my-games .row[data-own]').count()) === 2);
   // Eigener Zählschritt
-  await p.click('#new-free');
+  await p.click('#new-free'); await p.click('#keys-open');
   await p.click('.step-chips .chip >> text="10"');
   await p.fill('#own-step', '15'); await p.press('#own-step', 'Enter');
   check('eigener Zählschritt 15 gewählt', (await p.getAttribute('.step-chips .chip >> text="15"', 'aria-pressed')) === 'true');
@@ -706,6 +708,8 @@ const check = (name, ok, detail = '') => { console.log((ok ? '✓ ' : '✗ ') + 
   check('Serie: Banner oben, Teilnehmer aufgelistet', await p.isVisible('.ser-banner svg') && (await p.locator('#series-people .ser-person').count()) === 3);
   await p.evaluate(() => document.querySelector('.ser-table').scrollIntoView({ block: 'center' })); await p.waitForTimeout(100);
   const ySer = await p.evaluate(() => document.querySelector('#s-series .scroll').scrollTop);
+  check('Kopfleiste: Inhalt blendet beim Hochschieben weich aus', (await p.evaluate(() => getComputedStyle(document.querySelector('#s-series .scroll')).getPropertyValue('--fade'))).trim() === '28px');
+  await shot('40b-scroll-fade'); await p.evaluate(() => { document.documentElement.dataset.theme = 'light'; }); await shot('40c-scroll-fade-light'); await p.evaluate(() => { document.documentElement.dataset.theme = 'dark'; });
   await p.click('.ser-table .prow >> nth=0'); await p.waitForTimeout(250);
   // Letzte Partien im Profil: Antippen zeigt die Partie mit Plätzen und Punkten aller
   await p.evaluate(() => document.querySelector('.pf-game').scrollIntoView({ block: 'center' })); await p.click('.pf-game >> nth=0'); await p.waitForTimeout(250);
