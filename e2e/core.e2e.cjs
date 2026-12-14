@@ -1301,8 +1301,8 @@ const check = (name, ok, detail = '') => { console.log((ok ? '✓ ' : '✗ ') + 
     }
     await p.click(`#lg-result .chip >> nth=${i === 1 ? 2 : 0}`); await p.waitForTimeout(200);
     if (i === 1) { await p.evaluate(() => document.querySelector('#lg-schedule').scrollIntoView({ block: 'start' })); await shot('54f-plan-results'); }
-    if (i === 2) { await p.click('#lg-all'); await p.click('#lg-schedule .lg-fix.done >> nth=0'); await p.click('#lg-reset'); await p.waitForTimeout(200);
-      check('Ergebnis zurückgenommen', (await p.locator('#lg-schedule .lg-fix.done').count()) === 2, String(await p.locator('#lg-schedule .lg-fix.done').count())); await p.click('#lg-all'); }
+    if (i === 2) { if (/ganzer/i.test(await text('#lg-all'))) await p.click('#lg-all'); await p.click('#lg-schedule .lg-fix.done >> nth=0'); await p.click('#lg-reset'); await p.waitForTimeout(200);
+      check('Ergebnis zurückgenommen', (await p.locator('#lg-schedule .lg-fix.done').count()) === 2, String(await p.locator('#lg-schedule .lg-fix.done').count())); if (/nur/i.test(await text('#lg-all'))) await p.click('#lg-all'); }
     if (!(await p.isVisible('#lg-schedule .lg-fix:not(.done)')) && await p.isVisible('#lg-all')) { await p.click('#lg-all'); }
   }
   check('Spielplan durch: Serie beendet mit Siegerbild', await p.isVisible('#series-champ-top') && (await text('.ser-champ')).includes('gewinnt die Serie'));
