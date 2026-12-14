@@ -707,6 +707,12 @@ const check = (name, ok, detail = '') => { console.log((ok ? '✓ ' : '✗ ') + 
   await p.evaluate(() => document.querySelector('.ser-table').scrollIntoView({ block: 'center' })); await p.waitForTimeout(100);
   const ySer = await p.evaluate(() => document.querySelector('#s-series .scroll').scrollTop);
   await p.click('.ser-table .prow >> nth=0'); await p.waitForTimeout(250);
+  // Letzte Partien im Profil: Antippen zeigt die Partie mit Plätzen und Punkten aller
+  await p.evaluate(() => document.querySelector('.pf-game').scrollIntoView({ block: 'center' })); await p.click('.pf-game >> nth=0'); await p.waitForTimeout(250);
+  check('Profil: Letzte Partie zeigt Punkte aller', (await p.locator('.bsheet .podium .prow').count()) >= 2 && (await p.locator('.bsheet .podium .pts').count()) >= 2);
+  await shot('55b-profile-game'); await p.evaluate(() => { document.documentElement.dataset.theme = 'light'; }); await shot('55c-profile-game-light'); await p.evaluate(() => { document.documentElement.dataset.theme = 'dark'; });
+  await p.mouse.click(195, 40); await p.waitForTimeout(250);
+  check('Profil: Partie geschlossen', !(await p.isVisible('.bsheet .podium')));
   await p.click('#s-profile [aria-label="Zurück"]'); await p.waitForTimeout(300);
   const yBack = await p.evaluate(() => document.querySelector('#s-series .scroll').scrollTop);
   check('Zurück aus dem Profil: Serie an derselben Stelle', ySer > 0 && Math.abs(yBack - ySer) < 4, `${ySer} → ${yBack}`);

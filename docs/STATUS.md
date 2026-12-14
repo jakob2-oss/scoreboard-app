@@ -8,6 +8,7 @@ Wird am Ende jeder Arbeitseinheit aktualisiert. Stand: 14.12.2026 (Version 1.0.0
   - Gruppe jeder gegen jeden: Paarung antippen, dann spielen oder Sieger bzw. Unentschieden von Hand eintragen (`setPairResult`, `pairDone`, `groupPlayed`)
   - Ergebnis zurücknehmen geht immer; spätere Tische, die darauf aufbauen, fallen mit weg, mit Rückfrage („2 spätere Ergebnisse fallen mit weg“, `resetLoses`)
   - Fertig gespielte Turniere enden von selbst und stehen unter „Frühere“, auch schon vorhandene (`tournamentState`); Zurücknehmen öffnet sie wieder, von Hand beendete bleiben beendet
+  - Profil: „Letzte Partien“ antippen öffnet die Partie mit Plätzen und Punkten aller
   - Titelseiten im Turnier und in der Serie nur aus deren Partien; Nebenspiele des Abends erscheinen dort nicht mehr (`openFront('Tag@Serie')`)
 - **iPhone-App: Abstand zur Statusleiste** (13.12.): In der App reichte die Seite unter Statusleiste und Home-Leiste, „Beenden“ und andere Knöpfe oben waren kaum zu treffen.
   `#root` hält jetzt `--safe-top` und `--safe-bottom` frei (aus `env(safe-area-inset-*)`), Blätter, Titelseite und Meldungen nutzen dieselben Variablen.
