@@ -3,6 +3,7 @@
 Wird am Ende jeder Arbeitseinheit aktualisiert. Stand: 14.12.2026 (Version 1.0.0 auf Deutsch und Englisch; Store-Eintrag in App Store Connect angelegt, es fehlt der erste Build, siehe docs/APPSTORE.md)
 
 ## Fertig
+- **Kein seitliches Wackeln (15.12.):** Bildlaufbereich schneidet seitlich ab (`.scroll` mit `overflow-x: hidden`), die Kopf-Illustration ragte 6 px über den Rand und erzeugte in der iPhone-App einen waagrechten Balken
 - **Datenschutzseiten (14.12.):** Service Worker ersetzt `datenschutz.html` und `privacy.html` nie durch die App (`navigateFallbackDenylist`); Klicktest prüft beide
 - **Prüfung Spielrunden, Turniere und Ligen (14.12.)**, Maßstab: schnell, einfach, flexibel
   - Rommé und Phase 10: „Raus“ trägt ein, hakt bei Phase 10 die Phase ab (auch auf der Spielerseite) und springt gleich zum Nächsten; ist einer raus, fehlt die Taste bei den anderen (`isOutKey`, `someoneOut`, `markOut`)
