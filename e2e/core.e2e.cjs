@@ -1344,6 +1344,12 @@ const check = (name, ok, detail = '') => { console.log((ok ? '✓ ' : '✗ ') + 
   check('lädt offline', await p.isVisible('.wordmark'));
   await c.setOffline(false);
 
+  // Datenschutzseiten: mit installiertem Service Worker die Seite selbst, nicht die App
+  for (const [f, h] of [['datenschutz.html', 'Datenschutz'], ['privacy.html', 'Privacy']]) {
+    await p.goto(URL + f); await p.waitForTimeout(400);
+    check(`${f} zeigt die Seite, nicht die App`, !(await p.isVisible('.wordmark')) && (await p.evaluate(() => document.querySelector('h1')?.textContent ?? '')).startsWith(h));
+  }
+
   check('keine Fehler in der Konsole', errors.length === 0, errors.join(' | '));
   await b.close();
   console.log(failed ? `\n${failed} Prüfung(en) fehlgeschlagen` : '\nAlle Prüfungen bestanden');
