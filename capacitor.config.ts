@@ -9,7 +9,9 @@ const config: CapacitorConfig = {
     contentInset: 'never',
     backgroundColor: '#f3f0ea',
     // Zurück-Wischen übernimmt die App selbst (src/lib/backnav.ts)
-    allowsLinkPreview: false
+    allowsLinkPreview: false,
+    // Die App als Ganzes federt nicht über den Rand; gescrollt wird nur in den Listen (overscroll-behavior in app.css)
+    scrollEnabled: false
   }
 };
 

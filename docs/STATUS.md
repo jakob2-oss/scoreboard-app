@@ -2,6 +2,12 @@
 
 Wird am Ende jeder Arbeitseinheit aktualisiert. Stand: 14.12.2026 (Version 1.0.0 auf Deutsch und Englisch; Store-Eintrag in App Store Connect angelegt, es fehlt der erste Build, siehe docs/APPSTORE.md)
 
+## Für das nächste Update (nach 1.0.0)
+- **App bleibt am Rand stehen (16.12.):** der Rahmen der iPhone-App federt nicht mehr über den Rand (`ios.scrollEnabled: false` in `capacitor.config.ts`),
+  Listen und Blätter federn nur in sich selbst nach (`overscroll-behavior` am Ende von `app.css`). Kopfleiste und Leiste unten bleiben dabei stehen.
+  In TestFlight prüfen: Eingabefelder weiter unten (Spielername, Feedback) bleiben über der Tastatur sichtbar.
+- Neuerungen-Text: „Die App bleibt beim Wischen über den Rand ruhiger stehen.“ / „The app stays put when you swipe past the edge.“
+
 ## Fertig
 - **Datenschutzseiten (14.12.):** Service Worker ersetzt `datenschutz.html` und `privacy.html` nie durch die App (`navigateFallbackDenylist`); Klicktest prüft beide
 - **Prüfung Spielrunden, Turniere und Ligen (14.12.)**, Maßstab: schnell, einfach, flexibel
