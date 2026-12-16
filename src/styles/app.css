@@ -1235,3 +1235,5 @@ b, strong { font-weight: 600; }
 html, body { overscroll-behavior: none; }
 .scroll, .sheet-wrap, .ov-scroll, .pp-page, .bsheet, .res-scroll, .cat-edit, .tn-games, .whoami-list { overscroll-behavior-y: contain; }
 .tn-tree, .front-strip, .pp-tabs, .quick, .prof-row, .fchips { overscroll-behavior-x: contain; }
+/* Startseite: Banner und Inhalt scrollen zusammen, deshalb federt hier gar nichts, sonst wandert die ganze Seite mit */
+#s-home .scroll { overscroll-behavior-y: none; }
