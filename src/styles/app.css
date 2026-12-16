@@ -1235,8 +1235,10 @@ b, strong { font-weight: 600; }
 html, body { overscroll-behavior: none; }
 .scroll, .sheet-wrap, .ov-scroll, .pp-page, .bsheet, .res-scroll, .cat-edit, .tn-games, .whoami-list { overscroll-behavior-y: contain; }
 .tn-tree, .front-strip, .pp-tabs, .quick, .prof-row, .fchips { overscroll-behavior-x: contain; }
-/* Startseite: Banner und Inhalt scrollen zusammen, deshalb federt hier gar nichts, sonst wandert die ganze Seite mit */
-#s-home .scroll { overscroll-behavior-y: none; }
+/* Startseite: Banner und Inhalt scrollen zusammen, deshalb federt hier gar nichts, sonst wandert die ganze Seite mit;
+   Illustration und schräge Karten ragen ein paar Pixel über den Rand, seitlich verschieben geht deshalb nicht */
+#s-home .scroll { overscroll-behavior: none; overflow-x: hidden; touch-action: pan-y; }
+#s-home .scroll > .gutter { overflow-x: clip; }
 /* Keine Scrollbalken am Rand, gescrollt wird trotzdem */
 * { scrollbar-width: none; }
 *::-webkit-scrollbar { display: none; width: 0; height: 0; }
