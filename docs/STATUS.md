@@ -39,7 +39,8 @@ Wird am Ende jeder Arbeitseinheit aktualisiert. Stand: 14.12.2026 (Version 1.0.0
   - Titelseiten im Turnier und in der Serie nur aus deren Partien; Nebenspiele des Abends erscheinen dort nicht mehr (`openFront('Tag@Serie')`)
 - **iPhone-App: Abstand zur Statusleiste** (13.12.): In der App reichte die Seite unter Statusleiste und Home-Leiste, „Beenden“ und andere Knöpfe oben waren kaum zu treffen.
   `#root` hält jetzt `--safe-top` und `--safe-bottom` frei (aus `env(safe-area-inset-*)`), Blätter, Titelseite und Meldungen nutzen dieselben Variablen.
-  Prüfen im Browser: `:root { --safe-top: 59px; --safe-bottom: 34px }` setzen.
+  Prüfen: `SAFE=1 npm run e2e` (ganze iPhone-Höhe, Ränder 59 und 34; meldet jedes Bedienelement unter Statusleiste oder Home-Leiste) und `SAFE=1 npm run e2e:games`.
+  Platz für den Ziffernblock zieht die Home-Leiste ab, die `#root` schon freihält.
 - **Startseite Karten (13.12.)**: rote Farben diagonal (♥ Kartenspiele links oben, ♦ Eigenes Spiel rechts unten), jede Karte zeigt ihre Zahl auch bei 0, unten rechts nur ein Punkt in der Kartenfarbe
 - **Liga gestrichen, Serie mit Spielplan (13.12.)** (`src/game/league.ts`, `src/ui/League.tsx`)
   - Nur noch Serie und Turnier; beim Anlegen einer Serie Schalter „Jeder gegen jeden“, auch später im Zahnrad-Blatt
