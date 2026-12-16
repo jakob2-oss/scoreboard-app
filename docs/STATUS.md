@@ -4,7 +4,7 @@ Wird am Ende jeder Arbeitseinheit aktualisiert. Stand: 14.12.2026 (Version 1.0.0
 
 ## Fertig
 - **App Store (16.12.):** Version 1.0.0 von Apple angenommen, nach Rückfrage (Guideline 2.1: Video und Angaben zu Zweck, Diensten, Marken)
-- **Gerätetest (16.12.):** Umzug von der Web-App in die iPhone-App per Sicherung (exportieren, einlesen) funktioniert. Noch offen auf dem Gerät: Foto hochladen, Tastatur bei Qwixx
+- **Gerätetest (16.12.):** Umzug von der Web-App in die iPhone-App per Sicherung funktioniert. Erster Versuch meldete „keine Sicherung“; Sprache ist nicht die Ursache (getestet: deutsch gespeichert, englisch eingelesen). Einlesen jetzt robuster (`parseBackup`: BOM, Leerraum, Text drumherum; leere Datei, z. B. noch nicht aus iCloud geladen, bekommt eigene Meldung). Noch offen auf dem Gerät: Foto hochladen, Tastatur bei Qwixx
 - **Kein seitliches Wackeln (15.12.):** Bildlaufbereich schneidet seitlich ab (`.scroll` mit `overflow-x: hidden`), die Kopf-Illustration ragte 6 px über den Rand und erzeugte in der iPhone-App einen waagrechten Balken
 - **Datenschutzseiten (14.12.):** Service Worker ersetzt `datenschutz.html` und `privacy.html` nie durch die App (`navigateFallbackDenylist`); Klicktest prüft beide
 - **Prüfung Spielrunden, Turniere und Ligen (14.12.)**, Maßstab: schnell, einfach, flexibel
