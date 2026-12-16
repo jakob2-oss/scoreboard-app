@@ -4,7 +4,7 @@ Wird am Ende jeder Arbeitseinheit aktualisiert. Stand: 14.12.2026 (Version 1.0.0
 
 ## Für das nächste Update (nach 1.0.0)
 - **App bleibt am Rand stehen (16.12.):** der Rahmen der iPhone-App federt nicht mehr über den Rand (`ios.scrollEnabled: false` in `capacitor.config.ts`),
-  Listen und Blätter federn nur in sich selbst nach (`overscroll-behavior` am Ende von `app.css`). Kopfleiste und Leiste unten bleiben dabei stehen. Die Startseite federt gar nicht, weil dort Banner und Inhalt zusammen scrollen.
+  Listen und Blätter federn nur in sich selbst nach (`overscroll-behavior` am Ende von `app.css`). Kopfleiste und Leiste unten bleiben dabei stehen. Die Startseite federt gar nicht, weil dort Banner und Inhalt zusammen scrollen. Keine Scrollbalken mehr (`scrollbar-width`, `::-webkit-scrollbar`).
   In TestFlight prüfen: Eingabefelder weiter unten (Spielername, Feedback) bleiben über der Tastatur sichtbar.
 - Neuerungen-Text: „Die App bleibt beim Wischen über den Rand ruhiger stehen.“ / „The app stays put when you swipe past the edge.“
 

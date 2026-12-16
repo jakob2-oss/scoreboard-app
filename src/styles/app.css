@@ -1237,3 +1237,6 @@ html, body { overscroll-behavior: none; }
 .tn-tree, .front-strip, .pp-tabs, .quick, .prof-row, .fchips { overscroll-behavior-x: contain; }
 /* Startseite: Banner und Inhalt scrollen zusammen, deshalb federt hier gar nichts, sonst wandert die ganze Seite mit */
 #s-home .scroll { overscroll-behavior-y: none; }
+/* Keine Scrollbalken am Rand, gescrollt wird trotzdem */
+* { scrollbar-width: none; }
+*::-webkit-scrollbar { display: none; width: 0; height: 0; }
