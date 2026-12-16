@@ -1231,7 +1231,3 @@ b, strong { font-weight: 600; }
 .sp-step { display: flex; flex-direction: column; align-items: center; gap: 6px; }
 .sp-step b { display: grid; place-items: center; width: 56px; border-radius: 12px 12px 4px 4px; background: var(--c); color: var(--on); font-size: 15px; }
 .sp-step.s0 b { height: 60px; } .sp-step.s1 b { height: 42px; } .sp-step.s2 b { height: 28px; }
-/* Rand: die App als Ganzes bleibt stehen, Listen und Blätter federn nur in sich selbst nach */
-html, body { overscroll-behavior: none; }
-.scroll, .sheet-wrap, .ov-scroll, .pp-page, .bsheet, .res-scroll, .cat-edit, .tn-games, .whoami-list { overscroll-behavior-y: contain; }
-.tn-tree, .front-strip, .pp-tabs, .quick, .prof-row, .fchips { overscroll-behavior-x: contain; }
