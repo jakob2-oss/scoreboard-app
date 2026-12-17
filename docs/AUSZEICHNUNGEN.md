@@ -63,8 +63,12 @@ Quelle: `playerTitles()` in `src/game/stats.ts`. Je Spiel ab 3 Partien, nur wenn
 
 ## 6. Titelseite (Geschichten)
 Quelle: `src/game/frontpage.ts`. Keine Auszeichnungen im engeren Sinn, sondern Schlagzeilen:
-Abendstar, Rote Laterne des Abends, Hattrick, erster Sieg, Debüt, Premiere, Durchmarsch, Pechsträhne,
-Durststrecke, Tabellenführung, knapp, deutlich, Marathon, Abwechslung, Unentschieden, Doppelsieg, Rivalen.
+Abendstar, Dauersieger, Rote Laterne des Abends, Hattrick, erster Sieg, Debüt, Premiere, Durchmarsch, Pechsträhne,
+Durststrecke, knapp, deutlich, Marathon, Abwechslung, Unentschieden, Doppelsieg, Stammplatz.
+Duelle (Rivalen) nur aus Partien mit genau zwei Leuten.
+
+Aus der Gesamttabelle einer Serie (`src/game/seriesNews.ts`, auch auf der Siegerseite): Seriensieg, neue Spitze, Auftakt,
+Spitze verteidigt, geteilte Spitze, Kopf an Kopf, Vorsprung, Kletterer, Absturz, Stammplatz, erster Seriensieg, noch ohne Sieg.
 
 ## Auffälligkeiten
 - **Pechvogel doppelt:** In der Serie gibt es Pechvogel und Rote Laterne. Oft trifft beides dieselbe Person.

@@ -9,9 +9,10 @@ import { loserRoom, themeRoom, trophyRoom } from './trophy';
 import { haptic, hapticOn, setHapticOn } from '../lib/device';
 import { singleHidden, entryMode, quipLevel, setQuipLevel } from '../lib/modes';
 import { quip, type QuipEvent } from '../game/quips';
-import { newRecords, suggestEvent, type HistGame } from '../game/stats';
+import { DEFAULT_POINTS, newRecords, seriesOpts, suggestEvent, type HistGame } from '../game/stats';
+import { seriesNews } from '../game/seriesNews';
 import { newsWeight, rivalNews } from '../game/rivals';
-import { rivalStory } from '../game/frontpage';
+import { rivalStory, seriesStory } from '../game/frontpage';
 import { findMatch } from '../game/bracket';
 import { RecordCards, recordOpts } from './Records';
 import { names } from './Home';
@@ -186,9 +187,12 @@ export function ResultSheet({ g }: { g: GameState }) {
     results: rk.flatMap(x => membersOf(g, x.player.id).map(pid => ({ playerId: pid, total: x.total, place: x.place, extra: { rn: playedRounds(g), ...(zeroWins(g) ? { wins: roundWins(g, x.player.id) } : {}) } })))
   };
   const fresh = started ? newRecords(history.filter(h => h.key === rules.key), cur, recordOpts(rules)) : [];
-  // Rivalität: was diese Partie im Dauerduell verändert (spannendste Nachricht)
-  const rn = started ? rivalNews(history, [cur]).sort((x, y) => newsWeight(y) - newsWeight(x))[0] : undefined;
-  const rivalLine = rn ? rivalStory(rn, id => players.find(p => p.id === id)?.name ?? '?', 'brav').text : null;
+  // Gewählte Serie: was diese Partie an der Gesamttabelle ändert (Spitze, Kletterer, Stammplatz, ohne Sieg)
+  const nm = (id: string) => players.find(p => p.id === id)?.name ?? '?';
+  const sev = eventId ? events.find(e => e.id === eventId && (e.kind ?? 'serie') === 'serie' && !e.bracket) : undefined;
+  const sn = started && sev ? seriesNews(history.filter(h => h.eventId === sev.id && h.id !== cur.id), [cur], { pts: sev.points ?? DEFAULT_POINTS, sort: sev.league ? 'points' : 'perf', opts: seriesOpts(sev), cuts: sev.league ? sev.cuts : undefined })[0] : undefined;
+  // Sonst ein echter Zweikampf: was diese Partie im Dauerduell verändert (spannendste Nachricht)
+  const rn = started && !sn ? rivalNews(history, [cur]).sort((x, y) => newsWeight(y) - newsWeight(x))[0] : undefined;
   // Treppchen: Zweiter, Erster, Dritter
   const podium = [rk[1], rk[0], rk[2]].filter((x): x is typeof rk[number] => !!x);
   // Tisch-Modus: Leben bzw. verlorene Hälften statt Punkte; bei Schocken zählt, wer verliert
@@ -201,7 +205,10 @@ export function ResultSheet({ g }: { g: GameState }) {
   const pointsGame = !isLives(g) && !ts && rk.length > 1 && rules.params?.unit !== 'Platz';
   const gap = pointsGame ? Math.abs(rk[0].total - rk[1].total) : 0, top = Math.max(1, Math.abs(rk[0]?.total ?? 1));
   const qe: QuipEvent = loser ? 'last' : pointsGame && rk[0].place !== rk[1].place && gap <= Math.max(2, top * .03) ? 'close' : pointsGame && gap >= top * .4 ? 'blowout' : 'win';
-  const line = started && winners.length ? quip(qe, level, loser ? loser.name : names(winners.map(x => x.player.name)), g.game.id) : null;
+  // Große Neuigkeit in der Serie (neue Spitze, Kletterer, erster Sieg): die sagt der Otter selbst
+  const big = sn && !loser && sn.weight >= 5 ? seriesStory(sn, nm, level).headline.replace(/\*/g, '') : null;
+  const line = big ?? (started && winners.length ? quip(qe, level, loser ? loser.name : names(winners.map(x => x.player.name)), g.game.id) : null);
+  const note = sn && !big ? { k: sev!.name, t: seriesStory(sn, nm, 'brav').text } : rn ? { k: tr('Dauerduell', 'Long-running duel'), t: rivalStory(rn, nm, 'brav').text } : null;
   return (
     <>
       <div className="scrim" onClick={() => act().closeSheet()} />
@@ -231,7 +238,7 @@ export function ResultSheet({ g }: { g: GameState }) {
             ))}
           </div>
           {started && <RaceChart g={g} />}
-          {rivalLine && <p className="v-rival" id="v-rival"><small>{tr('Dauerduell', 'Long-running duel')}</small>{rivalLine}</p>}
+          {note && <p className="v-rival" id="v-rival"><small>{note.k}</small>{note.t}</p>}
           {fresh.length > 0 && <div className="v-records"><RecordCards list={fresh} fresh /></div>}
           {stats.length > 0 && (
             <div className="v-stats">

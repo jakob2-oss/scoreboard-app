@@ -65,9 +65,12 @@ export interface RivalNews {
 
 /**
  * Nachrichten aus den Rivalitäten, wenn `fresh` (eine Partie oder ein Abend) zu `before` hinzukommt.
+ * Nur echte Zweikämpfe: Partien mit genau zwei Leuten. In Gruppenrunden sagt „wer lag vor wem“ zu wenig.
  * Nur Paare, die danach als Rivalität gelten und in `fresh` gegeneinander gespielt haben.
  */
-export function rivalNews(before: HistGame[], fresh: HistGame[], min = RIVAL_MIN): RivalNews[] {
+export const isDuel = (g: HistGame) => new Set(g.results.map(r => r.playerId)).size === 2;
+export function rivalNews(before0: HistGame[], fresh0: HistGame[], min = RIVAL_MIN): RivalNews[] {
+  const before = before0.filter(isDuel), fresh = fresh0.filter(isDuel);
   const all = [...before, ...fresh], out: RivalNews[] = [];
   for (const r of rivalries(all, min)) {
     const met = fresh.filter(g => resultOf(g, r.a) && resultOf(g, r.b)); if (!met.length) continue;

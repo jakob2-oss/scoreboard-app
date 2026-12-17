@@ -588,3 +588,9 @@ Ohne Rivalen steht gleich die Auswahl da. Der Ring der Spiele nutzt eine feste, 
 - Eine Taste, die einen Spieler fertig macht („Raus“), springt gleich weiter. Tasten mit Werten, die noch verändert werden (Null 23 bei Skat, dann „Verloren“), springen nicht.
 - Wizard hält nach den Ansagen an: Während gespielt wird, steht der Block mit den Ansagen offen.
 - Turnier und Liga bieten das zuletzt in der Serie gespielte Spiel als Hauptknopf an; ein festes Turnierspiel geht vor.
+
+## Meldungen für Gruppenrunden (17.12.2026)
+- Meist wird in Gruppen gespielt. „Wer lag vor wem“ zwischen zwei Leuten einer Vierer-Runde ist kein Duell.
+- Duell-Meldungen, Dauerduell und der Kasten „Duell des Abends“ zählen nur Partien mit genau zwei Leuten; der Kasten nur, wenn die mindestens den halben Abend ausmachen.
+- In einer Serie zählt die Gesamttabelle: Wechsel an der Spitze, Kletterer, wiederkehrende Plätze, Leute ohne Sieg, enge oder klare Abstände, der Seriensieg.
+- Tabelle wie in der Serie: mit Spielplan nach Platzpunkten, sonst nach Leistung (Standard der Serienseite).

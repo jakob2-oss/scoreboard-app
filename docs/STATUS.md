@@ -6,6 +6,11 @@ Wird am Ende jeder Arbeitseinheit aktualisiert. Stand: 14.12.2026 (Version 1.0.0
 - **App bleibt am Rand stehen (16.12.):** der Rahmen der iPhone-App federt nicht mehr über den Rand (`ios.scrollEnabled: false` in `capacitor.config.ts`),
   Listen und Blätter federn nur in sich selbst nach (`overscroll-behavior` am Ende von `app.css`). Kopfleiste und Leiste unten bleiben dabei stehen. Die Startseite federt gar nicht, weil dort Banner und Inhalt zusammen scrollen. Startseite lässt sich auch seitlich nicht mehr verschieben (Illustration ragte 6 Pixel über den Rand, jetzt abgeschnitten). Keine Scrollbalken mehr (`scrollbar-width`, `::-webkit-scrollbar`).
   In TestFlight prüfen: Eingabefelder weiter unten (Spielername, Feedback) bleiben über der Tastatur sichtbar.
+- **Titelseite und Otter für Gruppenrunden (17.12.):** Duelle und „Dauerduell“ nur noch aus Partien mit genau zwei Leuten (`isDuel` in `rivals.ts`).
+  Neu `src/game/seriesNews.ts`: Meldungen aus der Gesamttabelle einer Serie (neue Spitze, Auftakt, Spitze verteidigt, geteilte Spitze, Kopf an Kopf, Vorsprung,
+  Kletterer, Absturz, Stammplatz, erster Seriensieg, noch ohne Sieg, Seriensieg). Jeder Abend einer Serie bekommt die Sportseite mit Tabelle.
+  Ohne Serie neu: Dauersieger (Abendsieger mehrere Abende in Folge) und Stammplatz. Auf der Siegerseite spricht der Otter große Serien-Neuigkeiten selbst aus,
+  kleinere stehen darunter mit dem Seriennamen; das Dauerduell erscheint nur noch bei Zweier-Partien ohne Serie.
 - Neuerungen-Text: „Die App bleibt beim Wischen über den Rand ruhiger stehen.“ / „The app stays put when you swipe past the edge.“
 
 ## Fertig

@@ -34,9 +34,12 @@ describe('Rivalitäten', () => {
     expect(rivalries(list).map(r => [r.a, r.b].sort().join(''))).toEqual(['ab']);
     expect(rivalries(list, 2, 'c')).toHaveLength(2);
   });
-  it('Nachrichten: Serie, Revanche, Führung', () => {
-    expect(rivalNews(list.slice(0, 4), list.slice(4))[0]).toMatchObject({ kind: 'streak', who: 'b', n: 4 });
-    const rev = rivalNews(list, [g(at(6, 20), ['a', 'b'])])[0];
+  it('Nachrichten: Serie, Revanche, Führung, nur aus Zweier-Partien', () => {
+    expect(rivalNews(list.slice(0, 4), list.slice(4))).toEqual([]);
+    const duels = [g(at(1, 20), ['a', 'b']), g(at(2, 20), ['b', 'a']), g(at(3, 20), ['b', 'a']), g(at(4, 20), ['b', 'a']), g(at(5, 20), ['b', 'a'])];
+    expect(rivalNews(duels.slice(0, 4), duels.slice(4))[0]).toMatchObject({ kind: 'streak', who: 'b', n: 4 });
+    expect(rivalNews(duels, [g(at(6, 20), ['c', 'b', 'a'])])).toEqual([]);
+    const rev = rivalNews(duels, [g(at(6, 20), ['a', 'b'])])[0];
     expect(rev).toMatchObject({ kind: 'revenge', who: 'a', other: 'b', n: 4 });
     const even = [g(at(1, 20), ['a', 'b']), g(at(2, 20), ['b', 'a']), g(at(3, 20), ['a', 'b']), g(at(4, 20), ['b', 'a'])];
     expect(rivalNews(even, [g(at(5, 20), ['a', 'b'])])[0]).toMatchObject({ kind: 'lead', who: 'a' });
@@ -44,19 +47,25 @@ describe('Rivalitäten', () => {
 });
 
 describe('Titelseite', () => {
-  it('Dauerduell wird Schlagzeile, Sieger und Rote Laterne', () => {
-    const hist = [g(at(1, 20), ['b', 'a', 'c']), g(at(2, 20), ['b', 'a', 'c']), g(at(3, 20), ['b', 'a', 'c']), g(at(14, 20), ['b', 'c', 'a']), g(at(14, 22), ['c', 'b', 'a'])];
+  it('Dauerduell nur aus Zweier-Partien, Sieger und Rote Laterne', () => {
+    const hist = [g(at(1, 20), ['b', 'a']), g(at(2, 20), ['b', 'a']), g(at(3, 20), ['b', 'a']), g(at(4, 20), ['b', 'a']), g(at(14, 20), ['b', 'a']), g(at(14, 22), ['c', 'b', 'a'])];
     const fp = frontPage(hist, '2026-11-14', { level: 'frech', names })!;
-    expect(fp.number).toBe(4);
+    expect(fp.number).toBe(5);
     expect(fp.games).toBe(2);
-    // Clara beendet Serien gegen Anna und Ben: wiegt mehr als Bens fünften Sieg in Folge gegen Anna
-    expect(fp.lead.kind).toBe('revenge');
-    expect(fp.lead.headline).toMatch(/Clara/);
     expect([fp.lead, ...fp.briefs].map(s => s.text)).toContain('Ben schlägt Anna zum fünften Mal in Folge.');
     expect(fp.laterne).toBe('a');
     expect(fp.variant).toBe('zeitung');
-    expect(fp.duel?.a).toBe('c');
+    expect(fp.duel?.a).toBe('b');
     expect(fp.summary).toBe('Zwei Partien, ein Sieg für Ben, die Rote Laterne für Anna.');
+  });
+  it('Gruppenrunden: kein Duell, dafür Abendsiege in Folge und Stammplatz', () => {
+    const hist = [1, 2, 3].flatMap(d => [g(at(d, 20), ['a', 'b', 'c', 'd']), g(at(d, 21), ['a', 'b', 'd', 'c'])]);
+    const fp = frontPage(hist, '2026-11-03', { level: 'brav', names })!;
+    expect(fp.duel).toBeNull();
+    const all = [fp.lead, ...fp.briefs];
+    expect(all.some(s => /^(streak|revenge|lead|level|milestone|win)$/.test(s.kind))).toBe(false);
+    expect(all.map(s => s.kind)).toContain('nightStreak');
+    expect(all.map(s => s.text)).toContain('Ben landet zum sechsten Mal in Folge auf Platz zwei.');
   });
   it('alle Partien gewonnen, atzig wird Poster', () => {
     const hist = [g(at(14, 20), ['d', 'a']), g(at(14, 21), ['d', 'b']), g(at(14, 22), ['d', 'a', 'b'])];
@@ -71,8 +80,9 @@ describe('Titelseite', () => {
     const fp = frontPage(hist, '2026-11-14', { level: 'brav', names, events: [ev] })!;
     expect(fp.variant).toBe('sport');
     expect(fp.liga).toMatchObject({ name: 'Hüttenliga', matchday: 2 });
-    expect(fp.lead.kind).toBe('leader');
+    expect(fp.lead.kind).toBe('takeover');
     expect(fp.lead.headline).toBe('Ben übernimmt die *Tabellenspitze*');
+    expect(fp.lead.text).toBe('Ben löst Anna an der Spitze ab.');
   });
   it('Durststrecke beendet', () => {
     const hist = [...Array.from({ length: 6 }, (_, i) => g(at(i + 1, 20), ['a', 'c'])), g(at(14, 20), ['c', 'a'])];
