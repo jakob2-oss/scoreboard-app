@@ -1,6 +1,7 @@
 import { LOCALE, ordinal, plural, tr } from '../i18n';
 import { act, useApp } from '../store';
-import { DEFAULT_POINTS, matchdays, seriesAwards, seriesGames, seriesPlaces, seriesOpts, seriesTable, type HistGame, type SeriesRow, type SeriesSort } from '../game/stats';
+import { RaceLines } from './RaceChart';
+import { DEFAULT_POINTS, inEvent, matchdays, seriesAwards, seriesGames, seriesRace, seriesPlaces, seriesOpts, seriesTable, type HistGame, type SeriesRow, type SeriesSort } from '../game/stats';
 import { fmt } from '../lib/color';
 import { BANNERS, bannerHtml, bannerOf, seriesChampScene } from './banners';
 import { bannerFromFile } from '../lib/photo';
@@ -40,7 +41,7 @@ export function Series() {
     try { act().updateEvent(ev.id, { bannerPhoto: await bannerFromFile(f) }); } catch { act().notify(tr('Foto lässt sich nicht öffnen', 'Could not open the photo')); }
   };
   const a = act(), pts = ev.points ?? DEFAULT_POINTS;
-  const games = history.filter(h => h.eventId === ev.id);
+  const games = history.filter(h => inEvent(h, ev.id));
   const opts = seriesOpts(ev), rows = seriesTable(games, pts, series.sort, opts), places = seriesPlaces(rows, series.sort);
   const size = Math.max(3, ...games.map(g => g.results.length));
   const setPt = (i: number, d: number) => {
@@ -72,6 +73,16 @@ export function Series() {
   if (lantern) awards.push({ key: 'laterne', label: tr('Rote Laterne', 'Lanterne rouge'), n: lg ? lg.rows.length : lastPl, unit: tr('Platz', 'place'), who: [lantern] });
   // Teilnehmer: alle, die in einer Partie der Serie mitgespielt haben (Reihenfolge wie die Tabelle)
   const people = rows.map(r => ({ ...playerOf(players, r.playerId), id: r.playerId }));
+  // Verlauf nach dem Wert der Tabelle (Leistung, Platzpunkte, Schnitt, Quote); beim Turnier Platzpunkte
+  const raceSort: SeriesSort = kind === 'turnier' ? 'points' : series.sort;
+  const race = seriesRace(games, kind === 'turnier' ? DEFAULT_POINTS : pts, raceSort, kind === 'turnier' ? {} : opts);
+  const RACE_T: Record<SeriesSort, string> = { perf: tr('Leistung im Verlauf', 'Performance over time'), points: tr('Platzpunkte im Verlauf', 'Place points over time'), avg: tr('Schnitt im Verlauf', 'Average over time'), rate: tr('Quote im Verlauf', 'Rate over time') };
+  const raceFmt: Record<SeriesSort, (v: number) => string> = { perf: fmtPerf, points: v => String(v), avg: dec, rate: v => v + ' %' };
+  const pointsRace = raceSort === 'points';
+  const raceView = race && <RaceLines id="series-race" lines={race} kind="points" players={people} winners={new Set(champId ? [champId] : rows.filter((_, i) => places[i] === 1).map(r => r.playerId))}
+    title={RACE_T[raceSort]} fmtV={raceFmt[raceSort]} free={!pointsRace} tipFrom={pointsRace ? 1 : 0}
+    first={pointsRace ? tr('Start', 'Start') : tr('Partie 1', 'Game 1')} last={String(games.length)}
+    step={k => tr(`Partie ${pointsRace ? k : k + 1}`, `Game ${pointsRace ? k : k + 1}`)} />;
   // Partien nach Tag (Spieltag bei der Liga), antippen zeigt Plätze und Punkte
   const dayList = <>
             {[...days].reverse().map((d, k) => (
@@ -93,19 +104,19 @@ export function Series() {
   </>;
   return (
     <section className="screen" id="s-series">
-      <div className="top gutter">
-        <button className="icon-btn" onClick={() => a.goBack(a.closeSeries)} aria-label={tr('Zurück', 'Back')}><IconBack /></button>
-        <div className="grow"><h2>{ev.kind === 'turnier' && ev.bracket?.groups ? tr('Turnier mit Gruppenphase', 'Tournament with group stage') : ev.kind === 'turnier' ? tr('Turnier', 'Tournament') : tr('Serie', 'Series')}</h2></div>
-        <button className="icon-btn" id="series-settings-open" onClick={() => setSettings(true)} aria-label={tr('Einstellungen', 'Settings')}><IconGear /></button>
-      </div>
       <div className="scroll">
-        <div className="gutter pf-body">
-          {/* Abgeschlossen: oben das Siegerbild statt des Banners */}
+        {/* Titelbild über die volle Breite wie auf der Spielseite; abgeschlossen: das Siegerbild */}
+        <div className="ser-top">
           {champTop
             ? <div className="ser-banner ser-banner-champ" id="series-champ-top" dangerouslySetInnerHTML={{ __html: seriesChampScene(crowned) }} />
             : <button className="ser-banner" id="banner-edit" aria-label={tr('Banner ändern', 'Change banner')} onClick={() => setSettings(true)} dangerouslySetInnerHTML={{ __html: bannerHtml(ev) }} />}
+          <button className="tpl-back" onClick={() => a.goBack(a.closeSeries)} aria-label={tr('Zurück', 'Back')}><IconBack /></button>
+          <button className="tpl-fav ser-gear" id="series-settings-open" onClick={() => setSettings(true)} aria-label={tr('Einstellungen', 'Settings')}><IconGear /></button>
+        </div>
+        <div className="gutter pf-body">
           <div className="ser-hero">
             {ev.active && <span className="ser-badge">{tr('Läuft', 'Running')}</span>}
+            {ev.kind === 'turnier' && <span className="eyebrow ser-kind-h">{ev.bracket?.groups ? tr('Turnier mit Gruppenphase', 'Tournament with group stage') : tr('Turnier', 'Tournament')}</span>}
             <h1>{ev.name}</h1>
             <small>{lg && !done ? leagueStatus(ev) : games.length ? `${plural(games.length, 'Partie', 'Partien', 'game', 'games')}, ${spanOf(games.map(g => g.finishedAt))}` : tr('Noch keine Partien', 'No games yet')}</small>
             {people.length > 0 && <div className="ser-people" id="series-people">
@@ -133,6 +144,7 @@ export function Series() {
           </div>}
           {kind === 'turnier' && (ev.bracket ? <TournamentView ev={ev} trophy={!champTop} /> : <TournamentSetup ev={ev} />)}
           {kind === 'turnier' && <TournamentStandings ev={ev} />}
+          {kind === 'turnier' && raceView}
           {kind === 'turnier' && ev.bracket && champion(ev.bracket) && games.length > 0 && <div className="group"><div className="eyebrow">{tr('Spiele', 'Games')}</div>
             <div className="list">
               {seriesGames(games).map(x => {
@@ -148,9 +160,8 @@ export function Series() {
             </div>
           </div>}
           {kind === 'turnier' && dayList}
-          {lg && <LeagueView ev={ev} />}
           {kind !== 'turnier' && rows.length > 0 && <>
-{!lg && <div className="group">
+<div className="group">
             <div className="eyebrow ser-table-h">{tr('Tabelle', 'Table')}</div>
             <div className="podium ser-table">
               {rows.map((r, i) => {
@@ -164,7 +175,8 @@ export function Series() {
                 );
               })}
             </div>
-</div>}
+            </div>
+            {raceView}
             <div className="group"><div className="eyebrow">{tr('Spiele', 'Games')}</div>
               <div className="list">
                 {seriesGames(games).map(x => {
@@ -179,8 +191,10 @@ export function Series() {
                 })}
               </div>
             </div>
-            {!lg && dayList}
           </>}
+          {/* Spielplan jeder gegen jeden: Duelle zusätzlich zur offenen Serie */}
+          {lg && <LeagueView ev={ev} />}
+          {kind !== 'turnier' && rows.length > 0 && dayList}
         </div>
       </div>
       {settings && <>
@@ -204,7 +218,7 @@ export function Series() {
                 onBlur={e => a.updateEvent(ev.id, { name: e.target.value })} onKeyDown={e => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur(); }} />
             </div>
             {kind !== 'turnier' && <PlanSettings ev={ev} start={rows.map(r => r.playerId)} />}
-            {kind !== 'turnier' && !lg && <div className="group"><div className="eyebrow">{tr('Platzpunkte', 'Points per place')}</div>
+            {kind !== 'turnier' && <div className="group"><div className="eyebrow">{tr('Platzpunkte', 'Points per place')}</div>
               <div className="card ser-points">
                 {Array.from({ length: size }, (_, i) => (
                   <div key={i} className="pt-row">

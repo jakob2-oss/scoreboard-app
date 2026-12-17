@@ -9,10 +9,12 @@ import { loserRoom, themeRoom, trophyRoom } from './trophy';
 import { haptic, hapticOn, setHapticOn } from '../lib/device';
 import { singleHidden, entryMode, quipLevel, setQuipLevel } from '../lib/modes';
 import { quip, type QuipEvent } from '../game/quips';
-import { newRecords, suggestEvent, type HistGame } from '../game/stats';
+import { DEFAULT_POINTS, inEvent, newRecords, seriesOpts, suggestEvent, type HistGame } from '../game/stats';
+import { seriesNews } from '../game/seriesNews';
 import { newsWeight, rivalNews } from '../game/rivals';
-import { rivalStory } from '../game/frontpage';
+import { rivalStory, seriesStory } from '../game/frontpage';
 import { findMatch } from '../game/bracket';
+import { mostlyByHand } from '../game/league';
 import { RecordCards, recordOpts } from './Records';
 import { names } from './Home';
 import { isResultOnly, needsPages, isTable, isCats as isCatsS, unitOf, hasPhases, phasesDone, phaseIn, liveRounds, fieldsOf, fieldOf, fieldLabel, gebotOf, isNoteField, anyScore, ranking, roundNumber, scoreOf, seated, totals, type GameState, membersOf, isLives, isTokens, tokenState, playedRounds, blockEntry, zeroWins, roundWins, isOutKey, someoneOut } from '../game/engine';
@@ -161,14 +163,16 @@ export function MenuSheet({ g }: { g: GameState }) {
 
 export function ResultSheet({ g }: { g: GameState }) {
   const { events, history, players } = useApp();
-  const [eventId, setEventId] = useState<string | null>(() => {
+  const [ids, setIds] = useState<string[]>(() => { const id = firstEvent(); return id ? [id] : []; });
+  const eventId = ids[0] ?? null, also = ids.slice(1);
+  function firstEvent(): string | null {
     // Turnier-Partie: ihr Turnier; sonst die passende laufende Serie (meiste bekannte Mitspieler), sonst die zuletzt gewählte
     const mt = g.game.matchId ? events.find(e => e.bracket && findMatch(e.bracket, g.game.matchId!)) : undefined; if (mt) return mt.id;
     // Aus der Liga gestartet: diese Liga
     if (g.game.eventId && events.some(e => e.id === g.game.eventId)) return g.game.eventId;
     const sug = suggestEvent(events.filter(e => e.active), history, seated(g).flatMap(p => membersOf(g, p.id))); if (sug) return sug;
     try { const id = localStorage.getItem('pz:lastEvent'); return id && events.some(e => e.id === id) ? id : null; } catch { return null; }
-  });
+  }
   const [discard, setDiscard] = useState(false);
   const rk = ranking(g), started = anyScore(g), rules = g.game.rules;
   useEffect(() => { if (started) haptic('success'); }, []);
@@ -186,9 +190,12 @@ export function ResultSheet({ g }: { g: GameState }) {
     results: rk.flatMap(x => membersOf(g, x.player.id).map(pid => ({ playerId: pid, total: x.total, place: x.place, extra: { rn: playedRounds(g), ...(zeroWins(g) ? { wins: roundWins(g, x.player.id) } : {}) } })))
   };
   const fresh = started ? newRecords(history.filter(h => h.key === rules.key), cur, recordOpts(rules)) : [];
-  // Rivalität: was diese Partie im Dauerduell verändert (spannendste Nachricht)
-  const rn = started ? rivalNews(history, [cur]).sort((x, y) => newsWeight(y) - newsWeight(x))[0] : undefined;
-  const rivalLine = rn ? rivalStory(rn, id => players.find(p => p.id === id)?.name ?? '?', 'brav').text : null;
+  // Gewählte Serie: was diese Partie an der Gesamttabelle ändert (Spitze, Kletterer, Stammplatz, ohne Sieg)
+  const nm = (id: string) => players.find(p => p.id === id)?.name ?? '?';
+  const sev = events.find(e => ids.includes(e.id) && (e.kind ?? 'serie') === 'serie' && !e.bracket && !mostlyByHand(e.league));
+  const sn = started && sev ? seriesNews(history.filter(h => inEvent(h, sev.id) && h.id !== cur.id), [cur], { pts: sev.points ?? DEFAULT_POINTS, sort: sev.league ? 'points' : 'perf', opts: seriesOpts(sev), cuts: sev.league ? sev.cuts : undefined })[0] : undefined;
+  // Sonst ein echter Zweikampf: was diese Partie im Dauerduell verändert (spannendste Nachricht)
+  const rn = started && !sn ? rivalNews(history, [cur]).sort((x, y) => newsWeight(y) - newsWeight(x))[0] : undefined;
   // Treppchen: Zweiter, Erster, Dritter
   const podium = [rk[1], rk[0], rk[2]].filter((x): x is typeof rk[number] => !!x);
   // Tisch-Modus: Leben bzw. verlorene Hälften statt Punkte; bei Schocken zählt, wer verliert
@@ -201,7 +208,10 @@ export function ResultSheet({ g }: { g: GameState }) {
   const pointsGame = !isLives(g) && !ts && rk.length > 1 && rules.params?.unit !== 'Platz';
   const gap = pointsGame ? Math.abs(rk[0].total - rk[1].total) : 0, top = Math.max(1, Math.abs(rk[0]?.total ?? 1));
   const qe: QuipEvent = loser ? 'last' : pointsGame && rk[0].place !== rk[1].place && gap <= Math.max(2, top * .03) ? 'close' : pointsGame && gap >= top * .4 ? 'blowout' : 'win';
-  const line = started && winners.length ? quip(qe, level, loser ? loser.name : names(winners.map(x => x.player.name)), g.game.id) : null;
+  // Große Neuigkeit in der Serie (neue Spitze, Kletterer, erster Sieg): die sagt der Otter selbst
+  const big = sn && !loser && sn.weight >= 5 ? seriesStory(sn, nm, level).headline.replace(/\*/g, '') : null;
+  const line = big ?? (started && winners.length ? quip(qe, level, loser ? loser.name : names(winners.map(x => x.player.name)), g.game.id) : null);
+  const note = sn && !big ? { k: sev!.name, t: seriesStory(sn, nm, 'brav').text } : rn ? { k: tr('Dauerduell', 'Long-running duel'), t: rivalStory(rn, nm, 'brav').text } : null;
   return (
     <>
       <div className="scrim" onClick={() => act().closeSheet()} />
@@ -231,19 +241,19 @@ export function ResultSheet({ g }: { g: GameState }) {
             ))}
           </div>
           {started && <RaceChart g={g} />}
-          {rivalLine && <p className="v-rival" id="v-rival"><small>{tr('Dauerduell', 'Long-running duel')}</small>{rivalLine}</p>}
+          {note && <p className="v-rival" id="v-rival"><small>{note.k}</small>{note.t}</p>}
           {fresh.length > 0 && <div className="v-records"><RecordCards list={fresh} fresh /></div>}
           {stats.length > 0 && (
             <div className="v-stats">
               {stats.map(h => <div key={h.label} className="v-stat"><small>{h.label}</small><b>{h.value}</b>{h.who && <span>{h.who}</span>}</div>)}
             </div>
           )}
-          <div className="field"><label>{tr('Serie', 'Series')}</label><SeriesPicker value={eventId} onChange={setEventId} /></div>
+          <div className="field"><label>{tr('Serie', 'Series')}</label><SeriesPicker value={ids} onChange={setIds} /></div>
           <div className="pad-actions">
             <button className="secondary" onClick={() => act().closeSheet()}>{tr('Weiterspielen', 'Keep playing')}</button>
-            <button className="primary" onClick={() => act().finishGame(eventId)}>{tr('Speichern', 'Save')}</button>
+            <button className="primary" onClick={() => act().finishGame(eventId, also)}>{tr('Speichern', 'Save')}</button>
           </div>
-          {started && <button className="again" id="oina-no" onClick={() => act().oinaNo(eventId)}>
+          {started && <button className="again" id="oina-no" onClick={() => act().oinaNo(eventId, also)}>
             <svg viewBox="0 0 100 100" aria-hidden="true"><g transform="rotate(-14 50 52)"><rect x="25" y="28" width="50" height="50" rx="13" fill="#c9bda5"/><rect x="25" y="23" width="50" height="50" rx="13" fill="#f3ead6"/><circle cx="50" cy="48" r="8" fill="#ef7a5c"/></g></svg>
             Oina no?</button>}
           <div className="menu-list v-discard">

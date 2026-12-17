@@ -1,3 +1,4 @@
+import { inEvent } from '../game/stats';
 import { tr } from '../i18n';
 import { useMemo, useState } from 'react';
 import { act, useApp } from '../store';
@@ -22,7 +23,7 @@ function useFront(key: string | null): FP | null {
   return useMemo(() => {
     if (!key) return null;
     const [day, eventId] = key.split('@');
-    return frontPage(eventId ? history.filter(g => g.eventId === eventId) : history, day, { level: quipLevel(), names: look.names, events });
+    return frontPage(eventId ? history.filter(g => inEvent(g, eventId)) : history, day, { level: quipLevel(), names: look.names, events });
   }, [key, history, events, look]);
 }
 
@@ -77,18 +78,25 @@ export function FrontStrip({ eventId }: { eventId?: string }) {
   const list = useMemo(() => {
     // In einer Serie oder einem Turnier zählen nur deren Partien, Nebenspiele des Abends bleiben draußen
     if (eventId) {
-      const mine = history.filter(g => g.eventId === eventId);
+      const mine = history.filter(g => inEvent(g, eventId));
       return evenings(mine).reverse().map(e => frontPage(mine, e.day, { level: quipLevel(), names: look.names, events })).filter((x): x is FP => !!x);
     }
     const known = new Set(events.map(e => e.id));
     return evenings(history).filter(e => seriesOfEvening(e.games, known) === null).slice(-12).reverse()
       .map(e => frontPage(history, e.day, { level: quipLevel(), names: look.names, events })).filter((x): x is FP => !!x);
   }, [history, events, look, eventId]);
+  // In der Serie aufklappbar, anfangs zu
+  const [open, setOpen] = useState(!eventId);
   if (!list.length) return null;
   return (
-    <div className="group">
-      <div className="eyebrow">{tr('Titelseiten', 'Front pages')}</div>
-      <div className={'front-strip' + (eventId ? ' thumbs' : '')} id={eventId ? 'series-fronts' : 'front-strip'}>
+    <div className={'group' + (eventId ? ' grp' + (open ? ' open' : '') : '')}>
+      {eventId
+        ? <button className="grp-head" id="series-fronts-head" aria-expanded={open} onClick={() => setOpen(!open)}>
+          <span className="eyebrow">{tr('Titelseiten', 'Front pages')}</span><span className="grp-count">{list.length}</span>
+          <svg className="grp-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10l5 5 5-5" /></svg>
+        </button>
+        : <div className="eyebrow">{tr('Titelseiten', 'Front pages')}</div>}
+      {open && <div className={'front-strip' + (eventId ? ' thumbs' : '')} id={eventId ? 'series-fronts' : 'front-strip'}>
         {list.map(fp => eventId
           ? <button key={fp.day} className="front-thumb" aria-label={tr(`Titelseite vom ${dateShort(fp.day + 'T12:00:00')}`, `Front page of ${dateShort(fp.day + 'T12:00:00')}`)} onClick={() => act().openFront(fp.day + '@' + eventId)}
             dangerouslySetInnerHTML={{ __html: frontSvg(fp, fp.variant, look) }} />
@@ -96,7 +104,7 @@ export function FrontStrip({ eventId }: { eventId?: string }) {
             <small>{dateShort(fp.day + 'T12:00:00')}</small>
             <b>{plain(fp.lead.headline)}</b>
           </button>)}
-      </div>
+      </div>}
     </div>
   );
 }

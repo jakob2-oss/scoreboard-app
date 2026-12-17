@@ -5,8 +5,10 @@
  */
 import { isEn, ordinal } from '../i18n';
 import type { QuipLevel } from '../lib/modes';
-import { newsWeight, rivalNews, type RivalNews } from './rivals';
-import { DEFAULT_POINTS, dayStar, matchdays, performance, resultOf, seriesPlaces, seriesTable, tableMoves, type HistGame, type SeriesRow } from './stats';
+import { isDuel, newsWeight, rivalNews, type RivalNews } from './rivals';
+import { DEFAULT_POINTS, dayStar, eventsOf, inEvent, matchdays, performance, resultOf, seriesOpts, seriesPlaces, seriesTable, tableMoves, type HistGame, type SeriesRow, type SeriesSort } from './stats';
+import { seriesNews, type SeriesNews, type SeriesNewsKind } from './seriesNews';
+import { mostlyByHand, type League } from './league';
 
 const pad = (n: number) => String(n).padStart(2, '0');
 /** Tag des Abends (Ortszeit), Partien bis 6 Uhr früh gehören zum Vortag */
@@ -47,7 +49,7 @@ const E = <A,>(de: A, en: A): A => (isEn ? en : de);
 
 // ---------------------------------------------------------------- Geschichten
 
-export type StoryKind = RivalNews['kind'] | 'sweep' | 'lastStreak' | 'drought' | 'leader' | 'star'
+export type StoryKind = RivalNews['kind'] | SeriesNewsKind | 'sweep' | 'lastStreak' | 'drought' | 'nightStreak' | 'star'
   | 'premiere' | 'debut' | 'firstWin' | 'hattrick' | 'everyone' | 'close' | 'blowout' | 'marathon' | 'variety' | 'night' | 'redLamp' | 'tie' | 'double';
 export interface Story {
   kind: StoryKind; weight: number;
@@ -132,6 +134,87 @@ export function rivalStory(n: RivalNews, nm: (id: string) => string, level: Quip
   }
 }
 
+/** Geschichte aus der Gesamttabelle einer Serie; Wortlaut je Frech-Stufe, Fassung wechselt mit rot */
+export function seriesStory(n: SeriesNews, nm: (id: string) => string, level: QuipLevel, rot = 0): Story {
+  const W = nm(n.who), O = n.other ? nm(n.other) : '', m = n.m ?? 0, sd = 'S' + n.kind + n.who;
+  const s = (kicker: string, headline: T, title: string, text: string, poster: string[]): Story =>
+    ({ kind: n.kind, weight: n.weight, kicker, headline: pick(headline, level, sd, rot), title, text, poster, who: n.who });
+  switch (n.kind) {
+    case 'champion': return s(E('Seriensieg', 'Series win'), E({
+      brav: [`${W} gewinnt die *Serie*`, `Der Seriensieg geht an *${W}*`],
+      frech: [`${W} gewinnt die Serie. *Gefeiert wird bis morgen früh*`, `Die Serie gehört *${W}*. Die anderen klatschen tapfer`],
+      atzig: [`Serie vorbei. *${W}.*`, `${W} nimmt die *Serie* mit nach Hause.`]
+    }, {
+      brav: [`${W} wins the *series*`, `The series goes to *${W}*`],
+      frech: [`${W} wins the series. *The party goes on till dawn*`, `The series belongs to *${W}*. The others clap bravely`],
+      atzig: [`Series over. *${W}.*`, `${W} takes the *series* home.`]
+    }), E('Seriensieg', 'Series win'), E(`${W} gewinnt die Serie mit ${n.n === 1 ? 'einem Sieg' : `${numWord(n.n)} Siegen`}.`, `${W} wins the series with ${pluralE(n.n, 'win', 'wins')}.`), E([W, 'HOLT', 'DIE', 'SERIE.'], [W, 'TAKES', 'THE', 'SERIES.']));
+    case 'takeover': return s(E('Tabelle', 'Standings'), E({
+      brav: [`${W} übernimmt die *Tabellenspitze*`, `${W} ist neu an der *Spitze*`],
+      frech: O ? [`${W} stößt ${O} vom *Thron*`, `Neu an der Spitze: *${W}.* ${O} schaut zu`] : [`${W} stürmt an die *Spitze*`, `Neu an der Spitze: *${W}*`],
+      atzig: [`${W}. *Ganz oben.*`, `${W} vorn. *Ab jetzt.*`]
+    }, {
+      brav: [`${W} goes *top of the table*`, `${W} is the new *leader*`],
+      frech: O ? [`${W} knocks ${O} off the *throne*`, `New leader: *${W}.* ${O} looks on`] : [`${W} storms to the *top*`, `New leader: *${W}*`],
+      atzig: [`${W}. *On top.*`, `${W} ahead. *From now on.*`]
+    }), E('Tabellenspitze', 'Top of the table'), O ? E(`${W} löst ${O} an der Spitze ab.`, `${W} takes over the lead from ${O}.`) : E(`${W} führt die Tabelle jetzt an.`, `${W} now leads the table.`), E([W, 'GANZ', 'OBEN.'], [W, 'ON', 'TOP.']));
+    case 'kickoff': return s(E('Auftakt', 'Kickoff'), E({
+      brav: [`${W} führt nach dem *Auftakt*`], frech: [`Auftakt nach Maß für *${W}*`], atzig: [`Auftakt. *${W} vorn.*`]
+    }, {
+      brav: [`${W} leads after the *opener*`], frech: [`A dream start for *${W}*`], atzig: [`Opener. *${W} ahead.*`]
+    }), E('Auftakt', 'Kickoff'), E(`${W} führt die Tabelle zum Auftakt an.`, `${W} leads the table after the opener.`), E([W, 'VORN.'], [W, 'AHEAD.']));
+    case 'stays': return s(E('Spitzenreiter', 'Leader'), E({
+      brav: [`${W} bleibt *vorn*`, `${W} verteidigt die *Spitze*`],
+      frech: [`${W} bleibt oben. Die anderen *suchen noch den Weg*`, `Wer stoppt *${W}*?`],
+      atzig: [`${W}. *Immer noch oben.*`]
+    }, {
+      brav: [`${W} stays *on top*`, `${W} defends the *lead*`],
+      frech: [`${W} stays on top. The others are *still looking for the way*`, `Who will stop *${W}*?`],
+      atzig: [`${W}. *Still on top.*`]
+    }), E('Spitzenreiter', 'Leader'), E(`${W} führt die Tabelle zum ${ordWord(n.n)} Mal in Folge an.`, `${W} leads the table for the ${ordE(n.n)} time in a row.`), E([W, 'BLEIBT', 'OBEN.'], [W, 'STAYS', 'ON TOP.']));
+    case 'sharedTop': return s(E('Gleichstand', 'All square'), E({
+      brav: [`${W} und ${O} teilen sich die *Spitze*`], frech: [`Oben wird es *eng*: ${W} und ${O} gleichauf`], atzig: [`${W}. ${O}. *Gleichauf.*`]
+    }, {
+      brav: [`${W} and ${O} share the *top spot*`], frech: [`It is getting *tight* at the top: ${W} and ${O} level`], atzig: [`${W}. ${O}. *Level.*`]
+    }), E('Gleichstand', 'All square'), n.n === 2 ? E(`${W} und ${O} stehen gemeinsam vorn.`, `${W} and ${O} are level at the top.`) : E(`${cap(numWord(n.n))} teilen sich Platz eins.`, `${cap(numE(n.n))} share first place.`), E(['OBEN', 'WIRD', 'ES', 'ENG.'], ['TIGHT', 'AT THE', 'TOP.']));
+    case 'tight': return s(E('Kopf an Kopf', 'Neck and neck'), E({
+      brav: [`Nur *ein Punkt* zwischen ${W} und ${O}`], frech: [`${O} sitzt ${W} *im Nacken*`], atzig: [`Ein Punkt. *${W} vor ${O}.*`]
+    }, {
+      brav: [`Just *one point* between ${W} and ${O}`], frech: [`${O} is breathing down ${genE(W)} *neck*`], atzig: [`One point. *${W} ahead of ${O}.*`]
+    }), E('Kopf an Kopf', 'Neck and neck'), E(`${W} führt mit einem Punkt vor ${O}.`, `${W} leads ${O} by one point.`), E(['EIN', 'PUNKT.'], ['ONE', 'POINT.']));
+    case 'runaway': return s(E('Vorsprung', 'Runaway'), E({
+      brav: [`${W} zieht *davon*`], frech: [`${W} ist *auf und davon*`, `Die anderen sehen nur noch ${gen(W)} *Rücklichter*`], atzig: [`${W}. *Weit vorn.*`]
+    }, {
+      brav: [`${W} pulls *away*`], frech: [`${W} is *long gone*`, `The others only see ${genE(W)} *tail lights*`], atzig: [`${W}. *Way ahead.*`]
+    }), E('Vorsprung', 'Runaway'), E(`${W} hat ${plural(n.n, 'Sieg', 'Siege')} mehr als alle anderen.`, `${W} has ${pluralE(n.n, 'win', 'wins')} more than anyone else.`), E([W, 'ZIEHT', 'DAVON.'], [W, 'PULLS', 'AWAY.']));
+    case 'climb': return s(E('Aufsteiger', 'Climber'), E({
+      brav: [`${W} klettert auf *Platz ${m}*`], frech: [`${W} springt *${numWord(n.n)} Plätze* nach oben`, `Aufwärts: ${W} jetzt auf *Platz ${m}*`], atzig: [`${W}. *${n.n} Plätze rauf.*`]
+    }, {
+      brav: [`${W} climbs to *${ordinal(m)} place*`], frech: [`${W} jumps *${numE(n.n)} places*`, `Going up: ${W} now *${ordinal(m)}*`], atzig: [`${W}. *${n.n} places up.*`]
+    }), E('Aufsteiger', 'Climber'), E(`${W} klettert um ${numWord(n.n)} Plätze auf Platz ${m}.`, `${W} climbs ${numE(n.n)} places to ${ordinal(m)}.`), E([W, 'KLETTERT.'], [W, 'CLIMBS.']));
+    case 'fall': return s(E('Absturz', 'Slide'), E({
+      brav: [`${W} rutscht auf *Platz ${m}*`], frech: [`${W} geht in der Tabelle *baden*`, `Freier Fall für ${W}: *Platz ${m}*`], atzig: [`${W}. *${n.n} Plätze runter.*`]
+    }, {
+      brav: [`${W} slips to *${ordinal(m)} place*`], frech: [`${W} takes a *dive* in the table`, `Free fall for ${W}: *${ordinal(m)}*`], atzig: [`${W}. *${n.n} places down.*`]
+    }), E('Absturz', 'Slide'), E(`${W} rutscht um ${numWord(n.n)} Plätze auf Platz ${m}.`, `${W} drops ${numE(n.n)} places to ${ordinal(m)}.`), E([W, 'FÄLLT.'], [W, 'FALLS.']));
+    case 'samePlace': return s(E('Stammplatz', 'Usual spot'), E({
+      brav: [`${W} landet zum *${ordWord(n.n)}* Mal in Folge auf Platz ${m}`], frech: [`${W} hat *Platz ${m}* gepachtet`, `Platz ${m}, schon wieder: *${W}*`], atzig: [`${W}. Platz ${m}. *Wie immer.*`]
+    }, {
+      brav: [`${W} finishes *${ordinal(m)}* for the ${ordE(n.n)} time in a row`], frech: [`${W} has a *lease* on ${ordinal(m)} place`, `${ordinal(m)} again: *${W}*`], atzig: [`${W}. ${ordinal(m)}. *As always.*`]
+    }), E('Stammplatz', 'Usual spot'), E(`${W} landet zum ${ordWord(n.n)} Mal in Folge auf Platz ${numWord(m)}.`, `${W} finishes ${ordinal(m)} for the ${ordE(n.n)} time in a row.`), E(['PLATZ', `${m}.`, 'WIE', 'IMMER.'], [ordinal(m).toUpperCase(), 'AS', 'ALWAYS.']));
+    case 'firstWin': return s(E('Endlich', 'At last'), E({
+      brav: [`${W} gewinnt zum *ersten Mal* in dieser Serie`], frech: [`${W} gewinnt endlich. *Im ${ordWord(n.n)} Anlauf*`], atzig: [`${W}. *Endlich.*`]
+    }, {
+      brav: [`${W} wins for the *first time* in this series`], frech: [`${W} finally wins. *At the ${ordE(n.n)} attempt*`], atzig: [`${W}. *At last.*`]
+    }), E('Erster Seriensieg', 'First win'), E(`${W} gewinnt im ${ordWord(n.n)} Anlauf zum ersten Mal in der Serie.`, `${W} wins for the first time in the series, at the ${ordE(n.n)} attempt.`), E(['ENDLICH', `${W}.`], ['AT LAST', `${W}.`]));
+    default: return s(E('Warten', 'Waiting'), E({
+      brav: [`${W} wartet noch auf den *ersten Sieg*`], frech: [`${W} sammelt Erfahrung. *Siege kommen später*`, `${n.n} Partien, *kein Sieg*: ${W}`], atzig: [`${W}. *Noch kein Sieg.*`]
+    }, {
+      brav: [`${W} is still waiting for the *first win*`], frech: [`${W} is gathering experience. *Wins come later*`, `${n.n} games, *no wins*: ${W}`], atzig: [`${W}. *No win yet.*`]
+    }), E('Ohne Sieg', 'No win yet'), E(`${W} ist nach ${n.n} Partien noch ohne Sieg in der Serie.`, `${W} has played ${n.n} games in the series without a win.`), E([W, 'WARTET.'], [W, 'WAITS.']));
+  }
+}
+
 /** Letzter Platz: schlechteste Platzierung einer Partie mit mindestens zwei Plätzen */
 const isLast = (g: HistGame, id: string) => { const r = resultOf(g, id); const worst = Math.max(...g.results.map(x => x.place)); return !!r && worst > 1 && r.place === worst; };
 /** Wie oft hintereinander (rückwärts ab dem Ende) ein Spieler in seinen Partien `test` erfüllt */
@@ -141,7 +224,7 @@ function runFromEnd(list: HistGame[], id: string, test: (g: HistGame) => boolean
   return n;
 }
 
-export interface LigaInfo { eventId: string; name: string; matchday: number; rows: SeriesRow[]; places: number[]; moves: Record<string, number | 'neu'>; star: string | null }
+export interface LigaInfo { eventId: string; name: string; matchday: number; sort: SeriesSort; plan: boolean; rows: SeriesRow[]; places: number[]; moves: Record<string, number | 'neu'>; star: string | null }
 export interface FrontPage {
   day: string; number: number;
   games: number; kinds: number;
@@ -154,13 +237,13 @@ export interface FrontPage {
   summary: string;
   /** Wertung des Abends (Siege, Platzpunkte) */
   table: SeriesRow[];
-  /** Duell des Abends: häufigstes Paar heute mit Siegen am Abend */
+  /** Duell des Abends: häufigstes Paar in Zweier-Partien heute, wenn die den Abend prägen */
   duel: { a: string; b: string; winsA: number; winsB: number } | null;
   liga: LigaInfo | null;
   variant: 'zeitung' | 'sport' | 'poster';
 }
 
-export interface FrontOpts { level: QuipLevel; names: Record<string, string>; events?: { id: string; name: string; kind?: string; points?: number[]; cuts?: string[]; league?: unknown }[];
+export interface FrontOpts { level: QuipLevel; names: Record<string, string>; events?: { id: string; name: string; kind?: string; points?: number[]; cuts?: string[]; league?: League | null; endedAt?: string | null; minGames?: number | null; bestOf?: number | null }[];
   /** intern: ohne Blick auf den Vorabend */
   inner?: boolean }
 
@@ -268,6 +351,19 @@ export function frontPage(all: HistGame[], day: string, o: FrontOpts): FrontPage
     }), E('Doppelpack', 'Double'), E(`${N} gewinnt zwei Partien.`, `${N} wins two games.`), E(['ZWEI', 'FÜR', `${N}.`], ['TWO', 'FOR', `${N}.`]));
   }
 
+  // Abendsieger mehrere Abende in Folge (meiste Siege am Abend, allein)
+  const nightStar = (games: HistGame[]) => { const t = seriesTable(games, DEFAULT_POINTS, 'points').sort((a, b) => b.wins - a.wins); return t[0] && t[0].wins > 0 && t[0].wins !== t[1]?.wins ? t[0].playerId : null; };
+  let nights = 0; for (let k = idx; k >= 0 && nightStar(evs[k].games) === star.id; k--) nights++;
+  if (nights >= 2) add('nightStreak', 5 + Math.min(5, nights), star.id, E('Dauersieger', 'Streak'), E({
+    brav: [`${S} gewinnt den *${ordWord(nights)}* Abend in Folge`, `Schon wieder ${S}: *${numWord(nights)}* Abende am Stück`],
+    frech: [`${S} gewinnt den ${ordWord(nights)} Abend in Folge. *Langsam wird es langweilig*`, `Abend ${nights} in Folge für ${S}. Die anderen *üben noch*`],
+    atzig: [`${S}. Abend *${nights}.* In Folge.`, `${S}. *Schon wieder.*`]
+  }, {
+    brav: [`${S} wins the *${ordE(nights)}* night in a row`, `${S} again: *${numE(nights)}* nights straight`],
+    frech: [`${S} wins the ${ordE(nights)} night in a row. *It is getting boring*`, `Night ${nights} in a row for ${S}. The others are *still practicing*`],
+    atzig: [`${S}. Night *${nights}.* In a row.`, `${S}. *Again.*`]
+  }), E('Dauersieger', 'Night after night'), E(`${S} gewinnt den ${ordWord(nights)} Abend in Folge.`, `${S} wins the ${ordE(nights)} night in a row.`), E([S, 'SCHON', 'WIEDER.'], [S, 'AGAIN.']));
+
   if (players.length >= 3 && G >= players.length && players.every(id => winsOf(id) > 0)) add('everyone', 5, star.id, E('Gerecht', 'Fair share'), E({
     brav: [`*Jeder* gewinnt mindestens einmal`, `Ein Abend mit *lauter Siegern*`],
     frech: [`Kuschelabend: *jeder* gewinnt mal`, `Heute gibt es *keine* Verlierer. Fast.`],
@@ -334,27 +430,25 @@ export function frontPage(all: HistGame[], day: string, o: FrontOpts): FrontPage
     brav: [`The *first* night, ${S} wins`], frech: [`First night, first winner: *${S}*`, `It begins. And ${S} has *already won*`], atzig: [`Night one. *${S}.*`]
   }), 'Premiere', E(`Der erste Abend in der Geschichte dieser Runde.`, `The first night in the history of this group.`), E(['ABEND', 'EINS.', `${S}.`], ['NIGHT', 'ONE.', `${S}.`]));
 
-  // Serie mit Spielplan: der Abend gehört (überwiegend) zu ihr
+  // Serie: der Abend gehört (überwiegend) zu ihr; dann zählt die Gesamttabelle
   let liga: LigaInfo | null = null;
-  const counts = new Map<string, number>(); tonight.forEach(g => g.eventId && counts.set(g.eventId, (counts.get(g.eventId) ?? 0) + 1));
+  const counts = new Map<string, number>(); tonight.forEach(g => eventsOf(g).forEach(id => counts.set(id, (counts.get(id) ?? 0) + 1)));
   const evId = [...counts.entries()].sort((a, b) => b[1] - a[1])[0]?.[0];
-  const ev = evId ? o.events?.find(e => e.id === evId && !!e.league) : undefined;
+  const ev = evId ? o.events?.find(e => e.id === evId && (e.kind ?? 'serie') === 'serie') : undefined;
+  // Spielplan überwiegend von Hand entschieden: die wenigen App-Partien erzählen nichts über die Serie
+  if (ev && counts.get(ev.id)! * 2 >= G && mostlyByHand(ev.league)) return null;
   if (ev && counts.get(ev.id)! * 2 >= G) {
-    const games = upto.filter(g => g.eventId === ev.id), pts = ev.points ?? DEFAULT_POINTS;
-    const rows = seriesTable(games, pts, 'points'), moves = tableMoves(games, pts, 'points', ev.cuts), ds = dayStar(games, pts, ev.cuts);
-    liga = { eventId: ev.id, name: ev.name, matchday: matchdays(games, ev.cuts).length, rows, places: seriesPlaces(rows, 'points'), moves, star: ds?.playerId ?? null };
-    const lead = rows[0], mv = lead ? moves[lead.playerId] : 0, LN = lead ? nm(lead.playerId) : '';
-    if (lead && typeof mv === 'number' && mv > 0) add('leader', 12, lead.playerId, E('Tabelle', 'Standings'), E({
-      brav: [`${LN} übernimmt die *Tabellenspitze*`], frech: [`${LN} stürmt an die *Spitze*`, `Neuer Tabellenführer: *${LN}*`], atzig: [`${LN}. *Ganz oben.*`]
-    }, {
-      brav: [`${LN} goes *top of the table*`], frech: [`${LN} storms to the *top*`, `New leader: *${LN}*`], atzig: [`${LN}. *On top.*`]
-    }), E('Tabellenspitze', 'Top of the table'), E(`${LN} führt die ${ev.name} jetzt an.`, `${LN} now leads ${ev.name}.`), E([LN, 'GANZ', 'OBEN.'], [LN, 'ON', 'TOP.']));
-    else if (lead && liga.matchday === 1) add('leader', 5, lead.playerId, E('Auftakt', 'Kickoff'), E({
-      brav: [`${LN} führt nach dem *ersten Spieltag*`], frech: [`Auftakt nach Maß für *${LN}*`], atzig: [`Spieltag eins. *${LN} vorn.*`]
-    }, {
-      brav: [`${LN} leads after the *first matchday*`], frech: [`A dream start for *${LN}*`], atzig: [`Matchday one. *${LN} ahead.*`]
-    }), E('Auftakt', 'Kickoff'), E(`${LN} führt die ${ev.name} nach dem ersten Spieltag an.`, `${LN} leads ${ev.name} after the first matchday.`), E([LN, 'VORN.'], [LN, 'AHEAD.']));
+    const plan = !!ev.league, sort: SeriesSort = plan ? 'points' : 'perf', opts = seriesOpts(ev), cuts = plan ? ev.cuts : undefined;
+    const games = upto.filter(g => inEvent(g, ev.id)), pts = ev.points ?? DEFAULT_POINTS;
+    const rows = seriesTable(games, pts, sort, opts), moves = tableMoves(games, pts, sort, cuts, opts), ds = dayStar(games, pts, cuts);
+    liga = { eventId: ev.id, name: ev.name, matchday: matchdays(games, cuts).length, sort, plan, rows, places: seriesPlaces(rows, sort), moves, star: ds?.playerId ?? null };
+    const fresh = games.filter(g => ids.has(g.id)), mineAll = all.filter(g => inEvent(g, ev.id));
+    const ended = !!ev.endedAt && mineAll.every(g => g.finishedAt <= fresh[fresh.length - 1].finishedAt);
+    for (const n of seriesNews(games.filter(g => !ids.has(g.id)), fresh, { pts, sort, opts, ended, cuts })) stories.push(seriesStory(n, nm, L, idx));
   }
+
+  // Ohne Serie: wiederkehrende Platzierungen über alle Partien
+  if (!liga) for (const n of seriesNews(before, tonight, { pts: DEFAULT_POINTS, sort: 'perf' })) if (n.kind === 'samePlace') stories.push(seriesStory(n, nm, L, idx));
 
   const lostAll = players.filter(id => !winsOf(id));
   const starStory: Story = {
@@ -390,17 +484,18 @@ export function frontPage(all: HistGame[], day: string, o: FrontOpts): FrontPage
   });
   if (briefs.length < 2 && lead.kind !== 'star') briefs.push(starStory);
 
-  // Duell des Abends: Paar mit den meisten gemeinsamen Partien heute, Siege nur am Abend
+  // Duell des Abends: nur aus Zweier-Partien, und nur wenn die mindestens die Hälfte des Abends ausmachen
   let duel: FrontPage['duel'] = null;
-  for (let i = 0; i < players.length; i++) for (let j = i + 1; j < players.length; j++) {
+  const pairs = tonight.filter(isDuel);
+  if (pairs.length * 2 >= G) for (let i = 0; i < players.length; i++) for (let j = i + 1; j < players.length; j++) {
     const a = players[i], b = players[j]; let wa = 0, wb = 0, n = 0;
-    for (const g of tonight) { const ra = resultOf(g, a), rb = resultOf(g, b); if (!ra || !rb) continue; n++; if (ra.place < rb.place) wa++; else if (rb.place < ra.place) wb++; }
+    for (const g of pairs) { const ra = resultOf(g, a), rb = resultOf(g, b); if (!ra || !rb) continue; n++; if (ra.place < rb.place) wa++; else if (rb.place < ra.place) wb++; }
     if (n && (!duel || n > duel.winsA + duel.winsB || (wa + wb > duel.winsA + duel.winsB))) duel = wa >= wb ? { a, b, winsA: wa, winsB: wb } : { a: b, b: a, winsA: wb, winsB: wa };
   }
   if (['streak', 'revenge', 'lead', 'level', 'milestone', 'win'].includes(lead.kind)) {
     // Schlagzeile über ein Duell: dieses Paar in den Kasten
     const n = rivalNews(before, tonight).find(x => x.who === lead.who);
-    if (n) { let wa = 0, wb = 0; for (const g of tonight) { const ra = resultOf(g, n.who), rb = resultOf(g, n.other); if (ra && rb) { if (ra.place < rb.place) wa++; else if (rb.place < ra.place) wb++; } } duel = { a: n.who, b: n.other, winsA: wa, winsB: wb }; }
+    if (n) { let wa = 0, wb = 0; for (const g of pairs) { const ra = resultOf(g, n.who), rb = resultOf(g, n.other); if (ra && rb) { if (ra.place < rb.place) wa++; else if (rb.place < ra.place) wb++; } } duel = { a: n.who, b: n.other, winsA: wa, winsB: wb }; }
   }
 
   const caption = pick(isEn ? {

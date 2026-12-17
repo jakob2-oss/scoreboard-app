@@ -1,6 +1,7 @@
 import { shown, LOCALE, tr } from '../i18n';
 import type { Player } from '../model/types';
 import { GAMES } from '../game/games';
+import { inEvent } from '../game/stats';
 import { GAME_ART, ownArt } from './art';
 
 /** Gewähltes Aussehen eigener Spiele (aus den Vorlagen, von der App gesetzt) */
@@ -28,7 +29,7 @@ export const monthOf = (iso: string) => new Date(iso).toLocaleDateString(LOCALE,
 
 /** Serien, zuletzt bespielte oder angelegte zuerst */
 export function recentEvents<E extends { id: string; createdAt: string }>(events: E[], history: { eventId?: string | null; finishedAt: string }[]): E[] {
-  const last = (e: E) => history.filter(h => h.eventId === e.id).reduce((m, h) => (h.finishedAt > m ? h.finishedAt : m), e.createdAt);
+  const last = (e: E) => history.filter(h => inEvent(h, e.id)).reduce((m, h) => (h.finishedAt > m ? h.finishedAt : m), e.createdAt);
   return [...events].sort((a, b) => last(b).localeCompare(last(a)));
 }
 

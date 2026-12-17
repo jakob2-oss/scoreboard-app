@@ -1,6 +1,6 @@
 import { tr } from '../i18n';
 import { act, useApp } from '../store';
-import type { HistGame } from '../game/stats';
+import { eventsOf, type HistGame } from '../game/stats';
 import { fmt } from '../lib/color';
 import { Avatar } from './Avatar';
 import { GameIcon } from './GamePage';
@@ -70,7 +70,7 @@ export function History() {
 export function GameDetail({ h: open, onClose }: { h: HistGame; onClose?: () => void }) {
   const { players } = useApp();
   // Partie aus einem Turnier: vor dem Verschieben erinnern, was dort wegfällt
-  const tn = useBracketOf(open), [move, setMove] = useState<string | null | undefined>(undefined);
+  const tn = useBracketOf(open), [move, setMove] = useState<string[] | undefined>(undefined);
   return (
         <>
         <div className="scrim" onClick={() => (onClose ? onClose() : act().openDetail(null))} />
@@ -80,11 +80,11 @@ export function GameDetail({ h: open, onClose }: { h: HistGame; onClose?: () => 
             <div className="eyebrow">{dateLong(open.finishedAt)}</div>
             <h3>{open.name}</h3>
             <div className="field"><label>{tr('Serie', 'Series')}</label>
-              <SeriesPicker value={move !== undefined ? move : open.eventId ?? null} onChange={id => (tn && id !== open.eventId ? setMove(id) : (setMove(undefined), act().setGameEvent(open.id, id)))} />
+              <SeriesPicker value={move ?? eventsOf(open)} onChange={ids => (tn && ids[0] !== open.eventId ? setMove(ids) : (setMove(undefined), act().setGameEvent(open.id, ids[0] ?? null, ids.slice(1))))} />
             </div>
             {move !== undefined && tn && <div className="menu-list hist-del">
               <BracketLoss b={tn.b} matches={tn.matches} games={tn.games} />
-              <div className="confirm-row"><button className="no" onClick={() => setMove(undefined)}>{tr('Abbrechen', 'Cancel')}</button><button className="yes" id="hist-move-yes" onClick={() => { act().setGameEvent(open.id, move); setMove(undefined); }}>{tr('Verschieben', 'Move')}</button></div>
+              <div className="confirm-row"><button className="no" onClick={() => setMove(undefined)}>{tr('Abbrechen', 'Cancel')}</button><button className="yes" id="hist-move-yes" onClick={() => { act().setGameEvent(open.id, move[0] ?? null, move.slice(1)); setMove(undefined); }}>{tr('Verschieben', 'Move')}</button></div>
             </div>}
             {move === undefined && <DeleteGame id={open.id} tn={tn} />}
             <div className="podium">

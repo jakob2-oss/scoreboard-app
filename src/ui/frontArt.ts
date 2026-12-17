@@ -100,7 +100,7 @@ function zeitung(fp: FrontPage, o: FrontLook): string {
 
 function sport(fp: FrontPage, o: FrontLook): string {
   const nm = (id: string) => o.names[id] ?? '?', W = '#ffffff', GOLD = '#f0b13e', MINT = '#9ff0c3', ROSE = '#ffb3a8';
-  const top = fp.liga ? `${fp.liga.name}, ${tr('Spieltag', 'matchday')} ${fp.liga.matchday}` : tr(`Abend Nr. ${fp.number}`, `Night no. ${fp.number}`);
+  const top = fp.liga ? `${fp.liga.name}, ${fp.liga.plan ? tr('Spieltag', 'matchday') : tr('Abend', 'night')} ${fp.liga.matchday}` : tr(`Abend Nr. ${fp.number}`, `Night no. ${fp.number}`);
   let b = `<text x="22" y="44" font-size="12" font-weight="700" fill="${W}" opacity=".8" letter-spacing="2.2">${esc(top.toUpperCase())}</text>`;
   const h = fit(fp.lead.headline, [38, 33, 28], FW - 44, 3, 700);
   b += lines(h.ls, 22, 58 + h.size * .9, h.size, h.size * 1.02, W, GOLD);
@@ -119,13 +119,13 @@ function sport(fp: FrontPage, o: FrontLook): string {
   const places = fp.liga ? fp.liga.places : rows.map((_, i) => i + 1);
   const rh = 40, th = rows.length * rh + 30;
   b += `<rect x="22" y="${y}" width="${FW - 44}" height="${th}" rx="18" fill="${W}" opacity=".1"/>
-    <text x="${FW - 38}" y="${y + 22}" font-size="10.5" font-weight="700" fill="${W}" opacity=".7" text-anchor="end" letter-spacing="1.4">${fp.liga ? tr('PUNKTE', 'POINTS') : tr('SIEGE', 'WINS')}</text>`;
+    <text x="${FW - 38}" y="${y + 22}" font-size="10.5" font-weight="700" fill="${W}" opacity=".7" text-anchor="end" letter-spacing="1.4">${fp.liga?.sort === 'points' ? tr('PUNKTE', 'POINTS') : tr('SIEGE', 'WINS')}</text>`;
   rows.forEach((r, i) => {
     const ry = y + 30 + i * rh + 26, mv = fp.liga?.moves[r.playerId];
     b += `<text x="38" y="${ry}" font-size="15" font-weight="600" fill="${W}" opacity=".7">${places[i]}</text>
       <text x="64" y="${ry}" font-size="17" font-weight="600" fill="${W}">${esc(nm(r.playerId))}</text>
       ${fp.liga ? `<text x="${FW - 96}" y="${ry}" font-size="14" font-weight="700" fill="${typeof mv === 'number' && mv > 0 ? MINT : typeof mv === 'number' && mv < 0 ? ROSE : W}" text-anchor="end">${mv === 'neu' ? tr('neu', 'new') : typeof mv === 'number' && mv ? (mv > 0 ? '▲ ' : '▼ ') + Math.abs(mv) : '–'}</text>` : ''}
-      <text x="${FW - 38}" y="${ry}" font-size="17" font-weight="700" fill="${W}" text-anchor="end">${fp.liga ? r.points : r.wins}</text>
+      <text x="${FW - 38}" y="${ry}" font-size="17" font-weight="700" fill="${W}" text-anchor="end">${fp.liga?.sort === 'points' ? r.points : r.wins}</text>
       ${i < rows.length - 1 ? `<rect x="38" y="${ry + 13}" width="${FW - 76}" height="1" fill="${W}" opacity=".15"/>` : ''}`;
   });
   y += th + 16;

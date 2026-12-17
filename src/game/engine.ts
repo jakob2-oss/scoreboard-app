@@ -39,7 +39,7 @@ export const isTokens = (s: GameState) => s.game.rules.scoring === 'tokens';
 export const isTable = (s: GameState) => isLives(s) || isTokens(s);
 type TableValues = { loss?: number; take?: number; give?: number; halfLost?: boolean; schock?: boolean; sentOut?: boolean; chicLoss?: boolean; wurf?: string };
 const tv = (e: Entry) => e.values as TableValues;
-const roundEntries = (s: GameState, roundId: string) => s.entries.filter(e => !e.deletedAt && e.roundId === roundId);
+export const roundEntries = (s: GameState, roundId: string) => s.entries.filter(e => !e.deletedAt && e.roundId === roundId);
 /** Aktionen am Tisch (Runden mit Einträgen) */
 export const tableRounds = (s: GameState) => liveRounds(s).filter(r => roundEntries(s, r.id).length > 0);
 

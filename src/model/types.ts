@@ -126,6 +126,8 @@ export interface Game extends Base {
   /** Teampartie: Teams spielen wie Spieler (Sitzplätze verweisen auf Team-IDs); members sind echte Spieler */
   teams?: Team[];
   eventId?: string | null;
+  /** Weitere Serien, zu denen die Partie zählt (eventId ist die erste) */
+  alsoIn?: string[] | null;
   /** Turnier: Tisch, für den diese Partie zählt */
   matchId?: string | null;
   place?: string | null;

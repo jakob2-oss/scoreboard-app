@@ -59,11 +59,13 @@ export interface Repo {
   loadEvents(): Promise<GameEvent[]>;
   saveEvent(e: GameEvent): Promise<void>;
   /** Abgeschlossene Partie einer Serie zuordnen (null löst sie) */
-  setGameEvent(gameId: string, eventId: string | null, at: string): Promise<void>;
+  setGameEvent(gameId: string, eventId: string | null, at: string, alsoIn?: string[]): Promise<void>;
   /** Abgeschlossene Partie löschen (als gelöscht markiert, samt Ergebnissen) */
   deleteGame(gameId: string, at: string): Promise<void>;
   /** Strichlisten (ohne gelöschte) */
   loadTallies?(): Promise<Tally[]>;
+  /** Kennzahlen älterer Ergebnisse nachberechnen (fehlt die aktuelle Version). Liefert die Zahl geänderter Partien. */
+  refreshExtras?(compute: (s: GameState) => Record<string, Record<string, number | boolean>>, version: number): Promise<number>;
   saveTally?(t: Tally): Promise<void>;
 }
 
@@ -107,13 +109,18 @@ export function createRepo(db: PzDb): Repo {
       const games = (await db.games.where('status').equals('finished').toArray()).filter(g => !g.deletedAt);
       const [results, events] = await Promise.all([db.results.toArray(), db.events.toArray()]);
       const live = new Map(events.filter(e => !e.deletedAt).map(e => [e.id, e.name]));
-      return games.map(g => ({
+      return games.map(g => {
+        // Serien der Partie, nur bestehende; die erste ist die Hauptserie
+        const evs = [...new Set([g.eventId, ...(g.alsoIn ?? [])].filter((x): x is string => !!x && live.has(x)))];
+        return {
         id: g.id, key: g.rules.key, name: shown(g.rules.name), finishedAt: g.finishedAt || g.updatedAt,
-        eventId: g.eventId && live.has(g.eventId) ? g.eventId : null,
-        occasion: (g.eventId && live.get(g.eventId)) || g.place || null,
+        eventId: evs[0] ?? null,
+        ...(evs.length > 1 ? { alsoIn: evs.slice(1) } : {}),
+        occasion: (evs[0] && live.get(evs[0])) || g.place || null,
         results: results.filter(r => r.gameId === g.id && !r.deletedAt).sort((a, b) => a.place - b.place)
           .map(r => ({ playerId: r.playerId, total: r.total, place: r.place, extra: r.extra }))
-      })).filter(h => h.results.length).sort((a, b) => b.finishedAt.localeCompare(a.finishedAt));
+        };
+      }).filter(h => h.results.length).sort((a, b) => b.finishedAt.localeCompare(a.finishedAt));
     },
     async loadEvents() { return (await db.events.toArray()).filter(e => !e.deletedAt); },
     async loadTallies() { return (await db.tallies.toArray()).filter(t => !t.deletedAt).sort((x, y) => y.updatedAt.localeCompare(x.updatedAt)); },
@@ -125,7 +132,7 @@ export function createRepo(db: PzDb): Repo {
         await db.results.where('gameId').equals(gameId).modify({ deletedAt: at, updatedAt: at });
       });
     },
-    async setGameEvent(gameId, eventId, at) { await db.games.update(gameId, { eventId, updatedAt: at }); },
+    async setGameEvent(gameId, eventId, at, alsoIn = []) { await db.games.update(gameId, { eventId, alsoIn: eventId ? alsoIn.filter(x => x !== eventId) : [], updatedAt: at }); },
     async loadRunningGames() {
       const running = (await db.games.where('status').equals('running').toArray())
         .filter(g => !g.deletedAt).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
@@ -141,6 +148,30 @@ export function createRepo(db: PzDb): Repo {
           : players.filter((p): p is Player => !!p);
         return { game, rounds, entries, players: seated };
       }));
+    },
+    async refreshExtras(compute, version) {
+      const games = (await db.games.where('status').equals('finished').toArray()).filter(g => !g.deletedAt);
+      const results = (await db.results.toArray()).filter(r => !r.deletedAt);
+      let n = 0;
+      for (const game of games) {
+        const mine = results.filter(r => r.gameId === game.id);
+        if (!mine.length || mine.every(r => r.extra?.v === version)) continue;
+        try {
+          const [rounds, entries, players] = await Promise.all([
+            db.rounds.where('gameId').equals(game.id).toArray(),
+            db.entries.where('gameId').equals(game.id).toArray(),
+            db.players.bulkGet(game.seats.map(s => s.playerId))
+          ]);
+          const seated = game.teams?.length
+            ? game.teams.map(x => ({ id: x.id, name: x.name, color: x.color, createdAt: game.createdAt, updatedAt: game.updatedAt }))
+            : players.filter((p): p is Player => !!p);
+          const ex = compute({ game, rounds, entries, players: seated });
+          const seatOf = (pid: string) => game.teams?.find(x => x.members.includes(pid))?.id ?? pid;
+          const next = mine.map(r => { const e = ex[seatOf(r.playerId)]; return e ? { ...r, extra: { ...(r.extra ?? {}), ...e, ...(game.teams?.length ? { team: 1 } : {}) } } : r; });
+          await db.results.bulkPut(next); n++;
+        } catch { /* Partie bleibt wie sie ist */ }
+      }
+      return n;
     },
     async loadRunningGame() { return (await this.loadRunningGames())[0] ?? null; },
     /** Speichert den kompletten Stand einer Partie. Gelöschtes bleibt als Markierung erhalten. */

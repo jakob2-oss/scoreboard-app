@@ -85,8 +85,8 @@ Kernpunkten und einem Rechenbeispiel statt Stichpunktlisten.
 - Bewegung nur dezent (Klassen `an-*` in `app.css`), bei „Bewegung reduzieren“ ausgeschaltet.
 
 ## App-Hintergrund (Stand 12.11.)
-- Grundton bleibt (Mitternachtsblau bzw. Papier). Darüber große, blasse Kreise und kleine Formen in Pastell (`src/ui/Backdrop.tsx`).
-- Formen passen zum Spiel (Würfel, Karten, Sterne, Waben, Stufen, Steine, Häuser), sonst Punkte und Ringe.
+- Grundton bleibt (Mitternachtsblau bzw. Papier). Darüber große, blasse Kreise, an den Rändern verankerte Flächen und zwei Punkteraster (`src/ui/Backdrop.tsx`).
+- Gestaltet statt verspielt (17.12.2026): keine verstreuten kleinen Sticker und kein Konfetti. Je Spiel genau ein großes Motiv (Würfel, Karte, Stern, Wabe …), sonst eine Scheibe am Rand.
 - Bewegung sehr langsam (26–42 s), in der laufenden Partie noch blasser; bei „Bewegung reduzieren“ still.
 
 ## Siegerseite (Stand 12.11.)

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { suggestEvent, matchdays, tableMoves, dayStar, bidHits, byGame, filterGames, headToHead, eventIds, seriesGames, duel, performance, seriesTable, seriesPlaces, DEFAULT_POINTS, summary, seriesAwards, gameRecords, newRecords, playerTitles, type HistGame } from './stats';
+import { eventsOf, inEvent, suggestEvent, matchdays, tableMoves, dayStar, bidHits, byGame, filterGames, headToHead, eventIds, seriesGames, duel, performance, seriesTable, seriesPlaces, DEFAULT_POINTS, summary, seriesAwards, seriesRace, gameRecords, newRecords, playerTitles, type HistGame } from './stats';
 
 const now = Date.UTC(2026, 10, 12);
 const day = 864e5;
@@ -143,11 +143,34 @@ describe('Auszeichnungen einer Serie', () => {
     expect(seriesAwards(list)).toEqual([
       { key: 'siege', label: 'Meiste Siege', n: 2, unit: '', who: ['a'] },
       { key: 'serie', label: 'Siege in Folge', n: 2, unit: '', who: ['a'] },
-      { key: 'allround', label: 'Allrounder', n: 2, unit: 'Spiele', who: ['a'] },
-      { key: 'pech', label: 'Pechvogel', n: 2, unit: 'letzte Plätze', who: ['c'] }
+      { key: 'allround', label: 'Allrounder', n: 2, unit: 'von 2 Spielen', who: ['a'] },
+      { key: 'pech', label: 'Pechvogel', n: 3, unit: 'Partien ohne Sieg', who: ['c'] }
     ]);
   });
   it('ohne Partien keine Auszeichnungen', () => { expect(seriesAwards([])).toEqual([]); });
+  it('Siege in Folge reißen ab, wenn jemand aussetzt', () => {
+    const list = [
+      g('1', 'uno', '2026-11-01T20:00', [['a', 1], ['b', 2]]),
+      g('2', 'uno', '2026-11-01T21:00', [['b', 1], ['c', 2]]),
+      g('3', 'uno', '2026-11-01T22:00', [['a', 1], ['b', 2]])
+    ];
+    expect(seriesAwards(list).find(x => x.key === 'serie')).toBeUndefined();
+  });
+});
+
+describe('Punkteverlauf einer Serie', () => {
+  const g = (id: string, at: string, places: [string, number][]) => ({ id, key: 'uno', name: 'Uno', finishedAt: at, results: places.map(([playerId, place]) => ({ playerId, place, total: 0 })) });
+  it('summiert Platzpunkte zeitlich, wer fehlt, bleibt stehen', () => {
+    const r = seriesRace([g('2', '2026-01-02', [['a', 2], ['c', 1]]), g('1', '2026-01-01', [['a', 1], ['b', 2]])], DEFAULT_POINTS)!;
+    expect(r.a).toEqual([0, 3, 5]);
+    expect(r.b).toEqual([0, 2, 2]);
+    expect(r.c).toEqual([0, 0, 3]);
+  });
+  it('erst ab zwei Partien', () => expect(seriesRace([g('1', '2026-01-01', [['a', 1]])], DEFAULT_POINTS)).toBeNull());
+  it('Leistung erst ab der ersten eigenen Partie', () => {
+    const r = seriesRace([g('1', '2026-01-01', [['a', 1], ['b', 2]]), g('2', '2026-01-02', [['a', 2], ['c', 1]])], DEFAULT_POINTS, 'perf')!;
+    expect(r.a).toHaveLength(2); expect(r.c[0]).toBeNaN(); expect(Number.isFinite(r.c[1])).toBe(true);
+  });
 });
 
 describe('Passende Serie', () => {
@@ -229,13 +252,10 @@ describe('Rekorde und Titel', () => {
     expect(newRecords(list, cur, { win: 'high', points: true }).map(r => r.key)).toEqual(['best']);
     expect(newRecords([], cur, { win: 'high', points: true })).toEqual([]);
   });
-  it('Titel: meiste Siege in einem Spiel, stabil je Spieler', () => {
-    const t = playerTitles(list, 'a', { kniffel: 'Kniffel' });
-    expect(t[0].reason).toBe('2 Siege bei Kniffel');
-    expect(t[0].title).toMatch(/Kniffel/);
-    expect(playerTitles(list, 'a', { kniffel: 'Kniffel' })[0].title).toBe(t[0].title);
-    expect(playerTitles(list, 'b', { kniffel: 'Kniffel' })).toEqual([]);
+  it('Titel: keine Titel nur für viele Siege', () => {
+    expect(playerTitles(list, 'a', { kniffel: 'Kniffel' }).some(t => /Siege/.test(t.reason))).toBe(false);
   });
+
 });
 
 describe('Hauptrivale', () => {
@@ -246,5 +266,14 @@ describe('Hauptrivale', () => {
     for (let i = 0; i < 7; i++) games.push(g('c' + i, 'uno', i, [['a', 1, 0], ['c', 2, 0]]));
     expect(mainRival(games, 'a')?.b).toBe('b');
     expect(mainRival(games.slice(0, 2), 'a')).toBeNull();
+  });
+});
+
+describe('Partie in mehreren Serien', () => {
+  it('gehört zur Hauptserie und zu den weiteren', () => {
+    const h = { eventId: 'A', alsoIn: ['B'] };
+    expect(inEvent(h, 'A')).toBe(true); expect(inEvent(h, 'B')).toBe(true); expect(inEvent(h, 'C')).toBe(false);
+    expect(eventsOf(h)).toEqual(['A', 'B']);
+    expect(eventsOf({ eventId: null })).toEqual([]);
   });
 });

@@ -588,3 +588,36 @@ Ohne Rivalen steht gleich die Auswahl da. Der Ring der Spiele nutzt eine feste, 
 - Eine Taste, die einen Spieler fertig macht („Raus“), springt gleich weiter. Tasten mit Werten, die noch verändert werden (Null 23 bei Skat, dann „Verloren“), springen nicht.
 - Wizard hält nach den Ansagen an: Während gespielt wird, steht der Block mit den Ansagen offen.
 - Turnier und Liga bieten das zuletzt in der Serie gespielte Spiel als Hauptknopf an; ein festes Turnierspiel geht vor.
+
+## Meldungen für Gruppenrunden (17.12.2026)
+- Meist wird in Gruppen gespielt. „Wer lag vor wem“ zwischen zwei Leuten einer Vierer-Runde ist kein Duell.
+- Duell-Meldungen, Dauerduell und der Kasten „Duell des Abends“ zählen nur Partien mit genau zwei Leuten; der Kasten nur, wenn die mindestens den halben Abend ausmachen.
+- In einer Serie zählt die Gesamttabelle: Wechsel an der Spitze, Kletterer, wiederkehrende Plätze, Leute ohne Sieg, enge oder klare Abstände, der Seriensieg.
+- Tabelle wie in der Serie: mit Spielplan nach Platzpunkten, sonst nach Leistung (Standard der Serienseite).
+
+## Partien in mehreren Serien (17.12.2026)
+- Eine Partie kann zu mehreren Serien zählen, z. B. „Südamerika 2026“ und „Kniffel-Jahr“. Die erste ist die Hauptserie (Name im Verlauf, Turnier, Spielplan).
+- Ein Turnier steht immer vorn und höchstens eines; weitere Serien sind nur offene Serien.
+- Wird eine Serie gelöscht, rückt die nächste Serie der Partie nach.
+
+## Spielplan ist ein Zusatz (17.12.2026)
+- Jede Serie ist zuerst offen: jede Partie zählt für Tabelle und Auszeichnungen. Ein Spielplan „jeder gegen jeden“ kommt optional dazu und hat eine eigene Tabelle der Duelle.
+
+
+## Pechvogel und Siege in Folge (17.12.2026)
+Pechvogel einer Serie ist, wer die meisten Partien ohne Sieg hat (ab 2), nicht mehr wer am häufigsten Letzter ist; die Rote Laterne deckt den letzten Platz ab.
+Siege in Folge zählen über alle Partien der Serie: fehlt jemand bei einer Partie, beginnt die Zählung neu.
+
+## Liga von Hand (17.12.2026)
+Ist die Mehrheit der gespielten Duelle von Hand eingetragen, entstehen keine Titelseiten und Stars aus den App-Partien dieser Serie, weil sie den Stand nicht abbilden.
+
+## Klassen und Stufen statt Sieg-Titel (17.12.2026)
+Reiz zum Sammeln kommt aus Leistung: zehn Klassen aus Erfahrung (Partien und geschlagene Mitspieler) und Bronze, Silber, Gold je Spiel.
+Titel nur für viele Siege entfallen. Kennzahlen werden beim Beenden gespeichert und für ältere Partien einmal nachgerechnet.
+Pech gibt es in zwei Stufen, damit auch schlechte Abende eine Geschichte haben. Einzelheiten in `docs/STUFEN.md`.
+
+## Gestaltet statt verspielt (17.12.2026)
+Formen wirken wie gestaltet: wenige große Flächen, an Rändern verankert, Punkteraster, ein Motiv. Kein Konfetti, keine verstreuten Sticker.
+
+## Krone nur für die Spitze (17.12.2026)
+In Liga-Duellen ist der Sieger grün hinterlegt; die Krone trägt nur der Führende der Tabelle.

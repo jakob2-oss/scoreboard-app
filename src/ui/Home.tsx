@@ -1,15 +1,13 @@
-import { shareText } from '../lib/native';
 import { heroSvg } from '../components/heroSvg';
 import { LiveSeries } from './Events';
 import { bannerHtml } from './banners';
 import { TallyMarks, TallyRows } from './Tally';
 import { Fragment, useState } from 'react';
-import { createPortal } from 'react-dom';
 import { act, useApp } from '../store';
 import { describeTemplate } from '../game/templates';
 import type { Template } from '../model/types';
 import { currentRoundIndex, seated, isCats, isResultOnly } from '../game/engine';
-import { Chevron, IconGear } from './icons';
+import { IconGear } from './icons';
 import { SettingsSheet } from './Settings';
 import { TabBar } from './TabBar';
 import { GameIcon } from './GamePage';
@@ -151,7 +149,6 @@ export function Home() {
               { id: 'tallies', suit: SUIT.tallies, title: tr('Strichlisten', 'Tallies'), count: tallies.length, listId: 'tally-list', icons: [<TallyMarks key="m" n={5} />], body: <TallyRows /> },
             ]} />
             </>}
-            <Feedback />
             <p className="version">Version {__APP_VERSION__}</p>
           </div>
         </div>
@@ -162,41 +159,6 @@ export function Home() {
   );
 }
 
-/** Feedback: kurzer Text, dann das Teilen-Menü des Geräts (Nachricht, Mail …). Version und Gerät hängen an. */
-function Feedback() {
-  const [open, setOpen] = useState(false);
-  const [text, setText] = useState('');
-  const send = async () => {
-    const body = `${text.trim()}\n\nOina no? ${__APP_VERSION__}\n${navigator.userAgent}`;
-    try {
-      if (!(await shareText(body, tr('Feedback zu Oina no?', 'Feedback on Oina no?')))) { await navigator.clipboard.writeText(body); act().notify(tr('Text kopiert', 'Text copied')); }
-      setText(''); setOpen(false);
-    } catch { /* Teilen abgebrochen */ }
-  };
-  return (
-    <>
-      <button className="row feedback-row" id="feedback" onClick={() => setOpen(true)}>
-        <span className="t"><b>{tr('Feedback geben', 'Send feedback')}</b></span><Chevron />
-      </button>
-      {open && createPortal(
-        <>
-          <div className="scrim" onClick={() => setOpen(false)} />
-          <div className="bsheet" role="dialog" aria-label="Feedback">
-            <div className="grab" />
-            <div className="sheet-body">
-              <h3>Feedback</h3>
-              <textarea id="feedback-text" className="fb-text" value={text} rows={5} maxLength={2000} placeholder={tr('Was ist dir aufgefallen?', 'What did you notice?')} onChange={e => setText(e.target.value)} />
-              <div className="pad-actions">
-                <button className="secondary" onClick={() => setOpen(false)}>{tr('Abbrechen', 'Cancel')}</button>
-                <button className="primary" id="feedback-send" disabled={!text.trim()} onClick={send}>{tr('Senden', 'Send')}</button>
-              </div>
-            </div>
-          </div>
-        </>, document.body
-      )}
-    </>
-  );
-}
 
 function OwnRow({ t }: { t: Template }) {
   const ic = ownArt(t.key, t.name, t.params);

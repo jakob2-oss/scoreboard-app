@@ -243,8 +243,6 @@ body { margin: 0; }
 td small.nt { display: block; font-size: 10.5px; font-weight: 500; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
 
 /* ---------- Feedback, Spieler löschen ---------- */
-.feedback-row { background: var(--surface); border-radius: var(--r); box-shadow: var(--stick); margin-top: 6px; }
-.fb-text { width: 100%; min-height: 120px; border-radius: 16px; background: var(--fill); border: 0; padding: 12px 14px; font: inherit; font-size: 16px; color: inherit; resize: vertical; margin-bottom: 12px; }
 .pf-del { margin-top: 6px; }
 
 /* ---------- Spielsuche ---------- */
@@ -760,6 +758,14 @@ td.cell.wzc.turn { box-shadow: inset 0 0 0 2px var(--acc-l); background: color-m
 
 /* Serien: Banner oben, Teilnehmer, Siegerbild darunter, Banner-Wahl, Banner als Icon in der Liste */
 .ser-banner { margin: 2px 0 12px; border-radius: 22px; overflow: hidden; aspect-ratio: 390 / 150; }
+/* Serienseite: Titelbild über die volle Breite, Zurück und Zahnrad darauf (wie die Spielseite) */
+.ser-top { position: relative; flex: none; }
+.ser-top .ser-banner { margin: 0; border-radius: 0 0 34px 34px; aspect-ratio: auto; height: calc(250px + env(safe-area-inset-top, 0px)); width: 100%; }
+.ser-top .ser-banner svg, .ser-top .ser-banner-img { width: 100%; height: 100%; object-fit: cover; }
+.ser-top .tpl-back, .ser-top .ser-gear { top: calc(10px + env(safe-area-inset-top, 0px)); }
+.ser-gear { color: #2e2b4f; display: grid; place-items: center; box-shadow: 0 4px 14px rgba(0, 0, 0, .18); }
+.ser-gear svg { width: 22px; height: 22px; }
+.ser-kind-h { display: block; margin-bottom: 2px; }
 .ser-banner svg, .ser-bthumb svg, .ser-bicon svg { display: block; width: 100%; height: 100%; }
 .ser-people { display: flex; flex-wrap: wrap; gap: 6px 8px; justify-content: center; margin-top: 12px; }
 .ser-person { display: inline-flex; align-items: center; gap: 6px; padding: 4px 12px 4px 4px; border-radius: 999px; background: var(--surface); box-shadow: var(--soft); font-weight: 500; font-size: 14px; }
@@ -1140,8 +1146,12 @@ button.ser-banner { display: block; width: 100%; padding: 0; border: 0; backgrou
 .lg-side { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .lg-side b { font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .lg-side.r { justify-content: flex-end; text-align: right; }
-.lg-side.out { opacity: .5; }
-.lg-side.won b { font-weight: 600; }
+.lg-side.out { opacity: .45; }
+.lg-side.won { background: color-mix(in srgb, var(--good) 20%, transparent); border-radius: 999px; padding: 4px 12px 4px 4px; justify-self: start; }
+.lg-side.r.won { padding: 4px 4px 4px 12px; justify-self: end; }
+.lg-side.won b { font-weight: 600; color: var(--fg); }
+.lg-side .crown { width: 16px; height: 13px; flex: none; }
+.lg-vs.score { font-family: var(--f-num); font-size: 15px; font-weight: 600; color: var(--fg); }
 .lg-vs { font-size: 12px; color: var(--muted); text-align: center; min-width: 34px; }
 .lg-vs.tn-live { color: var(--primary); font-weight: 600; }
 .lg-rest { display: block; font-size: 13px; color: var(--muted); padding: 6px 4px 0; }
@@ -1242,3 +1252,37 @@ html, body { overscroll-behavior: none; }
 /* Keine Scrollbalken am Rand, gescrollt wird trotzdem */
 * { scrollbar-width: none; }
 *::-webkit-scrollbar { display: none; width: 0; height: 0; }
+
+/* Klasse im Profil: Nummer im Punkte-Ring */
+.pf-class { display: flex; align-items: center; gap: 8px; margin-top: 6px; }
+.pf-class svg { width: 36px; height: 36px; flex: none; }
+.pf-class .ring { fill: none; stroke: color-mix(in srgb, var(--fg) 12%, transparent); stroke-width: 3.5; }
+.pf-class .fill { fill: none; stroke: var(--sun); stroke-width: 3.5; stroke-linecap: round; }
+.pf-class text { font-family: var(--f-num); font-size: 14px; font-weight: 600; fill: var(--fg); }
+.pf-class span { display: flex; flex-direction: column; line-height: 1.2; }
+.pf-class b { font-size: 14px; font-weight: 600; }
+.pf-class small { font-size: 12px; color: var(--muted); }
+
+/* Spiel-Auszeichnungen: Münzen übereinander */
+.md-coin { --m: #c98a5a; display: block; flex: none; width: 26px; height: 26px; border-radius: 50%;
+  background: radial-gradient(circle at 50% 50%, transparent 0 5px, color-mix(in srgb, #fff 35%, var(--m)) 5px 6.5px, var(--m) 6.5px); }
+.md-coin.silber { --m: #aab2c6; }
+.md-coin.gold { --m: #f0b13e; }
+.md-coin.special { --m: #6ea3e0; }
+.md-coin.pech { --m: #8f8aa8; }
+.md-coin.pech.two { --m: #5d587a; }
+.md-coin.off { opacity: .22; }
+.md-stack { display: flex; align-items: center; margin-left: auto; padding-left: 8px; }
+.md-stack .md-coin { box-shadow: 0 0 0 2px var(--surface); }
+.md-stack .md-coin + .md-coin { margin-left: -11px; }
+.md-stack .md-coin.pech { margin-left: 6px; }
+.md-steps { display: flex; flex-direction: column; gap: 4px; margin: 6px 0 16px; }
+.md-step { display: flex; align-items: center; gap: 12px; min-height: 56px; }
+.md-step .md-coin { width: 34px; height: 34px; }
+.md-step .t { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.md-step .t b { font-weight: 600; }
+.md-step .t small { color: var(--muted); font-size: 12.5px; }
+.md-step.off .t { opacity: .55; }
+.md-game { display: flex; flex-direction: column; align-items: flex-end; background: color-mix(in srgb, var(--fg) 7%, transparent); border: 0; border-radius: 14px; padding: 6px 10px; font: inherit; font-size: 13px; font-weight: 600; color: var(--fg); }
+.md-game small { font-weight: 400; color: var(--muted); font-size: 11.5px; }
+.md-step.off .md-coin { opacity: .28; }
