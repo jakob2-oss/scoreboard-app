@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { tr } from '../i18n';
+import { plural, tr } from '../i18n';
 import { gameMedals, playerClass, type GameMedals, type Step } from '../game/awards';
 import type { HistGame } from '../game/stats';
 import { GameIcon } from './GamePage';
@@ -19,7 +19,7 @@ export function ClassBadge({ list, pid }: { list: HistGame[]; pid: string }) {
         <circle cx="18" cy="18" r={R} className="fill" strokeDasharray={`${Math.max(0.01, share) * C} ${C}`} transform="rotate(-90 18 18)" />
         <text x="18" y="22.5" textAnchor="middle">{c.level}</text>
       </svg>
-      <span><b>{c.name}</b><small>{c.next === null ? tr(`${c.points} Punkte`, `${c.points} points`) : tr(`${c.points} von ${c.next} Punkten`, `${c.points} of ${c.next} points`)}</small></span>
+      <span><b>{c.name}</b><small>{plural(c.points, 'Punkt', 'Punkte', 'point', 'points')}</small></span>
     </div>
   );
 }

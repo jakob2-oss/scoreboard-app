@@ -1,4 +1,6 @@
 import { useState } from 'react';
+import { createPortal } from 'react-dom';
+import { IconClose, IconExpand } from './icons';
 import { hasPhases, isCats, isResultOnly, isTable, liveRounds, phaseIn, ranking, roundFull, runningTotals, seated, type GameState } from '../game/engine';
 import { fmt } from '../lib/color';
 import { tr } from '../i18n';
@@ -28,19 +30,64 @@ export function RaceChart({ g }: { g: GameState }) {
     first={tr('Runde 1', 'Round 1')} step={k => tr(`Runde ${k}`, `Round ${k}`)} />;
 }
 
-/** Linienbild für beliebige laufende Summen: Spielrunden oder Partien einer Serie */
-export function RaceLines({ lines, kind, players, winners, title, first, last, step, id = 'race-chart', fmtV, free, tipFrom = 1 }: {
+type Props = {
   lines: Record<string, number[]>; kind: 'points' | 'phases'; players: Pl[]; winners: Set<string>;
   title: string; first: string; last?: string; step: (k: number) => string; id?: string;
   /** eigene Zahlendarstellung; free: Achse ohne Null (Leistung, Schnitt); NaN = noch nicht dabei */
   fmtV?: (v: number) => string; free?: boolean; tipFrom?: number;
-}) {
+  /** leicht vorgezeichnete Leistungswerte zum Einordnen (0×, 1×, 2×) */
+  guides?: number[];
+};
+
+/**
+ * Linienbild für beliebige laufende Summen: Spielrunden oder Partien einer Serie.
+ * Ab drei Leuten lassen sich Personen aus- und einblenden; das Bild lässt sich groß öffnen.
+ */
+export function RaceLines(props: Props) {
+  const { players, title, id = 'race-chart' } = props;
+  const [hidden, setHidden] = useState<string[]>([]);
+  const [big, setBig] = useState(false);
+  const shown = players.filter(p => !hidden.includes(p.id));
+  const toggle = (pid: string) => setHidden(h => h.includes(pid) ? h.filter(x => x !== pid) : shown.length > 1 ? [...h, pid] : h);
+  const chips = players.length >= 3 && (
+    <div className="race-who">
+      {players.map(p => (
+        <button key={p.id} className="race-p" aria-pressed={!hidden.includes(p.id)} onClick={() => toggle(p.id)}>
+          <i style={{ background: p.color }} />{p.name}
+        </button>
+      ))}
+    </div>
+  );
+  return (
+    <div className="race" id={id}>
+      <div className="race-head">
+        <div className="eyebrow">{title}</div>
+        <button className="race-open" id={id + '-open'} aria-label={tr('Groß anzeigen', 'Show large')} onClick={() => setBig(true)}><IconExpand /></button>
+      </div>
+      <Plot {...props} players={shown} H={176} names={7} />
+      {chips}
+      {big && createPortal(
+        <div className="race-big" id={id + '-big'} role="dialog" aria-label={title}>
+          <div className="race-head">
+            <h3>{title}</h3>
+            <button className="race-open" aria-label={tr('Schließen', 'Close')} onClick={() => setBig(false)}><IconClose /></button>
+          </div>
+          <Plot {...props} id={id + '-big-plot'} players={shown} H={Math.max(300, Math.min(520, Math.round(window.innerHeight * 0.6)))} names={12} />
+          {chips}
+        </div>, document.body)}
+    </div>
+  );
+}
+
+function Plot({ lines, kind, players, winners, title, first, last, step, id = 'race-chart', fmtV, free, tipFrom = 1, guides, H, names }: Props & { H: number; names: number }) {
   const [hover, setHover] = useState<number | null>(null);
   const n = Math.max(...Object.values(lines).map(a => a.length)) - 1;
-  const vals = Object.values(lines).flat().filter(Number.isFinite);
+  // Achse nur aus den sichtbaren Personen: Ausblenden zieht das Bild auseinander
+  const vals = players.flatMap(p => lines[p.id]).filter(Number.isFinite);
   const vMin = Math.min(...vals), vMax = Math.max(...vals), pad = (vMax - vMin) * 0.08 || 0.1;
-  const lo = kind === 'phases' ? 0 : free ? vMin - pad : Math.min(0, ...vals), hi = kind === 'phases' ? Math.max(1, ...vals) : free ? vMax + pad : Math.max(1, ...vals);
-  const W = 340, H = 176, padL = 8, padR = 74, padT = 24, padB = 22;
+  const lo = guides ? Math.min(...guides, vMin) : kind === 'phases' ? 0 : free ? vMin - pad : Math.min(0, ...vals);
+  const hi = guides ? Math.max(...guides, vMax) : kind === 'phases' ? Math.max(1, ...vals) : free ? vMax + pad : Math.max(1, ...vals);
+  const W = 340, padL = guides ? 24 : 8, padR = names > 7 ? 104 : 74, padT = 24, padB = 22;
   const x = (k: number) => padL + (k / n) * (W - padL - padR);
   const y = (v: number) => padT + (1 - (v - lo) / (hi - lo || 1)) * (H - padT - padB);
   // Phasen als Treppe, Punkte als Linie
@@ -61,14 +108,14 @@ export function RaceLines({ lines, kind, players, winners, title, first, last, s
   };
   const summary = players.map(p => `${p.name} ${lines[p.id].slice(tipFrom).filter(Number.isFinite).map(lab).join(', ')}`).join('; ');
   return (
-    <div className="race" id={id}>
-      <div className="eyebrow">{title}</div>
-      <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`${title}: ${summary}`}
+    <>
+      <svg className="plot" viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`${title}: ${summary}`}
         onPointerDown={pick} onPointerMove={e => e.buttons || e.pointerType === 'mouse' ? pick(e) : undefined} onPointerLeave={() => setHover(null)}>
         <line className="base" x1={padL} x2={W - padR} y1={y(lo)} y2={y(lo)} />
+        {guides ? guides.map(v => <g key={v} className="guide"><line x1={padL} x2={W - padR} y1={y(v)} y2={y(v)} /><text className="ax" x={0} y={y(v) + 3.5}>{v}×</text></g>) : <>
         <line className="grid" x1={padL} x2={W - padR} y1={y(hi)} y2={y(hi)} />
         <text className="ax" x={padL} y={y(hi) - 4}>{kind === 'phases' ? tr(`Phase ${hi}`, `Phase ${hi}`) : free ? lab(vMax) : fmt(hi)}</text>
-        {zero !== null && <line className="grid" x1={padL} x2={W - padR} y1={zero} y2={zero} />}
+        {zero !== null && <line className="grid" x1={padL} x2={W - padR} y1={zero} y2={zero} />}</>}
         <text className="ax" x={padL} y={H - 6}>{first}</text>
         <text className="ax" x={W - padR} y={H - 6} textAnchor="end">{last ?? n}</text>
         {hover !== null && <line className="cross" x1={x(hover)} x2={x(hover)} y1={padT - 4} y2={H - padB} />}
@@ -77,7 +124,7 @@ export function RaceLines({ lines, kind, players, winners, title, first, last, s
         ))}
         {players.filter(p => Number.isFinite(lines[p.id][k0])).map(p => <circle key={p.id} className="end" cx={x(k0)} cy={y(lines[p.id][k0])} r="4" style={{ fill: p.color }} />)}
         {hover === null && ends.map(({ p, v, ly }) => (
-          <text key={p.id} className={'nm' + (winners.has(p.id) ? ' win' : '')} x={x(n) + 9} y={ly + 4.5}>{p.name.length > 7 ? p.name.slice(0, 6) + '…' : p.name} <tspan className="v">{lab(v)}</tspan></text>
+          <text key={p.id} className={'nm' + (winners.has(p.id) ? ' win' : '')} x={x(n) + 9} y={ly + 4.5}>{p.name.length > names ? p.name.slice(0, names - 1) + '…' : p.name} <tspan className="v">{lab(v)}</tspan></text>
         ))}
       </svg>
       {hover !== null && hover >= tipFrom && (
@@ -88,6 +135,6 @@ export function RaceLines({ lines, kind, players, winners, title, first, last, s
           ))}
         </div>
       )}
-    </div>
+    </>
   );
 }

@@ -8,8 +8,8 @@ Jede Partie mit Mitspielern gibt 1 Punkt, dazu 1 Punkt je Mitspieler, vor dem ma
 
 | Klasse | Name | ab Punkten |
 |---|---|---|
-| 1 | Neuling | 0 |
-| 2 | Mitspieler | 10 |
+| 1 | Rookie | 0 |
+| 2 | Spieler | 10 |
 | 3 | Spielfreund | 30 |
 | 4 | Kenner | 60 |
 | 5 | Fuchs | 100 |
@@ -19,7 +19,7 @@ Jede Partie mit Mitspielern gibt 1 Punkt, dazu 1 Punkt je Mitspieler, vor dem ma
 | 9 | Legende | 800 |
 | 10 | Spielkönig | 1200 |
 
-Im Profil unter dem Namen: Nummer im Punkte-Ring, Name, „x von y Punkten“.
+Im Profil unter dem Namen: Nummer im Punkte-Ring (zeigt den Weg zur nächsten Klasse), Name und Punkte.
 
 ## 2. Stufen je Spiel (Bronze, Silber, Gold)
 Je Partie bewertet, die erste Partie, die eine Stufe erreicht, bleibt gespeichert. Im Profil drei Münzen übereinander,
@@ -29,13 +29,21 @@ nicht erreichte blass. Antippen zeigt alle Stufen mit Bedingung und Datum; das D
 |---|---|
 | Wizard | Wahrsager 70 %, Hellseher 80 %, Orakel 90 % getroffene Ansagen, ab 10 Runden |
 | Kniffel | Glückswürfel 250, Würfelkönig 280, Kniffel-Gott 320 Punkte; mit Zusatz-Kniffel 270, 310, 360 |
-| Rommé, Skyjo, Uno | Abräumer 50 %, Kartenhai 60 %, Unantastbar 80 % gewonnene Runden; Sieg, ab 6 Runden |
+| Rommé | Ausleger, Kartenhai, Kartenkönig: 50, 60, 80 % gewonnene Runden; Sieg, ab 6 Runden |
+| Skyjo | Tiefstapler, Tiefflieger, Absoluter Nullpunkt: wie Rommé |
+| Uno | Schnellableger, Farbwechsler, Kartenkaiser: wie Rommé |
 | Phase 10 | Phasenläufer (höchstens 3 Fehlversuche), Phasenjäger (höchstens 1), Durchmarsch (keiner); immer mit Sieg |
 | Binokel | Standhaft (Sieg, nie abgegangen), Reizkönig (+35 % der Runden als Spielmacher), Binokel-Baron (+50 %); ab 6 Runden, nur mit erfassten Rollen |
 | Arschloch | Hofstaat (Sieg, nie Arschloch), Staatschef (+40 % Präsident), Alleinherrscher (+60 %); ab 6 Runden |
 | Qwixx | Kreuzritter 90, Reihenschließer 115, Kreuzkönig 140 Punkte |
-| Schocken, Chic | Sauber (höchstens 3 Deckel), Fast blank (höchstens 1), Weiße Weste (keiner); nicht Verlierer, ab 3 Leuten und 6 Deckeln |
-| alle anderen | Hattrick 3, Siegeszug 5, Unbesiegbar 7 Siege in Folge in diesem Spiel |
+| Schocken | Glücksbecher (höchstens 3 Deckel), Deckelscheu (höchstens 1), Weiße Weste (keiner); nicht Verlierer, ab 3 Leuten und 6 Deckeln |
+| Chic | Stilsicher, Feiner Pinkel, Ganz schön chic: wie Schocken |
+| Scrabble | Wortfinder, Wortakrobat, Wandelndes Lexikon: 3, 5, 7 Siege in Folge |
+| Siedler | Landnehmer, Baumeister, Inselherrscher: wie Scrabble |
+| Monopoly | Hausbesitzer, Hotelier, Monopolist: wie Scrabble |
+| Skat | Stichsicher, Skatbruder, Grand Hand: wie Scrabble |
+| Schwimmen | Wasserratte, Rettungsschwimmer, Unsinkbar: wie Scrabble |
+| eigene Spiele | Hattrick, Siegeszug, Unbesiegbar: wie Scrabble |
 
 Rundensieg: Rommé mit 0 Punkten, Skyjo mit den wenigsten, Uno mit den meisten Punkten der Runde. Gleichstand aller zählt nicht.
 

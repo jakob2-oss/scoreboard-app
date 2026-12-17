@@ -5,7 +5,7 @@ import { resultOf, type HistGame, type HistResult } from './stats';
 
 /** Zehn Klassen: je Partie 1 Punkt, dazu 1 Punkt je Mitspieler, vor dem man landet */
 export const CLASSES: { at: number; name: string }[] = [
-  { at: 0, name: tr('Neuling', 'Rookie') }, { at: 10, name: tr('Mitspieler', 'Player') }, { at: 30, name: tr('Spielfreund', 'Regular') },
+  { at: 0, name: tr('Rookie', 'Rookie') }, { at: 10, name: tr('Spieler', 'Player') }, { at: 30, name: tr('Spielfreund', 'Regular') },
   { at: 60, name: tr('Kenner', 'Connoisseur') }, { at: 100, name: tr('Fuchs', 'Fox') }, { at: 175, name: tr('Stratege', 'Strategist') },
   { at: 300, name: tr('Meister', 'Master') }, { at: 500, name: tr('Großmeister', 'Grandmaster') }, { at: 800, name: tr('Legende', 'Legend') },
   { at: 1200, name: tr('Spielkönig', 'Game King') }
@@ -127,6 +127,21 @@ function streakSteps(games: HistGame[], pid: string, ok: (g: HistGame, r: HistRe
 
 const POSTPONED = new Set(['schafkopf', 'doppelkopf']);
 
+/** Eigene Namen je Spiel, wo sich Spiele eine Regel teilen (Bronze, Silber, Gold) */
+const OWN: Record<string, [string, string][]> = {
+  romme: [['Ausleger', 'Melder'], ['Kartenhai', 'Card Shark'], ['Kartenkönig', 'Card King']],
+  skyjo: [['Tiefstapler', 'Lowballer'], ['Tiefflieger', 'Low Flyer'], ['Absoluter Nullpunkt', 'Absolute Zero']],
+  uno: [['Schnellableger', 'Quick Dropper'], ['Farbwechsler', 'Color Changer'], ['Kartenkaiser', 'Card Emperor']],
+  schocken: [['Glücksbecher', 'Lucky Cup'], ['Deckelscheu', 'Lid Shy'], ['Weiße Weste', 'Spotless']],
+  chic: [['Stilsicher', 'Stylish'], ['Feiner Pinkel', 'Dandy'], ['Ganz schön chic', 'Very Chic']],
+  scrabble: [['Wortfinder', 'Word Finder'], ['Wortakrobat', 'Word Acrobat'], ['Wandelndes Lexikon', 'Walking Dictionary']],
+  siedler: [['Landnehmer', 'Settler'], ['Baumeister', 'Master Builder'], ['Inselherrscher', 'Island Ruler']],
+  monopoly: [['Hausbesitzer', 'Homeowner'], ['Hotelier', 'Hotelier'], ['Monopolist', 'Monopolist']],
+  skat: [['Stichsicher', 'Trick Taker'], ['Skatbruder', 'Skat Buddy'], ['Grand Hand', 'Grand Hand']],
+  schwimmen: [['Wasserratte', 'Water Rat'], ['Rettungsschwimmer', 'Lifeguard'], ['Unsinkbar', 'Unsinkable']]
+};
+const ownNames = (key: string) => OWN[key]?.map(([de, en]) => tr(de, en));
+
 /** Alle Spiel-Auszeichnungen eines Spielers, je gespieltem Spiel; Spiele mit Mitspielern */
 export function gameMedals(list: HistGame[], pid: string): GameMedals[] {
   const mine = [...list].filter(g => resultOf(g, pid) && g.results.length > 1).sort((a, b) => a.finishedAt.localeCompare(b.finishedAt));
@@ -143,10 +158,11 @@ export function gameMedals(list: HistGame[], pid: string): GameMedals[] {
         const v = lad.rate(g, resultOf(g, pid)!); if (!v) continue;
         for (let t = 0; t < v.tier; t++) if (!hits[t]) hits[t] = { gameId: g.id, at: g.finishedAt, value: v.value };
       }
-      steps = lad.names.map((n, i) => ({ name: n, rule: lad.rules[i], hit: hits[i] }));
+      const names = ownNames(key) ?? lad.names;
+      steps = names.map((n, i) => ({ name: n, rule: lad.rules[i], hit: hits[i] }));
     } else {
       // Spiele ohne eigene Kennzahl: Siege in Folge
-      steps = streakSteps(games, pid, (_, r) => r.place === 1, [3, 5, 7], [tr('Hattrick', 'Hat Trick'), tr('Siegeszug', 'Winning Run'), tr('Unbesiegbar', 'Unbeatable')],
+      steps = streakSteps(games, pid, (_, r) => r.place === 1, [3, 5, 7], ownNames(key) ?? [tr('Hattrick', 'Hat Trick'), tr('Siegeszug', 'Winning Run'), tr('Unbesiegbar', 'Unbeatable')],
         n => tr(`${n} Siege in Folge`, `${n} wins in a row`));
     }
     const bad = streakSteps(games, pid, isLast, [3, 5], [tr('Pechsträhne', 'Bad Run'), tr('Dauerpech', 'Cursed')], n => tr(`${n}-mal in Folge Letzter`, `Last ${n} times in a row`));

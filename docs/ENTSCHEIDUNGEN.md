@@ -617,7 +617,7 @@ Titel nur für viele Siege entfallen. Kennzahlen werden beim Beenden gespeichert
 Pech gibt es in zwei Stufen, damit auch schlechte Abende eine Geschichte haben. Einzelheiten in `docs/STUFEN.md`.
 
 ## Gestaltet statt verspielt (17.12.2026)
-Formen wirken wie gestaltet: wenige große Flächen, an Rändern verankert, Punkteraster, ein Motiv. Kein Konfetti, keine verstreuten Sticker.
+Formen wirken wie gestaltet: wenige große Flächen, an Rändern verankert, ein Motiv. Punkteraster passen nicht (wieder entfernt). Kein Konfetti, keine verstreuten Sticker.
 
 ## Krone nur für die Spitze (17.12.2026)
 In Liga-Duellen ist der Sieger grün hinterlegt; die Krone trägt nur der Führende der Tabelle.

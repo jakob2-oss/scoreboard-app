@@ -500,7 +500,7 @@ const check = (name, ok, detail = '') => { console.log((ok ? '✓ ' : '✗ ') + 
   check('Arschloch: Verlauf aller Spieler in einem Bild', (await p.locator('#race-chart path.ln').count()) === (await p.locator('.v-step, .prow').count()));
   await p.locator('#race-chart').scrollIntoViewIfNeeded(); await p.waitForTimeout(200); await shot('36g-arschloch-race');
   const th0 = await p.evaluate(() => document.documentElement.dataset.theme); await p.evaluate(() => { document.documentElement.dataset.theme = 'light'; }); await shot('36g-arschloch-race-light'); await p.evaluate(t => { document.documentElement.dataset.theme = t; }, th0);
-  const rb = await p.locator('#race-chart svg').boundingBox();
+  const rb = await p.locator('#race-chart svg.plot').boundingBox();
   await p.mouse.click(rb.x + rb.width * .4, rb.y + rb.height / 2); await p.waitForTimeout(150);
   check('Verlauf: Antippen zeigt den Stand der Runde', (await raw('#race-tip')).startsWith('Runde'));
   await shot('36h-arschloch-race-tip');
@@ -807,6 +807,15 @@ const check = (name, ok, detail = '') => { console.log((ok ? '✓ ' : '✗ ') + 
   check('Serie: Punkteverlauf mit allen Teilnehmern', (await p.locator('#series-race path.ln').count()) === (await p.locator('#series-people .ser-person').count()));
   await p.evaluate(() => document.querySelector('#series-race').scrollIntoView({ block: 'center' })); await shot('42e-series-race');
   await p.evaluate(() => { document.documentElement.dataset.theme = 'light'; }); await shot('42e-series-race-light'); await p.evaluate(() => { document.documentElement.dataset.theme = 'dark'; });
+  const lnAll = await p.locator('#series-race svg.plot path.ln').count();
+  await p.click('#series-race .race-p >> nth=0'); await p.waitForTimeout(150);
+  check('Verlauf: Person ausblenden', (await p.locator('#series-race svg.plot path.ln').count()) === lnAll - 1 && (await p.getAttribute('#series-race .race-p >> nth=0', 'aria-pressed')) === 'false');
+  await p.click('#series-race-open'); await p.waitForTimeout(250);
+  check('Verlauf: groß geöffnet, ausgeblendete Person bleibt weg', await p.isVisible('#series-race-big') && (await p.locator('#series-race-big svg.plot path.ln').count()) === lnAll - 1);
+  await shot('42f-series-race-big'); await p.evaluate(() => { document.documentElement.dataset.theme = 'light'; }); await shot('42f-series-race-big-light'); await p.evaluate(() => { document.documentElement.dataset.theme = 'dark'; });
+  await p.click('#series-race-big .race-p >> nth=0'); await p.waitForTimeout(100);
+  await p.click('#series-race-big .race-open'); await p.waitForTimeout(150);
+  check('Verlauf: große Ansicht schließt, alle wieder sichtbar', !(await p.isVisible('#series-race-big')) && (await p.locator('#series-race svg.plot path.ln').count()) === lnAll);
   if (process.env.STORE) { await p.evaluate(() => { const f = document.querySelector('#series-fronts') || document.querySelector('.ser-awards'); f.scrollIntoView({ block: 'start' }); document.querySelector('#s-series .scroll').scrollBy(0, -40); }); await shot('store-6-serie'); }
   await enShot('6-series', async q => { await q.click('#tab-events'); await q.click('.series-row'); await q.waitForTimeout(300); await q.evaluate(() => { const f = document.querySelector('#series-fronts') || document.querySelector('.ser-awards'); f.scrollIntoView({ block: 'start' }); document.querySelector('#s-series .scroll').scrollBy(0, -40); }); }); await p.evaluate(() => { document.documentElement.dataset.theme = 'light'; }); await shot('42d-series-awards-light'); await p.evaluate(() => { document.documentElement.dataset.theme = 'dark'; document.querySelector('#s-series .scroll').scrollTo(0, 0); });
   await p.evaluate(() => { document.documentElement.dataset.theme = 'light'; }); await shot('42c-series-done-light'); await p.evaluate(() => { document.documentElement.dataset.theme = 'dark'; });
@@ -822,7 +831,7 @@ const check = (name, ok, detail = '') => { console.log((ok ? '✓ ' : '✗ ') + 
   await shot('45-profile'); await p.evaluate(() => { document.documentElement.dataset.theme = 'light'; }); await shot('45-profile-light');
   check('Profil: Kreis der Spiele und Form der letzten Partien', await p.isVisible('#pf-pie svg') && (await p.locator('#pf-form .pt').count()) >= 2);
   await p.evaluate(() => document.querySelector('#pf-top').scrollIntoView()); await shot('45b-profile-light');
-  check('Profil: Klasse unter dem Namen', (await raw('#pf-class b')).length > 0 && /Punkte/.test(await raw('#pf-class small')));
+  check('Profil: Klasse unter dem Namen', (await raw('#pf-class b')).length > 0 && /^\d+ Punkte?$/.test(await raw('#pf-class small')));
   check('Profil: Auszeichnungen je Spiel mit drei Münzen', (await p.locator('#pf-medals .md-row').count()) >= 1 && (await p.locator('#pf-medals .md-row >> nth=0').locator('.md-coin').count()) >= 3);
   await p.evaluate(() => document.querySelector('#pf-medals').scrollIntoView({ block: 'center' })); await shot('45c-medals-light');
   await p.click('#pf-medals .md-row >> nth=0'); await p.waitForTimeout(250);
