@@ -24,6 +24,7 @@ Quelle: `gameRecords()` in `src/game/stats.ts`. Auf der Siegerseite erscheint �
 | Größter Vorsprung | Spiele mit Punkten |
 | Längste Partie | alle |
 | Schnellster Sieg | Spiele ohne Punkte |
+| Am schnellsten auf Ziel | Spiele mit Ziel, in denen viele Punkte gewinnen (Uno, Binokel) |
 | Niedrigster Schnitt | Spiele, in denen null gewinnt, ab 7 Runden |
 | Höchste Siegquote | Spiele, in denen null gewinnt, ab 7 Runden |
 
@@ -47,18 +48,17 @@ Quelle: `bracketAwards()` in `src/game/bracket.ts`.
 | Außenseiter | Siege gegen besser Gesetzte |
 | Glückspilz | meiste Freilose, nicht wenn alle gleich viele haben |
 
-## 5. Profil-Titel (über alle Partien)
-Quelle: `playerTitles()` in `src/game/stats.ts`. Je Spiel ab 3 Partien, nur wenn jemand allein vorne liegt.
+## 5. Profil
+Klassen und Stufen je Spiel: siehe `docs/STUFEN.md`.
+
+Titel (`playerTitles()` in `src/game/stats.ts`), je Spiel ab 3 Partien, nur wenn jemand allein vorne liegt:
 
 | Titel | Bedingung |
 |---|---|
-| Ass, Profi, Schrecken am Tisch, ab 10 Siegen auch Legende | meiste Siege, ab 2 |
-| Pechvogel, Trostpreis, Lehrgeld | meiste letzte Plätze, ab 3 |
 | Kniffel-Jäger | meiste Kniffel, ab 2 |
 | Dauerpräsident | meiste Präsidentschaften, ab 4 |
 | Dauerschwimmer | am häufigsten geschwommen, ab 3 |
 | Schock-Magnet | am häufigsten Schock aus kassiert, ab 2 |
-| Hellseher | Wizard, ab 20 Runden und 40 % Ansagen getroffen |
 | Stammgast | meiste Partien, ab 10 Partien und 3 Leuten |
 
 ## 6. Titelseite (Geschichten)
@@ -72,8 +72,6 @@ Spitze verteidigt, geteilte Spitze, Kopf an Kopf, Vorsprung, Kletterer, Absturz,
 
 ## Auffälligkeiten
 - **„Meiste Siege“ dreifach:** Serie, Turnier und Siegerseite nutzen das gleiche Etikett mit verschiedener Bedeutung.
-- **Profil-Titel ohne Gegenstück:** Kniffel-Jäger, Dauerpräsident und Hellseher gibt es nur im Profil,
-  obwohl Serie und Siegerseite dieselben Werte kennen.
 - **Schwellen uneinheitlich:** Pechvogel zählt in der Serie Partien ohne Sieg, im Profil letzte Plätze.
 
-Planung für Stufen und Spiel-Auszeichnungen: `docs/KONZEPT-STUFEN.md`.
+Klassen und Stufen je Spiel: `docs/STUFEN.md`.

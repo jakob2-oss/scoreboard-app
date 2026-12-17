@@ -130,9 +130,9 @@ function FixtureRow({ f, onOpen }: { f: Fixture; onOpen: () => void }) {
   const running = !f.result ? [game, ...parked].find(x => x?.game.matchId === f.id) : undefined;
   return (
     <button className={'row lg-fix' + (f.result ? ' done' : '')} onClick={() => (running ? act().resume(running.game.id) : onOpen())}>
-      <span className={'lg-side' + (f.result === 'a' ? ' won' : f.result === 'b' ? ' out' : '')}><Avatar p={pa} /><b>{pa.name}</b>{f.result === 'a' && <Crown />}</span>
+      <span className={'lg-side' + (f.result === 'a' ? ' won' : f.result === 'b' ? ' out' : '')}><Avatar p={pa} /><b>{pa.name}</b></span>
       <small className={'lg-vs' + (running ? ' tn-live' : '') + (f.result && f.result !== 'draw' ? ' score' : '')}>{f.result === 'draw' ? tr('Remis', 'Draw') : f.result === 'a' ? '1:0' : f.result === 'b' ? '0:1' : running ? tr('Weiter', 'Resume') : tr('gegen', 'vs.')}</small>
-      <span className={'lg-side r' + (f.result === 'b' ? ' won' : f.result === 'a' ? ' out' : '')}>{f.result === 'b' && <Crown />}<b>{pb.name}</b><Avatar p={pb} /></span>
+      <span className={'lg-side r' + (f.result === 'b' ? ' won' : f.result === 'a' ? ' out' : '')}><b>{pb.name}</b><Avatar p={pb} /></span>
     </button>
   );
 }

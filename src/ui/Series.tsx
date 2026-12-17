@@ -73,10 +73,16 @@ export function Series() {
   if (lantern) awards.push({ key: 'laterne', label: tr('Rote Laterne', 'Lanterne rouge'), n: lg ? lg.rows.length : lastPl, unit: tr('Platz', 'place'), who: [lantern] });
   // Teilnehmer: alle, die in einer Partie der Serie mitgespielt haben (Reihenfolge wie die Tabelle)
   const people = rows.map(r => ({ ...playerOf(players, r.playerId), id: r.playerId }));
-  // Punkteverlauf: Platzpunkte als laufende Summe über die Partien
-  const race = seriesRace(games, kind === 'turnier' ? DEFAULT_POINTS : pts);
+  // Verlauf nach dem Wert der Tabelle (Leistung, Platzpunkte, Schnitt, Quote); beim Turnier Platzpunkte
+  const raceSort: SeriesSort = kind === 'turnier' ? 'points' : series.sort;
+  const race = seriesRace(games, kind === 'turnier' ? DEFAULT_POINTS : pts, raceSort, kind === 'turnier' ? {} : opts);
+  const RACE_T: Record<SeriesSort, string> = { perf: tr('Leistung im Verlauf', 'Performance over time'), points: tr('Platzpunkte im Verlauf', 'Place points over time'), avg: tr('Schnitt im Verlauf', 'Average over time'), rate: tr('Quote im Verlauf', 'Rate over time') };
+  const raceFmt: Record<SeriesSort, (v: number) => string> = { perf: fmtPerf, points: v => String(v), avg: dec, rate: v => v + ' %' };
+  const pointsRace = raceSort === 'points';
   const raceView = race && <RaceLines id="series-race" lines={race} kind="points" players={people} winners={new Set(champId ? [champId] : rows.filter((_, i) => places[i] === 1).map(r => r.playerId))}
-    title={tr('Verlauf der Platzpunkte', 'Place points over time')} first={tr('Start', 'Start')} step={k => tr(`Partie ${k}`, `Game ${k}`)} />;
+    title={RACE_T[raceSort]} fmtV={raceFmt[raceSort]} free={!pointsRace} tipFrom={pointsRace ? 1 : 0}
+    first={pointsRace ? tr('Start', 'Start') : tr('Partie 1', 'Game 1')} last={String(games.length)}
+    step={k => tr(`Partie ${pointsRace ? k : k + 1}`, `Game ${pointsRace ? k : k + 1}`)} />;
   // Partien nach Tag (Spieltag bei der Liga), antippen zeigt Plätze und Punkte
   const dayList = <>
             {[...days].reverse().map((d, k) => (

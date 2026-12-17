@@ -86,20 +86,17 @@ export function bannerHtml(ev: { id: string; banner?: number | null; bannerPhoto
 
 /**
  * Siegerbild einer Serie: das Profilbild der Siegerin oder des Siegers groß in der Mitte mit Krone,
- * dahinter flache geometrische Formen und Konfetti. Ohne einzelnen Sieger: der Otter mit Sonnenbrille.
+ * dahinter ein Lichthof und wenige große Formen an den Rändern. Ohne einzelnen Sieger: der Otter mit Sonnenbrille.
  */
 export function seriesChampScene(winner?: Crowned, ribbon = tr('SERIENSIEG', 'SERIES WIN')): string {
   const esc = (t: string) => t.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
   const light = (hex: string) => { const n = parseInt(hex.replace('#', '').slice(0, 6), 16); return ((n >> 16) * 299 + ((n >> 8) & 255) * 587 + (n & 255) * 114) / 1000 > 160; };
-  // Konfetti: kleine Rechtecke und Punkte, fest verteilt
-  const conf = [[40, 150, '#f2cf86', 20], [92, 200, '#ef7a5c', -30], [300, 40, '#86cbb8', 15], [352, 110, '#f2cf86', -12], [70, 70, '#bba8e6', 40], [318, 196, '#fbf6ec', 25], [128, 38, '#86cbb8', -20], [262, 214, '#bba8e6', 10]]
-    .map(([x, y, c, r]) => `<rect x="${x}" y="${y}" width="12" height="5" rx="2" fill="${c}" transform="rotate(${r} ${x} ${y})"/>`).join('');
-  const dots = Array.from({ length: 16 }, (_, k) => `<circle cx="${262 + (k % 4) * 14}" cy="${70 + Math.floor(k / 4) * 14}" r="2.6" fill="#fbf6ec" opacity=".35"/>`).join('');
+  // Ruhige Komposition: Lichthof aus zwei Scheiben hinter dem Bild, große Formen an den Rändern, ein Punkteraster
+  const dots = Array.from({ length: 30 }, (_, k) => `<circle cx="${286 + (k % 6) * 14}" cy="${84 + Math.floor(k / 6) * 14}" r="2.4" fill="#fbf6ec" opacity=".22"/>`).join('');
   const shapes = `<rect width="390" height="270" fill="#2e2b4f"/>
-    <circle cx="40" cy="40" r="96" fill="#3a3170"/><circle cx="360" cy="236" r="84" fill="#5b4fa6"/>
-    <path d="M300 270a64 64 0 0 1 128 0z" fill="#ef7a5c" opacity=".9"/><path d="M-20 270a70 70 0 0 1 140 0z" fill="#86cbb8" opacity=".85"/>
-    <path d="M330 12l26 44h-52z" fill="#f2cf86" opacity=".9"/><circle cx="58" cy="182" r="14" fill="#bba8e6"/>
-    <circle cx="112" cy="104" r="9" fill="#f2cf86"/><circle cx="300" cy="158" r="7" fill="#86cbb8"/>${dots}${conf}`;
+    <circle cx="0" cy="270" r="150" fill="#3a3170"/><circle cx="0" cy="270" r="92" fill="#5b4fa6"/>
+    <circle cx="390" cy="196" r="40" fill="#f2cf86" opacity=".9"/>
+    <circle cx="195" cy="138" r="124" fill="#34305f"/><circle cx="195" cy="138" r="100" fill="#3b366f"/>${dots}`;
   const rib = `<g transform="translate(195 246)"><rect x="-72" y="-14" width="144" height="26" rx="13" fill="#f2cf86"/><text y="5" text-anchor="middle" font-family="Jost, sans-serif" font-weight="700" font-size="14" letter-spacing="3" fill="#2e2b4f">${ribbon}</text></g>`;
   if (!winner) return `<svg class="scene" viewBox="0 0 390 270" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${shapes}
     <g transform="translate(195 226) scale(.82)">${otter({ shades: true })}</g>${rib}</svg>`;
@@ -110,6 +107,6 @@ export function seriesChampScene(winner?: Crowned, ribbon = tr('SERIENSIEG', 'SE
   return `<svg class="scene" viewBox="0 0 390 270" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${shapes}
     <defs><clipPath id="champ-ph"><circle cx="${cx}" cy="${cy}" r="${r}"/></clipPath></defs>
     <circle cx="${cx}" cy="${cy}" r="${r + 10}" fill="#fbf6ec"/><circle cx="${cx}" cy="${cy}" r="${r}" fill="${winner.color}"/>${face}
-    <g transform="translate(${cx - 46} ${cy - r - 58}) rotate(-10 46 36) scale(5.8)"><path d="M1.6 11.6 1 3.2l4.1 3.4L8 1.4l2.9 5.2L15 3.2l-.6 8.4z" fill="#f0b13e"/><rect x="1.5" y="10.2" width="12.9" height="1.6" rx=".6" fill="#e09a22"/><circle cx="8" cy="1.4" r=".9" fill="#ef7a5c"/><circle cx="1" cy="3.2" r=".7" fill="#86cbb8"/><circle cx="15" cy="3.2" r=".7" fill="#86cbb8"/></g>
+    <g transform="translate(${cx - 36} ${cy - r - 44}) scale(4.5)"><path d="M1.6 11.6 1 3.2l4.1 3.4L8 1.4l2.9 5.2L15 3.2l-.6 8.4z" fill="#f0b13e"/><rect x="1.5" y="10.2" width="12.9" height="1.6" rx=".6" fill="#e09a22"/><circle cx="8" cy="1.4" r=".9" fill="#ef7a5c"/><circle cx="1" cy="3.2" r=".7" fill="#86cbb8"/><circle cx="15" cy="3.2" r=".7" fill="#86cbb8"/></g>
     ${rib}</svg>`;
 }

@@ -1252,3 +1252,37 @@ html, body { overscroll-behavior: none; }
 /* Keine Scrollbalken am Rand, gescrollt wird trotzdem */
 * { scrollbar-width: none; }
 *::-webkit-scrollbar { display: none; width: 0; height: 0; }
+
+/* Klasse im Profil: Nummer im Punkte-Ring */
+.pf-class { display: flex; align-items: center; gap: 8px; margin-top: 6px; }
+.pf-class svg { width: 36px; height: 36px; flex: none; }
+.pf-class .ring { fill: none; stroke: color-mix(in srgb, var(--fg) 12%, transparent); stroke-width: 3.5; }
+.pf-class .fill { fill: none; stroke: var(--sun); stroke-width: 3.5; stroke-linecap: round; }
+.pf-class text { font-family: var(--f-num); font-size: 14px; font-weight: 600; fill: var(--fg); }
+.pf-class span { display: flex; flex-direction: column; line-height: 1.2; }
+.pf-class b { font-size: 14px; font-weight: 600; }
+.pf-class small { font-size: 12px; color: var(--muted); }
+
+/* Spiel-Auszeichnungen: Münzen übereinander */
+.md-coin { --m: #c98a5a; display: block; flex: none; width: 26px; height: 26px; border-radius: 50%;
+  background: radial-gradient(circle at 50% 50%, transparent 0 5px, color-mix(in srgb, #fff 35%, var(--m)) 5px 6.5px, var(--m) 6.5px); }
+.md-coin.silber { --m: #aab2c6; }
+.md-coin.gold { --m: #f0b13e; }
+.md-coin.special { --m: #6ea3e0; }
+.md-coin.pech { --m: #8f8aa8; }
+.md-coin.pech.two { --m: #5d587a; }
+.md-coin.off { opacity: .22; }
+.md-stack { display: flex; align-items: center; margin-left: auto; padding-left: 8px; }
+.md-stack .md-coin { box-shadow: 0 0 0 2px var(--surface); }
+.md-stack .md-coin + .md-coin { margin-left: -11px; }
+.md-stack .md-coin.pech { margin-left: 6px; }
+.md-steps { display: flex; flex-direction: column; gap: 4px; margin: 6px 0 16px; }
+.md-step { display: flex; align-items: center; gap: 12px; min-height: 56px; }
+.md-step .md-coin { width: 34px; height: 34px; }
+.md-step .t { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.md-step .t b { font-weight: 600; }
+.md-step .t small { color: var(--muted); font-size: 12.5px; }
+.md-step.off .t { opacity: .55; }
+.md-game { display: flex; flex-direction: column; align-items: flex-end; background: color-mix(in srgb, var(--fg) 7%, transparent); border: 0; border-radius: 14px; padding: 6px 10px; font: inherit; font-size: 13px; font-weight: 600; color: var(--fg); }
+.md-game small { font-weight: 400; color: var(--muted); font-size: 11.5px; }
+.md-step.off .md-coin { opacity: .28; }

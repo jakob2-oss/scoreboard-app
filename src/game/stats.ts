@@ -1,4 +1,5 @@
 import { isEn, tr } from '../i18n';
+const fmtN = (n: number) => n.toLocaleString(isEn ? 'en-US' : 'de-DE');
 /** Statistik über abgeschlossene Partien. Reine Funktionen, keine Oberfläche. */
 
 export interface HistResult { playerId: string; total: number; place: number; extra?: Record<string, number | boolean> }
@@ -128,15 +129,19 @@ export function seriesTable(list: HistGame[], pts: number[], sort: SeriesSort = 
   return rows.sort((a, b) => Number(!!a.short) - Number(!!b.short) || val(b) - val(a) || b.points - a.points || b.played - a.played);
 }
 
-/** Punkteverlauf einer Serie: Platzpunkte je Spieler als laufende Summe über die Partien (zeitlich), wer fehlt, bleibt stehen */
-export function seriesRace(list: HistGame[], pts: number[]): Record<string, number[]> | null {
+/**
+ * Verlauf einer Serie nach dem Wert der Tabelle: nach jeder Partie (zeitlich) der Stand aller Teilnehmer.
+ * Platzpunkte beginnen bei 0 (Start), wer fehlt, bleibt stehen. Leistung, Schnitt und Quote erst ab der ersten eigenen Partie (davor NaN).
+ */
+export function seriesRace(list: HistGame[], pts: number[], sort: SeriesSort = 'points', o: SeriesOpts = {}): Record<string, number[]> | null {
   const sorted = [...list].sort((a, b) => a.finishedAt.localeCompare(b.finishedAt));
   if (sorted.length < 2) return null;
   const ids = [...new Set(sorted.flatMap(g => g.results.map(r => r.playerId)))];
-  const lines: Record<string, number[]> = Object.fromEntries(ids.map(id => [id, [0]]));
-  for (const g of sorted) for (const id of ids) {
-    const r = g.results.find(x => x.playerId === id), a = lines[id];
-    a.push(a[a.length - 1] + (r ? placePoints(r.place, pts) : 0));
+  const start = sort === 'points';
+  const lines: Record<string, number[]> = Object.fromEntries(ids.map(id => [id, start ? [0] : []]));
+  for (let k = 1; k <= sorted.length; k++) {
+    const rows = new Map(seriesTable(sorted.slice(0, k), pts, sort, o).map(r => [r.playerId, r]));
+    for (const id of ids) { const r = rows.get(id); lines[id].push(r ? r[sort] : start ? 0 : NaN); }
   }
   return lines;
 }
@@ -292,7 +297,7 @@ export function seriesAwards(list: HistGame[]): Award[] {
 // ---------------------------------------------------------------- Rekorde je Spiel
 
 export interface GameRecord {
-  key: 'best' | 'margin' | 'long' | 'short' | 'avg' | 'rate';
+  key: 'best' | 'margin' | 'long' | 'short' | 'avg' | 'rate' | 'target';
   label: string; n: number; unit: string;
   who: string[];
   /** Partie, in der der Rekord fiel */
@@ -349,6 +354,15 @@ export function gameRecords(list: HistGame[], opts: RecordOpts): GameRecord[] {
     const rate = pickResult((r, rn) => (r.extra?.wins === undefined ? null : Math.round((Number(r.extra.wins) / rn) * 100)), (a, b) => a > b);
     if (rate && rate.n > 0) out.push({ key: 'rate', label: tr('Höchste Siegquote', 'Best win rate'), n: rate.n, unit: '%', who: rate.who, gameId: rate.g.id });
   }
+  // Spiele mit Ziel (Uno 500, Binokel 1000 …): wer es in den wenigsten Runden schafft, je Zielwert der letzten Partie
+  const tgt = (g: HistGame) => Number(g.results[0]?.extra?.tgt || 0);
+  const lastTgt = [...games].reverse().map(tgt).find(v => v > 0);
+  if (opts.win === 'high' && lastTgt) {
+    const games0 = games.filter(g => tgt(g) === lastTgt && g.results.some(r => r.place === 1 && r.total >= lastTgt));
+    let fast: { n: number; g: HistGame } | null = null;
+    for (const g of games0) { const v = rn(g); if (v !== null && (!fast || v < fast.n)) fast = { n: v, g }; }
+    if (fast) out.push({ key: 'target', label: tr(`Am schnellsten auf ${fmtN(lastTgt)}`, `Fastest to ${fmtN(lastTgt)}`), n: fast.n, unit: fast.n === 1 ? tr('Runde', 'round') : tr('Runden', 'rounds'), who: winners(fast.g), gameId: fast.g.id });
+  }
   if (!opts.points) {
     const short = pick(rn, (a, b) => a < b);
     if (short && short.g !== long?.g) out.push({ key: 'short', label: tr('Schnellster Sieg', 'Fastest win'), n: short.n, unit: short.n === 1 ? tr('Runde', 'round') : tr('Runden', 'rounds'), who: winners(short.g), gameId: short.g.id });
@@ -366,34 +380,20 @@ export function newRecords(before: HistGame[], cur: HistGame, opts: RecordOpts):
 
 export interface PlayerTitle { title: string; reason: string; weight: number }
 
-/** Zahl aus Text, stabil: so bekommt jeder Spieler je Spiel immer dieselbe Variante */
-const hashOf = (s: string) => [...s].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7);
 
 /**
  * Titel aus der Statistik, dezent und abwechslungsreich: je Spiel, in dem jemand die meisten Siege hat
  * (mindestens zwei, bei mindestens drei Partien), ein Titel aus einer kleinen Auswahl; dazu Pechvogel-Titel
  * und besondere Titel aus Spielwerten (Kniffel, Präsident, Ansagen, Schwimmen). Sortiert nach Gewicht.
  */
-export function playerTitles(list: HistGame[], pid: string, names: Record<string, string>): PlayerTitle[] {
+export function playerTitles(list: HistGame[], pid: string, _names?: Record<string, string>): PlayerTitle[] {
   const out: PlayerTitle[] = [];
   const keys = [...new Set(list.map(g => g.key))];
-  const WIN = isEn ? ['{g} Ace', '{g} Pro', 'Terror of the {g} table', '{g} Legend'] : ['{g}-Ass', '{g}-Profi', 'Schrecken am {g}-Tisch', '{g}-Legende'];
-  const LOSE = isEn ? ['{g} Jinx', '{g} Consolation Prize', 'Paying Dues at {g}'] : ['{g}-Pechvogel', '{g}-Trostpreis', 'Lehrgeld bei {g}'];
   for (const key of keys) {
     const games = list.filter(g => g.key === key && g.results.length > 1);
     if (games.length < 3 || !games.some(g => resultOf(g, pid))) continue;
-    const name = names[key] ?? games[0].name;
     const ids = [...new Set(games.flatMap(g => g.results.map(r => r.playerId)))];
-    const count = (id: string, f: (g: HistGame, id: string) => boolean) => games.filter(g => resultOf(g, id) && f(g, id)).length;
     const top = (f: (id: string) => number, min: number) => { const v = f(pid); return v >= min && ids.every(o => o === pid || f(o) < v) ? v : 0; };
-    const h = hashOf(pid + key);
-    const wins = top(id => count(id, isWin), 2);
-    if (wins) {
-      const pool = wins >= 10 ? WIN : WIN.slice(0, 3);
-      out.push({ title: pool[h % pool.length].replace('{g}', name), reason: tr(`${wins} Siege bei ${name}`, `${wins} wins at ${name}`), weight: 10 + wins });
-    }
-    const lasts = top(id => count(id, (g, x) => { const r = resultOf(g, x)!; return r.place > 1 && r.place === Math.max(...g.results.map(y => y.place)); }), 3);
-    if (lasts) out.push({ title: LOSE[h % LOSE.length].replace('{g}', name), reason: tr(`${lasts}× Letzter bei ${name}`, `${lasts}× last at ${name}`), weight: lasts });
     // Besondere Titel aus Spielwerten
     const sum = (id: string, k: string) => games.reduce((a, g) => a + Number(resultOf(g, id)?.extra?.[k] || 0), 0);
     const special: [string, string, (n: number) => string, number][] = [
@@ -401,10 +401,6 @@ export function playerTitles(list: HistGame[], pid: string, names: Record<string
       ['swum', tr('Dauerschwimmer', 'Lifelong Swimmer'), n => tr(`${n}× geschwommen`, `${n}× swimming`), 3], ['schock', tr('Schock-Magnet', 'Schock Magnet'), n => tr(`${n}× Schock aus kassiert`, `${n}× hit by Schock out`), 2]
     ];
     for (const [k, t, r, min] of special) { const v = top(id => sum(id, k), min); if (v) out.push({ title: t, reason: r(v), weight: 5 + v }); }
-    if (key === 'wizard') {
-      const rate = (id: string) => { const b = bidHits(games, id); return b.rounds >= 20 ? b.rate : 0; };
-      const v = top(rate, 40); if (v) out.push({ title: tr('Hellseher', 'Mind Reader'), reason: tr(`${v} % Ansagen getroffen`, `${v}% of bids made`), weight: 8 });
-    }
   }
   // Über alle Spiele: wer am meisten mitspielt
   const ids = [...new Set(list.flatMap(g => g.results.map(r => r.playerId)))];

@@ -15,12 +15,17 @@ Wird am Ende jeder Arbeitseinheit aktualisiert. Stand: 14.12.2026 (Version 1.0.0
   Serie mit Spielplan bleibt eine offene Serie: Tabelle, Spiele und Partien aller Partien wie sonst, die Duelle stehen darunter mit eigener „Tabelle der Duelle“; Platzpunkte auch dort einstellbar.
   Duelle zeigen den Sieger deutlich: grün hinterlegt mit Krone, Ergebnis 1:0 in der Mitte. Allrounder zeigt „3 von 5 Spielen“.
 - **Serienseite (17.12.):** Titelbild über die volle Breite wie auf der Spielseite, Zurück und Zahnrad liegen darauf. Titelseiten zugeklappt (antippen öffnet).
-  Neu: Punkteverlauf (Platzpunkte als laufende Summe je Partie) unter der Tabelle, beim Turnier unter dem Endstand (`seriesRace`, `RaceLines`).
+  Neu: Verlauf (anfangs Platzpunkte als laufende Summe je Partie) unter der Tabelle, beim Turnier unter dem Endstand (`seriesRace`, `RaceLines`).
   Neues Siegerbild für Serie und Turnier: Profilbild oder Anfangsbuchstabe mit Krone vor flachen Formen (`seriesChampScene`).
   Pechvogel zählt jetzt Partien ohne Sieg; Siege in Folge brechen ab, wenn jemand bei einer Partie fehlt.
 - **Liga überwiegend von Hand entschieden:** keine Titelseite und keine Stars aus den App-Partien (`mostlyByHand`).
 - **Feedback-Knopf entfernt**, kommt mit der Community zurück.
-- **Konzept Klassen und Spiel-Auszeichnungen:** `docs/KONZEPT-STUFEN.md`, wartet auf Freigabe.
+- **Klassen und Spiel-Auszeichnungen (17.12.):** zehn Klassen und Bronze, Silber, Gold je Spiel im Profil, Pech in zwei Stufen, Chic „Eiskalt“ (`docs/STUFEN.md`).
+  Kennzahlen je Ergebnis neu in `src/game/extras.ts`, ältere Partien werden beim Start einmal nachgerechnet. Titel nach Zahl der Siege entfallen.
+  Rekord „Am schnellsten auf 500“ für Uno und Binokel mit Ziel.
+- **Liga-Duelle:** Sieger nur grün hinterlegt, die Krone hat nur der Tabellenführer.
+- **Verlauf in der Serie** folgt der Tabellenwertung (Leistung, Platzpunkte, Schnitt, Quote).
+- **Formen ruhiger:** Hintergrund mit wenigen großen Formen, zwei Punkterastern und einem großen Spielmotiv statt verstreuter Sticker; Siegerbild ohne Konfetti, mit Lichthof.
 - Neuerungen-Text: „Die App bleibt beim Wischen über den Rand ruhiger stehen.“ / „The app stays put when you swipe past the edge.“
 
 ## Vorgemerkt für spätere Updates

@@ -11,9 +11,10 @@ import { eventsOf, inEvent, type HistGame, type SeriesSort, type TimeFilter } fr
 import { configOf, copyAsOwn, defaultFreeConfig, makeFreeTemplate, updateFreeTemplate, type FreeConfig } from './game/templates';
 import { realClock, type Clock } from './lib/id';
 import { gameDef } from './game/games';
+import { EXTRA_VERSION, resultExtras } from './game/extras';
 import { PLAYER_COLORS, pastel } from './lib/color';
 import {
-  isRanks, needsPages, rankIn, setOrder, setEnd, isDoubled, forbiddenBid, restScores, enderOf, skatScores, SKAT_GAMES, dealScores, bockLeft, dealerOf, sendOut, chicLoss, blockEntry, catChoices, gebotOf, zeroWins, roundWins, playedRounds, bidTurn, isTable, isLives, loseLife, fire, giveTokens, schockOut, returnTokens, tokenState, lifeState, moveSeat, createTeamGame, membersOf, playsIn, isTeamGame, notesOf, noteKey, isNoteField, setNotes, upperSum, bidPhase, fieldsOf, hasFields, isSplit, fieldLabel, restOf, addRound, addCategory, isCats, phaseIn, hasPhases, removeCategory, setPhase, anyScore, ranking, createGame, isResultOnly, sheetOf, fieldOf, inputOrder, isBids, setField, defaultRef, finish, liveRounds, nextStep, restore, roundFull, roundNumber, scoreOf, seated, setScore, setWin,
+  isRanks, needsPages, rankIn, setOrder, setEnd, isDoubled, forbiddenBid, restScores, enderOf, skatScores, SKAT_GAMES, dealScores, bockLeft, dealerOf, sendOut, chicLoss, blockEntry, catChoices, gebotOf, zeroWins, bidTurn, isTable, isLives, loseLife, fire, giveTokens, schockOut, returnTokens, tokenState, lifeState, moveSeat, createTeamGame, membersOf, playsIn, isTeamGame, isNoteField, setNotes, bidPhase, fieldsOf, hasFields, isSplit, fieldLabel, restOf, addRound, addCategory, isCats, phaseIn, hasPhases, removeCategory, setPhase, anyScore, ranking, createGame, isResultOnly, sheetOf, fieldOf, inputOrder, isBids, setField, defaultRef, finish, liveRounds, nextStep, restore, roundFull, roundNumber, scoreOf, seated, setScore, setWin,
   type BidField, type GameState, type RoundRef
 } from './game/engine';
 import type { Repo } from './db';
@@ -312,6 +313,8 @@ export function createStore(repo: Repo, clock: Clock = realClock, prefs: Prefs =
         // Nach einem Update mitten in einer Partie gleich wieder in die Partie (main.tsx setzt die Marke vor dem Neuladen)
         let back = false; try { back = sessionStorage.getItem('pz:resumeGame') === '1'; sessionStorage.removeItem('pz:resumeGame'); } catch { /* egal */ }
         set({ ready: true, players, game: g, parked, templates, history: named(history, templates), events, goneKeys, formerPlayers, tallies, favs: prefs.getFavs?.() ?? [], pages: prefs.getPages?.() ?? false, ...(back && g ? { screen: 'game' as const } : {}) });
+        // Kennzahlen älterer Partien (für Auszeichnungen) einmalig nachrechnen
+        repo.refreshExtras?.(resultExtras, EXTRA_VERSION).then(async n => { if (n) set({ history: named(await repo.loadHistory(), state.templates) }); }).catch(() => undefined);
       } catch {
         set({ ready: true });
         toast(tr('Gerätespeicher nicht verfügbar, Daten gehen beim Schließen verloren', 'Device storage unavailable, data will be lost when closing'));
@@ -1179,38 +1182,9 @@ export function createStore(repo: Repo, clock: Clock = realClock, prefs: Prefs =
       const t = clock.now(), rk = ranking(f);
       if (anyScore(f)) {
         // Teampartie: jedes Mitglied bekommt Platz, Punkte und Kennzahlen seines Teams
-        const rn = playedRounds(f);
+        const ex = resultExtras(f);
         const results: Result[] = rk.flatMap(x => {
-          let extra: Result['extra'];
-          if (isCats(f)) {
-            const k = liveRounds(f).filter(r => r.cat?.fixed === 50 && scoreOf(f, r.id, x.player.id) === 50).length;
-            extra = { kniffel: k, bonus: upperSum(f, x.player.id).bonus > 0 ? 1 : 0 };
-          }
-          const notes = notesOf(f);
-          if (notes.length) {
-            extra = { ...extra };
-            for (const n of notes) extra[noteKey(n)] = liveRounds(f).reduce((a, r) => a + (fieldOf(f, r.id, x.player.id, noteKey(n)) ?? 0), 0);
-          }
-          if (isRanks(f)) {
-            // Rollen-Statistik: wie oft Präsident und Arschloch, längste Präsidenten-Serie
-            const n = seated(f).length, ranks = liveRounds(f).map(r => rankIn(f, r.id, x.player.id));
-            let streak = 0, best = 0;
-            for (const rk2 of ranks) { streak = rk2 === 1 ? streak + 1 : 0; best = Math.max(best, streak); }
-            extra = { ...extra, praes: ranks.filter(v => v === 1).length, arsch: ranks.filter(v => v === n).length, praesStreak: best };
-          }
-          if (isTable(f)) {
-            // Schwimmen: geschwommen und Leben übrig; Schocken: verlorene Hälften und Schock aus
-            if (isLives(f)) { const ls = lifeState(f); extra = { ...extra, left: Math.max(0, ls.left[x.player.id]), swum: ls.left[x.player.id] <= 0 ? 1 : 0 }; }
-            else { const ts = tokenState(f); extra = { ...extra, halves: ts.halves[x.player.id], schock: ts.schock[x.player.id] }; }
-          }
-          if (isBids(f)) {
-            const rounds = liveRounds(f).filter(r => fieldOf(f, r.id, x.player.id, 'tricks') !== null);
-            extra = { ...extra, rounds: rounds.length, hits: rounds.filter(r => fieldOf(f, r.id, x.player.id, 'bid') === fieldOf(f, r.id, x.player.id, 'tricks')).length };
-          }
-          // Rommé: gewonnene Runden (0 geschrieben) für die Siegquote
-          if (zeroWins(f)) extra = { ...extra, wins: roundWins(f, x.player.id) };
-          // Rundenzahl für Rekorde (längste Partie); bei reinen Endwertungen ohne Bedeutung
-          if (rn) extra = { ...extra, rn };
+          const extra: Result['extra'] = ex[x.player.id];
           return membersOf(f, x.player.id).map(pid => ({ id: clock.uid(), createdAt: t, updatedAt: t, gameId: f.game.id, playerId: pid, total: x.total, place: x.place, ...(extra ? { extra: { ...extra, ...(isTeamGame(f) ? { team: 1 } : {}) } } : isTeamGame(f) ? { extra: { team: 1 } } : {}) }));
         });
         repo.saveResults(results).catch(() => toast(tr('Speichern auf dem Gerät nicht möglich', 'Could not save on this device')));

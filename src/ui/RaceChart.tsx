@@ -29,24 +29,27 @@ export function RaceChart({ g }: { g: GameState }) {
 }
 
 /** Linienbild für beliebige laufende Summen: Spielrunden oder Partien einer Serie */
-export function RaceLines({ lines, kind, players, winners, title, first, step, id = 'race-chart' }: {
+export function RaceLines({ lines, kind, players, winners, title, first, last, step, id = 'race-chart', fmtV, free, tipFrom = 1 }: {
   lines: Record<string, number[]>; kind: 'points' | 'phases'; players: Pl[]; winners: Set<string>;
-  title: string; first: string; step: (k: number) => string; id?: string;
+  title: string; first: string; last?: string; step: (k: number) => string; id?: string;
+  /** eigene Zahlendarstellung; free: Achse ohne Null (Leistung, Schnitt); NaN = noch nicht dabei */
+  fmtV?: (v: number) => string; free?: boolean; tipFrom?: number;
 }) {
   const [hover, setHover] = useState<number | null>(null);
   const n = Math.max(...Object.values(lines).map(a => a.length)) - 1;
-  const vals = Object.values(lines).flat();
-  const lo = kind === 'phases' ? 0 : Math.min(0, ...vals), hi = kind === 'phases' ? Math.max(1, ...vals) : Math.max(1, ...vals);
+  const vals = Object.values(lines).flat().filter(Number.isFinite);
+  const vMin = Math.min(...vals), vMax = Math.max(...vals), pad = (vMax - vMin) * 0.08 || 0.1;
+  const lo = kind === 'phases' ? 0 : free ? vMin - pad : Math.min(0, ...vals), hi = kind === 'phases' ? Math.max(1, ...vals) : free ? vMax + pad : Math.max(1, ...vals);
   const W = 340, H = 176, padL = 8, padR = 74, padT = 24, padB = 22;
   const x = (k: number) => padL + (k / n) * (W - padL - padR);
   const y = (v: number) => padT + (1 - (v - lo) / (hi - lo || 1)) * (H - padT - padB);
   // Phasen als Treppe, Punkte als Linie
-  const path = (a: number[]) => a.map((v, k) => kind === 'phases' && k
+  const path = (a: number[]) => { const k1 = a.findIndex(Number.isFinite); return a.map((v, k) => !Number.isFinite(v) ? '' : kind === 'phases' && k > k1
     ? `H${x(k).toFixed(1)}V${y(v).toFixed(1)}`
-    : `${k ? 'L' : 'M'}${x(k).toFixed(1)} ${y(v).toFixed(1)}`).join('');
-  const lab = (v: number) => (kind === 'phases' ? `${v}` : fmt(v));
+    : `${k > k1 ? 'L' : 'M'}${x(k).toFixed(1)} ${y(v).toFixed(1)}`).join(''); };
+  const lab = (v: number) => (fmtV ? fmtV(v) : kind === 'phases' ? `${v}` : fmt(v));
   // Namen am Linienende, ohne Überlappung
-  const ends = players.map(p => ({ p, v: lines[p.id][n], ly: y(lines[p.id][n]) })).sort((a, b) => a.ly - b.ly);
+  const ends = players.filter(p => Number.isFinite(lines[p.id][n])).map(p => ({ p, v: lines[p.id][n], ly: y(lines[p.id][n]) })).sort((a, b) => a.ly - b.ly);
   for (let i = 1; i < ends.length; i++) ends[i].ly = Math.max(ends[i].ly, ends[i - 1].ly + 14);
   const over = ends.length ? ends[ends.length - 1].ly - (H - padB + 4) : 0;
   if (over > 0) for (const e of ends) e.ly -= over;
@@ -56,7 +59,7 @@ export function RaceLines({ lines, kind, players, winners, title, first, step, i
     const b = e.currentTarget.getBoundingClientRect(), px = ((e.clientX - b.left) / b.width) * W;
     setHover(Math.max(0, Math.min(n, Math.round(((px - padL) / (W - padL - padR)) * n))));
   };
-  const summary = players.map(p => `${p.name} ${lines[p.id].slice(1).map(lab).join(', ')}`).join('; ');
+  const summary = players.map(p => `${p.name} ${lines[p.id].slice(tipFrom).filter(Number.isFinite).map(lab).join(', ')}`).join('; ');
   return (
     <div className="race" id={id}>
       <div className="eyebrow">{title}</div>
@@ -64,23 +67,23 @@ export function RaceLines({ lines, kind, players, winners, title, first, step, i
         onPointerDown={pick} onPointerMove={e => e.buttons || e.pointerType === 'mouse' ? pick(e) : undefined} onPointerLeave={() => setHover(null)}>
         <line className="base" x1={padL} x2={W - padR} y1={y(lo)} y2={y(lo)} />
         <line className="grid" x1={padL} x2={W - padR} y1={y(hi)} y2={y(hi)} />
-        <text className="ax" x={padL} y={y(hi) - 4}>{kind === 'phases' ? tr(`Phase ${hi}`, `Phase ${hi}`) : fmt(hi)}</text>
+        <text className="ax" x={padL} y={y(hi) - 4}>{kind === 'phases' ? tr(`Phase ${hi}`, `Phase ${hi}`) : free ? lab(vMax) : fmt(hi)}</text>
         {zero !== null && <line className="grid" x1={padL} x2={W - padR} y1={zero} y2={zero} />}
         <text className="ax" x={padL} y={H - 6}>{first}</text>
-        <text className="ax" x={W - padR} y={H - 6} textAnchor="end">{n}</text>
+        <text className="ax" x={W - padR} y={H - 6} textAnchor="end">{last ?? n}</text>
         {hover !== null && <line className="cross" x1={x(hover)} x2={x(hover)} y1={padT - 4} y2={H - padB} />}
         {[...players].sort((a, b) => Number(winners.has(a.id)) - Number(winners.has(b.id))).map(p => (
           <path key={p.id} className={'ln' + (winners.has(p.id) ? ' win' : '')} d={path(lines[p.id])} style={{ stroke: p.color }} />
         ))}
-        {players.map(p => <circle key={p.id} className="end" cx={x(k0)} cy={y(lines[p.id][k0])} r="4" style={{ fill: p.color }} />)}
+        {players.filter(p => Number.isFinite(lines[p.id][k0])).map(p => <circle key={p.id} className="end" cx={x(k0)} cy={y(lines[p.id][k0])} r="4" style={{ fill: p.color }} />)}
         {hover === null && ends.map(({ p, v, ly }) => (
           <text key={p.id} className={'nm' + (winners.has(p.id) ? ' win' : '')} x={x(n) + 9} y={ly + 4.5}>{p.name.length > 7 ? p.name.slice(0, 6) + '…' : p.name} <tspan className="v">{lab(v)}</tspan></text>
         ))}
       </svg>
-      {hover !== null && hover > 0 && (
+      {hover !== null && hover >= tipFrom && (
         <div className="race-tip" id={id === 'race-chart' ? 'race-tip' : id + '-tip'}>
           <b>{step(hover)}</b>
-          {[...players].sort((a, b) => lines[b.id][hover] - lines[a.id][hover]).map(p => (
+          {players.filter(p => Number.isFinite(lines[p.id][hover])).sort((a, b) => lines[b.id][hover] - lines[a.id][hover]).map(p => (
             <span key={p.id}><i style={{ background: p.color }} />{p.name} {lab(lines[p.id][hover])}</span>
           ))}
         </div>

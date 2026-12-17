@@ -167,6 +167,10 @@ describe('Punkteverlauf einer Serie', () => {
     expect(r.c).toEqual([0, 0, 3]);
   });
   it('erst ab zwei Partien', () => expect(seriesRace([g('1', '2026-01-01', [['a', 1]])], DEFAULT_POINTS)).toBeNull());
+  it('Leistung erst ab der ersten eigenen Partie', () => {
+    const r = seriesRace([g('1', '2026-01-01', [['a', 1], ['b', 2]]), g('2', '2026-01-02', [['a', 2], ['c', 1]])], DEFAULT_POINTS, 'perf')!;
+    expect(r.a).toHaveLength(2); expect(r.c[0]).toBeNaN(); expect(Number.isFinite(r.c[1])).toBe(true);
+  });
 });
 
 describe('Passende Serie', () => {
@@ -248,13 +252,10 @@ describe('Rekorde und Titel', () => {
     expect(newRecords(list, cur, { win: 'high', points: true }).map(r => r.key)).toEqual(['best']);
     expect(newRecords([], cur, { win: 'high', points: true })).toEqual([]);
   });
-  it('Titel: meiste Siege in einem Spiel, stabil je Spieler', () => {
-    const t = playerTitles(list, 'a', { kniffel: 'Kniffel' });
-    expect(t[0].reason).toBe('2 Siege bei Kniffel');
-    expect(t[0].title).toMatch(/Kniffel/);
-    expect(playerTitles(list, 'a', { kniffel: 'Kniffel' })[0].title).toBe(t[0].title);
-    expect(playerTitles(list, 'b', { kniffel: 'Kniffel' })).toEqual([]);
+  it('Titel: keine Titel nur für viele Siege', () => {
+    expect(playerTitles(list, 'a', { kniffel: 'Kniffel' }).some(t => /Siege/.test(t.reason))).toBe(false);
   });
+
 });
 
 describe('Hauptrivale', () => {

@@ -610,3 +610,14 @@ Siege in Folge zählen über alle Partien der Serie: fehlt jemand bei einer Part
 
 ## Liga von Hand (17.12.2026)
 Ist die Mehrheit der gespielten Duelle von Hand eingetragen, entstehen keine Titelseiten und Stars aus den App-Partien dieser Serie, weil sie den Stand nicht abbilden.
+
+## Klassen und Stufen statt Sieg-Titel (17.12.2026)
+Reiz zum Sammeln kommt aus Leistung: zehn Klassen aus Erfahrung (Partien und geschlagene Mitspieler) und Bronze, Silber, Gold je Spiel.
+Titel nur für viele Siege entfallen. Kennzahlen werden beim Beenden gespeichert und für ältere Partien einmal nachgerechnet.
+Pech gibt es in zwei Stufen, damit auch schlechte Abende eine Geschichte haben. Einzelheiten in `docs/STUFEN.md`.
+
+## Gestaltet statt verspielt (17.12.2026)
+Formen wirken wie gestaltet: wenige große Flächen, an Rändern verankert, Punkteraster, ein Motiv. Kein Konfetti, keine verstreuten Sticker.
+
+## Krone nur für die Spitze (17.12.2026)
+In Liga-Duellen ist der Sieger grün hinterlegt; die Krone trägt nur der Führende der Tabelle.

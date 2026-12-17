@@ -13,6 +13,7 @@ import { GameIcon } from './GamePage';
 import { Crown, IconBack } from './icons';
 import { dateShort, fmtPerf, iconFor, playerOf } from './lookup';
 import { GameDetail } from './History';
+import { ClassBadge, Medals } from './Medals';
 
 const css = (v: Record<string, string>) => v as React.CSSProperties;
 const same = (a: TimeFilter, b: TimeFilter) => JSON.stringify(a) === JSON.stringify(b);
@@ -62,7 +63,7 @@ export function Profile() {
         <div className="gutter pf-body">
           <div className="pf-hero">
             <Avatar p={me} big />
-            <div className="pf-id"><h1 id="pf-name">{me.name}</h1>{!mine.length && <small>{tr('Noch keine Partie', 'No games yet')}</small>}</div>
+            <div className="pf-id"><h1 id="pf-name">{me.name}</h1>{mine.length ? <ClassBadge list={mine} pid={profile.id} /> : <small>{tr('Noch keine Partie', 'No games yet')}</small>}</div>
             {titles.length > 0 && <button className="pf-awards" id="pf-awards" aria-expanded={why} onClick={() => setWhy(!why)}>
               {titles.slice(0, 3).map((t, i) => <span key={t.title}><i className={'aw aw' + i} />{t.title}</span>)}
             </button>}
@@ -99,6 +100,7 @@ export function Profile() {
               </div>
             )}
             {profile.key === null && <TournamentRecord pid={profile.id} />}
+            <Medals list={mine} pid={profile.id} only={profile.key} onGame={id => setShown({ pid: profile.id, id })} />
             {top.length > 0 && (
               <div className="group"><div className="eyebrow">{tr('Beste Spiele', 'Top games')}</div>
                 <div className="list" id="pf-top">

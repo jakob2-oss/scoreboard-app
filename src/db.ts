@@ -64,6 +64,8 @@ export interface Repo {
   deleteGame(gameId: string, at: string): Promise<void>;
   /** Strichlisten (ohne gelöschte) */
   loadTallies?(): Promise<Tally[]>;
+  /** Kennzahlen älterer Ergebnisse nachberechnen (fehlt die aktuelle Version). Liefert die Zahl geänderter Partien. */
+  refreshExtras?(compute: (s: GameState) => Record<string, Record<string, number | boolean>>, version: number): Promise<number>;
   saveTally?(t: Tally): Promise<void>;
 }
 
@@ -146,6 +148,30 @@ export function createRepo(db: PzDb): Repo {
           : players.filter((p): p is Player => !!p);
         return { game, rounds, entries, players: seated };
       }));
+    },
+    async refreshExtras(compute, version) {
+      const games = (await db.games.where('status').equals('finished').toArray()).filter(g => !g.deletedAt);
+      const results = (await db.results.toArray()).filter(r => !r.deletedAt);
+      let n = 0;
+      for (const game of games) {
+        const mine = results.filter(r => r.gameId === game.id);
+        if (!mine.length || mine.every(r => r.extra?.v === version)) continue;
+        try {
+          const [rounds, entries, players] = await Promise.all([
+            db.rounds.where('gameId').equals(game.id).toArray(),
+            db.entries.where('gameId').equals(game.id).toArray(),
+            db.players.bulkGet(game.seats.map(s => s.playerId))
+          ]);
+          const seated = game.teams?.length
+            ? game.teams.map(x => ({ id: x.id, name: x.name, color: x.color, createdAt: game.createdAt, updatedAt: game.updatedAt }))
+            : players.filter((p): p is Player => !!p);
+          const ex = compute({ game, rounds, entries, players: seated });
+          const seatOf = (pid: string) => game.teams?.find(x => x.members.includes(pid))?.id ?? pid;
+          const next = mine.map(r => { const e = ex[seatOf(r.playerId)]; return e ? { ...r, extra: { ...(r.extra ?? {}), ...e, ...(game.teams?.length ? { team: 1 } : {}) } } : r; });
+          await db.results.bulkPut(next); n++;
+        } catch { /* Partie bleibt wie sie ist */ }
+      }
+      return n;
     },
     async loadRunningGame() { return (await this.loadRunningGames())[0] ?? null; },
     /** Speichert den kompletten Stand einer Partie. Gelöschtes bleibt als Markierung erhalten. */
