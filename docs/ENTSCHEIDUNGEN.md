@@ -588,3 +588,9 @@ Ohne Rivalen steht gleich die Auswahl da. Der Ring der Spiele nutzt eine feste, 
 - Eine Taste, die einen Spieler fertig macht („Raus“), springt gleich weiter. Tasten mit Werten, die noch verändert werden (Null 23 bei Skat, dann „Verloren“), springen nicht.
 - Wizard hält nach den Ansagen an: Während gespielt wird, steht der Block mit den Ansagen offen.
 - Turnier und Liga bieten das zuletzt in der Serie gespielte Spiel als Hauptknopf an; ein festes Turnierspiel geht vor.
+
+## Ziel nach dem App-Store-Start (17.12.2026)
+- Oina no? soll gezielt auch Fremde erreichen, mit wenig Geld: Weitersagen, Sticker, Instagram, Gemeinschaften.
+- Die App selbst ist das wichtigste Werbemittel: geteilte Bilder und der Tisch führen zur App.
+- Keine bezahlte Werbung, kein Tracking, keine Werbung in der App. Gemessen wird über Kampagnen-Links in App Store Connect.
+- Konto und Freunde erst, wenn die App spürbar genutzt wird. Plan in `docs/ROADMAP.md`.

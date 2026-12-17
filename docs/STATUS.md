@@ -196,19 +196,7 @@ Wird am Ende jeder Arbeitseinheit aktualisiert. Stand: 14.12.2026 (Version 1.0.0
   Vergleichen und Wechseln, Strichlisten und letzte Partien unten.
 
 ## Als Nächstes
-**Konto und Freunde:** Konzept mit Entwürfen in `docs/KONTO.md`, vorgemerkt für den nächsten Schritt nach 1.0.
-Die Vorstufe ohne Server ist gebaut (0.11.0): Fotos, Bearbeiten-Seite, „Dein Profil“.
-
-**Siehe `docs/BACKLOG.md`** (vollständiges Feedback vom 12.11.2026, nach Priorität geordnet).
-
-1. **Paket 2d: Kniffel** (`scoring: 'categories'`, Bonus 35 ab 63) und **Phase 10** (Haken je Runde,
-   Rang erst nach Phase). Vorlagen im Prototyp (`DICE`, `phaseCard`).
-2. **Spezialregeln im freien Spiel** (von Jakob vorgemerkt): eigene Sektion in der Konfiguration.
-   Erste Regel: **Notizfelder** je Runde und Spieler, die rechts neben dem Punktwert stehen
-   (wie die Ansage bei Wizard, aber ohne Verrechnung). Idee: `params.notes: [{ key, label }]`,
-   Werte im Eintrag unter `values.notes`.
-3. **Paket 3: Historie & Statistik**: Profile, Filter, Direktvergleich, Beispieldaten, JSON-Backup.
-4. Später: Skat, Doppelkopf, Arschloch (Rang pro Runde), dann Accounts & Sync (Phase 4).
+Siehe **`docs/ROADMAP.md`** (Fahrplan nach dem App-Store-Start, Stand 17.12.2026). Ideen und Feedback in `docs/BACKLOG.md`, Konto und Freunde in `docs/KONTO.md`.
 
 ## Offene Punkte
 - Bei „Nur das Ergebnis“ steht auf der Spielerseite noch „Punkte“ in der Karte, auch wenn ein Platz eingetragen wird.
