@@ -1,5 +1,5 @@
 /**
- * Gold-Abzeichen je Spiel: eine eigene, weich geformte Fläche mit hellem Feld und in der Mitte das Zeichen
+ * Abzeichen je Spiel (Gold, Silber, Bronze): eine eigene, weich geformte Fläche mit hellem Feld und in der Mitte das Zeichen
  * des Spiels. Nur Flächen, keine Konturen. Koordinaten in -20..20.
  */
 const GOLD = '#f0b13e', LIGHT = '#f8d27a', INK = '#8a5a14';
@@ -62,7 +62,15 @@ function blob(key: string, R: number): string {
   return d + 'Z';
 }
 
-export function goldEmblem(key: string): string {
-  const k = SIGNS[key] ? key : 'star';
-  return `<path d="${blob(k, 16.5)}" fill="${GOLD}"/><path d="${blob(k, 13)}" fill="${LIGHT}"/>${SIGNS[k]}`;
+/** Farben je Stufe: Fläche, helles Feld, Zeichen */
+const TONES: Record<string, [string, string, string]> = {
+  gold: [GOLD, LIGHT, INK], silber: ['#aab2c6', '#dde1ea', '#4f5872'], bronze: ['#c98a5a', '#ecc3a0', '#6b3f1f']
+};
+
+/** Abzeichen einer Stufe: gleiche Form und gleiches Zeichen je Spiel, Gold, Silber und Bronze unterscheiden sich in der Farbe */
+export function emblem(key: string, tier: string): string {
+  const k = SIGNS[key] ? key : 'star', [base, light, ink] = TONES[tier] ?? TONES.gold;
+  return `<path d="${blob(k, 16.5)}" fill="${base}"/><path d="${blob(k, 13)}" fill="${light}"/>${SIGNS[k]}`
+    .split(`fill="${LIGHT}"`).join(`fill="${light}"`).split(`fill="${INK}"`).join(`fill="${ink}"`);
 }
+export const goldEmblem = (key: string) => emblem(key, 'gold');

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { createPortal } from 'react-dom';
-import { goldEmblem } from './emblems';
+import { emblem } from './emblems';
 import { plural, tr } from '../i18n';
 import { gameMedals, playerClass, type Step } from '../game/awards';
 import type { HistGame, PlayerTitle } from '../game/stats';
@@ -26,9 +26,9 @@ export function ClassBadge({ list, pid }: { list: HistGame[]; pid: string }) {
   );
 }
 
-/** Münze einer Stufe; Gold ist ein eigenes Abzeichen je Spiel */
+/** Münze einer Stufe; Gold, Silber und Bronze sind eigene Abzeichen je Spiel */
 function Coin({ cls, game }: { cls: string; game?: string }) {
-  if (cls === 'gold' && game) return <svg className="md-coin md-emblem" viewBox="-22 -22 44 44" aria-hidden="true" dangerouslySetInnerHTML={{ __html: goldEmblem(game) }} />;
+  if (game && TIERS.includes(cls)) return <svg className="md-coin md-emblem" viewBox="-22 -22 44 44" aria-hidden="true" dangerouslySetInnerHTML={{ __html: emblem(game, cls) }} />;
   return <i className={'md-coin ' + cls} />;
 }
 
