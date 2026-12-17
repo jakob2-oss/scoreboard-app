@@ -19,7 +19,7 @@ Jede Partie mit Mitspielern gibt 1 Punkt, dazu 1 Punkt je Mitspieler, vor dem ma
 | 9 | Legende | 800 |
 | 10 | Spielkönig | 1200 |
 
-Im Profil unter dem Namen: Nummer im Punkte-Ring, Name, „x von y Punkten“.
+Im Profil unter dem Namen: Nummer im Punkte-Ring (zeigt den Weg zur nächsten Klasse), Name und Punkte.
 
 ## 2. Stufen je Spiel (Bronze, Silber, Gold)
 Je Partie bewertet, die erste Partie, die eine Stufe erreicht, bleibt gespeichert. Im Profil drei Münzen übereinander,

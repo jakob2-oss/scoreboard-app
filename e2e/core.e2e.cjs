@@ -822,7 +822,7 @@ const check = (name, ok, detail = '') => { console.log((ok ? '✓ ' : '✗ ') + 
   await shot('45-profile'); await p.evaluate(() => { document.documentElement.dataset.theme = 'light'; }); await shot('45-profile-light');
   check('Profil: Kreis der Spiele und Form der letzten Partien', await p.isVisible('#pf-pie svg') && (await p.locator('#pf-form .pt').count()) >= 2);
   await p.evaluate(() => document.querySelector('#pf-top').scrollIntoView()); await shot('45b-profile-light');
-  check('Profil: Klasse unter dem Namen', (await raw('#pf-class b')).length > 0 && /Punkte/.test(await raw('#pf-class small')));
+  check('Profil: Klasse unter dem Namen', (await raw('#pf-class b')).length > 0 && /^\d+ Punkte?$/.test(await raw('#pf-class small')));
   check('Profil: Auszeichnungen je Spiel mit drei Münzen', (await p.locator('#pf-medals .md-row').count()) >= 1 && (await p.locator('#pf-medals .md-row >> nth=0').locator('.md-coin').count()) >= 3);
   await p.evaluate(() => document.querySelector('#pf-medals').scrollIntoView({ block: 'center' })); await shot('45c-medals-light');
   await p.click('#pf-medals .md-row >> nth=0'); await p.waitForTimeout(250);
