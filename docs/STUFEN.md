@@ -60,8 +60,11 @@ Bei Rommé und Skyjo ist das Ziel die Verlustgrenze; dort kein Rekord.
 
 ## 4. Was weggefallen ist
 Profil-Titel nach Zahl der Siege (Ass, Profi, Schrecken am Tisch, Legende), die Letzter-Titel (jetzt Pech-Stufen)
-und Hellseher (jetzt Wizard Silber). Geblieben: Kniffel-Jäger, Dauerpräsident, Dauerschwimmer, Schock-Magnet, Stammgast.
+und Hellseher (jetzt Wizard Silber). Geblieben: Kniffel-Jäger, Dauerpräsident, Dauerschwimmer, Schock-Magnet. Stammgast ist gestrichen.
 
 ## 5. Technik
 Beim Beenden speichert `resultExtras` die Kennzahlen mit `v: 2` im Ergebnis. Ältere Ergebnisse ohne diese Version rechnet
 `refreshExtras` beim Start einmal aus den gespeicherten Runden nach.
+
+## Anzeige im Profil
+Oben rechts stehen die drei besten Auszeichnungen (Gold vor Besonderem und Titeln, dann Silber, dann Bronze). Antippen springt zur Liste „Auszeichnungen“, dort stehen die besonderen Titel über den Spielen. Die Klasse steht nur unter dem Namen.

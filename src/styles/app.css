@@ -592,7 +592,6 @@ td.cell.wzc .bidn { font-size: 19px; }
 /* Titel im Profil: dezent, kleine Schrift in Akzentfarbe, höchstens zwei oben */
 .pf-titles { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
 .pf-titles span { font-size: 12.5px; font-weight: 500; letter-spacing: .02em; color: var(--i-coral); background: rgba(239, 122, 92, .12); border-radius: 999px; padding: 3px 10px; }
-.pf-title-list .row { min-height: 56px; }
 
 /* ---------- Wizard im Block: Spielfarbe Lila, Kartenfächer, Ansage-Leiste, Stiche-Blatt ---------- */
 #s-game.wz .top h2, #s-game.wz .top .text-btn { color: var(--acc); }
@@ -1075,9 +1074,7 @@ td.cell.wzc.turn { box-shadow: inset 0 0 0 2px var(--acc-l); background: color-m
 .pf-hero h1 { overflow: hidden; text-overflow: ellipsis; }
 .pf-awards { flex: 0 1 46%; display: flex; flex-direction: column; gap: 5px; align-items: flex-start; background: none; border: 0; padding: 6px 0 0; color: var(--fg); text-align: left; font: inherit; }
 .pf-awards span { display: flex; gap: 7px; align-items: flex-start; font-size: 12.5px; font-weight: 500; line-height: 1.25; }
-.pf-awards .aw { flex: none; width: 10px; height: 10px; margin-top: 2px; border-radius: 50%; background: var(--sun); box-shadow: 0 0 0 2px color-mix(in srgb, var(--sun) 30%, transparent); }
-.pf-awards .aw1 { background: var(--i-metal); box-shadow: 0 0 0 2px color-mix(in srgb, var(--i-metal) 30%, transparent); }
-.pf-awards .aw2 { background: var(--i-coral); box-shadow: 0 0 0 2px color-mix(in srgb, var(--i-coral) 30%, transparent); }
+.pf-awards .md-coin { width: 13px; height: 13px; margin-top: 1px; background: var(--m); box-shadow: 0 0 0 2px color-mix(in srgb, var(--m) 30%, transparent); }
 .pf-charts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .pf-charts.one { grid-template-columns: 1fr; }
 .pf-chart { background: var(--surface); border-radius: 20px; box-shadow: var(--soft); padding: 10px 12px 10px; min-width: 0; }

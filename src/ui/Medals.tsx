@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { plural, tr } from '../i18n';
 import { gameMedals, playerClass, type GameMedals, type Step } from '../game/awards';
-import type { HistGame } from '../game/stats';
+import type { HistGame, PlayerTitle } from '../game/stats';
 import { GameIcon } from './GamePage';
 import { dateShort, iconFor } from './lookup';
 
@@ -24,6 +24,24 @@ export function ClassBadge({ list, pid }: { list: HistGame[]; pid: string }) {
   );
 }
 
+/** Oben rechts im Profil: die besten Auszeichnungen (Gold vor Besonderem vor Silber vor Bronze) und besondere Titel */
+export function TopAwards({ list, pid, titles }: { list: HistGame[]; pid: string; titles: PlayerTitle[] }) {
+  const got: { name: string; cls: string; rank: number }[] = [];
+  for (const m of gameMedals(list, pid)) {
+    const i = m.steps.reduce((x, s, j) => (s.hit ? j : x), -1);
+    if (i >= 0) got.push({ name: m.steps[i].name, cls: TIERS[i], rank: i === 2 ? 4 : i + 1 });
+    m.special.filter(s => s.hit).forEach(s => got.push({ name: s.name, cls: 'special', rank: 3 }));
+  }
+  titles.forEach(t => got.push({ name: t.title, cls: 'special', rank: 3 }));
+  if (!got.length) return null;
+  const top = got.sort((a, b) => b.rank - a.rank).slice(0, 3);
+  return (
+    <button className="pf-awards" id="pf-awards" onClick={() => document.getElementById('pf-medals')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}>
+      {top.map(x => <span key={x.name}><i className={'md-coin ' + x.cls} />{x.name}</span>)}
+    </button>
+  );
+}
+
 /** Münzen eines Spiels übereinander: Gold oben, nicht erreichte blass */
 function Stack({ m }: { m: GameMedals }) {
   return (
@@ -36,10 +54,10 @@ function Stack({ m }: { m: GameMedals }) {
 }
 
 /** Auszeichnungen je Spiel; Antippen zeigt Stufen und die Partie, die sie gebracht hat */
-export function Medals({ list, pid, onGame, only }: { list: HistGame[]; pid: string; onGame: (id: string) => void; only?: string | null }) {
+export function Medals({ list, pid, onGame, only, titles = [] }: { list: HistGame[]; pid: string; onGame: (id: string) => void; only?: string | null; titles?: PlayerTitle[] }) {
   const [open, setOpen] = useState<string | null>(null);
   const all = gameMedals(list, pid).filter(m => !only || m.key === only);
-  if (!all.length) return null;
+  if (!all.length && !titles.length) return null;
   const m = all.find(x => x.key === open);
   const row = (s: Step, cls: string) => (
     <div key={cls + s.name} className={'md-step' + (s.hit ? '' : ' off')}>
@@ -51,12 +69,18 @@ export function Medals({ list, pid, onGame, only }: { list: HistGame[]; pid: str
   return (
     <div className="group" id="pf-medals"><div className="eyebrow">{tr('Auszeichnungen', 'Awards')}</div>
       <div className="list">
+        {titles.map(t => (
+          <div key={t.title} className="row md-row md-title">
+            <i className="md-coin special" />
+            <span className="t"><b>{t.title}</b><small>{t.reason}</small></span>
+          </div>
+        ))}
         {all.map(x => {
-          const ic = iconFor(x.key, x.name), got = x.steps.filter(s => s.hit).length;
+          const ic = iconFor(x.key, x.name);
           return (
             <button key={x.key} className="row md-row" onClick={() => setOpen(x.key)}>
               <GameIcon icon={ic.icon} tint={ic.tint} />
-              <span className="t"><b>{x.name}</b><small>{got ? x.steps[got - 1].name : tr('Noch keine Stufe', 'No level yet')}</small></span>
+              <span className="t"><b>{x.name}</b></span>
               <Stack m={x} />
             </button>
           );

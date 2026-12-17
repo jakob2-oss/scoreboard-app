@@ -621,3 +621,6 @@ Formen wirken wie gestaltet: wenige große Flächen, an Rändern verankert, ein 
 
 ## Krone nur für die Spitze (17.12.2026)
 In Liga-Duellen ist der Sieger grün hinterlegt; die Krone trägt nur der Führende der Tabelle.
+
+## Auszeichnungen statt Stufen oben rechts
+Auszeichnungen sind keine Stufen. Oben rechts im Profil stehen die drei besten Auszeichnungen, die Klasse nur unter dem Namen. Stammgast entfällt, weil er nur die Partienzahl wiederholt.
