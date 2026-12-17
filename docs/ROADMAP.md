@@ -21,6 +21,16 @@ danach geteilt wird, muss zur App führen.
       bzw. Link zum App Store (Kampagne `teilen`)
 - [ ] **Siegerbild teilen** direkt nach dem Spiel, als Bild für WhatsApp-Gruppe und Instagram-Story (9:16)
 - [ ] **Mitspieler einladen**: am Ende einer Partie ein QR-Code zum Abfotografieren für die anderen am Tisch
+- [ ] **Partien und Serien übertragen** (ohne Server, Grundlage für späteres Konto):
+  - Senden: im Verlauf je Partie, in der Serie als Ganzes mit allen Partien. Teilen über das iPhone-Menü
+    (WhatsApp, AirDrop, Mail) als Datei `*.oinano` (JSON, nur die betroffenen Partien, Serie, Spieler, eigene Vorlagen)
+  - Nur beendete Partien, keine Fotos (Größe)
+  - Empfangen: Datei antippen öffnet Oina no? (iOS-Dokumenttyp, braucht neuen Build), in der Web-Version über
+    „Sicherung einlesen“. Vorschau mit Serie und Zahl der Partien, dann **Spieler zuordnen**: gleicher Name ist
+    vorgewählt, sonst „neu anlegen“ oder einen vorhandenen wählen
+  - Zuordnung wird gemerkt; erneutes Senden derselben Serie ergänzt nur neue oder geänderte Partien
+    (Kennungen bleiben gleich, Zusammenführen nach `updatedAt` wie bei der Sicherung)
+  - Empfänger ohne App: Datei-Vorschau bzw. Begleittext mit App-Store-Link (Kampagne `teilen`)
 - [ ] **Bewertung erbitten** über Apples eigenen Dialog, einmalig nach der fünften beendeten Partie
 - [ ] Web-Version: Hinweis auf die App (Banner in Safari, Zeile auf der Startseite), erledigt in PR #59
 
