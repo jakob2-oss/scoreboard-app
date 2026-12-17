@@ -33,9 +33,9 @@ Quelle: `seriesAwards()` in `src/game/stats.ts` und `src/ui/Series.tsx`.
 | Auszeichnung | Bedingung |
 |---|---|
 | Meiste Siege | ab 1 Sieg |
-| Siege in Folge | ab 2 Siegen hintereinander |
+| Siege in Folge | ab 2 Siegen hintereinander, Partien ohne die Person unterbrechen die Serie |
 | Allrounder | Siege in den meisten verschiedenen Spielen, ab 2 |
-| Pechvogel | meiste letzte Plätze, ab 1 |
+| Pechvogel | meiste Partien ohne Sieg, ab 2 |
 | Rote Laterne | beendete Serie, ab 3 Spielern, allein auf dem letzten Platz der Tabelle |
 
 ## 4. Turnier
@@ -71,8 +71,9 @@ Aus der Gesamttabelle einer Serie (`src/game/seriesNews.ts`, auch auf der Sieger
 Spitze verteidigt, geteilte Spitze, Kopf an Kopf, Vorsprung, Kletterer, Absturz, Stammplatz, erster Seriensieg, noch ohne Sieg.
 
 ## Auffälligkeiten
-- **Pechvogel doppelt:** In der Serie gibt es Pechvogel und Rote Laterne. Oft trifft beides dieselbe Person.
 - **„Meiste Siege“ dreifach:** Serie, Turnier und Siegerseite nutzen das gleiche Etikett mit verschiedener Bedeutung.
 - **Profil-Titel ohne Gegenstück:** Kniffel-Jäger, Dauerpräsident und Hellseher gibt es nur im Profil,
   obwohl Serie und Siegerseite dieselben Werte kennen.
-- **Schwellen uneinheitlich:** Pechvogel ab 1 (Serie) gegenüber ab 3 (Profil).
+- **Schwellen uneinheitlich:** Pechvogel zählt in der Serie Partien ohne Sieg, im Profil letzte Plätze.
+
+Planung für Stufen und Spiel-Auszeichnungen: `docs/KONZEPT-STUFEN.md`.

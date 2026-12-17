@@ -14,7 +14,19 @@ Wird am Ende jeder Arbeitseinheit aktualisiert. Stand: 14.12.2026 (Version 1.0.0
 - **Serien (17.12.):** Eine Partie kann zu mehreren Serien gehören (Serienauswahl auf der Siegerseite und im Verlauf mit Mehrfachwahl; `alsoIn` an der Partie, `inEvent`/`eventsOf` in `stats.ts`).
   Serie mit Spielplan bleibt eine offene Serie: Tabelle, Spiele und Partien aller Partien wie sonst, die Duelle stehen darunter mit eigener „Tabelle der Duelle“; Platzpunkte auch dort einstellbar.
   Duelle zeigen den Sieger deutlich: grün hinterlegt mit Krone, Ergebnis 1:0 in der Mitte. Allrounder zeigt „3 von 5 Spielen“.
+- **Serienseite (17.12.):** Titelbild über die volle Breite wie auf der Spielseite, Zurück und Zahnrad liegen darauf. Titelseiten zugeklappt (antippen öffnet).
+  Neu: Punkteverlauf (Platzpunkte als laufende Summe je Partie) unter der Tabelle, beim Turnier unter dem Endstand (`seriesRace`, `RaceLines`).
+  Neues Siegerbild für Serie und Turnier: Profilbild oder Anfangsbuchstabe mit Krone vor flachen Formen (`seriesChampScene`).
+  Pechvogel zählt jetzt Partien ohne Sieg; Siege in Folge brechen ab, wenn jemand bei einer Partie fehlt.
+- **Liga überwiegend von Hand entschieden:** keine Titelseite und keine Stars aus den App-Partien (`mostlyByHand`).
+- **Feedback-Knopf entfernt**, kommt mit der Community zurück.
+- **Konzept Klassen und Spiel-Auszeichnungen:** `docs/KONZEPT-STUFEN.md`, wartet auf Freigabe.
 - Neuerungen-Text: „Die App bleibt beim Wischen über den Rand ruhiger stehen.“ / „The app stays put when you swipe past the edge.“
+
+## Vorgemerkt für spätere Updates
+- **Community mit Internet und Abgleich:** Feedback kommt dorthin zurück (der Knopf auf der Startseite ist seit 17.12. entfernt).
+  Für Import und Abgleich: **Spieler zusammenführen** (zwei „Anna“ zu einer), damit nicht jede Partie einzeln umgestellt werden muss.
+- **Sportspiele:** Darts, Billard und ähnliche. Darts braucht eine eigene Eingabe (Würfe je Aufnahme, Doppel und Triple, Checkout von 501/301).
 
 ## Fertig
 - **Datenschutzseiten (14.12.):** Service Worker ersetzt `datenschutz.html` und `privacy.html` nie durch die App (`navigateFallbackDenylist`); Klicktest prüft beide

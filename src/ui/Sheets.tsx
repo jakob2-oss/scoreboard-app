@@ -14,6 +14,7 @@ import { seriesNews } from '../game/seriesNews';
 import { newsWeight, rivalNews } from '../game/rivals';
 import { rivalStory, seriesStory } from '../game/frontpage';
 import { findMatch } from '../game/bracket';
+import { mostlyByHand } from '../game/league';
 import { RecordCards, recordOpts } from './Records';
 import { names } from './Home';
 import { isResultOnly, needsPages, isTable, isCats as isCatsS, unitOf, hasPhases, phasesDone, phaseIn, liveRounds, fieldsOf, fieldOf, fieldLabel, gebotOf, isNoteField, anyScore, ranking, roundNumber, scoreOf, seated, totals, type GameState, membersOf, isLives, isTokens, tokenState, playedRounds, blockEntry, zeroWins, roundWins, isOutKey, someoneOut } from '../game/engine';
@@ -191,7 +192,7 @@ export function ResultSheet({ g }: { g: GameState }) {
   const fresh = started ? newRecords(history.filter(h => h.key === rules.key), cur, recordOpts(rules)) : [];
   // Gewählte Serie: was diese Partie an der Gesamttabelle ändert (Spitze, Kletterer, Stammplatz, ohne Sieg)
   const nm = (id: string) => players.find(p => p.id === id)?.name ?? '?';
-  const sev = events.find(e => ids.includes(e.id) && (e.kind ?? 'serie') === 'serie' && !e.bracket);
+  const sev = events.find(e => ids.includes(e.id) && (e.kind ?? 'serie') === 'serie' && !e.bracket && !mostlyByHand(e.league));
   const sn = started && sev ? seriesNews(history.filter(h => inEvent(h, sev.id) && h.id !== cur.id), [cur], { pts: sev.points ?? DEFAULT_POINTS, sort: sev.league ? 'points' : 'perf', opts: seriesOpts(sev), cuts: sev.league ? sev.cuts : undefined })[0] : undefined;
   // Sonst ein echter Zweikampf: was diese Partie im Dauerduell verändert (spannendste Nachricht)
   const rn = started && !sn ? rivalNews(history, [cur]).sort((x, y) => newsWeight(y) - newsWeight(x))[0] : undefined;

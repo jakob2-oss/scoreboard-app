@@ -603,3 +603,10 @@ Ohne Rivalen steht gleich die Auswahl da. Der Ring der Spiele nutzt eine feste, 
 ## Spielplan ist ein Zusatz (17.12.2026)
 - Jede Serie ist zuerst offen: jede Partie zählt für Tabelle und Auszeichnungen. Ein Spielplan „jeder gegen jeden“ kommt optional dazu und hat eine eigene Tabelle der Duelle.
 
+
+## Pechvogel und Siege in Folge (17.12.2026)
+Pechvogel einer Serie ist, wer die meisten Partien ohne Sieg hat (ab 2), nicht mehr wer am häufigsten Letzter ist; die Rote Laterne deckt den letzten Platz ab.
+Siege in Folge zählen über alle Partien der Serie: fehlt jemand bei einer Partie, beginnt die Zählung neu.
+
+## Liga von Hand (17.12.2026)
+Ist die Mehrheit der gespielten Duelle von Hand eingetragen, entstehen keine Titelseiten und Stars aus den App-Partien dieser Serie, weil sie den Stand nicht abbilden.

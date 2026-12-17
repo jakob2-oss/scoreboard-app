@@ -1,7 +1,7 @@
 import { tr } from '../i18n';
 // Serien-Banner: fünf freche Motive mit dem Otter (Sonnenbrille, Cap, Getränk). Flach, ohne Konturen.
 // Später können eigene Bilder dazukommen; bis dahin wählt jede Serie eines dieser Motive.
-import { crowning, otter, type Crowned } from './trophy';
+import { otter, type Crowned } from './trophy';
 
 const W = 390, H = 150;
 /** Gegenstand zwischen den Pfoten (Ursprung wie beim Otter: Pfoten bei ±22, −16) */
@@ -84,18 +84,32 @@ export function bannerHtml(ev: { id: string; banner?: number | null; bannerPhoto
   return ev.bannerPhoto && ev.bannerPhoto.startsWith('data:image/') ? `<img class="ser-banner-img" src="${ev.bannerPhoto.replace(/"/g, '')}" alt="" />` : bannerOf(ev.id, ev.banner).svg;
 }
 
-/** Siegerbild einer Serie: Nacht mit Feuerwerk, der Otter mit Sonnenbrille und Pokal auf der Schulter */
+/**
+ * Siegerbild einer Serie: das Profilbild der Siegerin oder des Siegers groß in der Mitte mit Krone,
+ * dahinter flache geometrische Formen und Konfetti. Ohne einzelnen Sieger: der Otter mit Sonnenbrille.
+ */
 export function seriesChampScene(winner?: Crowned, ribbon = tr('SERIENSIEG', 'SERIES WIN')): string {
-  const burst = (x: number, y: number, r: number, c: string) => Array.from({ length: 12 }, (_, k) => {
-    const a = (k / 12) * Math.PI * 2;
-    return `<circle cx="${(x + Math.cos(a) * r).toFixed(1)}" cy="${(y + Math.sin(a) * r).toFixed(1)}" r="${k % 2 ? 2.4 : 3.4}" fill="${c}"/>`;
-  }).join('') + `<circle cx="${x}" cy="${y}" r="4" fill="${c}"/>`;
-  return `<svg class="scene" viewBox="0 20 390 250" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-    <rect width="390" height="300" fill="#231e45"/>${stars(22, '#5b5490')}
-    <g class="vl-glow">${burst(80, 70, 34, '#f3a98f')}${burst(310, 60, 40, '#86cbb8')}${burst(200, 40, 24, '#f2cf86')}${burst(330, 160, 22, '#bba8e6')}</g>
-    <rect y="226" width="390" height="74" fill="#3a3170"/>
-    <g transform="translate(195 258)"><rect x="-70" y="-26" width="140" height="26" rx="5" fill="#f2cf86"/><text y="-8" text-anchor="middle" font-family="Jost, sans-serif" font-weight="700" font-size="15" letter-spacing="3" fill="#2e2b4f">${ribbon}</text></g>
-    <ellipse cx="195" cy="228" rx="${winner ? 90 : 50}" ry="5" fill="#000" opacity=".2"/>
-    <g transform="translate(195 227) scale(.82)">${winner ? crowning(winner) : otter({ shades: true })}</g>
-  </svg>`;
+  const esc = (t: string) => t.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
+  const light = (hex: string) => { const n = parseInt(hex.replace('#', '').slice(0, 6), 16); return ((n >> 16) * 299 + ((n >> 8) & 255) * 587 + (n & 255) * 114) / 1000 > 160; };
+  // Konfetti: kleine Rechtecke und Punkte, fest verteilt
+  const conf = [[40, 150, '#f2cf86', 20], [92, 200, '#ef7a5c', -30], [300, 40, '#86cbb8', 15], [352, 110, '#f2cf86', -12], [70, 70, '#bba8e6', 40], [318, 196, '#fbf6ec', 25], [128, 38, '#86cbb8', -20], [262, 214, '#bba8e6', 10]]
+    .map(([x, y, c, r]) => `<rect x="${x}" y="${y}" width="12" height="5" rx="2" fill="${c}" transform="rotate(${r} ${x} ${y})"/>`).join('');
+  const dots = Array.from({ length: 16 }, (_, k) => `<circle cx="${262 + (k % 4) * 14}" cy="${70 + Math.floor(k / 4) * 14}" r="2.6" fill="#fbf6ec" opacity=".35"/>`).join('');
+  const shapes = `<rect width="390" height="270" fill="#2e2b4f"/>
+    <circle cx="40" cy="40" r="96" fill="#3a3170"/><circle cx="360" cy="236" r="84" fill="#5b4fa6"/>
+    <path d="M300 270a64 64 0 0 1 128 0z" fill="#ef7a5c" opacity=".9"/><path d="M-20 270a70 70 0 0 1 140 0z" fill="#86cbb8" opacity=".85"/>
+    <path d="M330 12l26 44h-52z" fill="#f2cf86" opacity=".9"/><circle cx="58" cy="182" r="14" fill="#bba8e6"/>
+    <circle cx="112" cy="104" r="9" fill="#f2cf86"/><circle cx="300" cy="158" r="7" fill="#86cbb8"/>${dots}${conf}`;
+  const rib = `<g transform="translate(195 246)"><rect x="-72" y="-14" width="144" height="26" rx="13" fill="#f2cf86"/><text y="5" text-anchor="middle" font-family="Jost, sans-serif" font-weight="700" font-size="14" letter-spacing="3" fill="#2e2b4f">${ribbon}</text></g>`;
+  if (!winner) return `<svg class="scene" viewBox="0 0 390 270" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${shapes}
+    <g transform="translate(195 226) scale(.82)">${otter({ shades: true })}</g>${rib}</svg>`;
+  const cx = 195, cy = 138, r = 66;
+  const face = winner.photo && winner.photo.startsWith('data:image/')
+    ? `<image href="${winner.photo.replace(/"/g, '')}" x="${cx - r}" y="${cy - r}" width="${r * 2}" height="${r * 2}" preserveAspectRatio="xMidYMid slice" clip-path="url(#champ-ph)"/>`
+    : `<text x="${cx}" y="${cy + 22}" text-anchor="middle" font-family="Jost, sans-serif" font-weight="600" font-size="62" fill="${light(winner.color) ? '#2e2b4f' : '#ffffff'}">${esc(winner.name.charAt(0).toUpperCase())}</text>`;
+  return `<svg class="scene" viewBox="0 0 390 270" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${shapes}
+    <defs><clipPath id="champ-ph"><circle cx="${cx}" cy="${cy}" r="${r}"/></clipPath></defs>
+    <circle cx="${cx}" cy="${cy}" r="${r + 10}" fill="#fbf6ec"/><circle cx="${cx}" cy="${cy}" r="${r}" fill="${winner.color}"/>${face}
+    <g transform="translate(${cx - 46} ${cy - r - 58}) rotate(-10 46 36) scale(5.8)"><path d="M1.6 11.6 1 3.2l4.1 3.4L8 1.4l2.9 5.2L15 3.2l-.6 8.4z" fill="#f0b13e"/><rect x="1.5" y="10.2" width="12.9" height="1.6" rx=".6" fill="#e09a22"/><circle cx="8" cy="1.4" r=".9" fill="#ef7a5c"/><circle cx="1" cy="3.2" r=".7" fill="#86cbb8"/><circle cx="15" cy="3.2" r=".7" fill="#86cbb8"/></g>
+    ${rib}</svg>`;
 }

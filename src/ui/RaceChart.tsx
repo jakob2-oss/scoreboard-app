@@ -17,12 +17,23 @@ export function raceSeries(g: GameState): { kind: 'points' | 'phases'; lines: Re
   return { kind: 'points', lines: runningTotals(g) };
 }
 
+type Pl = { id: string; name: string; color: string };
+
 export function RaceChart({ g }: { g: GameState }) {
-  const [hover, setHover] = useState<number | null>(null);
   const data = raceSeries(g);
   if (!data) return null;
-  const players = seated(g), { lines, kind } = data;
   const winners = new Set(ranking(g).filter(x => x.place === 1).map(x => x.player.id));
+  return <RaceLines lines={data.lines} kind={data.kind} players={seated(g)} winners={winners}
+    title={data.kind === 'phases' ? tr('Phasen', 'Phases') : tr('Punkteverlauf', 'Score history')}
+    first={tr('Runde 1', 'Round 1')} step={k => tr(`Runde ${k}`, `Round ${k}`)} />;
+}
+
+/** Linienbild für beliebige laufende Summen: Spielrunden oder Partien einer Serie */
+export function RaceLines({ lines, kind, players, winners, title, first, step, id = 'race-chart' }: {
+  lines: Record<string, number[]>; kind: 'points' | 'phases'; players: Pl[]; winners: Set<string>;
+  title: string; first: string; step: (k: number) => string; id?: string;
+}) {
+  const [hover, setHover] = useState<number | null>(null);
   const n = Math.max(...Object.values(lines).map(a => a.length)) - 1;
   const vals = Object.values(lines).flat();
   const lo = kind === 'phases' ? 0 : Math.min(0, ...vals), hi = kind === 'phases' ? Math.max(1, ...vals) : Math.max(1, ...vals);
@@ -45,10 +56,9 @@ export function RaceChart({ g }: { g: GameState }) {
     const b = e.currentTarget.getBoundingClientRect(), px = ((e.clientX - b.left) / b.width) * W;
     setHover(Math.max(0, Math.min(n, Math.round(((px - padL) / (W - padL - padR)) * n))));
   };
-  const title = kind === 'phases' ? tr('Phasen', 'Phases') : tr('Punkteverlauf', 'Score history');
   const summary = players.map(p => `${p.name} ${lines[p.id].slice(1).map(lab).join(', ')}`).join('; ');
   return (
-    <div className="race" id="race-chart">
+    <div className="race" id={id}>
       <div className="eyebrow">{title}</div>
       <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`${title}: ${summary}`}
         onPointerDown={pick} onPointerMove={e => e.buttons || e.pointerType === 'mouse' ? pick(e) : undefined} onPointerLeave={() => setHover(null)}>
@@ -56,7 +66,7 @@ export function RaceChart({ g }: { g: GameState }) {
         <line className="grid" x1={padL} x2={W - padR} y1={y(hi)} y2={y(hi)} />
         <text className="ax" x={padL} y={y(hi) - 4}>{kind === 'phases' ? tr(`Phase ${hi}`, `Phase ${hi}`) : fmt(hi)}</text>
         {zero !== null && <line className="grid" x1={padL} x2={W - padR} y1={zero} y2={zero} />}
-        <text className="ax" x={padL} y={H - 6}>{tr('Runde 1', 'Round 1')}</text>
+        <text className="ax" x={padL} y={H - 6}>{first}</text>
         <text className="ax" x={W - padR} y={H - 6} textAnchor="end">{n}</text>
         {hover !== null && <line className="cross" x1={x(hover)} x2={x(hover)} y1={padT - 4} y2={H - padB} />}
         {[...players].sort((a, b) => Number(winners.has(a.id)) - Number(winners.has(b.id))).map(p => (
@@ -68,8 +78,8 @@ export function RaceChart({ g }: { g: GameState }) {
         ))}
       </svg>
       {hover !== null && hover > 0 && (
-        <div className="race-tip" id="race-tip">
-          <b>{tr(`Runde ${hover}`, `Round ${hover}`)}</b>
+        <div className="race-tip" id={id === 'race-chart' ? 'race-tip' : id + '-tip'}>
+          <b>{step(hover)}</b>
           {[...players].sort((a, b) => lines[b.id][hover] - lines[a.id][hover]).map(p => (
             <span key={p.id}><i style={{ background: p.color }} />{p.name} {lab(lines[p.id][hover])}</span>
           ))}

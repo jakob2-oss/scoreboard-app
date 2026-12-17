@@ -168,3 +168,10 @@ export function migrateEvent<E extends { kind?: string; league?: unknown; cuts?:
   const { cuts: _c, ...rest } = e;
   return { ...rest, kind: 'serie', league: old?.schedule ? { players: old.players, schedule: old.schedule, ...(old.twice ? { twice: true } : {}) } : null } as E;
 }
+
+/** Überwiegend von Hand entschieden: mehr Duelle mit Ergebnis ohne Partie als mit Partie aus der App */
+export function mostlyByHand(l: { schedule?: Fixture[] | null } | null | undefined): boolean {
+  const done = (l?.schedule ?? []).filter(f => f.result);
+  const hand = done.filter(f => !f.games?.length).length;
+  return hand > 0 && hand * 2 > done.length;
+}

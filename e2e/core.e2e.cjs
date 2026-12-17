@@ -742,6 +742,8 @@ const check = (name, ok, detail = '') => { console.log((ok ? '✓ ' : '✗ ') + 
   await shot('41b-series-detail');
   await p.mouse.click(195, 160); await p.waitForTimeout(300);
   check('Serie: Einzelheiten wieder zu', !(await p.isVisible('.bsheet[aria-label="Partie"]')));
+  check('Serie: Titelseiten anfangs zugeklappt', !(await p.isVisible('#series-fronts')) && (await p.getAttribute('#series-fronts-head', 'aria-expanded')) === 'false');
+  await p.click('#series-fronts-head'); await p.waitForTimeout(150);
   check('Serie: Titelseiten als Vorschaubilder', (await p.locator('#series-fronts .front-thumb svg').count()) >= 1);
   await p.evaluate(() => document.querySelector('#series-fronts').scrollIntoView({ block: 'center' })); await shot('41d-series-fronts');
   await p.evaluate(() => { document.documentElement.dataset.theme = 'light'; }); await shot('41d-series-fronts-light'); await p.evaluate(() => { document.documentElement.dataset.theme = 'dark'; });
@@ -802,6 +804,9 @@ const check = (name, ok, detail = '') => { console.log((ok ? '✓ ' : '✗ ') + 
   await p.click('#series-end'); await p.waitForTimeout(250);
   check('Serie beendet: Siegerbild oben statt Banner, Sieger und Auszeichnungen', await p.isVisible('#series-champ-top svg') && !(await p.isVisible('.ser-champ-card .ser-trophy')) && (await raw('.ser-champ')).endsWith('die Serie') && (await raw('.ser-awards')).includes('Meiste Siege'));
   await shot('42c-series-done'); await p.evaluate(() => document.querySelector('.ser-awards').scrollIntoView({ block: 'center' })); await shot('42d-series-awards');
+  check('Serie: Punkteverlauf mit allen Teilnehmern', (await p.locator('#series-race path.ln').count()) === (await p.locator('#series-people .ser-person').count()));
+  await p.evaluate(() => document.querySelector('#series-race').scrollIntoView({ block: 'center' })); await shot('42e-series-race');
+  await p.evaluate(() => { document.documentElement.dataset.theme = 'light'; }); await shot('42e-series-race-light'); await p.evaluate(() => { document.documentElement.dataset.theme = 'dark'; });
   if (process.env.STORE) { await p.evaluate(() => { const f = document.querySelector('#series-fronts') || document.querySelector('.ser-awards'); f.scrollIntoView({ block: 'start' }); document.querySelector('#s-series .scroll').scrollBy(0, -40); }); await shot('store-6-serie'); }
   await enShot('6-series', async q => { await q.click('#tab-events'); await q.click('.series-row'); await q.waitForTimeout(300); await q.evaluate(() => { const f = document.querySelector('#series-fronts') || document.querySelector('.ser-awards'); f.scrollIntoView({ block: 'start' }); document.querySelector('#s-series .scroll').scrollBy(0, -40); }); }); await p.evaluate(() => { document.documentElement.dataset.theme = 'light'; }); await shot('42d-series-awards-light'); await p.evaluate(() => { document.documentElement.dataset.theme = 'dark'; document.querySelector('#s-series .scroll').scrollTo(0, 0); });
   await p.evaluate(() => { document.documentElement.dataset.theme = 'light'; }); await shot('42c-series-done-light'); await p.evaluate(() => { document.documentElement.dataset.theme = 'dark'; });
@@ -943,7 +948,7 @@ const check = (name, ok, detail = '') => { console.log((ok ? '✓ ' : '✗ ') + 
     check('Titelseiten im Verlauf', (await p.locator('#front-strip .front-mini').count()) >= 1);
     await p.click('#front-strip .front-mini');
   } else {
-    await p.click('#tab-events'); await p.click('.series-row'); await p.waitForTimeout(200);
+    await p.click('#tab-events'); await p.click('.series-row'); await p.waitForTimeout(200); await p.click('#series-fronts-head');
     check('Titelseiten des Abends bei der Serie', (await p.locator('#series-fronts .front-thumb').count()) >= 1);
     await p.click('#series-fronts .front-thumb');
   }
@@ -954,7 +959,7 @@ const check = (name, ok, detail = '') => { console.log((ok ? '✓ ' : '✗ ') + 
   await shot('front-page');
   await enShot('5-front-page', async q => {
     if (await q.isVisible('#front-strip')) await q.click('#front-strip .front-mini');
-    else { await q.click('#tab-events'); await q.click('.series-row'); await q.waitForTimeout(200); await q.click('#series-fronts .front-thumb'); }
+    else { await q.click('#tab-events'); await q.click('.series-row'); await q.waitForTimeout(200); await q.click('#series-fronts-head'); await q.click('#series-fronts .front-thumb'); }
     await q.waitForTimeout(300); await q.click('[data-variant=zeitung]');
   });
   await p.click('.front-top .icon-btn');
@@ -1233,7 +1238,7 @@ const check = (name, ok, detail = '') => { console.log((ok ? '✓ ' : '✗ ') + 
   if (await p.isVisible('#series-create')) await p.click('#series-create');
   check('Anlegen: nur Serie und Turnier', !(await p.isVisible('#kind-liga')) && await p.isVisible('#kind-rr'));
   await p.click('#kind-rr'); await p.fill('#series-name', 'Schachrunde'); await shot('54a-plan-create'); await p.click('#series-start'); await p.waitForTimeout(300);
-  check('Spielplan: Einrichtung auf der Seite', await p.isVisible('#lg-setup') && await p.isDisabled('#lg-start') && (await text('#s-series h2')) === 'Serie');
+  check('Spielplan: Einrichtung auf der Seite', await p.isVisible('#lg-setup') && await p.isDisabled('#lg-start'));
   for (const n of ['Ana', 'Ben', 'Cem', 'Dora']) await p.click(`#lg-setup .chip >> text="${n}"`);
   check('Spielplan: Vorschau', (await text('#lg-plan')).toLowerCase() === '3 spieltage mit je 2 duellen');
   await p.click('#lg-twice'); check('Spielplan: Rückrunde verdoppelt', (await text('#lg-plan')).toLowerCase().startsWith('6 spieltage'));
@@ -1344,12 +1349,6 @@ const check = (name, ok, detail = '') => { console.log((ok ? '✓ ' : '✗ ') + 
   await p.reload(); await p.waitForSelector('.wordmark'); await p.click('#tab-history'); await p.click('.hist-row >> nth=0'); await p.waitForTimeout(200);
   check('Mehrere Serien bleiben nach Neuladen', (await pressed()) === after2);
   await shot('57-two-series');
-
-  // Feedback
-  await p.goto(URL); await p.waitForSelector('.wordmark');
-  await p.click('#feedback'); await p.fill('#feedback-text', 'Testnachricht'); await shot('49-feedback'); await p.click('#feedback-send'); await p.waitForTimeout(300);
-  check('Feedback: Text kopiert, wenn Teilen fehlt', (await text('.toast')) === 'Text kopiert');
-  check('Feedback enthält Version', (await p.evaluate(() => navigator.clipboard.readText())).includes('Oina no? '));
 
   // Offline
   await c.setOffline(true); await p.reload(); await p.waitForTimeout(800);

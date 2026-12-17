@@ -84,6 +84,13 @@ describe('Titelseite', () => {
     expect(fp.lead.headline).toBe('Ben übernimmt die *Tabellenspitze*');
     expect(fp.lead.text).toBe('Ben löst Anna an der Spitze ab.');
   });
+  it('Spielplan überwiegend von Hand: keine Titelseite', () => {
+    const schedule = [{ id: 'f1', a: 'a', b: 'b', day: 1, result: 'a' as const }, { id: 'f2', a: 'c', b: 'd', day: 1, result: 'a' as const }, { id: 'f3', a: 'a', b: 'c', day: 2, result: 'a' as const, games: ['x'] }];
+    const ev = { id: 'L', name: 'Handliga', kind: 'serie', league: { players: ['a', 'b', 'c', 'd'], schedule } };
+    const hist = [g(at(14, 20), ['a', 'c'], { eventId: 'L' })];
+    expect(frontPage(hist, '2026-11-14', { level: 'brav', names, events: [ev] })).toBeNull();
+    expect(frontPage(hist, '2026-11-14', { level: 'brav', names, events: [{ ...ev, league: { ...ev.league, schedule: schedule.slice(2) } }] })).not.toBeNull();
+  });
   it('Durststrecke beendet', () => {
     const hist = [...Array.from({ length: 6 }, (_, i) => g(at(i + 1, 20), ['a', 'c'])), g(at(14, 20), ['c', 'a'])];
     const fp = frontPage(hist, '2026-11-14', { level: 'brav', names })!;

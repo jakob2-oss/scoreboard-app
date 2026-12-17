@@ -128,6 +128,19 @@ export function seriesTable(list: HistGame[], pts: number[], sort: SeriesSort = 
   return rows.sort((a, b) => Number(!!a.short) - Number(!!b.short) || val(b) - val(a) || b.points - a.points || b.played - a.played);
 }
 
+/** Punkteverlauf einer Serie: Platzpunkte je Spieler als laufende Summe über die Partien (zeitlich), wer fehlt, bleibt stehen */
+export function seriesRace(list: HistGame[], pts: number[]): Record<string, number[]> | null {
+  const sorted = [...list].sort((a, b) => a.finishedAt.localeCompare(b.finishedAt));
+  if (sorted.length < 2) return null;
+  const ids = [...new Set(sorted.flatMap(g => g.results.map(r => r.playerId)))];
+  const lines: Record<string, number[]> = Object.fromEntries(ids.map(id => [id, [0]]));
+  for (const g of sorted) for (const id of ids) {
+    const r = g.results.find(x => x.playerId === id), a = lines[id];
+    a.push(a[a.length - 1] + (r ? placePoints(r.place, pts) : 0));
+  }
+  return lines;
+}
+
 // ---------------------------------------------------------------- Liga: Spieltage, Bewegung, Spieler des Spieltags
 
 /** Kalendertag (Ortszeit) einer Partie, z. B. „2026-11-14“ */
@@ -252,7 +265,7 @@ export interface Award {
   unit: string; who: string[];
 }
 
-/** Auszeichnungen einer Serie: meiste Siege, längste Siegesserie, Allrounder, Pechvogel. Partien in beliebiger Reihenfolge. */
+/** Auszeichnungen einer Serie: meiste Siege, längste Siegesserie, Allrounder, Pechvogel (meiste Partien ohne Sieg). Partien in beliebiger Reihenfolge. */
 export function seriesAwards(list: HistGame[]): Award[] {
   const games = [...list].sort((a, b) => a.finishedAt.localeCompare(b.finishedAt)).filter(g => g.results.length > 1);
   const ids = [...new Set(games.flatMap(g => g.results.map(r => r.playerId)))];
@@ -263,14 +276,16 @@ export function seriesAwards(list: HistGame[]): Award[] {
   const out: Award[] = [];
   const wins = best(id => games.filter(g => isWin(g, id)).length, 1);
   if (wins) out.push({ key: 'siege', label: tr('Meiste Siege', 'Most wins'), n: wins.v, unit: '', who: wins.who });
-  const streak = best(id => { let c = 0, m = 0; for (const g of games) { const r = resultOf(g, id); if (!r) continue; c = r.place === 1 ? c + 1 : 0; m = Math.max(m, c); } return m; }, 2);
+  // Siege in Folge: eine Partie ohne die Person unterbricht die Reihe
+  const streak = best(id => { let c = 0, m = 0; for (const g of games) { const r = resultOf(g, id); c = r?.place === 1 ? c + 1 : 0; m = Math.max(m, c); } return m; }, 2);
   if (streak) out.push({ key: 'serie', label: tr('Siege in Folge', 'Wins in a row'), n: streak.v, unit: '', who: streak.who });
   const kinds = best(id => new Set(games.filter(g => isWin(g, id)).map(g => g.key)).size, 2);
   // Allrounder: Siege in den meisten verschiedenen Spielen, gezählt gegen alle gespielten Spiele der Serie
   const total = new Set(games.map(g => g.key)).size;
   if (kinds) out.push({ key: 'allround', label: tr('Allrounder', 'All-rounder'), n: kinds.v, unit: tr(`von ${total} Spielen`, `of ${total} games`), who: kinds.who });
-  const last = best(id => games.filter(g => { const r = resultOf(g, id); return !!r && r.place === Math.max(...g.results.map(x => x.place)) && r.place > 1; }).length, 1);
-  if (last) out.push({ key: 'pech', label: tr('Pechvogel', 'Unlucky'), n: last.v, unit: last.v === 1 ? tr('letzter Platz', 'last place') : tr('letzte Plätze', 'last places'), who: last.who });
+  // Pechvogel: die meisten Partien ohne Sieg (ab zwei)
+  const dry = best(id => games.filter(g => { const r = resultOf(g, id); return !!r && r.place !== 1; }).length, 2);
+  if (dry) out.push({ key: 'pech', label: tr('Pechvogel', 'Unlucky'), n: dry.v, unit: tr('Partien ohne Sieg', 'games without a win'), who: dry.who });
   return out;
 }
 

@@ -8,6 +8,7 @@ import type { QuipLevel } from '../lib/modes';
 import { isDuel, newsWeight, rivalNews, type RivalNews } from './rivals';
 import { DEFAULT_POINTS, dayStar, eventsOf, inEvent, matchdays, performance, resultOf, seriesOpts, seriesPlaces, seriesTable, tableMoves, type HistGame, type SeriesRow, type SeriesSort } from './stats';
 import { seriesNews, type SeriesNews, type SeriesNewsKind } from './seriesNews';
+import { mostlyByHand, type League } from './league';
 
 const pad = (n: number) => String(n).padStart(2, '0');
 /** Tag des Abends (Ortszeit), Partien bis 6 Uhr früh gehören zum Vortag */
@@ -242,7 +243,7 @@ export interface FrontPage {
   variant: 'zeitung' | 'sport' | 'poster';
 }
 
-export interface FrontOpts { level: QuipLevel; names: Record<string, string>; events?: { id: string; name: string; kind?: string; points?: number[]; cuts?: string[]; league?: unknown; endedAt?: string | null; minGames?: number | null; bestOf?: number | null }[];
+export interface FrontOpts { level: QuipLevel; names: Record<string, string>; events?: { id: string; name: string; kind?: string; points?: number[]; cuts?: string[]; league?: League | null; endedAt?: string | null; minGames?: number | null; bestOf?: number | null }[];
   /** intern: ohne Blick auf den Vorabend */
   inner?: boolean }
 
@@ -434,6 +435,8 @@ export function frontPage(all: HistGame[], day: string, o: FrontOpts): FrontPage
   const counts = new Map<string, number>(); tonight.forEach(g => eventsOf(g).forEach(id => counts.set(id, (counts.get(id) ?? 0) + 1)));
   const evId = [...counts.entries()].sort((a, b) => b[1] - a[1])[0]?.[0];
   const ev = evId ? o.events?.find(e => e.id === evId && (e.kind ?? 'serie') === 'serie') : undefined;
+  // Spielplan überwiegend von Hand entschieden: die wenigen App-Partien erzählen nichts über die Serie
+  if (ev && counts.get(ev.id)! * 2 >= G && mostlyByHand(ev.league)) return null;
   if (ev && counts.get(ev.id)! * 2 >= G) {
     const plan = !!ev.league, sort: SeriesSort = plan ? 'points' : 'perf', opts = seriesOpts(ev), cuts = plan ? ev.cuts : undefined;
     const games = upto.filter(g => inEvent(g, ev.id)), pts = ev.points ?? DEFAULT_POINTS;
