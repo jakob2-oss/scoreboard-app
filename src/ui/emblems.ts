@@ -1,5 +1,6 @@
 /**
- * Gold-Abzeichen je Spiel: schlichte Scheibe mit hellem Feld und in der Mitte das Zeichen des Spiels. Nur Flächen, keine Konturen. Koordinaten in -20..20.
+ * Gold-Abzeichen je Spiel: eine eigene, weich geformte Fläche mit hellem Feld und in der Mitte das Zeichen
+ * des Spiels. Nur Flächen, keine Konturen. Koordinaten in -20..20.
  */
 const GOLD = '#f0b13e', LIGHT = '#f8d27a', INK = '#8a5a14';
 const H = `fill="${LIGHT}"`, F = `fill="${INK}"`;
@@ -23,11 +24,45 @@ const SIGNS: Record<string, string> = {
   monopoly: `<path d="M-7 0L0-7 7 0v7h-14z" ${F}/><rect x="-1.6" y="2" width="3.2" height="5" rx="1" ${H}/>`,
   skat: `<path d="M0-8C-6.5-1.5-7.5 2-4.5 4c1.7 1.1 3.4 0 4-1l-1.6 5h4.2l-1.6-5c.6 1 2.3 2.1 4 1 3-2 2-5.5-4.5-12z" ${F}/>`,
   schwimmen: `<path d="M-8-2c2.7-2.6 5.3-2.6 8 0s5.3 2.6 8 0v3.4c-2.7 2.6-5.3 2.6-8 0s-5.3-2.6-8 0z" ${F}/><path d="M-8 4c2.7-2.6 5.3-2.6 8 0s5.3 2.6 8 0v3c-2.7 2.6-5.3 2.6-8 0s-5.3-2.6-8 0z" ${F}/>`,
-  binokel: `<path d="M0 7C-8.5 1-8.5-7-3.6-7c1.8 0 3 1.2 3.6 3 .6-1.8 1.8-3 3.6-3C8.5-7 8.5 1 0 7z" ${F}/>`,
+  // Schelle: Kugel mit Band, Schlitz und Öse
+  binokel: `<circle cy="-6.6" r="2" ${F}/><circle cy="-6.6" r=".9" ${H}/><circle cy="1" r="6.6" ${F}/><rect x="-6.6" y="-.6" width="13.2" height="1.6" ${H}/><circle cy="4.2" r="1.3" ${H}/><rect x="-.5" y="4.2" width="1" height="3.4" ${H}/>`,
+  heart: `<path d="M0 7C-8.5 1-8.5-7-3.6-7c1.8 0 3 1.2 3.6 3 .6-1.8 1.8-3 3.6-3C8.5-7 8.5 1 0 7z" ${F}/>`,
   star: `<path d="M0-8l2.4 4.8 5.2.8-3.8 3.7.9 5.2L0 4 -4.7 6.5l.9-5.2-3.8-3.7 5.2-.8z" ${F}/>`
 };
-SIGNS.schafkopf = SIGNS.binokel; SIGNS.doppelkopf = SIGNS.romme;
+SIGNS.schafkopf = SIGNS.heart; SIGNS.doppelkopf = SIGNS.romme;
+
+/**
+ * Form je Spiel: Kreis mit Ausbuchtungen. [Buchtungen, Tiefe, Drehung in Grad, Schiefe, Streckung]
+ * Die Schiefe ist eine zweite, schwache Welle, damit nichts ganz gleichmäßig wirkt.
+ */
+const FORMS: Record<string, [number, number, number, number, number]> = {
+  kniffel: [4, .06, 45, .02, 1], wizard: [5, .09, -90, .03, 1], romme: [2, .06, 30, .03, 1], uno: [3, .08, -90, .02, 1],
+  skyjo: [2, .1, 90, .04, .95], phase10: [7, .035, 0, .03, 1], arschloch: [3, .07, 90, .03, 1], qwixx: [4, .1, 0, .02, 1],
+  schocken: [1, .07, -90, .05, 1], chic: [4, .13, 0, .02, .92], scrabble: [4, .05, 57, .04, 1], siedler: [6, .06, -90, .01, 1],
+  monopoly: [5, .05, -90, .04, 1], skat: [3, .06, -90, .05, 1], schwimmen: [8, .04, 0, .05, 1], binokel: [10, .03, 0, .03, 1],
+  star: [5, .05, -54, .04, 1]
+};
+FORMS.schafkopf = FORMS.binokel; FORMS.doppelkopf = FORMS.romme;
+
+function blob(key: string, R: number): string {
+  const [n, amp, turn, skew, sy] = FORMS[key] ?? FORMS.star;
+  const t0 = turn * Math.PI / 180, N = 48;
+  const pts = Array.from({ length: N }, (_, i) => {
+    const a = i / N * 2 * Math.PI;
+    const r = R * (1 + amp * Math.cos(n * (a - t0)) + skew * Math.sin(2 * a + 1));
+    return [r * Math.cos(a), r * Math.sin(a) * sy];
+  });
+  // geschlossene Catmull-Rom-Kurve als Bézier
+  const f = (v: number) => v.toFixed(2);
+  let d = `M${f(pts[0][0])} ${f(pts[0][1])}`;
+  for (let i = 0; i < N; i++) {
+    const p0 = pts[(i - 1 + N) % N], p1 = pts[i], p2 = pts[(i + 1) % N], p3 = pts[(i + 2) % N];
+    d += `C${f(p1[0] + (p2[0] - p0[0]) / 6)} ${f(p1[1] + (p2[1] - p0[1]) / 6)} ${f(p2[0] - (p3[0] - p1[0]) / 6)} ${f(p2[1] - (p3[1] - p1[1]) / 6)} ${f(p2[0])} ${f(p2[1])}`;
+  }
+  return d + 'Z';
+}
 
 export function goldEmblem(key: string): string {
-  return `<circle r="17" fill="${GOLD}"/><circle r="13.5" fill="${LIGHT}"/>${SIGNS[key] ?? SIGNS.star}`;
+  const k = SIGNS[key] ? key : 'star';
+  return `<path d="${blob(k, 16.5)}" fill="${GOLD}"/><path d="${blob(k, 13)}" fill="${LIGHT}"/>${SIGNS[k]}`;
 }
