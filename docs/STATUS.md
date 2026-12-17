@@ -11,6 +11,9 @@ Wird am Ende jeder Arbeitseinheit aktualisiert. Stand: 14.12.2026 (Version 1.0.0
   Kletterer, Absturz, Stammplatz, erster Seriensieg, noch ohne Sieg, Seriensieg). Jeder Abend einer Serie bekommt die Sportseite mit Tabelle.
   Ohne Serie neu: Dauersieger (Abendsieger mehrere Abende in Folge) und Stammplatz. Auf der Siegerseite spricht der Otter große Serien-Neuigkeiten selbst aus,
   kleinere stehen darunter mit dem Seriennamen; das Dauerduell erscheint nur noch bei Zweier-Partien ohne Serie.
+- **Serien (17.12.):** Eine Partie kann zu mehreren Serien gehören (Serienauswahl auf der Siegerseite und im Verlauf mit Mehrfachwahl; `alsoIn` an der Partie, `inEvent`/`eventsOf` in `stats.ts`).
+  Serie mit Spielplan bleibt eine offene Serie: Tabelle, Spiele und Partien aller Partien wie sonst, die Duelle stehen darunter mit eigener „Tabelle der Duelle“; Platzpunkte auch dort einstellbar.
+  Duelle zeigen den Sieger deutlich: grün hinterlegt mit Krone, Ergebnis 1:0 in der Mitte. Allrounder zeigt „3 von 5 Spielen“.
 - Neuerungen-Text: „Die App bleibt beim Wischen über den Rand ruhiger stehen.“ / „The app stays put when you swipe past the edge.“
 
 ## Fertig

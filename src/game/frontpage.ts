@@ -6,7 +6,7 @@
 import { isEn, ordinal } from '../i18n';
 import type { QuipLevel } from '../lib/modes';
 import { isDuel, newsWeight, rivalNews, type RivalNews } from './rivals';
-import { DEFAULT_POINTS, dayStar, matchdays, performance, resultOf, seriesOpts, seriesPlaces, seriesTable, tableMoves, type HistGame, type SeriesRow, type SeriesSort } from './stats';
+import { DEFAULT_POINTS, dayStar, eventsOf, inEvent, matchdays, performance, resultOf, seriesOpts, seriesPlaces, seriesTable, tableMoves, type HistGame, type SeriesRow, type SeriesSort } from './stats';
 import { seriesNews, type SeriesNews, type SeriesNewsKind } from './seriesNews';
 
 const pad = (n: number) => String(n).padStart(2, '0');
@@ -431,15 +431,15 @@ export function frontPage(all: HistGame[], day: string, o: FrontOpts): FrontPage
 
   // Serie: der Abend gehört (überwiegend) zu ihr; dann zählt die Gesamttabelle
   let liga: LigaInfo | null = null;
-  const counts = new Map<string, number>(); tonight.forEach(g => g.eventId && counts.set(g.eventId, (counts.get(g.eventId) ?? 0) + 1));
+  const counts = new Map<string, number>(); tonight.forEach(g => eventsOf(g).forEach(id => counts.set(id, (counts.get(id) ?? 0) + 1)));
   const evId = [...counts.entries()].sort((a, b) => b[1] - a[1])[0]?.[0];
   const ev = evId ? o.events?.find(e => e.id === evId && (e.kind ?? 'serie') === 'serie') : undefined;
   if (ev && counts.get(ev.id)! * 2 >= G) {
     const plan = !!ev.league, sort: SeriesSort = plan ? 'points' : 'perf', opts = seriesOpts(ev), cuts = plan ? ev.cuts : undefined;
-    const games = upto.filter(g => g.eventId === ev.id), pts = ev.points ?? DEFAULT_POINTS;
+    const games = upto.filter(g => inEvent(g, ev.id)), pts = ev.points ?? DEFAULT_POINTS;
     const rows = seriesTable(games, pts, sort, opts), moves = tableMoves(games, pts, sort, cuts, opts), ds = dayStar(games, pts, cuts);
     liga = { eventId: ev.id, name: ev.name, matchday: matchdays(games, cuts).length, sort, plan, rows, places: seriesPlaces(rows, sort), moves, star: ds?.playerId ?? null };
-    const fresh = games.filter(g => ids.has(g.id)), mineAll = all.filter(g => g.eventId === ev.id);
+    const fresh = games.filter(g => ids.has(g.id)), mineAll = all.filter(g => inEvent(g, ev.id));
     const ended = !!ev.endedAt && mineAll.every(g => g.finishedAt <= fresh[fresh.length - 1].finishedAt);
     for (const n of seriesNews(games.filter(g => !ids.has(g.id)), fresh, { pts, sort, opts, ended, cuts })) stories.push(seriesStory(n, nm, L, idx));
   }

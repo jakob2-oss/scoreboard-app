@@ -1140,8 +1140,12 @@ button.ser-banner { display: block; width: 100%; padding: 0; border: 0; backgrou
 .lg-side { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .lg-side b { font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .lg-side.r { justify-content: flex-end; text-align: right; }
-.lg-side.out { opacity: .5; }
-.lg-side.won b { font-weight: 600; }
+.lg-side.out { opacity: .45; }
+.lg-side.won { background: color-mix(in srgb, var(--good) 20%, transparent); border-radius: 999px; padding: 4px 12px 4px 4px; justify-self: start; }
+.lg-side.r.won { padding: 4px 4px 4px 12px; justify-self: end; }
+.lg-side.won b { font-weight: 600; color: var(--fg); }
+.lg-side .crown { width: 16px; height: 13px; flex: none; }
+.lg-vs.score { font-family: var(--f-num); font-size: 15px; font-weight: 600; color: var(--fg); }
 .lg-vs { font-size: 12px; color: var(--muted); text-align: center; min-width: 34px; }
 .lg-vs.tn-live { color: var(--primary); font-weight: 600; }
 .lg-rest { display: block; font-size: 13px; color: var(--muted); padding: 6px 4px 0; }

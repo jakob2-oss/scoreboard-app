@@ -7,7 +7,7 @@ import { quip, type QuipEvent } from './game/quips';
 import { addFixture, dropFixtureGame, leaguePlaces, leagueTable, migrateEvent, moveFixture, planDone, recordFixture, removeFixture, roundRobin, setFixture, setTwice, swapFixture, type League } from './game/league';
 import { champion, correctWinners, createBracket, findMatch, finished, matchOfGame, reconfigure, recordGame, removeGame, resetImpact, resetMatch, setPairResult, setWinners, swapPlayers, type Bracket, type BracketOpts, type BracketPatch } from './game/bracket';
 import { addMark, createTally, joinTally, leaveTally, noteLast, noteMark, removeMark, renameTally, settle, undoMark } from './game/tally';
-import { type HistGame, type SeriesSort, type TimeFilter } from './game/stats';
+import { eventsOf, inEvent, type HistGame, type SeriesSort, type TimeFilter } from './game/stats';
 import { configOf, copyAsOwn, defaultFreeConfig, makeFreeTemplate, updateFreeTemplate, type FreeConfig } from './game/templates';
 import { realClock, type Clock } from './lib/id';
 import { gameDef } from './game/games';
@@ -1165,14 +1165,16 @@ export function createStore(repo: Repo, clock: Clock = realClock, prefs: Prefs =
     },
     /** Beenden und speichern. Eine noch nicht gespeicherte Vorlage wird automatisch gesichert. */
     /** Beenden und speichern: Platz und Endpunktzahl je Spieler landen im Verlauf. */
-    finishGame(eventId: string | null = null) {
+    finishGame(eventId: string | null = null, also: string[] = []) {
       const g = state.game; if (!g) return;
       haptic('success');
       const f0 = finish(g, clock);
       // Turnier-Partie gehört immer zu ihrem Turnier, egal welche Serie gerade gewählt ist
       const byMatch = g.game.matchId ? state.events.find(e => (e.bracket && findMatch(e.bracket, g.game.matchId!)) || e.league?.schedule?.some(x => x.id === g.game.matchId)) : undefined;
       const ev = byMatch ?? (eventId ? state.events.find(e => e.id === eventId) : undefined);
-      const f = ev ? { ...f0, game: { ...f0.game, eventId: ev.id } } : f0;
+      // Weitere Serien: nur offene Serien ohne Turnierbaum, nicht die Hauptserie
+      const more = ev ? also.filter(id => id !== ev.id && state.events.some(e => e.id === id && !e.bracket)) : [];
+      const f = ev ? { ...f0, game: { ...f0.game, eventId: ev.id, ...(more.length ? { alsoIn: more } : {}) } } : f0;
       persist(f);
       const t = clock.now(), rk = ranking(f);
       if (anyScore(f)) {
@@ -1212,7 +1214,7 @@ export function createStore(repo: Repo, clock: Clock = realClock, prefs: Prefs =
           return membersOf(f, x.player.id).map(pid => ({ id: clock.uid(), createdAt: t, updatedAt: t, gameId: f.game.id, playerId: pid, total: x.total, place: x.place, ...(extra ? { extra: { ...extra, ...(isTeamGame(f) ? { team: 1 } : {}) } } : isTeamGame(f) ? { extra: { team: 1 } } : {}) }));
         });
         repo.saveResults(results).catch(() => toast(tr('Speichern auf dem Gerät nicht möglich', 'Could not save on this device')));
-        const h: HistGame = { id: f.game.id, key: f.game.rules.key, name: shown(f.game.rules.name), finishedAt: t, occasion: ev?.name ?? null, eventId: ev?.id ?? null,
+        const h: HistGame = { id: f.game.id, key: f.game.rules.key, name: shown(f.game.rules.name), finishedAt: t, occasion: ev?.name ?? null, eventId: ev?.id ?? null, ...(more.length ? { alsoIn: more } : {}),
           results: results.map(r => ({ playerId: r.playerId, total: r.total, place: r.place, extra: r.extra })) };
         set({ history: [h, ...state.history] });
         // Turnier: Ergebnis zählt für den Tisch, Sieger rücken vor
@@ -1227,12 +1229,12 @@ export function createStore(repo: Repo, clock: Clock = realClock, prefs: Prefs =
       toast(auto ? tr('Partie und Vorlage gespeichert', 'Game and template saved') : tr('Partie gespeichert', 'Game saved'));
     },
     /** Oina no: Partie speichern und gleich noch eine mit denselben Regeln, Spielern und Plätzen */
-    oinaNo(eventId: string | null = null) {
+    oinaNo(eventId: string | null = null, also: string[] = []) {
       const g = state.game; if (!g) return;
       const rules = structuredClone(g.game.rules), order = seated(g), teams = g.game.teams;
       const person = (id: string) => state.players.find(p => p.id === id);
       const mid = g.game.matchId;
-      actions.finishGame(eventId);
+      actions.finishGame(eventId, also);
       let ng = teams?.length
         ? createTeamGame(rules, order.map(tp => ({ members: (teams.find(t => t.id === tp.id)?.members ?? []).map(person).filter((p): p is Player => !!p) })), clock)
         : createGame(rules, order.map(p => person(p.id)).filter((p): p is Player => !!p), clock);
@@ -1371,7 +1373,13 @@ export function createStore(repo: Repo, clock: Clock = realClock, prefs: Prefs =
       const e = { ...old, active: false, deletedAt: t, updatedAt: t };
       set({
         events: state.events.filter(x => x.id !== id),
-        history: state.history.map(h => (h.eventId === id ? { ...h, eventId: null, occasion: null } : h)),
+        // Partien bleiben; gehören sie noch zu einer weiteren Serie, wird die zur Hauptserie
+        history: state.history.map(h => {
+          if (!inEvent(h, id)) return h;
+          const rest = eventsOf(h).filter(x => x !== id), first = rest[0] ? state.events.find(x => x.id === rest[0]) : undefined;
+          const { alsoIn: _x, ...base } = h; void _x;
+          return { ...base, eventId: first?.id ?? null, occasion: first?.name ?? null, ...(rest.length > 1 ? { alsoIn: rest.slice(1) } : {}) };
+        }),
         screen: state.screen === 'series' ? 'events' : state.screen, series: null,
       });
       repo.saveEvent(e).catch(() => toast(tr('Speichern auf dem Gerät nicht möglich', 'Could not save on this device')));
@@ -1396,12 +1404,13 @@ export function createStore(repo: Repo, clock: Clock = realClock, prefs: Prefs =
       actions.updateEventRaw({ ...e, bracket, updatedAt: clock.now() });
       actions.unlinkGames(games.filter(id => id !== gameId));
     },
-    setGameEvent(gameId: string, eventId: string | null) {
+    setGameEvent(gameId: string, eventId: string | null, also: string[] = []) {
       const old = state.history.find(h => h.id === gameId);
       if (old?.eventId && old.eventId !== eventId) actions.leaveBracket(gameId);
       const ev = eventId ? state.events.find(e => e.id === eventId) : undefined;
-      set({ history: state.history.map(h => (h.id === gameId ? { ...h, eventId: ev?.id ?? null, occasion: ev?.name ?? null } : h)) });
-      repo.setGameEvent(gameId, ev?.id ?? null, clock.now()).catch(() => toast(tr('Speichern auf dem Gerät nicht möglich', 'Could not save on this device')));
+      const more = ev ? [...new Set(also)].filter(id => id !== ev.id && state.events.some(e => e.id === id && !e.bracket)) : [];
+      set({ history: state.history.map(h => { if (h.id !== gameId) return h; const { alsoIn: _x, ...rest } = h; void _x; return { ...rest, eventId: ev?.id ?? null, occasion: ev?.name ?? null, ...(more.length ? { alsoIn: more } : {}) }; }) });
+      repo.setGameEvent(gameId, ev?.id ?? null, clock.now(), more).catch(() => toast(tr('Speichern auf dem Gerät nicht möglich', 'Could not save on this device')));
     },
     /** Partie aus dem Verlauf löschen; Statistik rechnet ohne sie */
     deleteHistoryGame(id: string) {

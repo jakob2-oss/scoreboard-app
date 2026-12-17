@@ -594,3 +594,12 @@ Ohne Rivalen steht gleich die Auswahl da. Der Ring der Spiele nutzt eine feste, 
 - Duell-Meldungen, Dauerduell und der Kasten „Duell des Abends“ zählen nur Partien mit genau zwei Leuten; der Kasten nur, wenn die mindestens den halben Abend ausmachen.
 - In einer Serie zählt die Gesamttabelle: Wechsel an der Spitze, Kletterer, wiederkehrende Plätze, Leute ohne Sieg, enge oder klare Abstände, der Seriensieg.
 - Tabelle wie in der Serie: mit Spielplan nach Platzpunkten, sonst nach Leistung (Standard der Serienseite).
+
+## Partien in mehreren Serien (17.12.2026)
+- Eine Partie kann zu mehreren Serien zählen, z. B. „Südamerika 2026“ und „Kniffel-Jahr“. Die erste ist die Hauptserie (Name im Verlauf, Turnier, Spielplan).
+- Ein Turnier steht immer vorn und höchstens eines; weitere Serien sind nur offene Serien.
+- Wird eine Serie gelöscht, rückt die nächste Serie der Partie nach.
+
+## Spielplan ist ein Zusatz (17.12.2026)
+- Jede Serie ist zuerst offen: jede Partie zählt für Tabelle und Auszeichnungen. Ein Spielplan „jeder gegen jeden“ kommt optional dazu und hat eine eigene Tabelle der Duelle.
+

@@ -73,6 +73,7 @@ später zusammenführen.
 | `seats` | Reihenfolge am Tisch: `[{ playerId, seat, team? }]`; bei Teams verweist `playerId` auf eine Team-ID |
 | `teams` | optional: `[{ id, name, color, members }]`; Teams spielen wie Spieler, Ergebnisse gehen an die Mitglieder |
 | `eventId` | optional: Anlass (siehe unten) |
+| `alsoIn` | optional: weitere Serien, zu denen die Partie zählt (eventId ist die erste) |
 | `place` | optional: Ort als Text („Cusco“) |
 | `groupId` | leer; ab Phase 4 die Gruppe, mit der geteilt wird |
 

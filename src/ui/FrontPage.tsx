@@ -1,3 +1,4 @@
+import { inEvent } from '../game/stats';
 import { tr } from '../i18n';
 import { useMemo, useState } from 'react';
 import { act, useApp } from '../store';
@@ -22,7 +23,7 @@ function useFront(key: string | null): FP | null {
   return useMemo(() => {
     if (!key) return null;
     const [day, eventId] = key.split('@');
-    return frontPage(eventId ? history.filter(g => g.eventId === eventId) : history, day, { level: quipLevel(), names: look.names, events });
+    return frontPage(eventId ? history.filter(g => inEvent(g, eventId)) : history, day, { level: quipLevel(), names: look.names, events });
   }, [key, history, events, look]);
 }
 
@@ -77,7 +78,7 @@ export function FrontStrip({ eventId }: { eventId?: string }) {
   const list = useMemo(() => {
     // In einer Serie oder einem Turnier zählen nur deren Partien, Nebenspiele des Abends bleiben draußen
     if (eventId) {
-      const mine = history.filter(g => g.eventId === eventId);
+      const mine = history.filter(g => inEvent(g, eventId));
       return evenings(mine).reverse().map(e => frontPage(mine, e.day, { level: quipLevel(), names: look.names, events })).filter((x): x is FP => !!x);
     }
     const known = new Set(events.map(e => e.id));

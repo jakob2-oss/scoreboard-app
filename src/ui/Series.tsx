@@ -1,6 +1,6 @@
 import { LOCALE, ordinal, plural, tr } from '../i18n';
 import { act, useApp } from '../store';
-import { DEFAULT_POINTS, matchdays, seriesAwards, seriesGames, seriesPlaces, seriesOpts, seriesTable, type HistGame, type SeriesRow, type SeriesSort } from '../game/stats';
+import { DEFAULT_POINTS, inEvent, matchdays, seriesAwards, seriesGames, seriesPlaces, seriesOpts, seriesTable, type HistGame, type SeriesRow, type SeriesSort } from '../game/stats';
 import { fmt } from '../lib/color';
 import { BANNERS, bannerHtml, bannerOf, seriesChampScene } from './banners';
 import { bannerFromFile } from '../lib/photo';
@@ -40,7 +40,7 @@ export function Series() {
     try { act().updateEvent(ev.id, { bannerPhoto: await bannerFromFile(f) }); } catch { act().notify(tr('Foto lässt sich nicht öffnen', 'Could not open the photo')); }
   };
   const a = act(), pts = ev.points ?? DEFAULT_POINTS;
-  const games = history.filter(h => h.eventId === ev.id);
+  const games = history.filter(h => inEvent(h, ev.id));
   const opts = seriesOpts(ev), rows = seriesTable(games, pts, series.sort, opts), places = seriesPlaces(rows, series.sort);
   const size = Math.max(3, ...games.map(g => g.results.length));
   const setPt = (i: number, d: number) => {
@@ -148,9 +148,8 @@ export function Series() {
             </div>
           </div>}
           {kind === 'turnier' && dayList}
-          {lg && <LeagueView ev={ev} />}
           {kind !== 'turnier' && rows.length > 0 && <>
-{!lg && <div className="group">
+<div className="group">
             <div className="eyebrow ser-table-h">{tr('Tabelle', 'Table')}</div>
             <div className="podium ser-table">
               {rows.map((r, i) => {
@@ -164,7 +163,7 @@ export function Series() {
                 );
               })}
             </div>
-</div>}
+            </div>
             <div className="group"><div className="eyebrow">{tr('Spiele', 'Games')}</div>
               <div className="list">
                 {seriesGames(games).map(x => {
@@ -179,8 +178,10 @@ export function Series() {
                 })}
               </div>
             </div>
-            {!lg && dayList}
           </>}
+          {/* Spielplan jeder gegen jeden: Duelle zusätzlich zur offenen Serie */}
+          {lg && <LeagueView ev={ev} />}
+          {kind !== 'turnier' && rows.length > 0 && dayList}
         </div>
       </div>
       {settings && <>
@@ -204,7 +205,7 @@ export function Series() {
                 onBlur={e => a.updateEvent(ev.id, { name: e.target.value })} onKeyDown={e => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur(); }} />
             </div>
             {kind !== 'turnier' && <PlanSettings ev={ev} start={rows.map(r => r.playerId)} />}
-            {kind !== 'turnier' && !lg && <div className="group"><div className="eyebrow">{tr('Platzpunkte', 'Points per place')}</div>
+            {kind !== 'turnier' && <div className="group"><div className="eyebrow">{tr('Platzpunkte', 'Points per place')}</div>
               <div className="card ser-points">
                 {Array.from({ length: size }, (_, i) => (
                   <div key={i} className="pt-row">

@@ -1333,6 +1333,18 @@ const check = (name, ok, detail = '') => { console.log((ok ? '✓ ' : '✗ ') + 
   await p.click('#s-game [aria-label="Menü"]'); await p.click('.bsheet button.warn >> text=Partie verwerfen'); await p.click('.confirm-row .yes'); await p.waitForTimeout(300);
   await p.evaluate(() => localStorage.setItem('pz:single', '1'));
 
+  // Partie in mehreren Serien: im Verlauf eine weitere Serie dazunehmen, bleibt nach Neuladen
+  await p.goto(URL); await p.waitForSelector('.wordmark');
+  await p.click('#tab-history'); await p.click('.hist-row >> nth=0'); await p.waitForTimeout(200);
+  const pressed = () => p.locator('.bsheet .ser-chips .fchip[aria-pressed="true"]:not(.add)').count();
+  // bis zwei Serien gewählt sind (Keine ist der erste Knopf und bleibt aus)
+  for (let k = 0; k < 2 && (await pressed()) < 2; k++) { await p.click('.bsheet .ser-chips .fchip[aria-pressed="false"]:not(.add):not(:first-child) >> nth=0'); await p.waitForTimeout(200); }
+  const after2 = await pressed();
+  check('Zwei Serien gewählt', after2 === 2, String(after2));
+  await p.reload(); await p.waitForSelector('.wordmark'); await p.click('#tab-history'); await p.click('.hist-row >> nth=0'); await p.waitForTimeout(200);
+  check('Mehrere Serien bleiben nach Neuladen', (await pressed()) === after2);
+  await shot('57-two-series');
+
   // Feedback
   await p.goto(URL); await p.waitForSelector('.wordmark');
   await p.click('#feedback'); await p.fill('#feedback-text', 'Testnachricht'); await shot('49-feedback'); await p.click('#feedback-send'); await p.waitForTimeout(300);

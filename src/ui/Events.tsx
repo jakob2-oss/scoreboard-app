@@ -3,7 +3,7 @@ import { Diagram } from './Diagrams';
 import { plural, tr } from '../i18n';
 import { useState } from 'react';
 import { act, useApp } from '../store';
-import { DEFAULT_POINTS, seriesOpts, seriesPlaces, seriesTable } from '../game/stats';
+import { DEFAULT_POINTS, inEvent, seriesOpts, seriesPlaces, seriesTable } from '../game/stats';
 import { champion } from '../game/bracket';
 import type { GameEvent } from '../model/types';
 import { Avatar } from './Avatar';
@@ -15,7 +15,7 @@ import { bannerHtml } from './banners';
 /** Laufende Serie als Karte: Name, Partien und wer führt (Startseite und Reiter Serien) */
 export function LiveSeries({ ev, first = true, compact = false }: { ev: GameEvent; first?: boolean; compact?: boolean }) {
   const { history, players } = useApp();
-  const games = history.filter(h => h.eventId === ev.id);
+  const games = history.filter(h => inEvent(h, ev.id));
   const lg = ev.league?.players.length ? leagueEnds(ev) : null;
   const top = lg ? (lg.champ.length === 1 ? { playerId: lg.champ[0] } : undefined) : seriesTable(games, ev.points ?? DEFAULT_POINTS, 'perf', seriesOpts(ev))[0];
   const lead = top ? playerOf(players, top.playerId) : null;
@@ -75,7 +75,7 @@ export function Events() {
             <div className="eyebrow">{tr('Frühere', 'Earlier')}</div>
             <div className="list">
               {others.map(e => {
-                const games = history.filter(h => h.eventId === e.id);
+                const games = history.filter(h => inEvent(h, e.id));
                 const table = seriesTable(games, e.points ?? DEFAULT_POINTS, 'perf', seriesOpts(e)), places = seriesPlaces(table, 'perf');
                 // Sieger mit Krone (nur abgeschlossen), danach die übrigen Teilnehmer
                 const tn = e.kind === 'turnier' && e.bracket ? champion(e.bracket) : null;

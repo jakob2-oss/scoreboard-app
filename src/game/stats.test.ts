@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { suggestEvent, matchdays, tableMoves, dayStar, bidHits, byGame, filterGames, headToHead, eventIds, seriesGames, duel, performance, seriesTable, seriesPlaces, DEFAULT_POINTS, summary, seriesAwards, gameRecords, newRecords, playerTitles, type HistGame } from './stats';
+import { eventsOf, inEvent, suggestEvent, matchdays, tableMoves, dayStar, bidHits, byGame, filterGames, headToHead, eventIds, seriesGames, duel, performance, seriesTable, seriesPlaces, DEFAULT_POINTS, summary, seriesAwards, gameRecords, newRecords, playerTitles, type HistGame } from './stats';
 
 const now = Date.UTC(2026, 10, 12);
 const day = 864e5;
@@ -143,7 +143,7 @@ describe('Auszeichnungen einer Serie', () => {
     expect(seriesAwards(list)).toEqual([
       { key: 'siege', label: 'Meiste Siege', n: 2, unit: '', who: ['a'] },
       { key: 'serie', label: 'Siege in Folge', n: 2, unit: '', who: ['a'] },
-      { key: 'allround', label: 'Allrounder', n: 2, unit: 'Spiele', who: ['a'] },
+      { key: 'allround', label: 'Allrounder', n: 2, unit: 'von 2 Spielen', who: ['a'] },
       { key: 'pech', label: 'Pechvogel', n: 2, unit: 'letzte Plätze', who: ['c'] }
     ]);
   });
@@ -246,5 +246,14 @@ describe('Hauptrivale', () => {
     for (let i = 0; i < 7; i++) games.push(g('c' + i, 'uno', i, [['a', 1, 0], ['c', 2, 0]]));
     expect(mainRival(games, 'a')?.b).toBe('b');
     expect(mainRival(games.slice(0, 2), 'a')).toBeNull();
+  });
+});
+
+describe('Partie in mehreren Serien', () => {
+  it('gehört zur Hauptserie und zu den weiteren', () => {
+    const h = { eventId: 'A', alsoIn: ['B'] };
+    expect(inEvent(h, 'A')).toBe(true); expect(inEvent(h, 'B')).toBe(true); expect(inEvent(h, 'C')).toBe(false);
+    expect(eventsOf(h)).toEqual(['A', 'B']);
+    expect(eventsOf({ eventId: null })).toEqual([]);
   });
 });

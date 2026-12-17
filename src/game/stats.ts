@@ -2,8 +2,13 @@ import { isEn, tr } from '../i18n';
 /** Statistik über abgeschlossene Partien. Reine Funktionen, keine Oberfläche. */
 
 export interface HistResult { playerId: string; total: number; place: number; extra?: Record<string, number | boolean> }
-/** occasion: Name der Serie (zur Anzeige), eventId: Verweis auf die Serie */
-export interface HistGame { id: string; key: string; name: string; finishedAt: string; occasion?: string | null; eventId?: string | null; results: HistResult[] }
+/** occasion: Name der Serie (zur Anzeige), eventId: Verweis auf die Serie, alsoIn: weitere Serien */
+export interface HistGame { id: string; key: string; name: string; finishedAt: string; occasion?: string | null; eventId?: string | null; alsoIn?: string[]; results: HistResult[] }
+
+/** Gehört die Partie zu dieser Serie (als erste oder weitere)? */
+export const inEvent = (g: { eventId?: string | null; alsoIn?: string[] | null }, id: string) => g.eventId === id || !!g.alsoIn?.includes(id);
+/** Alle Serien einer Partie, die erste zuerst */
+export const eventsOf = (g: { eventId?: string | null; alsoIn?: string[] | null }) => [...(g.eventId ? [g.eventId] : []), ...(g.alsoIn ?? []).filter(x => x !== g.eventId)];
 
 /** Zeitraum: alles, 30 Tage, laufendes Jahr oder eine Serie */
 export type TimeFilter = 'all' | '30' | 'year' | { event: string };
@@ -17,7 +22,7 @@ export function filterGames(list: HistGame[], pid: string, time: TimeFilter, key
     .filter(g => time === 'all'
       || (time === '30' ? now - Date.parse(g.finishedAt) <= 30 * 864e5
         : time === 'year' ? new Date(g.finishedAt).getFullYear() === year
-          : g.eventId === time.event))
+          : inEvent(g, time.event)))
     .filter(g => !key || g.key === key);
 }
 
@@ -73,7 +78,7 @@ export function bidHits(list: HistGame[], pid: string) {
 
 /** Serien, in denen die Partien liegen (ohne Doppelte, Reihenfolge wie die Liste) */
 export function eventIds(list: HistGame[]): string[] {
-  return [...new Set(list.map(g => g.eventId).filter((o): o is string => !!o))];
+  return [...new Set(list.flatMap(g => eventsOf(g)))];
 }
 
 // ---------------------------------------------------------------- Serien
@@ -261,7 +266,9 @@ export function seriesAwards(list: HistGame[]): Award[] {
   const streak = best(id => { let c = 0, m = 0; for (const g of games) { const r = resultOf(g, id); if (!r) continue; c = r.place === 1 ? c + 1 : 0; m = Math.max(m, c); } return m; }, 2);
   if (streak) out.push({ key: 'serie', label: tr('Siege in Folge', 'Wins in a row'), n: streak.v, unit: '', who: streak.who });
   const kinds = best(id => new Set(games.filter(g => isWin(g, id)).map(g => g.key)).size, 2);
-  if (kinds) out.push({ key: 'allround', label: tr('Allrounder', 'All-rounder'), n: kinds.v, unit: tr('Spiele', 'games'), who: kinds.who });
+  // Allrounder: Siege in den meisten verschiedenen Spielen, gezählt gegen alle gespielten Spiele der Serie
+  const total = new Set(games.map(g => g.key)).size;
+  if (kinds) out.push({ key: 'allround', label: tr('Allrounder', 'All-rounder'), n: kinds.v, unit: tr(`von ${total} Spielen`, `of ${total} games`), who: kinds.who });
   const last = best(id => games.filter(g => { const r = resultOf(g, id); return !!r && r.place === Math.max(...g.results.map(x => x.place)) && r.place > 1; }).length, 1);
   if (last) out.push({ key: 'pech', label: tr('Pechvogel', 'Unlucky'), n: last.v, unit: last.v === 1 ? tr('letzter Platz', 'last place') : tr('letzte Plätze', 'last places'), who: last.who });
   return out;
@@ -398,7 +405,7 @@ export function playerTitles(list: HistGame[], pid: string, names: Record<string
 export function suggestEvent(active: { id: string; createdAt: string }[], list: HistGame[], playerIds: string[]): string | null {
   if (!active.length) return null;
   const score = (id: string) => {
-    const games = list.filter(g => g.eventId === id);
+    const games = list.filter(g => inEvent(g, id));
     const known = new Set(games.flatMap(g => g.results.map(r => r.playerId)));
     const last = games.reduce((m, g) => (g.finishedAt > m ? g.finishedAt : m), '');
     return { hit: playerIds.filter(p => known.has(p)).length, last };
