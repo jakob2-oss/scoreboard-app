@@ -24,6 +24,8 @@ Wird am Ende jeder Arbeitseinheit aktualisiert. Stand: 14.12.2026 (Version 1.0.0
   Kennzahlen je Ergebnis neu in `src/game/extras.ts`, ältere Partien werden beim Start einmal nachgerechnet. Titel nach Zahl der Siege entfallen.
   Rekord „Am schnellsten auf 500“ für Uno und Binokel mit Ziel.
 - **Leistungsdiagramme:** 0×, 1× und 2× ganz leicht vorgezeichnet (Profil „Letzte 5“ und Serienverlauf nach Leistung), Beschriftung links.
+- **Verlauf (Serie, Siegerseite):** ab drei Leuten Personen per Knopf unter dem Bild aus- und einblenden, die Achse passt sich an; Knopf oben rechts öffnet das Bild groß über den ganzen Bildschirm.
+- **Klasse im Profil:** nur die Punkte, der Ring zeigt den Weg zur nächsten Klasse.
 - **Siegerbild:** Bild und Band „Seriensieg“ höher, unten mehr Luft.
 - **Liga-Duelle:** Sieger nur grün hinterlegt, die Krone hat nur der Tabellenführer.
 - **Verlauf in der Serie** folgt der Tabellenwertung (Leistung, Platzpunkte, Schnitt, Quote).

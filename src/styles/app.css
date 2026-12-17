@@ -1289,3 +1289,31 @@ html, body { overscroll-behavior: none; }
 /* Vorgezeichnete Werte in Leistungsdiagrammen: ganz leicht */
 .race .guide line, #pf-form .guide { stroke: var(--muted); stroke-width: 1; stroke-dasharray: 2 4; opacity: .35; }
 .race .guide .ax { font-size: 10px; opacity: .8; }
+
+/* Verlauf: Kopf mit Groß-Knopf, Personen ein- und ausblenden, große Ansicht */
+.race-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.race-head .eyebrow { margin: 0; }
+.race-open { width: 34px; height: 34px; border-radius: 50%; border: 0; display: grid; place-items: center; background: color-mix(in srgb, var(--fg) 7%, transparent); color: var(--fg); flex: none; }
+.race-open svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.race-who { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.race-p { display: inline-flex; align-items: center; gap: 6px; border: 0; border-radius: 999px; padding: 6px 11px 6px 8px; font: inherit; font-size: 13px; color: var(--fg); background: color-mix(in srgb, var(--fg) 7%, transparent); }
+.race-p i { width: 10px; height: 10px; border-radius: 50%; flex: none; }
+.race-p[aria-pressed="false"] { opacity: .4; }
+.race-p[aria-pressed="false"] i { background: transparent !important; box-shadow: inset 0 0 0 2px var(--muted); }
+.race-big { position: fixed; inset: 0; z-index: 70; background: var(--bg); overflow-y: auto; overscroll-behavior: contain;
+  padding: calc(14px + env(safe-area-inset-top, 0px)) 16px calc(20px + env(safe-area-inset-bottom, 0px)); }
+.race-big h3 { margin: 0; font-size: 20px; font-weight: 600; }
+.race-big .race-head { margin-bottom: 14px; }
+.race-big svg.plot { display: block; width: 100%; height: auto; overflow: visible; touch-action: pan-y; }
+.race-big .ln { fill: none; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.race-big .ln.win { stroke-width: 3.4; }
+.race-big .base { stroke: var(--sep); stroke-width: 1; }
+.race-big .grid { stroke: var(--sep); stroke-width: 1; stroke-dasharray: 2 4; }
+.race-big .cross { stroke: var(--muted); stroke-width: 1; opacity: .5; }
+.race-big .end { stroke: var(--bg); stroke-width: 2; }
+.race-big .ax { font-size: 11px; fill: var(--muted); }
+.race-big .nm { font-size: 12px; fill: var(--fg); }
+.race-big .nm.win { font-weight: 500; }
+.race-big .nm .v { font-family: var(--f-num); fill: var(--muted); }
+.race-big .guide line { stroke: var(--muted); stroke-width: 1; stroke-dasharray: 2 4; opacity: .35; }
+.race-big .guide .ax { font-size: 10px; opacity: .8; }

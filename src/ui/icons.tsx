@@ -3,6 +3,7 @@ export const IconBack = () => <svg {...P}><path d="M15 18l-6-6 6-6" /></svg>;
 export const IconDots = () => <svg {...P}><circle cx="5" cy="12" r="1.2" /><circle cx="12" cy="12" r="1.2" /><circle cx="19" cy="12" r="1.2" /></svg>;
 export const IconUndo = () => <svg {...P}><path d="M9 14L4 9l5-5" /><path d="M4 9h10.5a5.5 5.5 0 010 11H11" /></svg>;
 export const IconBackspace = () => <svg {...P}><path d="M21 5H9l-6 7 6 7h12z" /><path d="M17 9l-5 6M12 9l5 6" /></svg>;
+export const IconExpand = () => <svg {...P}><path d="M14 4h6v6M10 20H4v-6M20 4l-6 6M4 20l6-6" /></svg>;
 export const IconClose = () => <svg {...P}><path d="M6 6l12 12M18 6L6 18" /></svg>;
 export const IconMoon = () => <svg {...P}><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z" /></svg>;
 export const IconGear = () => <svg {...P}><path d="M18.69 9.93L21.02 10.17V13.83L18.69 14.07L17.14 16.76L18.09 18.89L14.93 20.72L13.55 18.83H10.45L9.07 20.72L5.91 18.89L6.86 16.76L5.31 14.07L2.98 13.83V10.17L5.31 9.93L6.86 7.24L5.91 5.11L9.07 3.28L10.45 5.17H13.55L14.93 3.28L18.09 5.11L17.14 7.24Z" /><circle cx="12" cy="12" r="2.8" /></svg>;
