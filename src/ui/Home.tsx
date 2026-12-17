@@ -1,4 +1,4 @@
-import { shareText } from '../lib/native';
+import { isNative, shareText } from '../lib/native';
 import { heroSvg } from '../components/heroSvg';
 import { LiveSeries } from './Events';
 import { bannerHtml } from './banners';
@@ -151,6 +151,7 @@ export function Home() {
               { id: 'tallies', suit: SUIT.tallies, title: tr('Strichlisten', 'Tallies'), count: tallies.length, listId: 'tally-list', icons: [<TallyMarks key="m" n={5} />], body: <TallyRows /> },
             ]} />
             </>}
+            <AppStoreRow />
             <Feedback />
             <p className="version">Version {__APP_VERSION__}</p>
           </div>
@@ -163,6 +164,18 @@ export function Home() {
 }
 
 /** Feedback: kurzer Text, dann das Teilen-Menü des Geräts (Nachricht, Mail …). Version und Gerät hängen an. */
+/** Web-App auf iPhone oder iPad: Weg zur App im App Store (in der App selbst und anderswo nicht) */
+export const APP_STORE_URL = 'https://apps.apple.com/app/id6845351969';
+const onIos = () => /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+function AppStoreRow() {
+  if (isNative() || !onIos()) return null;
+  return (
+    <a className="row feedback-row" id="app-store" href={APP_STORE_URL} target="_blank" rel="noopener">
+      <span className="t"><b>{tr('Oina no? im App Store', 'Oina no? on the App Store')}</b></span><Chevron />
+    </a>
+  );
+}
+
 function Feedback() {
   const [open, setOpen] = useState(false);
   const [text, setText] = useState('');
