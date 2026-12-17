@@ -151,8 +151,10 @@ export function Home() {
               { id: 'tallies', suit: SUIT.tallies, title: tr('Strichlisten', 'Tallies'), count: tallies.length, listId: 'tally-list', icons: [<TallyMarks key="m" n={5} />], body: <TallyRows /> },
             ]} />
             </>}
-            <AppStoreRow />
-            <Feedback />
+            <div className="home-links">
+              <AppStoreRow />
+              <Feedback />
+            </div>
             <p className="version">Version {__APP_VERSION__}</p>
           </div>
         </div>
