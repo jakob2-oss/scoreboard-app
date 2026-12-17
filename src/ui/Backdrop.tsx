@@ -32,13 +32,9 @@ const MOTIFS: Record<string, string[]> = {
   schwimmen: ['ring', 'card', 'dot'], skat: ['card', 'spade', 'dot'], schocken: ['die', 'ring', 'dot'], chic: ['die', 'ring', 'dot'], qwixx: ['die', 'dot']
 };
 
-/** Punkteraster: ruhiges Muster aus gleich großen Punkten */
-const grid = (x: number, y: number, cols: number, rows: number, c: string) =>
-  Array.from({ length: cols * rows }, (_, i) => `<circle cx="${x + (i % cols) * 14}" cy="${y + Math.floor(i / cols) * 14}" r="2.4" fill="${c}"/>`).join('');
-
 /**
  * Gestaltete Fläche statt verstreuter Sticker: wenige große Formen, an den Rändern verankert,
- * zwei Punkteraster und genau ein großes Spielmotiv. Keine Form berührt die Oberkante.
+ * und genau ein großes Spielmotiv. Keine Form berührt die Oberkante.
  */
 function build(key: string | null): string {
   const motif = key && MOTIFS[key] ? SHAPES[MOTIFS[key][0]](COLORS[4]) : '';
@@ -46,8 +42,6 @@ function build(key: string | null): string {
   return `<svg viewBox="0 0 390 844" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
     <g class="bd-big"><circle cx="380" cy="190" r="150" fill="currentColor"/><circle cx="-30" cy="520" r="180" fill="currentColor"/><circle cx="330" cy="790" r="120" fill="currentColor"/></g>
     <g class="bd-m">
-      ${grid(290, 250, 6, 4, COLORS[5])}
-      ${grid(28, 612, 5, 5, COLORS[1])}
       <circle cx="390" cy="430" r="58" fill="${COLORS[0]}"/>
       ${drift(0, `<circle cx="84" cy="300" r="11" fill="${COLORS[2]}"/>`)}
       ${motif ? `<g transform="translate(318 690) scale(2.4)">${drift(1, motif)}</g>` : `<circle cx="390" cy="730" r="54" fill="${COLORS[3]}"/>`}

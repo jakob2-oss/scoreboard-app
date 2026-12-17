@@ -1317,3 +1317,5 @@ html, body { overscroll-behavior: none; }
 .race-big .nm .v { font-family: var(--f-num); fill: var(--muted); }
 .race-big .guide line { stroke: var(--muted); stroke-width: 1; stroke-dasharray: 2 4; opacity: .35; }
 .race-big .guide .ax { font-size: 10px; opacity: .8; }
+/* Diagramme: langes Drücken markiert keine Namen und öffnet kein Kopieren-Menü */
+.race, .race-big, #pf-form, #pf-pie { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
