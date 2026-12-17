@@ -26,9 +26,16 @@ danach geteilt wird, muss zur App führen.
 
 ## Phase 3: Sichtbar werden (Januar bis März)
 **App-Store-Seite** (kostet nichts, wirkt dauerhaft)
-- [ ] Untertitel und Stichwörter auf Suchbegriffe ausrichten: Punkte zählen, Spielblock, Punkteblock,
-      Kartenspiel, Würfelspiel, Spieleabend, Strichliste, Turnier. Keine fremden Marken in den Stichwörtern
-      (Apple lehnt das ab), Spielnamen nur in der Beschreibung
+- [ ] Name, Untertitel und Stichwörter mit **1.0.1** ändern (gehen nur mit neuer Version). Apple sucht nur in diesen
+      Feldern, nicht in der Beschreibung. Vorschlag Deutsch:
+      - Name: `Oina no? Punkte zählen` (22 von 30)
+      - Untertitel: `Punktezettel für Spieleabende` (29 von 30)
+      - Stichwörter: `spielblock,punkteblock,zähler,kartenspiel,würfelspiel,brettspiel,turnier,liga,strichliste,rechner` (97 von 100)
+- [ ] Sprache **Englisch (UK)** anlegen: wird nach gängiger Erfahrung im deutschen Store mit durchsucht, also 100 Zeichen mehr.
+      Stichwörter: `scorekeeper,scoreboard,points,tally,counter,card,dice,board,tournament,league,family,scores`
+- Regeln: nur Kommas, keine Leerzeichen, kein Wort aus Name oder Untertitel wiederholen, keine fremden Marken
+  (Kniffel, Uno usw. lehnt Apple ab), Spielnamen nur in der Beschreibung
+- [ ] Nach 4 Wochen unter Analyse, Quellen prüfen, wie viele über die Suche kamen; einzelne Wörter tauschen, wieder messen
 - [ ] Screenshots mit klarer Aussage je Bild, Deutsch und Englisch
 - [ ] Nach 4 Wochen Zahlen ansehen (Aufrufe der Produktseite, Downloads), eine Sache ändern, wieder messen
 
