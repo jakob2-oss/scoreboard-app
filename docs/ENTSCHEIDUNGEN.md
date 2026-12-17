@@ -623,4 +623,4 @@ Formen wirken wie gestaltet: wenige große Flächen, an Rändern verankert, ein 
 In Liga-Duellen ist der Sieger grün hinterlegt; die Krone trägt nur der Führende der Tabelle.
 
 ## Auszeichnungen statt Stufen oben rechts
-Auszeichnungen sind keine Stufen. Oben rechts im Profil stehen die drei besten Auszeichnungen, die Klasse nur unter dem Namen. Stammgast entfällt, weil er nur die Partienzahl wiederholt.
+Auszeichnungen sind keine Stufen. Sie stehen nur oben rechts im Profil (die drei besten, Antippen zeigt alle), die Klasse nur unter dem Namen. Gold ist ein eigenes Abzeichen je Spiel mit dem Zeichen des Spiels. Stammgast entfällt, weil er nur die Partienzahl wiederholt.

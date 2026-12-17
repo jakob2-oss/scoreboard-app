@@ -25,7 +25,7 @@ Wird am Ende jeder Arbeitseinheit aktualisiert. Stand: 14.12.2026 (Version 1.0.0
   Rekord „Am schnellsten auf 500“ für Uno und Binokel mit Ziel.
 - **Leistungsdiagramme:** 0×, 1× und 2× ganz leicht vorgezeichnet (Profil „Letzte 5“ und Serienverlauf nach Leistung), Beschriftung links.
 - **Verlauf (Serie, Siegerseite):** ab drei Leuten Personen per Knopf unter dem Bild aus- und einblenden, die Achse passt sich an; Knopf oben rechts öffnet das Bild groß über den ganzen Bildschirm.
-- **Auszeichnungen oben rechts im Profil:** die drei besten Auszeichnungen statt Titeln, Stammgast gestrichen, besondere Titel stehen in der Liste „Auszeichnungen“.
+- **Auszeichnungen nur oben rechts im Profil:** die drei besten, Antippen öffnet alle je Spiel. Gold ist ein eigenes Abzeichen je Spiel (`emblems.ts`). Stammgast gestrichen, die Liste unten im Profil entfällt.
 - **Eigene Stufennamen je Spiel** (`OWN` in `awards.ts`), Klassen 1 und 2 heißen Rookie und Spieler. Punkteraster aus Hintergrund und Siegerbild wieder entfernt. Diagramme lassen sich nicht mehr markieren oder kopieren.
 - **Klasse im Profil:** nur die Punkte, der Ring zeigt den Weg zur nächsten Klasse.
 - **Siegerbild:** Bild und Band „Seriensieg“ höher, unten mehr Luft.
