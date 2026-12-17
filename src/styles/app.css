@@ -1286,3 +1286,6 @@ html, body { overscroll-behavior: none; }
 .md-game { display: flex; flex-direction: column; align-items: flex-end; background: color-mix(in srgb, var(--fg) 7%, transparent); border: 0; border-radius: 14px; padding: 6px 10px; font: inherit; font-size: 13px; font-weight: 600; color: var(--fg); }
 .md-game small { font-weight: 400; color: var(--muted); font-size: 11.5px; }
 .md-step.off .md-coin { opacity: .28; }
+/* Vorgezeichnete Werte in Leistungsdiagrammen: ganz leicht */
+.race .guide line, #pf-form .guide { stroke: var(--muted); stroke-width: 1; stroke-dasharray: 2 4; opacity: .35; }
+.race .guide .ax { font-size: 10px; opacity: .8; }

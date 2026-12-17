@@ -96,11 +96,11 @@ export function seriesChampScene(winner?: Crowned, ribbon = tr('SERIENSIEG', 'SE
   const shapes = `<rect width="390" height="270" fill="#2e2b4f"/>
     <circle cx="0" cy="270" r="150" fill="#3a3170"/><circle cx="0" cy="270" r="92" fill="#5b4fa6"/>
     <circle cx="390" cy="196" r="40" fill="#f2cf86" opacity=".9"/>
-    <circle cx="195" cy="138" r="124" fill="#34305f"/><circle cx="195" cy="138" r="100" fill="#3b366f"/>${dots}`;
-  const rib = `<g transform="translate(195 246)"><rect x="-72" y="-14" width="144" height="26" rx="13" fill="#f2cf86"/><text y="5" text-anchor="middle" font-family="Jost, sans-serif" font-weight="700" font-size="14" letter-spacing="3" fill="#2e2b4f">${ribbon}</text></g>`;
+    <circle cx="195" cy="122" r="124" fill="#34305f"/><circle cx="195" cy="122" r="100" fill="#3b366f"/>${dots}`;
+  const rib = `<g transform="translate(195 222)"><rect x="-72" y="-14" width="144" height="26" rx="13" fill="#f2cf86"/><text y="5" text-anchor="middle" font-family="Jost, sans-serif" font-weight="700" font-size="14" letter-spacing="3" fill="#2e2b4f">${ribbon}</text></g>`;
   if (!winner) return `<svg class="scene" viewBox="0 0 390 270" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${shapes}
-    <g transform="translate(195 226) scale(.82)">${otter({ shades: true })}</g>${rib}</svg>`;
-  const cx = 195, cy = 138, r = 66;
+    <g transform="translate(195 204) scale(.78)">${otter({ shades: true })}</g>${rib}</svg>`;
+  const cx = 195, cy = 122, r = 64;
   const face = winner.photo && winner.photo.startsWith('data:image/')
     ? `<image href="${winner.photo.replace(/"/g, '')}" x="${cx - r}" y="${cy - r}" width="${r * 2}" height="${r * 2}" preserveAspectRatio="xMidYMid slice" clip-path="url(#champ-ph)"/>`
     : `<text x="${cx}" y="${cy + 22}" text-anchor="middle" font-family="Jost, sans-serif" font-weight="600" font-size="62" fill="${light(winner.color) ? '#2e2b4f' : '#ffffff'}">${esc(winner.name.charAt(0).toUpperCase())}</text>`;

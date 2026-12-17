@@ -29,18 +29,21 @@ export function RaceChart({ g }: { g: GameState }) {
 }
 
 /** Linienbild für beliebige laufende Summen: Spielrunden oder Partien einer Serie */
-export function RaceLines({ lines, kind, players, winners, title, first, last, step, id = 'race-chart', fmtV, free, tipFrom = 1 }: {
+export function RaceLines({ lines, kind, players, winners, title, first, last, step, id = 'race-chart', fmtV, free, tipFrom = 1, guides }: {
   lines: Record<string, number[]>; kind: 'points' | 'phases'; players: Pl[]; winners: Set<string>;
   title: string; first: string; last?: string; step: (k: number) => string; id?: string;
   /** eigene Zahlendarstellung; free: Achse ohne Null (Leistung, Schnitt); NaN = noch nicht dabei */
   fmtV?: (v: number) => string; free?: boolean; tipFrom?: number;
+  /** leicht vorgezeichnete Leistungswerte zum Einordnen (0×, 1×, 2×) */
+  guides?: number[];
 }) {
   const [hover, setHover] = useState<number | null>(null);
   const n = Math.max(...Object.values(lines).map(a => a.length)) - 1;
   const vals = Object.values(lines).flat().filter(Number.isFinite);
   const vMin = Math.min(...vals), vMax = Math.max(...vals), pad = (vMax - vMin) * 0.08 || 0.1;
-  const lo = kind === 'phases' ? 0 : free ? vMin - pad : Math.min(0, ...vals), hi = kind === 'phases' ? Math.max(1, ...vals) : free ? vMax + pad : Math.max(1, ...vals);
-  const W = 340, H = 176, padL = 8, padR = 74, padT = 24, padB = 22;
+  const lo = guides ? Math.min(...guides, vMin) : kind === 'phases' ? 0 : free ? vMin - pad : Math.min(0, ...vals);
+  const hi = guides ? Math.max(...guides, vMax) : kind === 'phases' ? Math.max(1, ...vals) : free ? vMax + pad : Math.max(1, ...vals);
+  const W = 340, H = 176, padL = guides ? 24 : 8, padR = 74, padT = 24, padB = 22;
   const x = (k: number) => padL + (k / n) * (W - padL - padR);
   const y = (v: number) => padT + (1 - (v - lo) / (hi - lo || 1)) * (H - padT - padB);
   // Phasen als Treppe, Punkte als Linie
@@ -66,9 +69,10 @@ export function RaceLines({ lines, kind, players, winners, title, first, last, s
       <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`${title}: ${summary}`}
         onPointerDown={pick} onPointerMove={e => e.buttons || e.pointerType === 'mouse' ? pick(e) : undefined} onPointerLeave={() => setHover(null)}>
         <line className="base" x1={padL} x2={W - padR} y1={y(lo)} y2={y(lo)} />
+        {guides ? guides.map(v => <g key={v} className="guide"><line x1={padL} x2={W - padR} y1={y(v)} y2={y(v)} /><text className="ax" x={0} y={y(v) + 3.5}>{v}×</text></g>) : <>
         <line className="grid" x1={padL} x2={W - padR} y1={y(hi)} y2={y(hi)} />
         <text className="ax" x={padL} y={y(hi) - 4}>{kind === 'phases' ? tr(`Phase ${hi}`, `Phase ${hi}`) : free ? lab(vMax) : fmt(hi)}</text>
-        {zero !== null && <line className="grid" x1={padL} x2={W - padR} y1={zero} y2={zero} />}
+        {zero !== null && <line className="grid" x1={padL} x2={W - padR} y1={zero} y2={zero} />}</>}
         <text className="ax" x={padL} y={H - 6}>{first}</text>
         <text className="ax" x={W - padR} y={H - 6} textAnchor="end">{last ?? n}</text>
         {hover !== null && <line className="cross" x1={x(hover)} x2={x(hover)} y1={padT - 4} y2={H - padB} />}

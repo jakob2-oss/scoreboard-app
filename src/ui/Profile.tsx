@@ -216,9 +216,9 @@ function FormLine({ list, pid, color }: { list: HistGame[]; pid: string; color: 
   const games = list.filter(g => g.results.length > 1).slice(0, 10).reverse();
   if (games.length < 2) return null;
   const vals = games.map(g => performance([g], pid).score);
-  const W = 160, H = 170, padX = 8, padT = 10, padB = 10;
+  const W = 160, H = 170, padX = 8, padL = 22, padT = 10, padB = 10;
   const hi = Math.max(2, ...vals);
-  const x = (k: number) => padX + (k / (games.length - 1)) * (W - 2 * padX);
+  const x = (k: number) => padL + (k / (games.length - 1)) * (W - padL - padX);
   const y = (v: number) => padT + (1 - v / hi) * (H - padT - padB);
   const d = vals.map((v, k) => `${k ? 'L' : 'M'}${x(k).toFixed(1)} ${y(v).toFixed(1)}`).join('');
   const g = sel !== null ? games[sel] : null, r = g ? resultOf(g, pid) : null;
@@ -226,8 +226,8 @@ function FormLine({ list, pid, color }: { list: HistGame[]; pid: string; color: 
     <div className="pf-chart" id="pf-form">
       <div className="eyebrow">{tr(`Letzte ${games.length}`, `Last ${games.length}`)}</div>
       <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`${tr('Leistung', 'Performance')}: ${vals.map(fmtPerf).join(', ')}`}>
-        <line className="avg" x1={padX} x2={W - padX} y1={y(1)} y2={y(1)} />
-        <text className="avg-t" x={W - padX} y={y(1) - 4} textAnchor="end">{tr('Schnitt', 'Average')}</text>
+        {/* Leicht vorgezeichnet: 0×, 1× (Schnitt) und 2× zum Einordnen */}
+        {[0, 1, 2].map(v => <g key={v}><line className={v === 1 ? 'avg' : 'guide'} x1={padL} x2={W - padX} y1={y(v)} y2={y(v)} /><text className="avg-t" x={0} y={y(v) + 3}>{v}×</text></g>)}
         <path className="ln" d={d} style={{ stroke: color }} />
         {vals.map((v, k) => (
           <g key={k} onClick={() => setSel(sel === k ? null : k)}>

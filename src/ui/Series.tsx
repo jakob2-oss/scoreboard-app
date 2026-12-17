@@ -80,7 +80,7 @@ export function Series() {
   const raceFmt: Record<SeriesSort, (v: number) => string> = { perf: fmtPerf, points: v => String(v), avg: dec, rate: v => v + ' %' };
   const pointsRace = raceSort === 'points';
   const raceView = race && <RaceLines id="series-race" lines={race} kind="points" players={people} winners={new Set(champId ? [champId] : rows.filter((_, i) => places[i] === 1).map(r => r.playerId))}
-    title={RACE_T[raceSort]} fmtV={raceFmt[raceSort]} free={!pointsRace} tipFrom={pointsRace ? 1 : 0}
+    title={RACE_T[raceSort]} fmtV={raceFmt[raceSort]} free={!pointsRace} guides={raceSort === 'perf' ? [0, 1, 2] : undefined} tipFrom={pointsRace ? 1 : 0}
     first={pointsRace ? tr('Start', 'Start') : tr('Partie 1', 'Game 1')} last={String(games.length)}
     step={k => tr(`Partie ${pointsRace ? k : k + 1}`, `Game ${pointsRace ? k : k + 1}`)} />;
   // Partien nach Tag (Spieltag bei der Liga), antippen zeigt Plätze und Punkte

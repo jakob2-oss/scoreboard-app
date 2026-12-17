@@ -23,6 +23,8 @@ Wird am Ende jeder Arbeitseinheit aktualisiert. Stand: 14.12.2026 (Version 1.0.0
 - **Klassen und Spiel-Auszeichnungen (17.12.):** zehn Klassen und Bronze, Silber, Gold je Spiel im Profil, Pech in zwei Stufen, Chic „Eiskalt“ (`docs/STUFEN.md`).
   Kennzahlen je Ergebnis neu in `src/game/extras.ts`, ältere Partien werden beim Start einmal nachgerechnet. Titel nach Zahl der Siege entfallen.
   Rekord „Am schnellsten auf 500“ für Uno und Binokel mit Ziel.
+- **Leistungsdiagramme:** 0×, 1× und 2× ganz leicht vorgezeichnet (Profil „Letzte 5“ und Serienverlauf nach Leistung), Beschriftung links.
+- **Siegerbild:** Bild und Band „Seriensieg“ höher, unten mehr Luft.
 - **Liga-Duelle:** Sieger nur grün hinterlegt, die Krone hat nur der Tabellenführer.
 - **Verlauf in der Serie** folgt der Tabellenwertung (Leistung, Platzpunkte, Schnitt, Quote).
 - **Formen ruhiger:** Hintergrund mit wenigen großen Formen, zwei Punkterastern und einem großen Spielmotiv statt verstreuter Sticker; Siegerbild ohne Konfetti, mit Lichthof.
