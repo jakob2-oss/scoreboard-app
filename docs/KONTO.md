@@ -43,7 +43,7 @@ Die Kennzahlen rechnet das Gerät des Freundes aus und lädt nur sie hoch. Schal
 „Statistik für Freunde zeigen“, standardmäßig an.
 
 ## Gemeinsame Partie (`partie-spieler-waehlen-*.png`, `partie-live-*.png`, `partie-live-mitspieler-*.png`, `partie-mitspielen-qr-*.png`)
-- Beim Spieler wählen Abschnitte Freunde und Ohne Konto. Freunde bekommen eine Mitteilung und sehen die Partie live.
+- Beim Spieler wählen Abschnitte Freunde und Lokal. Freunde bekommen eine Mitteilung und sehen die Partie live.
 - Oben in der Partie die Mitspieler, grüner Punkt heißt gerade dabei.
 - „Weiter eintragen“: ein Mitspieler übernimmt das Eintragen, der bisherige schaut dann zu.
 - „Mitspielen“ zeigt einen QR-Code für einen Platz ohne Konto („Platz für Opa Karl“). Wer ihn scannt, übernimmt den Platz
@@ -128,8 +128,13 @@ nur minimal anfassen, vor jedem Schritt `git fetch origin main` und mergen.
   Eingaben sind dann gesperrt. Abgelehnte Änderungen fallen nach 5 Versuchen weg, der Server-Stand gilt.
   Echter Test mit zwei Testkonten gegen Supabase am 18.12. bestanden (Code annehmen, Realtime, Eintrag sehen, Sperre ohne Übernahme,
   „Weiter eintragen“, Kennzahlen). Er fand eine zu enge Leseregel beim Anlegen, behoben mit Migration 004. Testkonten danach gelöscht.
-  Spielerauswahl mit den Abschnitten Freunde und Ohne Konto, sobald es Freunde gibt (`src/ui/PlayerSelect.tsx`).
+  Spielerauswahl mit den Abschnitten Freunde und Lokal, sobald es Freunde gibt (`src/ui/PlayerSelect.tsx`).
   Offen: „Mitspielen“-QR für Plätze
+- [x] **5b** Ergänzungen 18.12.: Lokale Spieler tragen in allen Übersichten ein kleines „l“ am Avatar (`src/ui/Avatar.tsx`,
+  sichtbar nur, wenn es Freunde gibt: `body.has-friends`). Abschnitt „Ohne Konto“ heißt jetzt „Lokal“.
+  Spielseite: Rangliste „Unter Freunden“ nach Leistung in diesem Spiel (`src/sync/FriendRanking.tsx`), aus der neuen
+  Kennzahl `game_perf` je Spiel in `profile_stats` (Migration 005, auf dem Server ausgeführt). Eigene Spiele haben
+  geräteweise eigene Schlüssel und tauchen darum nur bei einem selbst auf
 - [ ] **6** Serien und Turniere
 
 Offen bei Jakob: zweites Supabase-Projekt „Oinano Test“ für Klicktests, Apple- und Google-Login.

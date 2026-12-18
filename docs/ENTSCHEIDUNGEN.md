@@ -684,3 +684,12 @@ Mit Zusatz-Kniffel bleibt 280, 360, 440.
 
 ## Darstellung ohne „Automatisch“ (18.12.2026)
 Im Einstellungsblatt nur Hell und Dunkel. Ohne eigene Wahl folgt die App weiter dem iPhone, markiert ist das gerade gezeigte Design. Jakob: „Automatisch“ ergibt dort keinen Sinn.
+
+## 18.12.2026: Markierung lokaler Spieler, Rangliste unter Freunden
+- Lokale Spieler (ohne Konto) bekommen ein kleines „l“ am Avatar, in allen Übersichten. Nur sichtbar, wenn es Freunde gibt,
+  sonst wäre jeder Spieler markiert. Freunde und man selbst bleiben unmarkiert.
+- „Ohne Konto“ heißt „Lokal“, passend zum Umschalter im Spieler-Tab.
+- Auf jeder Spielseite eine Rangliste „Unter Freunden“ nach Leistung in diesem Spiel, aus allen Partien der Freunde.
+  Öffentlich ist dafür nur die Leistung je Spiel, ohne Anzahl. Der Schalter „Statistik für Freunde zeigen“ gilt auch hier.
+- Volle Klicktests laufen nur noch einmal pro Arbeitspaket direkt vor dem Push, im Hintergrund. Dazwischen reichen
+  Typprüfung, Unit-Tests und gezielte Screenshots.

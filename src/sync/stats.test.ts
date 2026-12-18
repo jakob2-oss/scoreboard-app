@@ -28,9 +28,16 @@ describe('Kennzahlen fürs Freundesprofil', () => {
     expect(JSON.stringify(all)).not.toMatch(/"(a|b)"/); // keine Mitspieler
   });
 
+  it('rechnet die Leistung je Spiel, nur für Spiele mit mir', () => {
+    const all = friendStats(list, 'me', now).find(r => r.period === 'all')!;
+    expect(Object.keys(all.game_perf).sort()).toEqual(['kniffel', 'romme', 'uno', 'wizard']);
+    expect(all.game_perf.uno).toBe(2);
+    expect(all.game_perf.romme).toBe(0);
+  });
+
   it('ohne Partien bleibt alles leer', () => {
     const r = friendStats([], 'me', now);
     expect(r.map(x => x.period)).toEqual(['all', '30d', 'year']);
-    expect(r[0]).toMatchObject({ performance: null, avg_place: null, game_shares: [], form: [] });
+    expect(r[0]).toMatchObject({ performance: null, avg_place: null, game_shares: [], form: [], game_perf: {} });
   });
 });

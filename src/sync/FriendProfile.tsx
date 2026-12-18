@@ -15,7 +15,7 @@ const DEMO: FriendStatsRow[] = (['all', '30d', 'year'] as Period[]).map((period,
   period, performance: [1.3, 1.6, 1.2][i], avg_place: [1.9, 1.6, 2.0][i],
   game_shares: [{ game: 'kniffel', name: 'Kniffel', share: 0.38 }, { game: 'wizard', name: 'Wizard', share: 0.27 },
     { game: 'romme', name: 'Rommé', share: 0.2 }, { game: 'andere', name: '', share: 0.15 }],
-  form: [1.0, 1.4, 1.2, 0.8, 1.5]
+  form: [1.0, 1.4, 1.2, 0.8, 1.5], game_perf: {}
 }));
 
 async function loadStats(id: string): Promise<FriendStatsRow[]> {

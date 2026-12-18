@@ -93,7 +93,7 @@ export function PlayerSelect() {
             const friends = players.filter(p => p.linkedUserId && !p.self);
             const rest = players.filter(p => !(p.linkedUserId && !p.self));
             const groups = friends.length
-              ? [{ id: 'pick-friends', t: tr('Freunde', 'Friends'), l: friends }, { id: 'pick-local', t: tr('Ohne Konto', 'Without account'), l: rest }]
+              ? [{ id: 'pick-friends', t: tr('Freunde', 'Friends'), l: friends }, { id: 'pick-local', t: tr('Lokal', 'Local'), l: rest }]
               : [{ id: 'pick-all', t: tr('Spieler', 'Players'), l: rest }];
             return groups.filter(g => g.l.length).map(g => (
               <div className="group" key={g.id} id={g.id}>

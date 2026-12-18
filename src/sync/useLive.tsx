@@ -9,7 +9,14 @@ const setLiveMe = (v: string | null) => { liveMe = v; subs.forEach(f => f()); };
 const useLiveMe = () => useSyncExternalStore(f => { subs.add(f); return () => subs.delete(f); }, () => liveMe);
 
 /** Immer eingehängt (App.tsx), zeigt nichts. */
-export function LiveSync() { useLive(); return null; }
+export function LiveSync() { useLive(); useFriendMark(); return null; }
+
+/** Markierung lokaler Spieler nur, wenn es überhaupt Freunde gibt */
+function useFriendMark() {
+  const { players } = useApp();
+  const on = players.some(p => !!p.linkedUserId && !p.self);
+  useEffect(() => { document.body.classList.toggle('has-friends', on); }, [on]);
+}
 
 /** Live-Partie: senden (als Eintragende), holen (alle 15 s und sofort bei Änderungen auf dem Server),
  *  Leiste „Lena trägt ein“ mit „Weiter eintragen“. Ohne Schalter und Konto: nichts. */
