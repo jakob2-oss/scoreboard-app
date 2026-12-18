@@ -3,7 +3,7 @@
  * Reine Logik ohne Oberfläche und ohne Datenbank: Paket bauen, Empfang planen, Spieler umschreiben.
  *
  * Grundsätze:
- * - Nur beendete Partien, ohne Fotos (Spielerfoto, Bannerfoto), damit die Datei klein bleibt.
+ * - Nur beendete Partien, ohne Spielerfotos, damit die Datei klein bleibt. Das Titelbild der Serie reist als fertiger Ausschnitt mit.
  * - IDs bleiben erhalten. Schickt jemand dieselbe Serie noch einmal, kommen nur neue oder geänderte Partien dazu.
  * - Fremde Spieler werden einem eigenen Spieler zugeordnet oder neu angelegt (mit der ID des Absenders).
  *   Die Zuordnung merkt sich der eigene Spieler in `aliases`, beim nächsten Mal ist sie vorgewählt.
@@ -49,7 +49,7 @@ function playerIds(games: Row[], results: Row[], entries: Row[]): Set<string> {
  * Paket bauen: eine einzelne Partie (gameId) oder eine ganze Serie (eventId) mit allen beendeten Partien.
  * Gelöschte Partien einer Serie gehen nur als Markierung mit, damit das Löschen beim Nachschicken ankommt.
  */
-/** Fotos bleiben auf dem Gerät: Banner und eigene Bilder (auch tief in Regeln und Aussehen) werden geleert */
+/** Fotos bleiben auf dem Gerät: Spielerfotos und eigene Bilder (auch tief in Regeln und Aussehen) werden geleert; Ausnahme siehe Serie */
 const PHOTO_KEYS = new Set(['photo', 'photoSrc', 'photoCrop', 'bannerPhoto', 'bannerSrc', 'bannerCrop']);
 function noPhotos<T>(v: T): T {
   if (Array.isArray(v)) return v.map(noPhotos) as T;
@@ -75,7 +75,8 @@ export function buildPacket(src: Source, pick: { gameId?: string; eventId?: stri
   // eigene Spiele: Vorlage mitschicken, damit das Spiel beim Empfänger einen Namen und ein Bild hat
   const keys = new Set(games.map(g => str((g.rules as Row | undefined)?.key)));
   const templates = src.templates.filter(t => keys.has(str(t.key)) && live(t)).map(t => noPhotos({ ...t, lastUsedAt: null }));
-  const event = ev ? [noPhotos({ ...ev })] : [];
+  // Das Titelbild der Serie reist mit (nur der fertige Ausschnitt, nicht das Original)
+  const event = ev ? [{ ...noPhotos({ ...ev }), bannerPhoto: ev.bannerPhoto ?? null }] : [];
   const title = ev ? str(ev.name) : str((games[0].rules as Row | undefined)?.name) || 'Partie';
   return {
     app: 'oinano', kind: 'share', v: 1, sentAt: now, title, eventId: ev ? str(ev.id) : null,

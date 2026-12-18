@@ -17,13 +17,13 @@ function source(): Source {
     rounds: [{ id: 'r1', gameId: 'g1', index: 1, createdAt: T, updatedAt: T }],
     entries: [{ id: 'x1', gameId: 'g1', roundId: 'r1', playerId: 'a', values: { score: 5 }, createdAt: T, updatedAt: T }],
     results: [res('g1', 'a', 1), res('g1', 'b', 2), res('g2', 'a', 2), res('g2', 'c', 1), res('g3', 'b', 1), res('g3', 'c', 2)],
-    events: [{ id: 'e1', name: 'Hüttenliga', bannerPhoto: 'data:big', active: true, createdAt: T, updatedAt: T }],
+    events: [{ id: 'e1', name: 'Hüttenliga', bannerPhoto: 'data:big', bannerSrc: 'data:orig', active: true, createdAt: T, updatedAt: T }],
     templates: []
   };
 }
 
 describe('Paket bauen', () => {
-  it('Serie: nur beendete Partien, gelöschte als Markierung, ohne Fotos', () => {
+  it('Serie: nur beendete Partien, gelöschte als Markierung, Titelbild ja, Spielerfotos nein', () => {
     const p = buildPacket(source(), { eventId: 'e1' }, T)!;
     expect(isPacket(JSON.parse(JSON.stringify(p)))).toBe(true);
     expect(p.title).toBe('Hüttenliga');
@@ -31,7 +31,8 @@ describe('Paket bauen', () => {
     expect(p.tables.games!.find(g => g.id === 'g5')!.deletedAt).toBe(T);
     expect(p.tables.players!.map(x => x.id).sort()).toEqual(['a', 'b', 'c']);
     expect(p.tables.players!.some(x => 'photo' in x || 'self' in x)).toBe(false);
-    expect(p.tables.events![0].bannerPhoto).toBeNull();
+    expect(p.tables.events![0].bannerPhoto).toBe('data:big');
+    expect(p.tables.events![0].bannerSrc ?? null).toBeNull();
     expect(p.tables.entries!.length).toBe(1);
   });
   it('Einzelne Partie: nur ihre Spieler', () => {

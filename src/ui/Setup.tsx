@@ -4,6 +4,7 @@ import { act, useApp } from '../store';
 import { MAX_KEYS, MAX_STEPS, STEP_CHOICES, TABLE_START, fallbackName, isTableKind, makeFreeTemplate, stepsOf, updateFreeTemplate } from '../game/templates';
 import type { End, Template } from '../model/types';
 import { GameRecords } from './Records';
+import { PastGames } from './GameList';
 import { ScoringPreview } from './ScoringPreview';
 import { GamePage } from './GamePage';
 import { FREE_ICON, FREE_SCENE, LOOK_COLORS, LOOK_PATTERNS, MOTIFS, MOTIF_NAMES, motifIcon, ownArt, lookOf } from './art';
@@ -119,6 +120,7 @@ export function Setup() {
         </div>
         {template && <PlayOptions t={template} onEnd={e => a.setTemplateEnd(e)} onParam={(k, v) => a.setTemplateParam(k, v)} />}
         <GameRecords tpl={own} />
+        <PastGames gameKey={own.key} />
         <div className="menu-list own-actions">
           <button id="tpl-edit" onClick={() => setEditing(true)}>{tr('Bearbeiten', 'Edit')}</button>
           {!confirm
