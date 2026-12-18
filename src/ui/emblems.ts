@@ -74,3 +74,37 @@ export function emblem(key: string, tier: string): string {
     .split(`fill="${LIGHT}"`).join(`fill="${light}"`).split(`fill="${INK}"`).join(`fill="${ink}"`);
 }
 export const goldEmblem = (key: string) => emblem(key, 'gold');
+
+// ---------------------------------------------------------------- Pech
+
+const GREY: [string, string, string] = ['#a3a0b6', '#d3d1de', '#4a4762'];
+
+/** Pechsträhne: runde graue Wolke mit dem Zeichen des Spiels */
+function cloud(key: string): string {
+  const k = SIGNS[key] ? key : 'star';
+  const puff = (f: string, R: number, r: number) => Array.from({ length: 9 }, (_, i) => {
+    const a = i / 9 * 2 * Math.PI - Math.PI / 2;
+    return `<circle cx="${(R * Math.cos(a) * 1.08).toFixed(1)}" cy="${(R * Math.sin(a) * .92).toFixed(1)}" r="${r}" fill="${f}"/>`;
+  }).join('') + `<circle r="${R}" fill="${f}"/>`;
+  const sign = SIGNS[k].split(`fill="${LIGHT}"`).join(`fill="${GREY[1]}"`).split(`fill="${INK}"`).join(`fill="${GREY[2]}"`);
+  return `${puff(GREY[0], 12, 6.2)}${puff(GREY[1], 9.6, 4.6)}<g transform="scale(.72)">${sign}</g>`;
+}
+
+/** Unglücksrabe: Rabe im Flug von unten, bei allen Spielen gleich; Farbe aus --raven (hell und dunkel) */
+const RAVEN = (() => {
+  const c = 'style="fill:var(--raven)"';
+  const finger = (x: number, a: number, len: number) => `<path transform="rotate(${a} ${x} -15)" d="M${x - 1.15}-14C${x - 1.15}-${15 + len * .55} ${x - .35}-${15 + len} ${x}-${15 + len}C${x + .35}-${15 + len} ${x + 1.15}-${15 + len * .55} ${x + 1.15}-14z" ${c}/>`;
+  // Flügel nach oben gezeichnet: breite Fläche, außen sechs getrennte Schwungfedern
+  const wing = `<path d="M-6.5 0C-9-6-9.5-10.5-7.5-15.5L6.5-16C7-11 6.8-5 5.2 0z" ${c}/>` +
+    ([[-6.2, -24, 4.2], [-3.9, -14, 5.6], [-1.5, -5, 6.4], [.9, 3, 6.6], [3.3, 10, 6], [5.6, 17, 4.8]] as const).map(([x, a, l]) => finger(x, a, l)).join('');
+  return `<g transform="translate(1 0) scale(.84)">
+    <g transform="translate(-1 -1.5) rotate(-8)">${wing}</g>
+    <g transform="translate(1.5 1.5) scale(1 -1) rotate(-14)">${wing}</g>
+    <path d="M-6-2.8L-13.5-6.8C-16-5.4-18.6-2.4-19.4 0-18.6 2.4-16 5.4-13.5 6.8L-6 2.8z" ${c}/>
+    <ellipse cx="0" cy="0" rx="9.5" ry="4.3" ${c}/><circle cx="9.8" cy="0" r="3.2" ${c}/>
+    <path d="M12-2C14.5-1.7 17-.6 19 .6 17 1.4 14.5 1.9 12 2z" ${c}/></g>`;
+})();
+
+/** Pech-Abzeichen: Stufe 0 Pechsträhne (Wolke), Stufe 1 Unglücksrabe */
+export const pechEmblem = (key: string, level: number) => (level ? RAVEN : cloud(key));
+

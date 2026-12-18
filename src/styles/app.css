@@ -1322,3 +1322,8 @@ html, body { overscroll-behavior: none; }
 .race-big .guide .ax { font-size: 10px; opacity: .8; }
 /* Diagramme: langes Drücken markiert keine Namen und öffnet kein Kopieren-Menü */
 .race, .race-big, #pf-form, #pf-pie { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+
+/* Unglücksrabe: dunkel auf Papier, im Dunkelmodus heller, damit er sich abhebt */
+:root { --raven: #3f3c56; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --raven: #6a6788; } }
+:root[data-theme="dark"] { --raven: #6a6788; }

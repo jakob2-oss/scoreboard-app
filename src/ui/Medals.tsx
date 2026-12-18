@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { createPortal } from 'react-dom';
-import { emblem } from './emblems';
+import { emblem, pechEmblem } from './emblems';
 import { plural, tr } from '../i18n';
 import { gameMedals, playerClass, type Step } from '../game/awards';
 import type { HistGame, PlayerTitle } from '../game/stats';
@@ -26,8 +26,9 @@ export function ClassBadge({ list, pid }: { list: HistGame[]; pid: string }) {
   );
 }
 
-/** Münze einer Stufe; Gold, Silber und Bronze sind eigene Abzeichen je Spiel */
+/** Münze einer Stufe; Gold, Silber und Bronze sind eigene Abzeichen je Spiel, Pech ist Wolke oder Rabe */
 function Coin({ cls, game }: { cls: string; game?: string }) {
+  if (game && cls.startsWith('pech')) return <svg className="md-coin md-emblem" viewBox="-22 -22 44 44" aria-hidden="true" dangerouslySetInnerHTML={{ __html: pechEmblem(game, cls.includes('two') ? 1 : 0) }} />;
   if (game && TIERS.includes(cls)) return <svg className="md-coin md-emblem" viewBox="-22 -22 44 44" aria-hidden="true" dangerouslySetInnerHTML={{ __html: emblem(game, cls) }} />;
   return <i className={'md-coin ' + cls} />;
 }
@@ -73,7 +74,7 @@ export function Awards({ list, pid, titles, onGame }: { list: HistGame[]; pid: s
             return (
               <div key={m.key} className="md-game-group">
                 <div className="md-gh"><GameIcon icon={ic.icon} tint={ic.tint} /><b>{m.name}</b></div>
-                <div className="md-steps">{[...m.steps.map((s, i) => row(s, TIERS[i], m.key)).reverse(), ...m.special.map(s => row(s, 'special')), ...m.bad.map((s, i) => row(s, 'pech' + (i ? ' two' : '')))]}</div>
+                <div className="md-steps">{[...m.steps.map((s, i) => row(s, TIERS[i], m.key)).reverse(), ...m.special.map(s => row(s, 'special')), ...m.bad.map((s, i) => row(s, 'pech' + (i ? ' two' : ''), m.key))]}</div>
               </div>
             );
           })}

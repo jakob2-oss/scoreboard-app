@@ -165,7 +165,7 @@ export function gameMedals(list: HistGame[], pid: string): GameMedals[] {
       steps = streakSteps(games, pid, (_, r) => r.place === 1, [3, 5, 7], ownNames(key) ?? [tr('Hattrick', 'Hat Trick'), tr('Siegeszug', 'Winning Run'), tr('Unbesiegbar', 'Unbeatable')],
         n => tr(`${n} Siege in Folge`, `${n} wins in a row`));
     }
-    const bad = streakSteps(games, pid, isLast, [3, 5], [tr('Pechsträhne', 'Bad Run'), tr('Dauerpech', 'Cursed')], n => tr(`${n}-mal in Folge Letzter`, `Last ${n} times in a row`));
+    const bad = streakSteps(games, pid, isLast, [3, 5], [tr('Pechsträhne', 'Bad Run'), tr('Unglücksrabe', 'Jinxed')], n => tr(`${n}-mal in Folge Letzter`, `Last ${n} times in a row`));
     const special: Step[] = [];
     if (key === 'chic') {
       const g = games.find(x => num(resultOf(x, pid)!, 'clutch') > 0);
