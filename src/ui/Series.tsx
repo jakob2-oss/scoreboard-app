@@ -4,7 +4,8 @@ import { RaceLines } from './RaceChart';
 import { DEFAULT_POINTS, inEvent, matchdays, seriesAwards, seriesGames, seriesRace, seriesPlaces, seriesOpts, seriesTable, type HistGame, type SeriesRow, type SeriesSort } from '../game/stats';
 import { fmt } from '../lib/color';
 import { BANNERS, bannerHtml, bannerOf, seriesChampScene } from './banners';
-import { bannerFromFile } from '../lib/photo';
+import { CROP_CENTER, sourceFromFile, type Crop } from '../lib/photo';
+import { PhotoCrop } from './PhotoCrop';
 import { GameDetail } from './History';
 import { FrontStrip } from './FrontPage';
 import { DefaultGamePicker, FormatEditor, TournamentSetup, TournamentStandings, TournamentView } from './Tournament';
@@ -33,13 +34,14 @@ export function Series() {
   const [open, setOpen] = useState<string | null>(null);
   const [kindOpen, setKindOpen] = useState<string | null>(null);
   const [settings, setSettings] = useState(false);
+  const [crop, setCrop] = useState<{ src: string; crop: Crop } | null>(null);
   const file = useRef<HTMLInputElement>(null);
   const ev = events.find(e => e.id === series?.id);
   if (!series || !ev) return null;
   const pickPhoto = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const f = e.target.files?.[0]; e.target.value = '';
     if (!f) return;
-    try { act().updateEvent(ev.id, { bannerPhoto: await bannerFromFile(f) }); } catch { act().notify(tr('Foto lässt sich nicht öffnen', 'Could not open the photo')); }
+    try { setCrop({ src: await sourceFromFile(f), crop: CROP_CENTER }); } catch { act().notify(tr('Foto lässt sich nicht öffnen', 'Could not open the photo')); }
   };
   const a = act(), pts = ev.points ?? DEFAULT_POINTS;
   const games = history.filter(h => inEvent(h, ev.id));
@@ -199,6 +201,8 @@ export function Series() {
           {kind !== 'turnier' && rows.length > 0 && dayList}
         </div>
       </div>
+      {crop && <PhotoCrop src={crop.src} crop={crop.crop} format="banner" onClose={() => setCrop(null)}
+        onDone={(photo, c) => { act().updateEvent(ev.id, { bannerPhoto: photo, bannerSrc: crop.src, bannerCrop: c }); setCrop(null); }} />}
       {settings && <>
         <div className="scrim" onClick={() => setSettings(false)} />
         <div className="bsheet" id="series-settings" role="dialog" aria-label={tr('Einstellungen', 'Settings')}>
@@ -207,14 +211,16 @@ export function Series() {
             <h3>{tr('Einstellungen', 'Settings')}</h3>
             <div className="group"><div className="eyebrow">{tr('Banner', 'Banner')}</div><div className="ser-banners ser-banners-top">
             {BANNERS.map((b, i) => (
-              <button key={b.name} className="ser-bthumb" aria-pressed={!ev.bannerPhoto && banner.i === i} aria-label={b.name} id={`banner-${i}`} onClick={() => a.updateEvent(ev.id, { banner: i, bannerPhoto: null })}
+              <button key={b.name} className="ser-bthumb" aria-pressed={!ev.bannerPhoto && banner.i === i} aria-label={b.name} id={`banner-${i}`} onClick={() => a.updateEvent(ev.id, { banner: i, bannerPhoto: null, bannerSrc: null, bannerCrop: null })}
                 dangerouslySetInnerHTML={{ __html: bannerOf(ev.id, i).svg }} />
             ))}
             <button className="ser-bthumb ser-bphoto" aria-pressed={!!ev.bannerPhoto} id="banner-photo" aria-label={tr('Eigenes Foto', 'Own photo')} onClick={() => file.current?.click()}>
               {ev.bannerPhoto ? <img src={ev.bannerPhoto} alt="" /> : <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-2.5h6L17 8h3v11H4z" /><circle cx="12" cy="13" r="3.5" /></svg>}
             </button>
             <input ref={file} type="file" accept="image/*" hidden onChange={pickPhoto} />
-          </div></div>
+          </div>
+            {ev.bannerPhoto && <div className="menu-list ser-crop"><button id="banner-crop" onClick={() => setCrop({ src: ev.bannerSrc ?? ev.bannerPhoto!, crop: ev.bannerCrop ?? CROP_CENTER })}>{tr('Ausschnitt ändern', 'Change crop')}</button></div>}
+          </div>
             <div className="group"><div className="eyebrow">{tr('Name', 'Name')}</div>
               <input className="ser-rename" id="series-rename" defaultValue={ev.name} maxLength={32} autoComplete="off" aria-label={tr('Name der Serie', 'Series name')}
                 onBlur={e => a.updateEvent(ev.id, { name: e.target.value })} onKeyDown={e => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur(); }} />

@@ -19,27 +19,58 @@ async function loadImage(file: File): Promise<Drawable> {
   return viaSrc(data, () => undefined);
 }
 
-/** Foto aus einer Datei: quadratisch zugeschnitten, verkleinert, als JPEG (data:-URL) */
-export async function photoFromFile(file: File, size = 256): Promise<string> {
+/** Ausschnitt eines Fotos: Mitte (0 bis 1 in Breite und Höhe des Originals) und Zoom (1 = füllt den Rahmen gerade aus) */
+export interface Crop { x: number; y: number; z: number }
+export const CROP_CENTER: Crop = { x: 0.5, y: 0.5, z: 1 };
+export const MAX_ZOOM = 4;
+
+/** Sichtbarer Bereich im Original für ein Seitenverhältnis (Breite durch Höhe); Mitte so begrenzt, dass kein Rand frei bleibt */
+export function cropRect(c: Crop, w: number, h: number, aspect: number) {
+  const z = Math.min(MAX_ZOOM, Math.max(1, c.z || 1));
+  // Bei Zoom 1 der größte Ausschnitt mit diesem Seitenverhältnis
+  const bw = Math.min(w, h * aspect), bh = bw / aspect;
+  const sw = bw / z, sh = bh / z;
+  const cx = Math.min(w - sw / 2, Math.max(sw / 2, c.x * w)), cy = Math.min(h - sh / 2, Math.max(sh / 2, c.y * h));
+  return { sx: cx - sw / 2, sy: cy - sh / 2, sw, sh, crop: { x: cx / w, y: cy / h, z } };
+}
+
+/** Original zum späteren Zuschneiden: längste Seite höchstens 1600 Pixel, als JPEG (data:-URL) */
+export async function sourceFromFile(file: File, max = 1600): Promise<string> {
   const img = await loadImage(file);
   try {
-    const s = Math.min(img.w, img.h);
+    const k = Math.min(1, max / Math.max(img.w, img.h));
     const c = document.createElement('canvas');
-    c.width = c.height = size;
-    c.getContext('2d')!.drawImage(img.el, (img.w - s) / 2, (img.h - s) / 2, s, s, 0, 0, size, size);
+    c.width = Math.round(img.w * k); c.height = Math.round(img.h * k);
+    c.getContext('2d')!.drawImage(img.el, 0, 0, c.width, c.height);
     return c.toDataURL('image/jpeg', 0.85);
   } finally { img.done(); }
 }
 
-/** Banner aus einem Foto: mittig auf das Seitenverhältnis 390 : 150 zugeschnitten, als JPEG (data:-URL) */
-export async function bannerFromFile(file: File, w = 1170, h = 450): Promise<string> {
-  const img = await loadImage(file);
-  try {
-    const iw = img.w, ih = img.h;
-    const sc = Math.max(w / iw, h / ih), sw = w / sc, sh = h / sc;
-    const c = document.createElement('canvas');
-    c.width = w; c.height = h;
-    c.getContext('2d')!.drawImage(img.el, (iw - sw) / 2, (ih - sh) / 2, sw, sh, 0, 0, w, h);
-    return c.toDataURL('image/jpeg', 0.8);
-  } finally { img.done(); }
+/** Bild aus einer data:-URL laden (für das Zuschneiden) */
+export function imageFromUrl(src: string): Promise<HTMLImageElement> {
+  return new Promise((ok, fail) => {
+    const img = new Image();
+    img.onload = () => (img.naturalWidth ? ok(img) : fail(new Error('Kein Bild')));
+    img.onerror = () => fail(new Error('Kein Bild'));
+    img.src = src;
+  });
 }
+
+/** Ausschnitt als JPEG in Zielgröße */
+export async function cropPhoto(src: string, c: Crop, ow: number, oh: number, quality = 0.85): Promise<string> {
+  const img = await imageFromUrl(src);
+  const r = cropRect(c, img.naturalWidth, img.naturalHeight, ow / oh);
+  const cv = document.createElement('canvas');
+  cv.width = ow; cv.height = oh;
+  cv.getContext('2d')!.drawImage(img, r.sx, r.sy, r.sw, r.sh, 0, 0, ow, oh);
+  return cv.toDataURL('image/jpeg', quality);
+}
+
+/** Formate in der App: Profilbild rund, Banner wie die Kopfbilder von Serie und Spiel */
+export const PHOTO_FORMATS = {
+  avatar: { w: 320, h: 320, round: true },
+  banner: { w: 1170, h: 840, round: false },
+  /** Bild eines eigenen Spiels: wie das Banner, kleiner, weil es in jeder Partie mitgespeichert wird */
+  scene: { w: 780, h: 560, round: false }
+} as const;
+export type PhotoFormat = keyof typeof PHOTO_FORMATS;

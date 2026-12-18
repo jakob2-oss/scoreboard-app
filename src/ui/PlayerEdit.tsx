@@ -2,7 +2,8 @@ import { tr } from '../i18n';
 import { useRef, useState } from 'react';
 import { act, useApp } from '../store';
 import { PLAYER_COLORS } from '../lib/color';
-import { photoFromFile } from '../lib/photo';
+import { CROP_CENTER, sourceFromFile, type Crop } from '../lib/photo';
+import { PhotoCrop } from './PhotoCrop';
 import { Avatar } from './Avatar';
 import { IconBack } from './icons';
 
@@ -10,6 +11,7 @@ import { IconBack } from './icons';
 export function PlayerEdit() {
   const { editPlayer, players } = useApp();
   const [del, setDel] = useState(false);
+  const [crop, setCrop] = useState<{ src: string; crop: Crop } | null>(null);
   const file = useRef<HTMLInputElement>(null);
   const p = players.find(x => x.id === editPlayer);
   if (!p) return null;
@@ -17,7 +19,7 @@ export function PlayerEdit() {
   const pick = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const f = e.target.files?.[0]; e.target.value = '';
     if (!f) return;
-    try { a.setPlayerPhoto(p.id, await photoFromFile(f)); } catch { a.notify(tr('Foto lässt sich nicht öffnen', 'Could not open the photo')); }
+    try { setCrop({ src: await sourceFromFile(f), crop: CROP_CENTER }); } catch { a.notify(tr('Foto lässt sich nicht öffnen', 'Could not open the photo')); }
   };
   return (
     <section className="screen" id="s-player-edit">
@@ -31,9 +33,12 @@ export function PlayerEdit() {
             <button className="pe-av" onClick={() => file.current?.click()} aria-label={tr('Foto wählen', 'Choose photo')}><Avatar p={p} cls="huge" /></button>
             <div className="pe-photo-btns">
               <button className="pe-link" id="pe-photo" onClick={() => file.current?.click()}>{p.photo ? tr('Foto ändern', 'Change photo') : tr('Foto wählen', 'Choose photo')}</button>
+              {p.photo && <button className="pe-link" id="pe-photo-crop" onClick={() => setCrop({ src: p.photoSrc ?? p.photo!, crop: p.photoCrop ?? CROP_CENTER })}>{tr('Ausschnitt', 'Crop')}</button>}
               {p.photo && <button className="pe-link muted" id="pe-photo-del" onClick={() => a.setPlayerPhoto(p.id, null)}>{tr('Entfernen', 'Remove')}</button>}
             </div>
             <input ref={file} id="pe-file" type="file" accept="image/*" hidden onChange={pick} />
+            {crop && <PhotoCrop src={crop.src} crop={crop.crop} format="avatar" onClose={() => setCrop(null)}
+              onDone={(photo, c) => { a.setPlayerPhoto(p.id, photo, crop.src, c); setCrop(null); }} />}
           </div>
           <div className="field">
             <label htmlFor="pe-name">{tr('Name', 'Name')}</label>

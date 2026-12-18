@@ -87,6 +87,6 @@ Beim Beenden speichert `resultExtras` die Kennzahlen mit `v: 2` im Ergebnis. Äl
 `refreshExtras` beim Start einmal aus den gespeicherten Runden nach.
 
 ## Anzeige im Profil
-Auszeichnungen stehen nur oben rechts im Profil: die drei besten (Gold vor Besonderem und Titeln, dann Silber, dann Bronze). Antippen öffnet alle Auszeichnungen je Spiel samt Pech und besonderen Titeln. Die Klasse steht nur unter dem Namen.
+Auszeichnungen stehen nur oben rechts im Profil: die drei besten (Gold vor Besonderem und Titeln, dann Silber, dann Bronze, zuletzt Pech). Antippen öffnet das Blatt: oben alle erreichten je Spiel samt Pech und besonderen Titeln, darunter „Noch offen“ zum Aufklappen. Die Klasse steht nur unter dem Namen.
 
 Gold, Silber und Bronze sind eigene Abzeichen je Spiel in ihrem Metallton (`src/ui/emblems.ts`): eigene weiche Form je Spiel mit dem Zeichen des Spiels, etwa Würfel bei Kniffel, Mond und Stern bei Wizard, Kreuz bei Qwixx, Krone bei Arschloch, Becher bei Schocken, Welle bei Schwimmen. Eigene Spiele bekommen einen Stern.

@@ -7,7 +7,8 @@ import { GameRecords } from './Records';
 import { ScoringPreview } from './ScoringPreview';
 import { GamePage } from './GamePage';
 import { FREE_ICON, FREE_SCENE, LOOK_COLORS, LOOK_PATTERNS, MOTIFS, MOTIF_NAMES, motifIcon, ownArt, lookOf } from './art';
-import { bannerFromFile } from '../lib/photo';
+import { CROP_CENTER, sourceFromFile, type Crop } from '../lib/photo';
+import { PhotoCrop } from './PhotoCrop';
 import type { Motif } from '../model/types';
 import { names } from './Home';
 import { gameDef } from '../game/games';
@@ -80,6 +81,7 @@ export function Setup() {
   const [confirm, setConfirm] = useState(false);
   const [ownStep, setOwnStep] = useState('');
   const file = useRef<HTMLInputElement>(null);
+  const [crop, setCrop] = useState<{ src: string; crop: Crop } | null>(null);
   const [note, setNote] = useState('');
   const [keyName, setKeyName] = useState('');
   const [keyOp, setKeyOp] = useState<'add' | 'set' | 'mul'>('add');
@@ -154,13 +156,13 @@ export function Setup() {
   // Beim Speichern Farbe, Muster und Motiv festhalten; Kopien fester Spiele ohne eigenes Aussehen behalten ihr Bild
   const keepLook = () => {
     if (!setupTemplate || (own?.params?.base && !setup.look)) return;
-    a.updateSetup({ look: { color: look.color, pattern: look.pattern, motif: look.motif ?? kindMotif, ...(look.photo ? { photo: look.photo } : {}) } });
+    a.updateSetup({ look: { color: look.color, pattern: look.pattern, motif: look.motif ?? kindMotif, ...(look.photo ? { photo: look.photo, photoSrc: look.photoSrc, photoCrop: look.photoCrop } : {}) } });
   };
-  const setLook = (patch: Partial<NonNullable<typeof setup.look>>) => a.updateSetup({ look: { color: look.color, pattern: look.pattern, ...(look.motif ? { motif: look.motif } : {}), ...(look.photo ? { photo: look.photo } : {}), ...patch } });
+  const setLook = (patch: Partial<NonNullable<typeof setup.look>>) => a.updateSetup({ look: { color: look.color, pattern: look.pattern, ...(look.motif ? { motif: look.motif } : {}), ...(look.photo ? { photo: look.photo, photoSrc: look.photoSrc, photoCrop: look.photoCrop } : {}), ...patch } });
   const pickPhoto = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const f = e.target.files?.[0]; e.target.value = ''; if (!f) return;
-    const url = await bannerFromFile(f, 780, 600).catch(() => null);
-    if (url) setLook({ photo: url }); else a.notify(tr('Foto konnte nicht geladen werden', 'Could not load the photo'));
+    const src = await sourceFromFile(f, 1200).catch(() => null);
+    if (src) setCrop({ src, crop: CROP_CENTER }); else a.notify(tr('Foto konnte nicht geladen werden', 'Could not load the photo'));
   };
   const preview = [...setup.steps].sort((x, y) => y - x).map(n => -n).concat([...setup.steps].sort((x, y) => x - y));
   const result = setup.mode === 'result';
@@ -343,9 +345,12 @@ export function Setup() {
                 {LOOK_COLORS.map(c => <button key={c} className="look-c" style={{ background: c }} aria-label={tr('Farbe', 'Color')} aria-pressed={look.color === c} onClick={() => setLook({ color: c })} />)}
               </div>
               <div className="chips">
-                {LOOK_PATTERNS.map(p => <button key={p} className="chip" aria-pressed={!look.photo && look.pattern === p} onClick={() => setLook({ pattern: p, photo: null })}>{PATTERN_NAMES[p]}</button>)}
+                {LOOK_PATTERNS.map(p => <button key={p} className="chip" aria-pressed={!look.photo && look.pattern === p} onClick={() => setLook({ pattern: p, photo: null, photoSrc: null, photoCrop: null })}>{PATTERN_NAMES[p]}</button>)}
                 <button className="chip" id="look-photo" aria-pressed={!!look.photo} onClick={() => file.current?.click()}>{tr('Eigenes Foto', 'Own photo')}</button>
+                {look.photo && <button className="chip" id="look-crop" onClick={() => setCrop({ src: look.photoSrc ?? look.photo!, crop: look.photoCrop ?? CROP_CENTER })}>{tr('Ausschnitt', 'Crop')}</button>}
                 <input ref={file} type="file" accept="image/*" hidden onChange={pickPhoto} />
+                {crop && <PhotoCrop src={crop.src} crop={crop.crop} format="scene" onClose={() => setCrop(null)}
+                  onDone={(photo, c) => { setLook({ photo, photoSrc: crop.src, photoCrop: c }); setCrop(null); }} />}
               </div>
             </div>
           )}

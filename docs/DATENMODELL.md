@@ -35,6 +35,7 @@ Eine Person am Tisch, **ohne Account**.
 | `mergedIntoId` | leer; gesetzt, wenn zwei Einträge dieselbe Person sind („Anna“ und „Anna M.“) |
 | `photo` | optional: Foto als kleines JPEG (data:-URL), nur auf dem Gerät und in der Sicherung |
 | `self` | „Das bin ich“, höchstens ein Spieler |
+| `photoSrc`, `photoCrop` | Original des Fotos (längste Seite 1600 Pixel) und gewählter Ausschnitt `{x, y, z}`, damit er sich später ändern lässt; Serien haben dazu `bannerSrc`, `bannerCrop`, eigene Spiele `look.photoSrc`, `look.photoCrop` (nur in der Vorlage, nicht in jeder Partie) |
 | `aliases` | IDs desselben Menschen auf anderen Handys, gemerkt beim Empfangen einer geteilten Partie |
 
 Warum so: Am Tisch muss man jeden in Sekunden anlegen können, ohne Anmeldung. Später kann

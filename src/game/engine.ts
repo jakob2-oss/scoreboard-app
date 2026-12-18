@@ -724,10 +724,17 @@ export const membersOf = (s: GameState, seatId: string): string[] => s.game.team
 /** Spielt dieser Spieler (direkt oder im Team) in der Partie mit? */
 export const playsIn = (s: GameState, playerId: string) => s.game.seats.some(x => membersOf(s, x.playerId).includes(playerId));
 
+/** Regeln für die Partie kopieren; das Original eines eigenen Fotos bleibt nur in der Vorlage (die Partie braucht nur das Bild) */
+function snapshotRules(rules: Template): Template {
+  const r = structuredClone(rules), look = r.params?.look;
+  if (look && (look.photoSrc || look.photoCrop)) r.params = { ...r.params, look: { ...look, photoSrc: null, photoCrop: null } };
+  return r;
+}
+
 export function createGame(rules: Template, players: Player[], clock: Clock): GameState {
   const t = clock.now();
   const game: Game = {
-    id: clock.uid(), createdAt: t, updatedAt: t, rules: structuredClone(rules), status: 'running', startedAt: t,
+    id: clock.uid(), createdAt: t, updatedAt: t, rules: snapshotRules(rules), status: 'running', startedAt: t,
     seats: players.map((p, i) => ({ playerId: p.id, seat: i }))
   };
   if (rules.scoring === 'bids') game.rules.end = { type: 'rounds', value: wizardRounds(players.length) };

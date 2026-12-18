@@ -368,7 +368,7 @@ const hash = (s: string) => [...s].reduce((h, ch) => (h * 31 + ch.charCodeAt(0))
 /** Aussehen eines eigenen Spiels: gewählt oder aus dem Schlüssel abgeleitet */
 export function lookOf(key: string, look?: Look) {
   const h = hash(key);
-  return { color: look?.color ?? DOTS[h % DOTS.length], pattern: (look?.pattern ?? LOOK_PATTERNS[(h >> 3) % LOOK_PATTERNS.length]) as Pattern, motif: look?.motif, photo: look?.photo ?? null };
+  return { color: look?.color ?? DOTS[h % DOTS.length], pattern: (look?.pattern ?? LOOK_PATTERNS[(h >> 3) % LOOK_PATTERNS.length]) as Pattern, motif: look?.motif, photo: look?.photo ?? null, photoSrc: look?.photoSrc ?? null, photoCrop: look?.photoCrop ?? null };
 }
 const initial = (name: string) => (name.trim()[0] || '?').toUpperCase().replace(/[<>&"]/g, '?');
 

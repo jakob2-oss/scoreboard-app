@@ -49,6 +49,14 @@ function playerIds(games: Row[], results: Row[], entries: Row[]): Set<string> {
  * Paket bauen: eine einzelne Partie (gameId) oder eine ganze Serie (eventId) mit allen beendeten Partien.
  * Gelöschte Partien einer Serie gehen nur als Markierung mit, damit das Löschen beim Nachschicken ankommt.
  */
+/** Fotos bleiben auf dem Gerät: Banner und eigene Bilder (auch tief in Regeln und Aussehen) werden geleert */
+const PHOTO_KEYS = new Set(['photo', 'photoSrc', 'photoCrop', 'bannerPhoto', 'bannerSrc', 'bannerCrop']);
+function noPhotos<T>(v: T): T {
+  if (Array.isArray(v)) return v.map(noPhotos) as T;
+  if (!v || typeof v !== 'object') return v;
+  return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, PHOTO_KEYS.has(k) ? null : noPhotos(x)])) as T;
+}
+
 export function buildPacket(src: Source, pick: { gameId?: string; eventId?: string }, now: string): Packet | null {
   const ev = pick.eventId ? src.events.find(e => e.id === pick.eventId && live(e)) : undefined;
   if (pick.eventId && !ev) return null;
@@ -66,12 +74,12 @@ export function buildPacket(src: Source, pick: { gameId?: string; eventId?: stri
   const players = src.players.filter(p => pids.has(str(p.id))).map(p => ({ id: p.id, name: p.name, color: p.color, createdAt: p.createdAt, updatedAt: p.updatedAt }));
   // eigene Spiele: Vorlage mitschicken, damit das Spiel beim Empfänger einen Namen und ein Bild hat
   const keys = new Set(games.map(g => str((g.rules as Row | undefined)?.key)));
-  const templates = src.templates.filter(t => keys.has(str(t.key)) && live(t)).map(t => ({ ...t, lastUsedAt: null }));
-  const event = ev ? [{ ...ev, bannerPhoto: null, active: false }] : [];
+  const templates = src.templates.filter(t => keys.has(str(t.key)) && live(t)).map(t => noPhotos({ ...t, lastUsedAt: null }));
+  const event = ev ? [noPhotos({ ...ev })] : [];
   const title = ev ? str(ev.name) : str((games[0].rules as Row | undefined)?.name) || 'Partie';
   return {
     app: 'oinano', kind: 'share', v: 1, sentAt: now, title, eventId: ev ? str(ev.id) : null,
-    tables: { players, games: [...games, ...gone], rounds, entries, results, events: event, templates }
+    tables: { players, games: [...games, ...gone].map(noPhotos), rounds, entries, results, events: event, templates }
   };
 }
 
@@ -87,6 +95,8 @@ export interface Plan {
   title: string; isEvent: boolean;
   /** Partien im Paket (ohne gelöschte) und davon neue oder geänderte */
   games: number; fresh: number;
+  /** Serie gibt es hier noch nicht (oder älter) */
+  eventNew: boolean;
   players: Guess[];
 }
 
@@ -96,7 +106,7 @@ const norm = (s: string) => s.trim().toLocaleLowerCase('de');
  * Empfang planen: Spieler zuordnen (gleiche ID, früher gemerkte Zuordnung, gleicher Name) und zählen, was neu ist.
  * localGames: vorhandene Partien mit updatedAt, um Neues von Bekanntem zu trennen.
  */
-export function planImport(p: Packet, players: LocalPlayer[], localGames: { id: string; updatedAt: string }[]): Plan {
+export function planImport(p: Packet, players: LocalPlayer[], localGames: { id: string; updatedAt: string }[], localEvents: { id: string; updatedAt: string; deletedAt?: string | null }[] = []): Plan {
   const games = (p.tables.games ?? []).filter(live);
   const results = p.tables.results ?? [];
   const known = new Map(localGames.map(g => [g.id, g.updatedAt]));
@@ -111,7 +121,9 @@ export function planImport(p: Packet, players: LocalPlayer[], localGames: { id: 
     if (match) taken.add(match);
     return { remote: { id, name, color: str(r.color) }, games: new Set(results.filter(x => x.playerId === id).map(x => x.gameId)).size, match };
   }).sort((a, b) => b.games - a.games || a.remote.name.localeCompare(b.remote.name));
-  return { title: p.title, isEvent: !!p.eventId, games: games.length, fresh, players: guesses };
+  const ev = (p.tables.events ?? []).find(e => e.id === p.eventId), local = localEvents.find(e => e.id === p.eventId);
+  const eventNew = !!ev && (!local || !!local.deletedAt || str(ev.updatedAt) > local.updatedAt);
+  return { title: p.title, isEvent: !!p.eventId, games: games.length, fresh, eventNew, players: guesses };
 }
 
 /** Ersetzt jede Zeichenkette, die eine fremde Spieler-ID ist, durch die eigene (auch in Liga und Turnier) */
