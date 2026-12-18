@@ -123,7 +123,9 @@ nur minimal anfassen, vor jedem Schritt `git fetch origin main` und mergen.
   Freunde stehen als Spieler zur Auswahl. Eine Partie mit Freunden ist gemeinsam: die Eintragende sendet kurz nach jeder Änderung,
   alle holen alle 15 s und sofort bei Änderungen (Realtime). Bei den anderen Leiste „Lena trägt ein“ mit „Weiter eintragen“,
   Eingaben sind dann gesperrt. Abgelehnte Änderungen fallen nach 5 Versuchen weg, der Server-Stand gilt.
-  Offen: echter Test mit zwei Konten (braucht Anmeldung), Abschnitte Freunde und Ohne Konto in der Spielerauswahl, „Mitspielen“-QR für Plätze
+  Echter Test mit zwei Testkonten gegen Supabase am 18.12. bestanden (Code annehmen, Realtime, Eintrag sehen, Sperre ohne Übernahme,
+  „Weiter eintragen“, Kennzahlen). Er fand eine zu enge Leseregel beim Anlegen, behoben mit Migration 004. Testkonten danach gelöscht.
+  Offen: Abschnitte Freunde und Ohne Konto in der Spielerauswahl, „Mitspielen“-QR für Plätze
 - [ ] **6** Serien und Turniere
 
 Offen bei Jakob: zweites Supabase-Projekt „Oinano Test“ für Klicktests, Apple- und Google-Login.
