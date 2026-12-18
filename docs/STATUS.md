@@ -3,6 +3,7 @@
 Wird am Ende jeder Arbeitseinheit aktualisiert. Stand: 14.12.2026 (Version 1.0.0 auf Deutsch und Englisch; Store-Eintrag in App Store Connect angelegt, es fehlt der erste Build, siehe docs/APPSTORE.md)
 
 ## Fertig
+- **EU-Händlerstatus (18.12.):** Fehlte, deshalb war die App in allen EU-Ländern gesperrt. Als „Kein Händler“ angegeben, Sperre aufgehoben
 - **App Store (16.12.):** Version 1.0.0 freigegeben (https://apps.apple.com/app/id6845351969). Web-Version zeigt in Safari Apples App-Banner (`apple-itunes-app`), als Web-App auf iPhone und iPad eine Zeile „Oina no? im App Store“ über dem Feedback, in der iPhone-App selbst nicht
 - **Gerätetest (16.12.):** Umzug von der Web-App in die iPhone-App per Sicherung funktioniert. Erster Versuch meldete „keine Sicherung“; Sprache ist nicht die Ursache (getestet: deutsch gespeichert, englisch eingelesen). Einlesen jetzt robuster (`parseBackup`: BOM, Leerraum, Text drumherum; leere Datei, z. B. noch nicht aus iCloud geladen, bekommt eigene Meldung). Noch offen auf dem Gerät: Foto hochladen, Tastatur bei Qwixx
 - **Kein seitliches Wackeln (15.12.):** Bildlaufbereich schneidet seitlich ab (`.scroll` mit `overflow-x: hidden`), die Kopf-Illustration ragte 6 px über den Rand und erzeugte in der iPhone-App einen waagrechten Balken

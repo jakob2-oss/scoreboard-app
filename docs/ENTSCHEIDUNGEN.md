@@ -594,3 +594,8 @@ Ohne Rivalen steht gleich die Auswahl da. Der Ring der Spiele nutzt eine feste, 
 - Die App selbst ist das wichtigste Werbemittel: geteilte Bilder und der Tisch führen zur App.
 - Keine bezahlte Werbung, kein Tracking, keine Werbung in der App. Gemessen wird über Kampagnen-Links in App Store Connect.
 - Konto und Freunde erst, wenn die App spürbar genutzt wird. Plan in `docs/ROADMAP.md`.
+
+## EU-Händlerstatus (18.12.2026)
+- In App Store Connect als **„Kein Händler“** (DSA) angegeben: kostenlose Hobby-App ohne Einnahmen, keine Umsatzsteuer.
+- Ohne Angabe ist die App in allen EU-Ländern gesperrt.
+- Sobald Geld verdient wird (Plus-Kauf, Trinkgeld, Abo), auf „Händler“ umstellen. Dann werden Adresse, Telefon und E-Mail im App Store angezeigt.
