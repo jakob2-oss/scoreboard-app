@@ -42,10 +42,9 @@ export default defineConfig(({ mode }) => {
       },
       workbox: {
         globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
-        // Community-Teil nicht vorab laden: wer kein Konto hat, braucht ihn nie
-        globIgnores: ['**/supabase-*.js'],
+        // Auch der Community-Teil (supabase-*.js) liegt im Zwischenspeicher, sonst gehen Konto und Freunde offline nicht
         // Datenschutzseiten nie durch die App ersetzen, auch nicht aus einem alten Zwischenspeicher
-        navigateFallbackDenylist: [/datenschutz\.html$/, /privacy\.html$/]
+        navigateFallbackDenylist: [/datenschutz\.html$/, /privacy\.html$/, /einladung\.html$/]
       }
     })
   ],

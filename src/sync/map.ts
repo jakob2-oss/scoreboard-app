@@ -37,11 +37,11 @@ export function gameToRemote(g: Game, rounds: Round[], entries: Entry[], players
   };
   const seats: Row[] = g.seats.map(s => {
     const p = byId.get(s.playerId);
-    return { id: seatIdOf(g.id, s.playerId), game_id: gid, position: s.seat, name: (p?.name ?? '?').slice(0, 40),
+    return { id: g.seatIds?.[s.playerId] ?? seatIdOf(g.id, s.playerId), game_id: gid, position: s.seat, name: (p?.name ?? '?').slice(0, 40),
       color: p?.color ?? null, user_id: p ? userOf(p) : null, updated_at: g.updatedAt };
   });
   const rows: Row[] = entries.filter(e => !e.deletedAt).map(e => ({
-    id: toUuid(e.id), game_id: gid, seat_id: seatIdOf(g.id, e.playerId),
+    id: toUuid(e.id), game_id: gid, seat_id: g.seatIds?.[e.playerId] ?? seatIdOf(g.id, e.playerId),
     round: e.roundId ? (roundIndex.get(e.roundId) ?? 0) : 0, field: e.categoryKey ?? '',
     value: e.values, updated_at: e.updatedAt
   }));
@@ -71,6 +71,7 @@ export function remoteToGame(r: RemoteGame, playerFor: (seat: Row) => string): L
     startedAt: String(g.started_at), finishedAt: (g.finished_at as string) ?? null,
     seats: seats.map(s => ({ playerId: playerOfSeat.get(String(s.id))!, seat: Number(s.position) })),
     teams: settings.teams ?? undefined, matchId: settings.matchId ?? null, place: settings.place ?? null,
+    seatIds: Object.fromEntries(seats.map(s => [playerOfSeat.get(String(s.id))!, String(s.id)])),
     createdAt: String(g.started_at), updatedAt: String(g.updated_at)
   };
   return { game, rounds: [...rounds.values()].sort((a, b) => a.index - b.index), entries,

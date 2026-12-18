@@ -17,7 +17,6 @@ export function Fold({ id, label, count, children }: { id: string; label: string
     <div className={'group grp' + (open ? ' open' : '')}>
       <button className="grp-head" id={id} aria-expanded={open} onClick={() => setOpen(!open)}>
         <span className="eyebrow">{label}</span><span className="grp-count">{count}</span>
-        <svg className="grp-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10l5 5 5-5" /></svg>
       </button>
       {open && children}
     </div>

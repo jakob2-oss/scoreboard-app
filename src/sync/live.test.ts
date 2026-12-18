@@ -53,4 +53,14 @@ describe('Live-Partie empfangen', () => {
     expect(ps.find(p => p.id === 'c')!.linkedUserId).toBe('u-karl');
     expect((await db.games.get(gid))!.seats.map(s => s.playerId)).toEqual(['a', 'b', 'c']);
   });
+
+  it('trägt die Serie nach, wenn die Partie früher ohne Serie ankam', async () => {
+    const db = new PzDb('live-3');
+    await db.players.put({ id: 'ich', name: 'Jakob', color: '#000', self: true, createdAt: t1, updatedAt: t1 });
+    await applyRemoteGame(remote(5, t2), 'u-me', db);
+    expect((await db.games.get(gid))!.eventId).toBeNull();
+    const r = remote(5, t2); r.game = { ...r.game, series_id: 'ser-1' } as typeof r.game;
+    expect(await applyRemoteGame(r, 'u-me', db)).toBe(true);
+    expect((await db.games.get(gid))!.eventId).toBe('ser-1');
+  });
 });

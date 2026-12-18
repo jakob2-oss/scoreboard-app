@@ -721,3 +721,98 @@ Im Einstellungsblatt nur Hell und Dunkel. Ohne eigene Wahl folgt die App weiter 
   echten Builds an. Lokale Builds und Klicktests bleiben ohne, damit die Tests unverändert laufen.
 - Apple verlangt beim Löschen eines Kontos den Widerruf der Apple-Anmeldung (Richtlinie 5.1.1(v)). Gelöst ohne gespeicherte Tokens:
   vor dem Löschen einmal bei Apple bestätigen, der Server tauscht den frischen Code und widerruft sofort.
+
+## 18.12.2026: Angemeldet-Stand sofort und offline
+- Der Anmeldestatus kommt aus der gespeicherten Sitzung (`getSession`) statt vom Server (`getUser`). Vorher galt man ohne Netz
+  oder bis zur Antwort als abgemeldet, und die Spieler-Seite sprang zwischen „Spieler“ und „Freunde und Lokal“.
+- Letzter Stand (angemeldet, Freunde, Statistik-Schalter) liegt in `localStorage` (`oinano.community.cache`) und ist beim Start sofort da.
+  Alle Ansichten teilen sich diesen Stand und eine einzige Abfrage; Abmelden leert ihn.
+
+## 18.12.2026: Durchsicht online und offline
+- Zuletzt geladene Serverdaten (Freundesstatistik, Rangliste unter Freunden) liegen im Gerät (`src/sync/offline.ts`, Schlüssel `oinano.c.*`)
+  und werden beim Abmelden gelöscht. Offline gibt es nie ein falsches „Keine Statistik“ oder „Code ungültig“, sondern „Gerade keine Verbindung“.
+- Blätter, die nur online gehen (eigener Code, Mitspielen-QR), zeigen offline nur die Meldung statt leerer Kästen.
+- Der Statistik-Schalter springt zurück, wenn er nicht gespeichert werden konnte.
+- Der Community-Teil (`supabase-*.js`) liegt im Zwischenspeicher der Web-App; vorher ging er offline nicht zu laden.
+- „Das bin ich“ wird in Partien gegen die aktuelle Spielerliste geprüft (die Kopie in der Partie trägt es nicht): kein „l“ und kein Mitspielen-Platz für mich.
+- Offline Liegengebliebenes geht raus, sobald wieder Netz da ist oder die App in den Vordergrund kommt (`onReconnect`), und bei
+  jedem Abholen alle 15 s. Vorher erst mit der nächsten Änderung. Die eigene Statistik wird dann ebenfalls nachgeholt.
+
+## 18.12.2026: Turnier- und Ligaergebnisse von anderen Geräten
+- Geht eine Turnier- oder Ligapartie auf einem anderen Gerät zu Ende, trägt jedes Gerät das Ergebnis beim Empfang selbst ein
+  (`applyShared`, `matchId` steht jetzt im Verlauf). Vorher rückte der Baum nur auf dem Gerät vor, auf dem eingetragen wurde, und
+  die Leitung bekam den neuen Stand nie. Doppelt zählt nichts: Turnier und Liga übergehen Partien, die schon drin sind.
+- Vermutete Grenze (noch nicht mit zwei Geräten geprüft): Spieler ohne Konto haben auf jedem Gerät eigene IDs. Trägt ein Mitglied eine Partie mit solchen Spielern ein,
+  findet das Gerät der Leitung sie nicht im Baum; dann entscheidet die Leitung den Tisch von Hand.
+
+## 18.12.2026: Übertragen bringt Partien und Serien wirklich mit
+- Fertige Partien von anderen Geräten bekommen ihr Endergebnis auf dem empfangenden Gerät (`settleRemote`), sonst fehlten sie im Verlauf.
+- Eine Serie ist gemeinsam, sobald ein Freund mit Konto in ihr oder in einer ihrer Partien mitspielt. Einfache Serien nennen ihre Spieler
+  nicht selbst, deshalb zählen die Partien mit (`peopleOf` mit Verlauf). Neu gesendet wird auch, wenn ein Spieler ein Konto bekommt.
+- Wird eine Serie neu geteilt, gehen ihre Partien mit Freunden einmal erneut raus, jetzt mit Serie; das Gerät des Freundes trägt die Serie nach.
+- Server setzt beim Anlegen von Partien, Plätzen und Serien die eigene Zeit (Migration 007). Übertragene Partien trugen sonst ihr altes Datum
+  und wurden von Geräten übersehen, die schon weiter abgeholt hatten.
+
+## 18.12.2026: Ganze Serien, Profilbild, Einladungsseite
+- Mitglieder einer gemeinsamen Serie bekommen **alle** ihre Partien, auch die ohne sie am Tisch. Die Leitung sendet einmal je Serie
+  alle Partien (Merker `seriesAll:{id}`), neue Partien einer gemeinsamen Serie gelten als gemeinsam (`isShared`). Eine Serie, die neu
+  auf einem Gerät ankommt, holt ihre Partien ganz, egal wie alt (`pullShared` mit `series`).
+- Jedes Gerät holt einmal alle Partien neu (`pulledAll:1`). Damit kommen auch Partien ohne Serie an, die frühere Fassungen wegen alter
+  Zeitstempel übergangen haben, ohne dass auf dem Server echte Daten geändert werden müssen. Abholen geht seitenweise geordnet:
+  Bei mehr als 1000 Änderungen rückt der Merker nur bis zur letzten geholten Zeile vor.
+- Profilbild: klein (96 × 96 JPEG, etwa 2–5 KB) in `profiles.photo` (Migration 008). Freunde sehen es überall, wo der verknüpfte Spieler
+  auf ihrem Gerät kein eigenes Bild hat. Ein lokal gewähltes Bild hat Vorrang.
+- Einladungslinks und QR-Codes führen auf `einladung.html#<token>` mit „In der App öffnen“ (`oinano://einladung/<token>`) und
+  „Im Browser öffnen“. Alte Links (`#/einladung/`) gehen weiter. Direkt in die App ohne Zwischenseite ginge nur mit Universal Links,
+  die eine eigene Domain brauchen (GitHub Pages erlaubt die nötige Datei im Wurzelverzeichnis nicht).
+
+## 18.12.2026 abends: Freundesseite wie die Spielerseite, Partien sofort beendet
+- Die Freundesseite ist das normale Spielerprofil des verknüpften Spielers. Teilt der Freund seine Statistik, kommen Klasse,
+  Auszeichnungen, Leistung, Ø Platz, Spiele, Form und beste Spiele vom Server (aus allen seinen Partien, Migration 009 für
+  Auszeichnungen und Klasse). Statt „Rivale“ steht dort „Vergleich“: der Direktvergleich mit mir aus den gemeinsamen Partien,
+  darunter die gemeinsamen Partien. Ohne Statistik vom Server: das Profil aus den gemeinsamen Partien, ebenfalls mit Vergleich.
+- Spieler-Tab ohne Umschalter Freunde/Lokal: eine Liste, Spieler ohne Konto tragen ein kleines Handy am Bild („nur auf diesem Gerät“).
+- Ursache „Partie lief bei mir weiter, obwohl sie beim Freund schon beendet war“ (schnelles Spiel 18.12.): Nach „Beenden“ ist
+  die Partie nicht mehr offen, und gesendet wurde nur die offene Partie. Das Ende kam nie auf dem Server an. Jetzt geht der
+  letzte Stand beim Beenden raus. Auf dem anderen Gerät schließt sich eine offene Partie, sobald sie beendet ankommt.
+- Sofort-Änderungen kamen nie an: Die App meldet sich für games, entries und series an, series fehlte in der Veröffentlichung,
+  und der Server lehnt dann die ganze Anmeldung ab. Nur die Abfrage alle 15 s lief (Migration 010). Jetzt 2 bis 6 s.
+  Änderungen, die während eines laufenden Abholens kommen, lösen danach ein weiteres Abholen aus.
+- Freunde als Spieler werden gespeichert, bevor abgeholt wird. Sonst entstand derselbe Freund doppelt, und Einträge zählten für
+  den falschen Spieler (Partie fehlte im Verlauf). Einträge ziehen bei einer neuen Zuordnung mit.
+- Lokale Spieler gibt es auf jedem Gerät für sich. Wer sie ändert (Name, Farbe, Foto), ändert sie nur auf seinem Gerät.
+  In gemeinsamen Partien reist nur der Name des Platzes mit.
+
+## 18.12.2026 nachts: Gleiche Titelseiten, Update-Hinweis, aufklappbare Spielerauswahl
+- Titelseiten wählen ihre Fassung aus dem Tag und den Namen, nicht mehr aus der Zahl der Abende auf dem Gerät und den Spieler-IDs.
+  „Premiere“ heißt jetzt: niemand vom Tisch hat vorher gespielt. So liest sich ein gemeinsamer Abend auf beiden Geräten gleich,
+  solange beide dieselben Partien des Abends haben und dieselbe Frech-Stufe eingestellt ist.
+- iPhone-App fragt höchstens alle 12 Stunden den App Store nach der Version (nativ, wegen CORS). Ist sie neuer: kleiner Punkt am
+  Zahnrad und „Update auf …“ neben der Versionsnummer, verlinkt in den App Store. Die Web-Version aktualisiert sich selbst.
+- Spielerauswahl: Gruppen „Freunde“ und „Lokal“ lassen sich aufklappen. Ab 9 Spielern in einer Gruppe ist sie anfangs zu,
+  die Gewählten bleiben sichtbar, die Zahl zeigt „2 von 12“.
+
+## 18.12.2026 nachts: Kontosicherung zwischen eigenen Geräten
+- Jakobs Wunsch: lokale Daten sollen auf allen eigenen iPhones gleich sein. Schalter „Alles mit meinem Konto sichern“, ab Werk an, gilt je Gerät.
+- Server: eine Tabelle `user_backup` (Konto, Tabelle, Schlüssel, Datensatz als JSON) statt eigener Tabellen je Art. Nur das Konto selbst
+  liest und schreibt (RLS). Ein älterer Stand vom Gerät überschreibt keinen neueren (Trigger), Serverzeit für den Merker beim Abholen.
+- Ablauf in `useLive`: erst Sicherung holen, dann Freunde als Spieler anlegen und gemeinsame Partien holen, damit nichts doppelt entsteht.
+  Danach alle 15 Sekunden und sofort bei Änderungen (Realtime) holen und senden. Hat sich etwas geändert, lädt der Store neu (`reloadFromDb`).
+- Doppelte Spieler von zwei Geräten: gleiche Person heißt „ich“, gleiches Konto oder (lokal) gleicher Name. Der ältere bleibt, der andere ist gelöscht
+  mit `mergedIntoId`, Verweise in Partien, Eingaben, Ergebnissen, Serien und Strichlisten werden umgeschrieben. Jedes Gerät macht das selbst
+  und kommt zum selben Ergebnis, umgeschriebene Partien behalten ihr Datum (kein erneutes Senden).
+- Gemeinsame Partien merken sich die Platz-ID auf dem Server (`seatIds`), sonst entstünden nach dem Zusammenführen oder beim Übernehmen
+  einer empfangenen Partie neue Plätze.
+- Original-Fotos fallen weg, wenn ein Datensatz sonst zu groß wäre (über 900 000 Zeichen); der Ausschnitt bleibt.
+- Ausschalten löscht die Sicherung sofort vom Server; Einschalten lädt neu und sendet alles.
+
+## 19.12.2026: Widgets statt Listen, Abgleich-Punkt, eigenes Konto sichtbar
+- Jakob möchte das Gefühl von Listen vermeiden und keine Pfeile. Spielerauswahl und Spielerseite sind jetzt Kacheln,
+  aufklappbare Gruppen haben keinen Pfeil mehr: zugeklappt eine Kachel mit Zahl, in der Auswahl eine „+n“-Kachel.
+- Spielerauswahl: ich stehe bei den Freunden (nicht mehr bei „Lokal“).
+- Spielerseite bleibt nach Jakobs Wunsch eine Liste, oben ein schneller Filter Alle, Freunde, Lokal (nur wenn es beides gibt).
+  Reihenfolge: ich, dann nach Zahl der Partien. Gewählte zeigen ihre Platznummer am Bild.
+- Mit „Update-Hinweis“ meinte Jakob den Abgleich: Der Punkt am Zahnrad (Startseite) und neben dem Spielnamen (Partie)
+  pulsiert, solange Änderungen noch nicht gesendet sind oder gerade etwas vom Server kommt, und steht grau still ohne Netz.
+  Abholen im 15-Sekunden-Takt zeigt ihn nicht, nur ausgelöste Änderungen. Die Kontosicherung sendet jetzt 1,5 s nach jeder Änderung.
+- Kontosicherung: ein Spieler, der mit meinem eigenen Konto verknüpft ist, zählt beim Zusammenführen als „ich“.

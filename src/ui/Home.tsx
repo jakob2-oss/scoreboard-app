@@ -1,4 +1,6 @@
+import { SyncDot } from '../sync/SyncDot';
 import { isNative } from '../lib/native';
+import { useStoreUpdate } from '../lib/update';
 import { heroSvg } from '../components/heroSvg';
 import { LiveSeries } from './Events';
 import { bannerHtml } from './banners';
@@ -45,6 +47,7 @@ export function Home() {
   const toggleFavs = () => { const n = !favOpen; setFavOpen(n); try { localStorage.setItem('pz:favs-closed', n ? '0' : '1'); } catch { /* privater Modus */ } };
   const [searching, setSearching] = useState(false);
   const [settings, setSettings] = useState(false);
+  const update = useStoreUpdate();
   return (
     <section className="screen" id="s-home">
       <div className="scroll">
@@ -63,7 +66,7 @@ export function Home() {
                 </g>
               </svg>
               <button className="icon-btn hb-theme" id="open-settings" onClick={() => setSettings(true)} aria-label={tr('Einstellungen', 'Settings')}>
-                <IconGear />
+                <IconGear /><SyncDot cls="gear-dot" />
               </button>
               <button className="icon-btn hb-theme hb-find" id="open-search" aria-pressed={searching} onClick={() => { setSearching(!searching); setQ(''); }} aria-label={tr('Spiel suchen', 'Search games')}>
                 <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5" /><path d="M16 16l4 4" /></svg>
@@ -151,7 +154,7 @@ export function Home() {
             ]} />
             </>}
             <AppStoreRow />
-            <p className="version">Version {__APP_VERSION__}</p>
+            <p className="version">Version {__APP_VERSION__}{update && <> <a id="store-update" href={APP_STORE_URL} target="_blank" rel="noopener">{tr(`Update auf ${update}`, `Update to ${update}`)}</a></>}</p>
           </div>
         </div>
       </div>
@@ -234,7 +237,6 @@ function Section({ id, title, count, open, onToggle, listId, grid, children }: {
     <div className={'group grp' + (open ? ' open' : '')}>
       <button className="grp-head" id={`grp-${id}`} aria-expanded={open} onClick={() => onToggle(id)}>
         <span className="eyebrow">{title}</span>{count > 0 && <span className="grp-count">{count}</span>}
-        <svg className="grp-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10l5 5 5-5" /></svg>
       </button>
       {open && <div className={grid ? 'fav-grid' : 'list'} id={listId}>{children}</div>}
     </div>

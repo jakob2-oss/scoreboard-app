@@ -1,33 +1,35 @@
 import type { GameEvent, Player } from '../model/types';
+import type { HistGame } from '../game/stats';
 import { uid as newId } from '../lib/id';
 import { PLAYER_COLORS } from '../lib/color';
 import { toUuid } from './map';
 import type { Outbox } from './outbox';
-import { eventToRemote, membersOf, remoteToEvent, type RemoteSeries, type SeriesPerson } from './series';
+import { eventToRemote, membersOf, peopleOf, remoteToEvent, type RemoteSeries, type SeriesPerson } from './series';
 
 /** Serien auf dem Server: ID → Leitung (owner_id). Erst wenn eine Serie dort steht, bekommen Partien ihre series_id. */
 export const sharedSeries = new Map<string, string | null>();
 const sent = new Map<string, string>();
 
 /** Gemeinsam ist eine Serie, sobald ein Freund mitspielt. */
-export const isSharedEvent = (ev: GameEvent, players: Player[]) => {
-  const json = JSON.stringify(ev);
-  return players.some(p => !!p.linkedUserId && !p.self && json.includes(`"${p.id}"`));
-};
+/** Gemeinsam ist eine Serie, sobald ein Freund mit Konto dazugehört, in der Serie selbst oder in einer ihrer Partien */
+export const isSharedEvent = (ev: GameEvent, players: Player[], history: HistGame[] = []) =>
+  peopleOf(ev, players, history).some(p => !!p.linkedUserId && !p.self);
 
 /** Gemeinsame Serien vormerken, die ich leite (oder die noch nicht auf dem Server stehen). Liefert die Anzahl. */
-export async function queueSeries(events: GameEvent[], players: Player[], me: string, outbox: Outbox): Promise<number> {
+export async function queueSeries(events: GameEvent[], players: Player[], me: string, outbox: Outbox, history: HistGame[] = []): Promise<number> {
   let n = 0;
   for (const ev of events) {
-    if (ev.deletedAt || !isSharedEvent(ev, players)) continue;
+    if (ev.deletedAt || !isSharedEvent(ev, players, history)) continue;
     const id = toUuid(ev.id), owner = sharedSeries.get(id);
     if (owner !== undefined && owner !== me) continue; // jemand anderes leitet
-    if (sent.get(id) === ev.updatedAt) continue;
-    const r = eventToRemote(ev, players, p => (p.self ? me : p.linkedUserId ?? null));
+    // Neu senden, wenn sich die Serie ändert oder ein Teilnehmer ein Konto bekommt (Übertragen)
+    const sig = ev.updatedAt + '|' + peopleOf(ev, players, history).map(p => (p.self ? 'ich' : p.linkedUserId ?? '')).join();
+    if (sent.get(id) === sig) continue;
+    const r = eventToRemote(ev, players, p => (p.self ? me : p.linkedUserId ?? null), history);
     const { updated_at: _u, ...row } = r; void _u;
     await outbox.put('series', id, row, ev.updatedAt);
     for (const u of [me, ...membersOf(r, me)]) await outbox.put('series_members', `${id}:${u}`, { series_id: id, user_id: u }, ev.updatedAt);
-    sent.set(id, ev.updatedAt); n++;
+    sent.set(id, sig); n++;
   }
   return n;
 }
@@ -43,7 +45,7 @@ export async function pullSeries(me: string, outbox: Outbox, events: GameEvent[]
   const since = (await outbox.getCursor('series')) ?? '1970-01-01T00:00:00Z';
   const { data, error } = await c.from('series').select('*').gt('updated_at', since).order('updated_at').limit(200);
   if (error) throw new Error(error.message);
-  const out: { ev: GameEvent; created: Player[] }[] = [];
+  const out: { ev: GameEvent; created: Player[]; fresh?: boolean }[] = [];
   let newest = since;
   for (const r of (data ?? []) as RemoteSeries[]) {
     if (r.updated_at > newest) newest = r.updated_at;
@@ -52,7 +54,7 @@ export async function pullSeries(me: string, outbox: Outbox, events: GameEvent[]
     if (r.owner_id === me && old) continue; // meine eigene Serie: das Gerät ist die Quelle
     if (old && old.updatedAt >= r.updated_at) continue;
     const res = applyRemoteSeries(r, me, players, old);
-    out.push(res);
+    out.push(old ? res : { ...res, fresh: true });
     players = [...players, ...res.created];
   }
   await outbox.setCursor('series', newest);
@@ -76,12 +78,12 @@ export function applyRemoteSeries(r: RemoteSeries, me: string, players: Player[]
 }
 
 /** Nach dem Senden als Leitung: Mitglieder, die nicht mehr in der Serie vorkommen, austragen. */
-export async function syncMembers(events: GameEvent[], players: Player[], me: string) {
+export async function syncMembers(events: GameEvent[], players: Player[], me: string, history: HistGame[] = []) {
   const c = await (await import('./client')).getClient();
   for (const ev of events) {
     const id = toUuid(ev.id);
     if (ev.deletedAt || sharedSeries.get(id) !== me) continue;
-    const want = new Set([me, ...membersOf(eventToRemote(ev, players, p => (p.self ? me : p.linkedUserId ?? null)), me)]);
+    const want = new Set([me, ...membersOf(eventToRemote(ev, players, p => (p.self ? me : p.linkedUserId ?? null), history), me)]);
     const { data } = await c.from('series_members').select('user_id').eq('series_id', id);
     const gone = ((data ?? []) as { user_id: string }[]).map(r => r.user_id).filter(u => !want.has(u));
     if (gone.length) await c.from('series_members').delete().eq('series_id', id).in('user_id', gone);

@@ -333,7 +333,7 @@ const check = (name, ok, detail = '') => { console.log((ok ? '✓ ' : '✗ ') + 
   await p.click('[data-game="wizard"]'); await shot('11-wizard');
   // Wizard zu zweit startbar; zu wenige: der Knopf nennt die Mindestzahl
   await p.click('#s-gamepage button.secondary >> text="Spieler"'); await p.waitForTimeout(200);
-  const was = (await p.locator('#s-players .chip[aria-pressed="true"]').allTextContents());
+  const was = (await p.locator('#s-players .chip[aria-pressed="true"] .nm').allTextContents());
   for (const n of was) await p.click(`#s-players .chip >> text="${n}"`);
   await p.click('#s-players .chip >> text="Anna"');
   check('Wizard: allein gesperrt, Knopf nennt Mindestzahl', await p.isDisabled('#start-btn') && (await raw('#start-btn')) === 'Mindestens 2 Spieler', await raw('#start-btn'));

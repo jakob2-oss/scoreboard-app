@@ -214,6 +214,14 @@ export function createStore(repo: Repo, clock: Clock = realClock, prefs: Prefs =
   const names = (l: string[]) => (l.length < 2 ? l.join('') : l.slice(0, -1).join(', ') + tr(' und ', ' and ') + l[l.length - 1]);
   /** Turnier, zu dem eine Partie gehört (über ihren Tisch) */
   // Turnier- oder Ligapartie: die Serie, zu der ihr Tisch oder ihr Duell gehört
+  /** Endergebnis je Spieler: Platz, Punkte und Kennzahlen (Teampartie: jedes Mitglied bekommt die seines Teams) */
+  const resultsOf = (f: GameState, rk: ReturnType<typeof ranking>, t: string): Result[] => {
+    const ex = resultExtras(f);
+    return rk.flatMap(x => {
+      const extra: Result['extra'] = ex[x.player.id];
+      return membersOf(f, x.player.id).map(pid => ({ id: clock.uid(), createdAt: t, updatedAt: t, gameId: f.game.id, playerId: pid, total: x.total, place: x.place, ...(extra ? { extra: { ...extra, ...(isTeamGame(f) ? { team: 1 } : {}) } } : isTeamGame(f) ? { extra: { team: 1 } } : {}) }));
+    });
+  };
   const tournamentOf = (g: GameState | null) => (g?.game.matchId ? state.events.find(e => (e.bracket && findMatch(e.bracket, g.game.matchId!)) || e.league?.schedule?.some(f => f.id === g.game.matchId))?.id ?? null : null);
   const persist = (g: GameState) => {
     repo.saveGame(g).catch(() => toast(tr('Speichern auf dem Gerät nicht möglich', 'Could not save on this device')));
@@ -1220,11 +1228,7 @@ export function createStore(repo: Repo, clock: Clock = realClock, prefs: Prefs =
       const t = clock.now(), rk = ranking(f);
       if (anyScore(f)) {
         // Teampartie: jedes Mitglied bekommt Platz, Punkte und Kennzahlen seines Teams
-        const ex = resultExtras(f);
-        const results: Result[] = rk.flatMap(x => {
-          const extra: Result['extra'] = ex[x.player.id];
-          return membersOf(f, x.player.id).map(pid => ({ id: clock.uid(), createdAt: t, updatedAt: t, gameId: f.game.id, playerId: pid, total: x.total, place: x.place, ...(extra ? { extra: { ...extra, ...(isTeamGame(f) ? { team: 1 } : {}) } } : isTeamGame(f) ? { extra: { team: 1 } } : {}) }));
-        });
+        const results = resultsOf(f, rk, t);
         repo.saveResults(results).catch(() => toast(tr('Speichern auf dem Gerät nicht möglich', 'Could not save on this device')));
         const h: HistGame = { id: f.game.id, key: f.game.rules.key, name: shown(f.game.rules.name), finishedAt: t, occasion: ev?.name ?? null, eventId: ev?.id ?? null, ...(more.length ? { alsoIn: more } : {}),
           results: results.map(r => ({ playerId: r.playerId, total: r.total, place: r.place, extra: r.extra })) };
@@ -1480,25 +1484,66 @@ export function createStore(repo: Repo, clock: Clock = realClock, prefs: Prefs =
     },
     openPlayerEdit(id: string) { set({ screen: 'playerEdit', editPlayer: id }); },
     /** Community: Freunde ohne lokalen Spieler bekommen einen, damit man sie wie alle anderen auswählen kann */
-    ensureFriendPlayers(friends: { id: string; name: string; color: string | null }[]) {
+    async ensureFriendPlayers(friends: { id: string; name: string; color: string | null }[]) {
       const t = clock.now();
       const add = friends.filter(f => !state.players.some(p => p.linkedUserId === f.id)).map((f, i): Player => ({
         id: clock.uid(), name: f.name.slice(0, 18), color: f.color ?? PLAYER_COLORS[(state.players.length + i) % PLAYER_COLORS.length], linkedUserId: f.id, createdAt: t, updatedAt: t }));
       if (!add.length) return;
       set({ players: [...state.players, ...add] });
-      add.forEach(p => repo.savePlayer(p).catch(() => undefined));
+      // Erst gespeichert, dann abholen: sonst legte eine ankommende Partie denselben Freund ein zweites Mal an
+      await Promise.all(add.map(p => repo.savePlayer(p).catch(() => undefined)));
     },
     /** Community: neuen Stand einer gemeinsamen Partie aus der Spieldatenbank übernehmen (src/sync/live.ts) */
     async applyShared(gameId: string) {
       const [running, players] = await Promise.all([repo.loadRunningGames(), repo.loadPlayers()]);
       const gs = running.find(x => x.game.id === gameId);
-      if (!gs) { set({ players, history: named(await repo.loadHistory(), state.templates) }); return; }
+      if (!gs) {
+        // Auf einem anderen Gerät beendet: hier nicht weiter eintragen können
+        const wasOpen = state.game?.game.id === gameId;
+        if (wasOpen) set({ game: null, undo: [], sheet: null, edit: null, bidBar: null, screen: 'home' });
+        if (state.parked.some(x => x.game.id === gameId)) set({ parked: state.parked.filter(x => x.game.id !== gameId) });
+        if (wasOpen) toast(tr('Partie beendet', 'Game finished'));
+        await actions.settleRemote();
+        set({ players, history: named(await repo.loadHistory(), state.templates) });
+        // Turnier- oder Ligapartie, die auf einem anderen Gerät zu Ende ging: Ergebnis hier eintragen
+        // (doppelt schadet nicht; bei der Leitung geht der neue Stand dann an alle)
+        const h = state.history.find(x => x.id === gameId), ev = h?.matchId ? state.events.find(e => e.id === h.eventId) : undefined;
+        if (h?.matchId && ev?.kind === 'turnier' && ev.bracket) actions.bracketRecord(ev.id, h.matchId, h);
+        if (h?.matchId && ev?.league?.schedule) actions.leagueRecord(ev.id, h.matchId, h);
+        return;
+      }
       if (state.game?.game.id === gameId) set({ players, game: gs });
       else if (state.parked.some(x => x.game.id === gameId)) set({ players, parked: state.parked.map(x => (x.game.id === gameId ? gs : x)) });
       else if (!state.game) set({ players, game: gs });
       else set({ players, parked: [...state.parked, gs] });
     },
+    /** Fertige Partien von anderen Geräten bekommen hier ihr Endergebnis, damit sie im Verlauf und in der Statistik zählen */
+    async settleRemote(): Promise<number> {
+      const open = (await repo.loadUnsettled?.()) ?? [];
+      const results = open.filter(anyScore).flatMap(f => resultsOf(f, ranking(f), f.game.finishedAt || f.game.updatedAt));
+      if (!results.length) return 0;
+      await repo.saveResults(results);
+      set({ history: named(await repo.loadHistory(), state.templates) });
+      return open.length;
+    },
     /** Community: Serie vom Server übernehmen (src/sync/seriesSync.ts), samt neu angelegter Spieler */
+    /** Kontosicherung (src/sync/backup.ts): Stand eines anderen Geräts ist in der Datenbank, alles neu laden.
+     *  Die offene Partie bleibt offen, außer sie wurde inzwischen beendet. */
+    async reloadFromDb() {
+      // Fertige Partien ohne Endergebnis (ein anderes Gerät war noch nicht so weit) hier abrechnen
+      await actions.settleRemote().catch(() => 0);
+      const [players, running, templates, hist, events, goneKeys, formerPlayers, tallies] = await Promise.all([
+        repo.loadPlayers(), repo.loadRunningGames(), repo.loadTemplates(), repo.loadHistory(), repo.loadEvents(),
+        repo.loadDeletedTemplateKeys(), repo.loadDeletedPlayers(), repo.loadTallies?.() ?? Promise.resolve([])]);
+      const history = named(hist, templates);
+      const open = state.game?.game.id;
+      const g = open ? running.find(x => x.game.id === open) ?? null : null;
+      const done = !!open && !g && history.some(h => h.id === open);
+      set({ players, templates, history, events, goneKeys, formerPlayers, tallies,
+        game: open && !done ? g ?? state.game : null,
+        parked: running.filter(x => x.game.id !== open),
+        ...(done ? { screen: 'home' as const, undo: [], sheet: null, edit: null, bidBar: null } : {}) });
+    },
     applySharedEvent(e: GameEvent, created: Player[]) {
       const known = state.events.some(x => x.id === e.id);
       set({ players: created.length ? [...state.players, ...created] : state.players,
@@ -1564,3 +1609,9 @@ export function useApp(): AppState {
 export const act = () => current!.actions;
 /** Aktueller Zustand außerhalb von React (Community-Abgleich) */
 export const appState = () => current!.get();
+
+/** Nur die ID von „Das bin ich“: rendert neu, wenn sie sich ändert, nicht bei jeder Eingabe */
+export function useSelfId(): string | undefined {
+  const s = current!;
+  return useSyncExternalStore(s.subscribe, () => s.get().players.find(p => p.self)?.id);
+}

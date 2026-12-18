@@ -1,4 +1,5 @@
 import type { GameEvent, Player } from '../model/types';
+import { inEvent, type HistGame } from '../game/stats';
 import { toUuid, uuidFrom } from './map';
 
 /** Gemeinsame Serien und Turniere (docs/KONTO.md, Schritt 6). Reine Umrechnung, keine Datenbank.
@@ -14,10 +15,12 @@ export interface RemoteSeries {
 
 const LOCAL_ONLY = ['bannerPhoto', 'bannerSrc', 'bannerCrop', 'active'] as const;
 
-/** Alle Spieler, deren ID irgendwo in der Serie vorkommt (Teilnehmer, Turnierbaum, Liga). */
-export function peopleOf(ev: GameEvent, players: Player[]): Player[] {
+/** Alle Spieler der Serie: deren ID in der Serie vorkommt (Teilnehmer, Turnierbaum, Liga) oder die in ihren Partien
+ *  mitgespielt haben. Eine einfache Serie nennt ihre Spieler nicht selbst, sie ergeben sich nur aus den Partien. */
+export function peopleOf(ev: GameEvent, players: Player[], history: HistGame[] = []): Player[] {
   const json = JSON.stringify(ev);
-  return players.filter(p => json.includes(`"${p.id}"`));
+  const played = new Set(history.filter(g => inEvent(g, ev.id)).flatMap(g => g.results.map(r => r.playerId)));
+  return players.filter(p => played.has(p.id) || json.includes(`"${p.id}"`));
 }
 
 /** Ersetzt ganze JSON-Strings: "alt" wird zu "neu", Teilstücke bleiben unberührt. */
@@ -25,9 +28,9 @@ function swapIds(json: string, map: Map<string, string>): string {
   return json.replace(/"((?:[^"\\]|\\.)*)"/g, (m, s: string) => (map.has(s) ? `"${map.get(s)}"` : m));
 }
 
-export function eventToRemote(ev: GameEvent, players: Player[], userOf: (p: Player) => string | null): RemoteSeries {
+export function eventToRemote(ev: GameEvent, players: Player[], userOf: (p: Player) => string | null, history: HistGame[] = []): RemoteSeries {
   const sid = toUuid(ev.id);
-  const people = peopleOf(ev, players);
+  const people = peopleOf(ev, players, history);
   const map = new Map(people.map(p => [p.id, uuidFrom('person', sid, p.id)]));
   const plain: Record<string, unknown> = { ...ev };
   for (const k of LOCAL_ONLY) delete plain[k];

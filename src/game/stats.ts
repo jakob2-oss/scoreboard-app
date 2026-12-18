@@ -4,7 +4,9 @@ const fmtN = (n: number) => n.toLocaleString(isEn ? 'en-US' : 'de-DE');
 
 export interface HistResult { playerId: string; total: number; place: number; extra?: Record<string, number | boolean> }
 /** occasion: Name der Serie (zur Anzeige), eventId: Verweis auf die Serie, alsoIn: weitere Serien */
-export interface HistGame { id: string; key: string; name: string; finishedAt: string; occasion?: string | null; eventId?: string | null; alsoIn?: string[]; results: HistResult[] }
+export interface HistGame { id: string; key: string; name: string; finishedAt: string; occasion?: string | null; eventId?: string | null; alsoIn?: string[];
+  /** Tisch im Turnier oder Begegnung in der Liga, zu der die Partie gehört */
+  matchId?: string | null; results: HistResult[] }
 
 /** Gehört die Partie zu dieser Serie (als erste oder weitere)? */
 export const inEvent = (g: { eventId?: string | null; alsoIn?: string[] | null }, id: string) => g.eventId === id || !!g.alsoIn?.includes(id);

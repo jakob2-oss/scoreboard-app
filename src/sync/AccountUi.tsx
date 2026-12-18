@@ -1,20 +1,25 @@
 import { useEffect, useState } from 'react';
 import { tr } from '../i18n';
 import { communityEnabled } from './config';
-import { isDemo } from './useCommunity';
+import { communitySnap, isDemo, setSnap, useCommunity } from './useCommunity';
 import { isNativeIos } from './nativeApple';
+import { isNetError } from './offline';
+import { backupOn, setBackupOn } from './backup';
 import { useApp } from '../store';
 import { WhoAmI } from '../ui/People';
 
 /** Google-Anmeldung pausiert, bis sie in der Google Cloud Console und in Supabase eingerichtet ist */
 const GOOGLE_ON = false;
 
+const NO_NET = () => tr('Gerade keine Verbindung', 'No connection right now');
+
 type State = { userId: string | null; share: boolean } | null;
 
 /** Konto in den Einstellungen. Ohne Schalter: nichts. */
 export function AccountSection() {
   const on = communityEnabled() || isDemo();
-  const [st, setSt] = useState<State>(null);
+  // Letzter bekannter Stand sofort, damit nichts zwischen angemeldet und abgemeldet springt
+  const [st, setSt] = useState<State>(() => on && !isDemo() ? { userId: communitySnap().userId, share: communitySnap().share ?? true } : null);
   const [del, setDel] = useState(false);
   const [busy, setBusy] = useState(false);
   const [who, setWho] = useState(false);
@@ -23,13 +28,21 @@ export function AccountSection() {
   useEffect(() => {
     if (!on) return;
     if (isDemo()) { setSt({ userId: 'demo-ich', share: true }); return; }
+    let alive = true;
     (async () => {
       const c = await (await import('./client')).getClient();
-      const uid = (await c.auth.getUser()).data.user?.id ?? null;
-      const share = uid ? ((await c.from('profiles').select('share_stats').eq('id', uid).maybeSingle()).data as { share_stats: boolean } | null)?.share_stats ?? true : true;
-      setSt({ userId: uid, share });
-    })().catch(() => setSt({ userId: null, share: true }));
+      const uid = (await c.auth.getSession()).data.session?.user.id ?? null;
+      if (!alive) return;
+      setSt(x => ({ userId: uid, share: x?.share ?? true }));
+      if (!uid) return;
+      const row = (await c.from('profiles').select('share_stats').eq('id', uid).maybeSingle()).data as { share_stats: boolean } | null;
+      if (row && alive) { setSt({ userId: uid, share: row.share_stats }); setSnap({ ...communitySnap(), share: row.share_stats }); }
+    })().catch(() => { /* offline: Stand bleibt */ });
+    return () => { alive = false; };
   }, [on]);
+  // Abmelden oder Löschen woanders: Stand mitziehen
+  const shared = useCommunity().userId;
+  useEffect(() => { if (on && !isDemo()) setSt(x => x && x.userId !== shared ? { ...x, userId: shared } : x); }, [on, shared]);
   if (!on || !st) return null;
   const client = async () => (await import('./client')).getClient();
   const signIn = async (provider: 'apple' | 'google') => {
@@ -43,14 +56,32 @@ export function AccountSection() {
         return;
       }
       await (await client()).auth.signInWithOAuth({ provider, options: { redirectTo: location.href.split('#')[0] } });
-    } catch { setMsg(tr('Anmeldung fehlgeschlagen', 'Sign-in failed')); }
+    } catch (e) { setMsg(isNetError(e) ? NO_NET() : tr('Anmeldung fehlgeschlagen', 'Sign-in failed')); }
   };
   const setShare = async (share: boolean) => {
-    setSt({ ...st, share });
+    setMsg(null);
+    setSt({ ...st, share }); setSnap({ ...communitySnap(), share });
     if (isDemo() || !st.userId) return;
-    const c = await client();
-    await c.from('profiles').update({ share_stats: share }).eq('id', st.userId);
-    if (!share) await c.from('profile_stats').delete().eq('user_id', st.userId);
+    try {
+      const c = await client();
+      const up = await c.from('profiles').update({ share_stats: share }).eq('id', st.userId);
+      if (up.error) throw up.error;
+      if (!share) { const d = await c.from('profile_stats').delete().eq('user_id', st.userId); if (d.error) throw d.error; }
+    } catch {
+      // Nicht gespeichert: Schalter zurück, sonst zeigt er etwas, das Freunde nicht sehen
+      setSt({ ...st, share: !share }); setSnap({ ...communitySnap(), share: !share }); setMsg(NO_NET());
+    }
+  };
+  const [backup, setBackup] = useState(backupOn);
+  const toggleBackup = async (on: boolean) => {
+    setMsg(null); setBackup(on); setBackupOn(on);
+    if (isDemo() || !st.userId) return;
+    try {
+      if (on) { location.reload(); return; } // Abgleich startet beim Laden
+      const [{ dropBackup }, { createOutbox }] = await Promise.all([import('./backup'), import('./outbox')]);
+      const db = createOutbox().db;
+      await dropBackup(await client(), st.userId, { get: async k => (await db.meta.get(k))?.value, set: async (k, v) => { await db.meta.put({ key: k, value: v }); } });
+    } catch { setBackup(!on); setBackupOn(!on); setMsg(NO_NET()); }
   };
   const signOut = async () => { if (!isDemo()) await (await client()).auth.signOut(); setSt({ userId: null, share: true }); };
   const remove = async () => {
@@ -70,7 +101,7 @@ export function AccountSection() {
         await api.deleteAccount(code);
       }
       setSt({ userId: null, share: true }); setDel(false);
-    } catch { setMsg(tr('Löschen fehlgeschlagen', 'Deletion failed')); }
+    } catch (e) { setMsg(isNetError(e) ? NO_NET() : tr('Löschen fehlgeschlagen', 'Deletion failed')); }
     finally { setBusy(false); }
   };
   return (
@@ -91,6 +122,10 @@ export function AccountSection() {
             <label className="switch-row">
               <input type="checkbox" id="share-stats" checked={st.share} onChange={e => setShare(e.target.checked)} />
               <span className="t"><b>{tr('Statistik für Freunde zeigen', 'Show stats to friends')}</b></span>
+            </label>
+            <label className="switch-row">
+              <input type="checkbox" id="account-backup" checked={backup} onChange={e => toggleBackup(e.target.checked)} />
+              <span className="t"><b>{tr('Alles mit meinem Konto sichern', 'Back up everything to my account')}</b></span>
             </label>
             <div className="menu-list">
               <button className="row" id="sign-out" onClick={signOut}><span className="t"><b>{tr('Abmelden', 'Sign out')}</b></span></button>

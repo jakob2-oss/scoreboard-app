@@ -124,3 +124,19 @@ describe('Titelseite', () => {
     heads.slice(1).forEach((h, i) => expect(h).not.toBe(heads[i]));
   });
 });
+
+describe('Gemeinsamer Abend auf zwei Geräten', () => {
+  it('liest sich gleich, auch mit anderen Spieler-IDs und mehr Abenden davor', () => {
+    const night = [g(at(20, 20), ['a', 'b']), g(at(20, 21), ['a', 'b']), g(at(20, 22), ['b', 'a'])];
+    // Gerät 2: dieselben Partien, eigene IDs für dieselben Leute, dazu ältere Abende mit anderen Spielern
+    const map: Record<string, string> = { a: 'x1', b: 'x2' };
+    const other = night.map(h => ({ ...h, results: h.results.map(r => ({ ...r, playerId: map[r.playerId] })) }));
+    const older = [g(at(3, 20), ['c', 'd']), g(at(5, 20), ['d', 'c']), g(at(7, 20), ['c', 'd'])];
+    for (const level of ['brav', 'frech', 'atzig'] as const) {
+      const one = frontPage(night, '2026-11-20', { level, names })!;
+      const two = frontPage([...older, ...other], '2026-11-20', { level, names: { ...names, x1: 'Anna', x2: 'Ben' } })!;
+      expect(two.caption).toBe(one.caption);
+      expect(two.lead.headline).toBe(one.lead.headline);
+    }
+  });
+});

@@ -9,10 +9,11 @@ export function normalizeCode(input: string): string | null {
   const c = input.toUpperCase().replace(/[^A-Z0-9]/g, '');
   return c.length === 7 && [...c].every(ch => CODE_ALPHABET.includes(ch)) ? c : null;
 }
-/** Link zum Teilen (WhatsApp usw.). Die Web-Version und die App öffnen ihn. */
-export const inviteLink = (token: string) => `https://jakob2-oss.github.io/scoreboard-app/#/einladung/${token}`;
+/** Link zum Teilen (WhatsApp usw.) und im QR-Code: eine Seite mit „In der App öffnen“ (oinano://) und „Im Browser öffnen“ */
+export const inviteLink = (token: string) => `https://jakob2-oss.github.io/scoreboard-app/einladung.html#${token}`;
+/** Code aus allen Formen des Links: Einladungsseite, Web-Version (#/einladung/), App (oinano://einladung/) */
 export function tokenFromLink(url: string): string | null {
-  const m = /#\/einladung\/([0-9a-f]{64})\b/.exec(url);
+  const m = /(?:#\/einladung\/|oinano:\/\/einladung\/|einladung\.html#)([0-9a-f]{64})\b/.exec(url);
   return m ? m[1] : null;
 }
 
@@ -28,7 +29,8 @@ export function accountApi(c: SupabaseClient) {
       return r.data;
     },
     async signOut() { await c.auth.signOut(); },
-    async userId(): Promise<string | null> { return (await c.auth.getUser()).data.user?.id ?? null; },
+    /** Aus der gespeicherten Sitzung, ohne Netz: offline bleibt man angemeldet */
+    async userId(): Promise<string | null> { return (await c.auth.getSession()).data.session?.user.id ?? null; },
     /** Nach der ersten Anmeldung: Profil anlegen, falls es fehlt. Name aus „Das bin ich“, sonst von Apple oder Google. */
     async ensureProfile(fallbackName: string | null): Promise<void> {
       const u = (await c.auth.getUser()).data.user; if (!u) return;
@@ -51,7 +53,7 @@ export function accountApi(c: SupabaseClient) {
       await c.auth.signOut();
     },
     /** Mit Apple angemeldet? Dann muss beim Löschen widerrufen werden. */
-    async isApple() { return (await c.auth.getUser()).data.user?.app_metadata?.provider === 'apple'; },
+    async isApple() { return (await c.auth.getSession()).data.session?.user.app_metadata?.provider === 'apple'; },
 
     async createFriendInvite(): Promise<{ token: string; code: string; link: string; expiresAt: string }> {
       const row = check(await c.from('invites').insert({ kind: 'friend' }).select('token, short_code, expires_at').single()) as
@@ -68,15 +70,15 @@ export function accountApi(c: SupabaseClient) {
       return check(await c.rpc('accept_invite', { p_token: codeOrToken })) as
         { kind: 'friend' | 'seat'; friend: string; game_id: string | null; seat_id: string | null };
     },
-    async friends(): Promise<{ id: string; name: string; color: string | null }[]> {
-      const me = (await c.auth.getUser()).data.user?.id;
+    async friends(): Promise<{ id: string; name: string; color: string | null; photo?: string | null }[]> {
+      const me = (await c.auth.getSession()).data.session?.user.id;
       const pairs = check(await c.from('friends').select('user_a, user_b')) as { user_a: string; user_b: string }[];
       const ids = pairs.map(p => p.user_a === me ? p.user_b : p.user_a);
       if (!ids.length) return [];
-      return check(await c.from('profiles').select('id, name, color').in('id', ids)) as { id: string; name: string; color: string | null }[];
+      return check(await c.from('profiles').select('id, name, color, photo').in('id', ids)) as { id: string; name: string; color: string | null; photo?: string | null }[];
     },
     async unfriend(friendId: string) {
-      const me = (await c.auth.getUser()).data.user?.id ?? '';
+      const me = (await c.auth.getSession()).data.session?.user.id ?? '';
       const [a, b] = me < friendId ? [me, friendId] : [friendId, me];
       check(await c.from('friends').delete().eq('user_a', a).eq('user_b', b));
     },

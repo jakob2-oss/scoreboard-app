@@ -66,6 +66,9 @@ export async function cropPhoto(src: string, c: Crop, ow: number, oh: number, qu
   return cv.toDataURL('image/jpeg', quality);
 }
 
+/** Kleines Profilbild für Freunde (auf dem Server), wenige Kilobyte */
+export const smallPhoto = (src: string, size = 96) => cropPhoto(src, CROP_CENTER, size, size, 0.8);
+
 /** Formate in der App: Profilbild rund, Banner wie die Kopfbilder von Serie und Spiel */
 export const PHOTO_FORMATS = {
   avatar: { w: 320, h: 320, round: true },

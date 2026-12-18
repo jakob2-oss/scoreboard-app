@@ -60,6 +60,8 @@ export interface Repo {
   loadRunningGame(): Promise<GameState | null>;
   /** Alle laufenden Partien, zuletzt geänderte zuerst */
   loadRunningGames(): Promise<GameState[]>;
+  /** Fertige Partien ohne Endergebnis (von einem anderen Gerät empfangen), samt Runden und Eingaben */
+  loadUnsettled?(): Promise<GameState[]>;
   loadTemplates(): Promise<Template[]>;
   saveResults(r: Result[]): Promise<void>;
   /** Abgeschlossene Partien mit Ergebnissen, neueste zuerst */
@@ -82,6 +84,19 @@ export interface Repo {
 }
 
 export function createRepo(db: PzDb): Repo {
+  /** Partie samt Runden, Eingaben und Spielern */
+  const stateOf = async (game: Game): Promise<GameState> => {
+    const [rounds, entries, players] = await Promise.all([
+      db.rounds.where('gameId').equals(game.id).toArray(),
+      db.entries.where('gameId').equals(game.id).toArray(),
+      db.players.bulkGet(game.seats.map(s => s.playerId))
+    ]);
+    // Teampartie: Teams sind keine gespeicherten Spieler, sie stehen in der Partie selbst
+    const seated = game.teams?.length
+      ? game.teams.map(x => ({ id: x.id, name: x.name, color: x.color, createdAt: game.createdAt, updatedAt: game.updatedAt }))
+      : players.filter((p): p is Player => !!p);
+    return { game, rounds, entries, players: seated };
+  };
   return {
     async exportAll() {
       const tables: Backup['tables'] = {};
@@ -128,6 +143,7 @@ export function createRepo(db: PzDb): Repo {
         id: g.id, key: g.rules.key, name: shown(g.rules.name), finishedAt: g.finishedAt || g.updatedAt,
         eventId: evs[0] ?? null,
         ...(evs.length > 1 ? { alsoIn: evs.slice(1) } : {}),
+        ...(g.matchId ? { matchId: g.matchId } : {}),
         occasion: (evs[0] && live.get(evs[0])) || g.place || null,
         results: results.filter(r => r.gameId === g.id && !r.deletedAt).sort((a, b) => a.place - b.place)
           .map(r => ({ playerId: r.playerId, total: r.total, place: r.place, extra: r.extra }))
@@ -145,21 +161,15 @@ export function createRepo(db: PzDb): Repo {
       });
     },
     async setGameEvent(gameId, eventId, at, alsoIn = []) { await db.games.update(gameId, { eventId, alsoIn: eventId ? alsoIn.filter(x => x !== eventId) : [], updatedAt: at }); },
+    async loadUnsettled() {
+      const done = (await db.games.where('status').equals('finished').toArray()).filter(g => !g.deletedAt);
+      const has = new Set((await db.results.toArray()).filter(r => !r.deletedAt).map(r => r.gameId));
+      return Promise.all(done.filter(g => !has.has(g.id)).map(stateOf));
+    },
     async loadRunningGames() {
       const running = (await db.games.where('status').equals('running').toArray())
         .filter(g => !g.deletedAt).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
-      return Promise.all(running.map(async game => {
-        const [rounds, entries, players] = await Promise.all([
-          db.rounds.where('gameId').equals(game.id).toArray(),
-          db.entries.where('gameId').equals(game.id).toArray(),
-          db.players.bulkGet(game.seats.map(s => s.playerId))
-        ]);
-        // Teampartie: Teams sind keine gespeicherten Spieler, sie stehen in der Partie selbst
-        const seated = game.teams?.length
-          ? game.teams.map(x => ({ id: x.id, name: x.name, color: x.color, createdAt: game.createdAt, updatedAt: game.updatedAt }))
-          : players.filter((p): p is Player => !!p);
-        return { game, rounds, entries, players: seated };
-      }));
+      return Promise.all(running.map(stateOf));
     },
     async refreshExtras(compute, version) {
       const games = (await db.games.where('status').equals('finished').toArray()).filter(g => !g.deletedAt);

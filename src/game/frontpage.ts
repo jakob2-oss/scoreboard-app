@@ -73,7 +73,7 @@ const pick = (t: T, level: QuipLevel, seed = '', rot = 0) => { const v = t[level
 
 export function rivalStory(n: RivalNews, nm: (id: string) => string, level: QuipLevel, rot = 0): Story {
   const W = nm(n.who), O = nm(n.other), a = n.after.a === n.who ? n.after.winsA : n.after.winsB, b = n.after.a === n.who ? n.after.winsB : n.after.winsA;
-  const score = E(`${a} zu ${b}`, `${a} to ${b}`), sd = n.kind + n.who + n.other;
+  const score = E(`${a} zu ${b}`, `${a} to ${b}`), sd = n.kind + W + O; // Namen statt IDs: auf jedem Gerät dieselbe Fassung
   const s = (kicker: string, headline: T, title: string, text: string, poster: string[]): Story =>
     ({ kind: n.kind, weight: newsWeight(n), kicker, headline: pick(headline, level, sd, rot), title, text, poster, who: n.who });
   switch (n.kind) {
@@ -136,7 +136,7 @@ export function rivalStory(n: RivalNews, nm: (id: string) => string, level: Quip
 
 /** Geschichte aus der Gesamttabelle einer Serie; Wortlaut je Frech-Stufe, Fassung wechselt mit rot */
 export function seriesStory(n: SeriesNews, nm: (id: string) => string, level: QuipLevel, rot = 0): Story {
-  const W = nm(n.who), O = n.other ? nm(n.other) : '', m = n.m ?? 0, sd = 'S' + n.kind + n.who;
+  const W = nm(n.who), O = n.other ? nm(n.other) : '', m = n.m ?? 0, sd = 'S' + n.kind + W;
   const s = (kicker: string, headline: T, title: string, text: string, poster: string[]): Story =>
     ({ kind: n.kind, weight: n.weight, kicker, headline: pick(headline, level, sd, rot), title, text, poster, who: n.who });
   switch (n.kind) {
@@ -251,6 +251,8 @@ export interface FrontOpts { level: QuipLevel; names: Record<string, string>; ev
 export function frontPage(all: HistGame[], day: string, o: FrontOpts): FrontPage | null {
   const evs = evenings(all), idx = evs.findIndex(e => e.day === day); if (idx < 0) return null;
   const tonight = evs[idx].games, ids = new Set(tonight.map(g => g.id));
+  // Fassung aus dem Tag, nicht aus der Zahl der Abende auf diesem Gerät: gemeinsame Abende lesen sich überall gleich
+  const rot = hash(day);
   const start = tonight[0].finishedAt;
   const before = all.filter(g => g.finishedAt < start && !ids.has(g.id)), upto = [...before, ...tonight];
   const nm = (id: string) => o.names[id] ?? '?', L = o.level;
@@ -258,14 +260,16 @@ export function frontPage(all: HistGame[], day: string, o: FrontOpts): FrontPage
   const top = [...table].sort((a, b) => b.wins - a.wins || b.points - a.points || b.perf - a.perf)[0];
   const star = { id: top.playerId, wins: top.wins }, S = nm(star.id);
   const players = table.map(r => r.playerId);
+  // Erster Abend dieser Runde: niemand vom Tisch hat vorher gespielt (nicht: der erste Abend auf diesem Gerät)
+  const first = !before.some(g => g.results.some(r => players.includes(r.playerId)));
   const low = players.length > 1 ? [...players].sort((a, b) => performance(tonight, a).score - performance(tonight, b).score)[0] : null;
   const laterne = low && low !== star.id ? low : null;
 
   // Fassungen wechseln von Abend zu Abend (rot), damit dieselbe Geschichte nicht gleich klingt
-  const stories: Story[] = rivalNews(before, tonight).map(n => rivalStory(n, nm, L, idx));
+  const stories: Story[] = rivalNews(before, tonight).map(n => rivalStory(n, nm, L, rot));
   const G = tonight.length, kinds = new Set(tonight.map(g => g.key)).size;
   const add = (kind: StoryKind, weight: number, who: string, kicker: string, headline: T, title: string, text: string, poster: string[]) =>
-    stories.push({ kind, weight, who, kicker, headline: pick(headline, L, kind + who, idx), title, text, poster });
+    stories.push({ kind, weight, who, kicker, headline: pick(headline, L, kind + nm(who), rot), title, text, poster });
   const winsOf = (id: string) => tonight.filter(g => resultOf(g, id)?.place === 1).length;
   const playedOf = (id: string) => tonight.filter(g => resultOf(g, id)).length;
 
@@ -302,7 +306,7 @@ export function frontPage(all: HistGame[], day: string, o: FrontOpts): FrontPage
     }), E('Rote Laterne', 'Lanterne rouge'), E(`${N} landet in allen ${numWord(pl)} Partien hinten.`, `${N} finishes last in all ${numE(pl)} games.`), E([N, 'ZAHLT.'], [N, 'PAYS.']));
     const prev = before.filter(g => resultOf(g, id));
     if (!prev.length) {
-      if (idx > 0 && w) add('debut', 6.5, id, E('Neu dabei', 'New face'), E({
+      if (!first && w) add('debut', 6.5, id, E('Neu dabei', 'New face'), E({
         brav: [`${N} gewinnt gleich beim ersten Mal`, `Starker Einstand für ${N}`],
         frech: [`Neu dabei und *schon gewonnen*: ${N}`, `${N} kommt, sieht und *gewinnt*`],
         atzig: [`${N}. Debüt. *Sieg.*`, `Neu am Tisch und *gleich vorn*: ${N}`]
@@ -311,7 +315,7 @@ export function frontPage(all: HistGame[], day: string, o: FrontOpts): FrontPage
         frech: [`New here and *already winning*: ${N}`, `${N} came, saw and *won*`],
         atzig: [`${N}. Debut. *Win.*`, `New at the table and *straight to the top*: ${N}`]
       }), E('Einstand', 'Debut'), E(`${N} spielt zum ersten Mal mit und gewinnt.`, `${N} plays for the first time and wins.`), E(['NEU.', N, 'GEWINNT.'], ['NEW.', N, 'WINS.']));
-      else if (idx > 0) add('debut', 1.5, id, E('Neu dabei', 'New face'), E({ brav: `Willkommen, ${N}`, frech: `${N} ist neu und lernt noch`, atzig: `Neu am Tisch: *${N}.*` }, { brav: `Welcome, ${N}`, frech: `${N} is new and still learning`, atzig: `New at the table: *${N}.*` }), E('Neu dabei', 'New face'), E(`${N} spielt zum ersten Mal mit.`, `${N} plays for the first time.`), E(['HALLO,', `${N}.`], ['HELLO,', `${N}.`]));
+      else if (!first) add('debut', 1.5, id, E('Neu dabei', 'New face'), E({ brav: `Willkommen, ${N}`, frech: `${N} ist neu und lernt noch`, atzig: `Neu am Tisch: *${N}.*` }, { brav: `Welcome, ${N}`, frech: `${N} is new and still learning`, atzig: `New at the table: *${N}.*` }), E('Neu dabei', 'New face'), E(`${N} spielt zum ersten Mal mit.`, `${N} plays for the first time.`), E(['HALLO,', `${N}.`], ['HELLO,', `${N}.`]));
     } else if (w && !prev.some(g => resultOf(g, id)!.place === 1)) add('firstWin', 7, id, E('Erster Sieg', 'First win'), E({
       brav: [`Der *erste Sieg* für ${N}`, `${N} gewinnt *zum ersten Mal*`],
       frech: [`Es ist passiert: ${N} *gewinnt*`, `${N} gewinnt. *Wurde auch Zeit*`],
@@ -424,7 +428,7 @@ export function frontPage(all: HistGame[], day: string, o: FrontOpts): FrontPage
   }, {
     brav: [`Played until *past midnight*`], frech: [`At ${lastH} a.m. it was *far from over*`, `The neighbors now know *who won*`], atzig: [`${lastH} a.m. *One more round.*`]
   }), E('Nachteulen', 'Night owls'), E(`Die letzte Partie endet nach ${lastH} Uhr.`, `The last game ends after ${lastH} a.m.`), E(['NOCH', 'EINE', 'RUNDE.'], ['ONE', 'MORE', 'ROUND.']));
-  if (idx === 0) add('premiere', 6, star.id, 'Premiere', E({
+  if (first) add('premiere', 6, star.id, 'Premiere', E({
     brav: [`Der *erste* Abend, ${S} gewinnt`], frech: [`Erster Abend, erster Sieger: *${S}*`, `Es beginnt. Und ${S} hat *schon gewonnen*`], atzig: [`Abend eins. *${S}.*`]
   }, {
     brav: [`The *first* night, ${S} wins`], frech: [`First night, first winner: *${S}*`, `It begins. And ${S} has *already won*`], atzig: [`Night one. *${S}.*`]
@@ -444,11 +448,11 @@ export function frontPage(all: HistGame[], day: string, o: FrontOpts): FrontPage
     liga = { eventId: ev.id, name: ev.name, matchday: matchdays(games, cuts).length, sort, plan, rows, places: seriesPlaces(rows, sort), moves, star: ds?.playerId ?? null };
     const fresh = games.filter(g => ids.has(g.id)), mineAll = all.filter(g => inEvent(g, ev.id));
     const ended = !!ev.endedAt && mineAll.every(g => g.finishedAt <= fresh[fresh.length - 1].finishedAt);
-    for (const n of seriesNews(games.filter(g => !ids.has(g.id)), fresh, { pts, sort, opts, ended, cuts })) stories.push(seriesStory(n, nm, L, idx));
+    for (const n of seriesNews(games.filter(g => !ids.has(g.id)), fresh, { pts, sort, opts, ended, cuts })) stories.push(seriesStory(n, nm, L, rot));
   }
 
   // Ohne Serie: wiederkehrende Platzierungen über alle Partien
-  if (!liga) for (const n of seriesNews(before, tonight, { pts: DEFAULT_POINTS, sort: 'perf' })) if (n.kind === 'samePlace') stories.push(seriesStory(n, nm, L, idx));
+  if (!liga) for (const n of seriesNews(before, tonight, { pts: DEFAULT_POINTS, sort: 'perf' })) if (n.kind === 'samePlace') stories.push(seriesStory(n, nm, L, rot));
 
   const lostAll = players.filter(id => !winsOf(id));
   const starStory: Story = {
@@ -461,7 +465,7 @@ export function frontPage(all: HistGame[], day: string, o: FrontOpts): FrontPage
       brav: [`${S} wins the night`, `${S} is the star of the night`, `${S} takes ${pluralE(star.wins, 'win', 'wins')}`],
       frech: [`${S} claims the night`, `${S} wins and will *tell everyone*`, `Everyone against ${S}. And ${S} *wins*`, lostAll.length ? `${S} wins, ${nm(lostAll[0])} *watches*` : `${S} cleans up`],
       atzig: [`The night belongs to *${S}.*`, `${S}. *Just ${S}.*`, `Tonight: *${S}.*`]
-    }), L, 'star', idx),
+    }), L, 'star', rot),
     title: E('Abendsieg', 'Winner of the night'), text: E(`${S} gewinnt ${star.wins} von ${G} ${G === 1 ? 'Partie' : 'Partien'}.`, `${S} wins ${star.wins} of ${G} ${G === 1 ? 'game' : 'games'}.`), poster: E([S, 'WAR', 'HIER.'], [S, 'WAS', 'HERE.'])
   };
   stories.push(starStory);
@@ -480,7 +484,7 @@ export function frontPage(all: HistGame[], day: string, o: FrontOpts): FrontPage
   }
   if (laterne && briefs.length < 2 && !briefs.some(b => b.kind === 'redLamp') && lead.kind !== 'redLamp') briefs.push({
     kind: 'star', weight: 0, kicker: '', who: laterne, headline: '', poster: [],
-    title: E('Rote Laterne', 'Lanterne rouge'), text: pick(isEn ? { brav: [`${nm(laterne)} still has room to improve.`, `${nm(laterne)} is still practicing.`], frech: [`${nm(laterne)} pays for the round.`, `${nm(laterne)} buys the next round.`], atzig: [`${nm(laterne)} was generous tonight.`, `${nm(laterne)} is playing the long game.`] } : { brav: [`${nm(laterne)} hat noch Luft nach oben.`, `${nm(laterne)} übt noch.`], frech: [`${nm(laterne)} zahlt die Runde.`, `${nm(laterne)} spendiert die nächste Runde.`], atzig: [`${nm(laterne)} war heute großzügig.`, `${nm(laterne)} spielt auf lange Sicht.`] }, L, 'lamp', idx)
+    title: E('Rote Laterne', 'Lanterne rouge'), text: pick(isEn ? { brav: [`${nm(laterne)} still has room to improve.`, `${nm(laterne)} is still practicing.`], frech: [`${nm(laterne)} pays for the round.`, `${nm(laterne)} buys the next round.`], atzig: [`${nm(laterne)} was generous tonight.`, `${nm(laterne)} is playing the long game.`] } : { brav: [`${nm(laterne)} hat noch Luft nach oben.`, `${nm(laterne)} übt noch.`], frech: [`${nm(laterne)} zahlt die Runde.`, `${nm(laterne)} spendiert die nächste Runde.`], atzig: [`${nm(laterne)} war heute großzügig.`, `${nm(laterne)} spielt auf lange Sicht.`] }, L, 'lamp', rot)
   });
   if (briefs.length < 2 && lead.kind !== 'star') briefs.push(starStory);
 
@@ -506,7 +510,7 @@ export function frontPage(all: HistGame[], day: string, o: FrontOpts): FrontPage
     brav: [`${S} freut sich über ${plural(star.wins, 'Sieg', 'Siege')}.`, `${S} nach dem Abend: zufrieden.`],
     frech: [`${S} nach dem Abend: unbeeindruckt.`, `${S} gibt keine Interviews.`, `${S} lässt sich feiern. Ausgiebig.`],
     atzig: [`${S}, ganz entspannt.`, `${S}, Sonnenbrille auf, Blick nach vorn.`]
-  }, L, 'cap', idx);
+  }, L, 'cap', rot);
   const summary = isEn
     ? cap(`${pluralE(G, 'game', 'games')}, ${pluralE(star.wins, 'win', 'wins')} for ${S}`) + (laterne ? `, the lanterne rouge for ${nm(laterne)}.` : '.')
     : cap(`${plural(G, 'Partie', 'Partien', 'eine')}, ${plural(star.wins, 'Sieg', 'Siege')} für ${S}`) + (laterne ? `, die Rote Laterne für ${nm(laterne)}.` : '.');

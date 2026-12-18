@@ -8,7 +8,24 @@ Wird am Ende jeder Arbeitseinheit aktualisiert. Stand: 18.12.2026 (Version 1.0.0
   Konto löschen widerruft in der iPhone-App die Apple-Anmeldung (Edge Function `supabase/functions/delete-account`, auf dem Server aktiv).
   Datenschutzseiten Deutsch und Englisch neu, Angaben für „App-Datenschutz“ und Hinweise für die Prüfung in `docs/APPSTORE.md`.
   **Offen bei Jakob:** Secret `APPLE_PRIVATE_KEY` (Inhalt der .p8-Datei) in Supabase unter Edge Functions, Secrets eintragen.
-  Verantwortlichen (Name und Kontakt) in die Datenschutzseite. App-Datenschutz in App Store Connect ändern. TestFlight vom `main`.
+  Verantwortlichen (Name und Kontakt) in die Datenschutzseite. App-Datenschutz in App Store Connect ändern.
+  Erledigt: Apple-Schlüssel in Supabase (geprüft), TestFlight-Build 1.1.0 vom `main` erfolgreich (18.12.).
+- **Widgets statt Listen (19.12.):** Spielerauswahl als Kacheln mit Platznummer, ich zuerst mit „Ich“, die häufigsten Mitspieler vorn,
+  der Rest hinter „+n“. Spielerseite bleibt eine Liste, oben Filter Alle, Freunde, Lokal. Keine Pfeile mehr, zugeklappte Gruppen sind Kacheln.
+  Statt des App-Store-Punkts zeigt ein kleiner Punkt am Zahnrad und neben dem Spielnamen, dass noch etwas abgeglichen wird
+  (`src/sync/syncState.ts`, `SyncDot.tsx`); der Hinweis „Update auf X“ steht weiter neben der Version.
+- **Kontosicherung (18.12. nachts):** Schalter „Alles mit meinem Konto sichern“ in den Kontoeinstellungen, ab Werk an.
+  Alle Daten des Geräts gehen in `public.user_backup` (Migration 011, auf dem Server), jedes iPhone mit demselben Konto hat denselben Stand.
+  Doppelte Spieler (ich, Freund mit Konto, lokaler Spieler mit gleichem Namen) werden zusammengeführt, der ältere bleibt.
+  Ausschalten löscht die Sicherung vom Server. Code in `src/sync/backup.ts`, mit zwei Geräten geprüft. Datenschutzseiten angepasst.
+- **Nachts (18.12.):** gleiche Titelseiten auf beiden Geräten, Update-Hinweis in der iPhone-App, aufklappbare Spielerauswahl.
+- **Freundesseite und sofortiges Beenden (18.12. spät):** Freundesseite ist das Spielerprofil mit Statistik vom Server und „Vergleich“ mit mir,
+  Spieler-Tab als eine Liste mit Handy-Zeichen für lokale Spieler. Beenden geht sofort an alle (vorher nie), Sofort-Änderungen
+  funktionieren wieder (Migration 010). Migrationen 009 und 010 sind auf dem Server. Mit zwei Geräten geprüft.
+- **Freund bekommt alles (18.12. abends):** alle Partien gemeinsamer Serien, einmal alles neu holen, Profilbild für Freunde
+  (Migration 008 auf dem Server), Einladungsseite `einladung.html` mit „In der App öffnen“ (`oinano://`, braucht neuen iPhone-Build).
+  Mit zwei Geräten geprüft: 8 von 8 Partien, Serie mit 7 Partien, Profilbild sichtbar. Details in `docs/ENTSCHEIDUNGEN.md`.
+  **Offen bei Jakob:** App-Datenschutz zusätzlich „Fotos oder Videos“ (Profilbild) angeben.
 - **Nach TestFlight 11 (18.12.):** Knöpfe auf dem Serien-Titelbild sitzen direkt unter der Statusleiste (Abstand war doppelt).
   Hier gelöschte Partien und Serien kommen beim erneuten Einlesen zurück (`applyImport` mit `gone`), vorher hieß es „Nichts Neues dabei“.
   Pechvogel: wenigste Siege, dann meiste Partien, ab Mindestzahl; Zahl und Zusatz brechen in der Karte um.

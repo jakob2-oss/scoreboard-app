@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="robots" content="noindex" />
+<title>Einladung – Oina no?</title>
+<link rel="icon" href="icon.svg" type="image/svg+xml" />
+<link rel="apple-touch-icon" href="apple-touch-icon.png" />
+<style>
+  :root { --bg: #f3f0ea; --fg: #272748; --muted: #6b6a85; --card: #fff; --acc: #4542a6; --on: #fff; }
+  @media (prefers-color-scheme: dark) { :root { --bg: #272748; --fg: #f3ead6; --muted: #aaa8c8; --card: #33335c; --acc: #ef7a5c; --on: #272748; } }
+  html, body { height: 100%; }
+  body { margin: 0; background: var(--bg); color: var(--fg); font: 17px/1.5 -apple-system, system-ui, sans-serif;
+    display: flex; align-items: center; justify-content: center; }
+  main { width: 100%; max-width: 380px; padding: 32px 20px calc(32px + env(safe-area-inset-bottom)); text-align: center; box-sizing: border-box; }
+  img { width: 96px; height: 96px; border-radius: 26px; display: block; margin: 0 auto 20px; }
+  h1 { font-size: 28px; font-weight: 600; margin: 0 0 32px; letter-spacing: -.01em; }
+  a.btn { display: block; padding: 15px 18px; border-radius: 16px; font-weight: 600; text-decoration: none; margin-top: 12px; }
+  .app { background: var(--acc); color: var(--on); }
+  .web { background: var(--card); color: var(--fg); }
+  p { color: var(--muted); margin: 0; }
+  @media (prefers-color-scheme: dark) { img { box-shadow: 0 0 0 1.5px rgba(243,234,214,.14), 0 10px 28px rgba(0,0,0,.35); } }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<main>
+  <img src="icon-192.png" alt="" />
+  <h1 id="title">Einladung zu Oina no?</h1>
+  <div id="ok">
+    <a class="btn app" id="open-app" href="#">In der App öffnen</a>
+    <a class="btn web" id="open-web" href="./">Im Browser öffnen</a>
+  </div>
+  <p id="bad" hidden>Einladung ungültig</p>
+</main>
+<script>
+  (function () {
+    var en = !/^de\b/i.test(navigator.language || 'de');
+    var tok = (/([0-9a-f]{64})/.exec(location.hash) || [])[1];
+    if (en) {
+      document.documentElement.lang = 'en';
+      document.title = 'Invitation – Oina no?';
+      document.getElementById('title').textContent = 'Invitation to Oina no?';
+      document.getElementById('open-app').textContent = 'Open in the app';
+      document.getElementById('open-web').textContent = 'Open in the browser';
+      document.getElementById('bad').textContent = 'Invalid invitation';
+    }
+    if (!tok) { document.getElementById('ok').hidden = true; document.getElementById('bad').hidden = false; return; }
+    document.getElementById('open-app').href = 'oinano://einladung/' + tok;
+    document.getElementById('open-web').href = './#/einladung/' + tok;
+  })();
+</script>
+</body>
+</html>
