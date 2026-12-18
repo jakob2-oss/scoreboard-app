@@ -1,6 +1,6 @@
 import 'fake-indexeddb/auto';
 import { describe, expect, it } from 'vitest';
-import { PzDb, createRepo } from './db';
+import { PzDb, createRepo, parseBackup } from './db';
 import { createGame, finish, liveRounds, restore, setScore, totals } from './game/engine';
 import { TPL } from './test/fixtures';
 import type { Player } from './model/types';
@@ -80,6 +80,16 @@ describe('Lokale Datenbank', () => {
     expect((await b.loadPlayers())[0].name).toBe('Anna');
     expect(await b.importAll(backup)).toBe(0);
     await expect(b.importAll({ app: 'x' } as never)).rejects.toThrow();
+  });
+
+  it('liest Sicherungen auch mit BOM, Leerraum oder Text drumherum', async () => {
+    const json = JSON.stringify(await freshRepo().exportAll());
+    expect(parseBackup('\uFEFF' + json + '\n').app).toBe('punktezettel');
+    expect(parseBackup('Oina no?\n' + json + '\n').app).toBe('punktezettel');
+    expect(() => parseBackup('')).toThrow('leer');
+    expect(() => parseBackup('  \n')).toThrow('leer');
+    expect(() => parseBackup('hallo')).toThrow('keine');
+    expect(() => parseBackup('{"app":"x","tables":{}}')).toThrow('keine');
   });
 
   it('löscht eine abgeschlossene Partie aus dem Verlauf', async () => {

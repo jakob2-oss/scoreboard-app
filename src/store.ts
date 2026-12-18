@@ -18,7 +18,7 @@ import {
   isRanks, needsPages, rankIn, setOrder, setEnd, isDoubled, forbiddenBid, restScores, enderOf, skatScores, SKAT_GAMES, dealScores, bockLeft, dealerOf, sendOut, chicLoss, blockEntry, catChoices, gebotOf, zeroWins, bidTurn, isTable, isLives, loseLife, fire, giveTokens, schockOut, returnTokens, tokenState, lifeState, moveSeat, createTeamGame, membersOf, playsIn, isTeamGame, isNoteField, setNotes, bidPhase, fieldsOf, hasFields, isSplit, fieldLabel, restOf, addRound, addCategory, isCats, phaseIn, hasPhases, removeCategory, setPhase, anyScore, ranking, createGame, isResultOnly, sheetOf, fieldOf, inputOrder, isBids, setField, defaultRef, finish, liveRounds, nextStep, restore, roundFull, roundNumber, scoreOf, seated, setScore, setWin,
   type BidField, type GameState, type RoundRef
 } from './game/engine';
-import type { Repo } from './db';
+import { parseBackup, type Repo } from './db';
 
 /**
  * Turnier fertig gespielt: es endet von selbst und steht unter „Frühere“. Wird ein Ergebnis zurückgenommen,
@@ -355,10 +355,14 @@ export function createStore(repo: Repo, clock: Clock = realClock, prefs: Prefs =
     async importData(text: string) {
       if (await actions.receive(text)) return;
       try {
-        const n = await repo.importAll(JSON.parse(text));
+        const n = await repo.importAll(parseBackup(text));
         await actions.init();
         toast(n ? tr(`${n} Einträge übernommen`, `${n} entries restored`) : tr('Nichts Neues in der Sicherung', 'Nothing new in the backup'));
-      } catch { toast(tr('Diese Datei ist keine Sicherung', 'This file is not a backup')); }
+      } catch (e) {
+        toast((e as Error)?.message === 'leer'
+          ? tr('Die Datei ist leer, bitte noch einmal wählen', 'The file is empty, please choose it again')
+          : tr('Diese Datei ist keine Sicherung', 'This file is not a backup'));
+      }
     },
     goHome() { set({ screen: 'home', pad: false, sheet: null, edit: null, editKey: null }); },
     /** Aus der Partie zurück: Turnier-Partien führen zu ihrem Turnier, alle anderen zum Start */

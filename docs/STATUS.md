@@ -1,6 +1,6 @@
 # Status
 
-Wird am Ende jeder Arbeitseinheit aktualisiert. Stand: 14.12.2026 (Version 1.0.0 auf Deutsch und Englisch; Store-Eintrag in App Store Connect angelegt, es fehlt der erste Build, siehe docs/APPSTORE.md)
+Wird am Ende jeder Arbeitseinheit aktualisiert. Stand: 18.12.2026 (Version 1.0.0 im App Store, Deutsch und Englisch)
 
 ## Für das nächste Update (nach 1.0.0)
 - **App bleibt am Rand stehen (16.12.):** der Rahmen der iPhone-App federt nicht mehr über den Rand (`ios.scrollEnabled: false` in `capacitor.config.ts`),
@@ -43,6 +43,10 @@ Wird am Ende jeder Arbeitseinheit aktualisiert. Stand: 14.12.2026 (Version 1.0.0
 - **Sportspiele:** Darts, Billard und ähnliche. Darts braucht eine eigene Eingabe (Würfe je Aufnahme, Doppel und Triple, Checkout von 501/301).
 
 ## Fertig
+- **EU-Händlerstatus (18.12.):** Fehlte, deshalb war die App in allen EU-Ländern gesperrt. Als „Kein Händler“ angegeben, Sperre aufgehoben
+- **App Store (16.12.):** Version 1.0.0 freigegeben (https://apps.apple.com/app/id6845351969). Web-Version zeigt in Safari Apples App-Banner (`apple-itunes-app`), als Web-App auf iPhone und iPad eine Zeile „Oina no? im App Store“, in der iPhone-App selbst nicht
+- **Gerätetest (16.12.):** Umzug von der Web-App in die iPhone-App per Sicherung funktioniert. Erster Versuch meldete „keine Sicherung“; Sprache ist nicht die Ursache (getestet: deutsch gespeichert, englisch eingelesen). Einlesen jetzt robuster (`parseBackup`: BOM, Leerraum, Text drumherum; leere Datei, z. B. noch nicht aus iCloud geladen, bekommt eigene Meldung). Noch offen auf dem Gerät: Foto hochladen, Tastatur bei Qwixx
+- **Kein seitliches Wackeln (15.12.):** Bildlaufbereich schneidet seitlich ab (`.scroll` mit `overflow-x: hidden`), die Kopf-Illustration ragte 6 px über den Rand und erzeugte in der iPhone-App einen waagrechten Balken
 - **Datenschutzseiten (14.12.):** Service Worker ersetzt `datenschutz.html` und `privacy.html` nie durch die App (`navigateFallbackDenylist`); Klicktest prüft beide
 - **Prüfung Spielrunden, Turniere und Ligen (14.12.)**, Maßstab: schnell, einfach, flexibel
   - Rommé und Phase 10: „Raus“ trägt ein, hakt bei Phase 10 die Phase ab (auch auf der Spielerseite) und springt gleich zum Nächsten; ist einer raus, fehlt die Taste bei den anderen (`isOutKey`, `someoneOut`, `markOut`)
@@ -73,7 +77,8 @@ Wird am Ende jeder Arbeitseinheit aktualisiert. Stand: 14.12.2026 (Version 1.0.0
   - Titelseiten im Turnier und in der Serie nur aus deren Partien; Nebenspiele des Abends erscheinen dort nicht mehr (`openFront('Tag@Serie')`)
 - **iPhone-App: Abstand zur Statusleiste** (13.12.): In der App reichte die Seite unter Statusleiste und Home-Leiste, „Beenden“ und andere Knöpfe oben waren kaum zu treffen.
   `#root` hält jetzt `--safe-top` und `--safe-bottom` frei (aus `env(safe-area-inset-*)`), Blätter, Titelseite und Meldungen nutzen dieselben Variablen.
-  Prüfen im Browser: `:root { --safe-top: 59px; --safe-bottom: 34px }` setzen.
+  Prüfen: `SAFE=1 npm run e2e` (ganze iPhone-Höhe, Ränder 59 und 34; meldet jedes Bedienelement unter Statusleiste oder Home-Leiste) und `SAFE=1 npm run e2e:games`.
+  Platz für den Ziffernblock zieht die Home-Leiste ab, die `#root` schon freihält.
 - **Startseite Karten (13.12.)**: rote Farben diagonal (♥ Kartenspiele links oben, ♦ Eigenes Spiel rechts unten), jede Karte zeigt ihre Zahl auch bei 0, unten rechts nur ein Punkt in der Kartenfarbe
 - **Liga gestrichen, Serie mit Spielplan (13.12.)** (`src/game/league.ts`, `src/ui/League.tsx`)
   - Nur noch Serie und Turnier; beim Anlegen einer Serie Schalter „Jeder gegen jeden“, auch später im Zahnrad-Blatt
@@ -233,19 +238,7 @@ Wird am Ende jeder Arbeitseinheit aktualisiert. Stand: 14.12.2026 (Version 1.0.0
   Vergleichen und Wechseln, Strichlisten und letzte Partien unten.
 
 ## Als Nächstes
-**Konto und Freunde:** Konzept mit Entwürfen in `docs/KONTO.md`, vorgemerkt für den nächsten Schritt nach 1.0.
-Die Vorstufe ohne Server ist gebaut (0.11.0): Fotos, Bearbeiten-Seite, „Dein Profil“.
-
-**Siehe `docs/BACKLOG.md`** (vollständiges Feedback vom 12.11.2026, nach Priorität geordnet).
-
-1. **Paket 2d: Kniffel** (`scoring: 'categories'`, Bonus 35 ab 63) und **Phase 10** (Haken je Runde,
-   Rang erst nach Phase). Vorlagen im Prototyp (`DICE`, `phaseCard`).
-2. **Spezialregeln im freien Spiel** (von Jakob vorgemerkt): eigene Sektion in der Konfiguration.
-   Erste Regel: **Notizfelder** je Runde und Spieler, die rechts neben dem Punktwert stehen
-   (wie die Ansage bei Wizard, aber ohne Verrechnung). Idee: `params.notes: [{ key, label }]`,
-   Werte im Eintrag unter `values.notes`.
-3. **Paket 3: Historie & Statistik**: Profile, Filter, Direktvergleich, Beispieldaten, JSON-Backup.
-4. Später: Skat, Doppelkopf, Arschloch (Rang pro Runde), dann Accounts & Sync (Phase 4).
+Siehe **`docs/ROADMAP.md`** (Fahrplan nach dem App-Store-Start, Stand 17.12.2026). Ideen und Feedback in `docs/BACKLOG.md`, Konto und Freunde in `docs/KONTO.md`.
 
 ## Offene Punkte
 - Bei „Nur das Ergebnis“ steht auf der Spielerseite noch „Punkte“ in der Karte, auch wenn ein Platz eingetragen wird.

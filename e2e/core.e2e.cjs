@@ -9,7 +9,8 @@ const check = (name, ok, detail = '') => { console.log((ok ? '✓ ' : '✗ ') + 
 (async () => {
   const b = await chromium.launch();
   // STORE=1: Bildschirmgröße für App-Store-Bilder (6,9 Zoll, 1320 × 2868)
-  const dev = process.env.STORE ? { ...devices['iPhone 13'], viewport: { width: 440, height: 956 }, screen: { width: 440, height: 956 }, deviceScaleFactor: 3 } : devices['iPhone 13'];
+  // SAFE=1: wie die iPhone-App, also ganze Bildschirmhöhe (keine Safari-Leisten), Ränder siehe unten
+  const dev = process.env.SAFE ? { ...devices['iPhone 13'], viewport: { width: 390, height: 844 } } : process.env.STORE ? { ...devices['iPhone 13'], viewport: { width: 440, height: 956 }, screen: { width: 440, height: 956 }, deviceScaleFactor: 3 } : devices['iPhone 13'];
   const c = await b.newContext({ ...dev, locale: 'de-DE' }); await c.grantPermissions(['clipboard-read', 'clipboard-write']);
   // Der Hauptdurchgang prüft die Spielerseiten; die Eingabe im Zettel (Standard) hat einen eigenen Abschnitt weiter unten
   await c.addInitScript(() => { if (localStorage.getItem('pz:pages') === null) localStorage.setItem('pz:pages', '1'); if (localStorage.getItem('pz:single') === null) localStorage.setItem('pz:single', '1'); });
@@ -23,7 +24,39 @@ const check = (name, ok, detail = '') => { console.log((ok ? '✓ ' : '✗ ') + 
   const text = async sel => (await p.innerText(sel)).replace(/\s+/g, ' ').trim();
   const raw = async sel => (await p.textContent(sel)).replace(/\s+/g, ' ').trim();
   const page = () => p.evaluate(() => [...document.querySelectorAll('.pp-tab')].findIndex(t => t.getAttribute('aria-current') === 'true') - 1);
+  // SAFE=1: Ränder wie am iPhone (Statusleiste 59, Home-Leiste 34). An jeder Bildstelle prüfen, dass kein Bedienelement darin liegt.
+  const SAFE = process.env.SAFE ? { top: 59, bottom: 34 } : null;
+  const safeIssues = [];
+  if (SAFE) await c.addInitScript(z => document.addEventListener('DOMContentLoaded', () => {
+    const st = document.createElement('style'); st.textContent = `:root{--safe-top:${z.top}px!important;--safe-bottom:${z.bottom}px!important}`; document.head.appendChild(st);
+  }), SAFE);
+  const safeCheck = async n => {
+    // laufende Einblend-Animationen (Blätter fahren hoch) abwarten, endlose Hintergrund-Bewegungen nicht
+    await p.evaluate(() => Promise.all(document.getAnimations().filter(a => a.effect?.getComputedTiming().iterations !== Infinity).map(a => a.finished.catch(() => {}))));
+    const hits = await p.evaluate(z => {
+      const H = innerHeight, out = [];
+      for (const el of document.querySelectorAll('button, a[href], input, select, textarea, [role=button], [onclick]')) {
+        const r = el.getBoundingClientRect();
+        if (!r.width || !r.height) continue;
+        const cs = getComputedStyle(el); if (cs.visibility === 'hidden' || cs.pointerEvents === 'none' || +cs.opacity === 0) continue;
+        // nur sichtbare, nicht weggescrollte Elemente: Mittelpunkt muss das Element selbst treffen
+        const cx = Math.min(Math.max(r.left + r.width / 2, 1), innerWidth - 1);
+        const inTop = r.top < z.top && r.bottom > 0, inBot = r.bottom > H - z.bottom && r.top < H;
+        if (!inTop && !inBot) continue;
+        const y = inTop ? Math.max(r.top + 1, 1) : Math.min(r.bottom - 1, H - 1);
+        const hit = document.elementFromPoint(cx, y); if (!hit || !(el === hit || el.contains(hit))) continue;
+        // in einer Liste, die sich noch in diese Richtung scrollen lässt, kommt das Element frei: kein Fehler
+        let sc = el.parentElement, free = false;
+        for (; sc; sc = sc.parentElement) { const o = getComputedStyle(sc).overflowY; if ((o === 'auto' || o === 'scroll') && sc.scrollHeight > sc.clientHeight + 1) { free = inTop ? sc.scrollTop > 0 : sc.scrollTop + sc.clientHeight < sc.scrollHeight - 1; if (free) break; } }
+        if (free) continue;
+        out.push(`${inTop ? 'oben' : 'unten'} ${el.tagName.toLowerCase()}${el.id ? '#' + el.id : ''}${el.className && typeof el.className === 'string' ? '.' + el.className.trim().split(/\s+/).slice(0, 2).join('.') : ''} „${(el.textContent || el.getAttribute('aria-label') || '').trim().slice(0, 24)}“ ${Math.round(r.top)}–${Math.round(r.bottom)}`);
+      }
+      return out;
+    }, SAFE);
+    for (const h of hits) safeIssues.push(`${n}: ${h}`);
+  };
   const shot = async n => {
+    if (SAFE) await safeCheck(n);
     if (!SHOTS) return;
     // Store-Bilder: ohne Meldungen, Animationen fertig
     if (process.env.STORE) { await p.addStyleTag({ content: '.toast{display:none!important}' }); await p.waitForTimeout(700); }
@@ -122,8 +155,8 @@ const check = (name, ok, detail = '') => { console.log((ok ? '✓ ' : '✗ ') + 
   await p.click('tbody tr:nth-child(1) td:nth-child(3)');
   check('Ziffernblock im Überblick offen', await p.isVisible('#pad'));
   const cellVisible = await p.evaluate(() => { const c = document.querySelector('td.cell.active').getBoundingClientRect(), pad = document.querySelector('#pad').getBoundingClientRect(), foot = document.querySelector('.grid tfoot').getBoundingClientRect();
-    return c.bottom <= pad.top && !(foot.top < c.bottom && foot.bottom > c.top); });
-  check('bearbeitetes Feld bleibt sichtbar', cellVisible);
+    return c.bottom <= pad.top && !(foot.top < c.bottom && foot.bottom > c.top) ? true : JSON.stringify({ c: [c.top, c.bottom], pad: pad.top, foot: [foot.top, foot.bottom] }); });
+  check('bearbeitetes Feld bleibt sichtbar', cellVisible === true, cellVisible);
   await p.click('#pad .key >> text="9"');
   check('Wert ersetzt (fresh)', (await text('#pad .pad-display .val')) === '9');
   await shot('05-pad');
@@ -1422,6 +1455,7 @@ const check = (name, ok, detail = '') => { console.log((ok ? '✓ ' : '✗ ') + 
   }
 
   check('keine Fehler in der Konsole', errors.length === 0, errors.join(' | '));
+  if (SAFE) check('iPhone-Ränder: kein Bedienelement unter Statusleiste oder Home-Leiste', safeIssues.length === 0, '\n    ' + [...new Set(safeIssues)].join('\n    '));
   await b.close();
   console.log(failed ? `\n${failed} Prüfung(en) fehlgeschlagen` : '\nAlle Prüfungen bestanden');
   process.exit(failed ? 1 : 0);
