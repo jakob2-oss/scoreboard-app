@@ -107,7 +107,8 @@ nur minimal anfassen, vor jedem Schritt `git fetch origin main` und mergen.
   Gebaut: Bereich „Konto“ in den Einstellungen (`src/sync/AccountUi.tsx`): abgemeldet „Mit Apple anmelden“ und „Mit Google anmelden“
   (Web per Weiterleitung, sobald in Supabase eingerichtet), angemeldet „Statistik für Freunde zeigen“, Abmelden, Konto löschen.
   Profil und Kennzahlen werden nach jeder Partie hochgeladen (`src/sync/useStatsUpload.ts`, braucht „Das bin ich“).
-  Offen: natives Plugin für Apple- und Google-Login in der iPhone-App prüfen, Apple-Logo im Knopf (Apple-Vorgabe)
+  Apple-Logo und Google-„G“ in den Knöpfen (Vorgaben beider Anbieter) gebaut.
+  Offen: natives Plugin für Apple- und Google-Login in der iPhone-App, sinnvoll erst, wenn Jakob die Logins eingerichtet hat
 - [ ] **3** Freunde, Spieler-Tab mit Umschalter, Übertragen.
   Gebaut (18.12.): Umschalter Freunde und Lokal, „+“ und Blatt „Freund hinzufügen“ (Code, Link teilen, Code eingeben) in `src/sync/useCommunity.ts`,
   `src/sync/FriendsUi.tsx`, kleine Änderung in `src/ui/People.tsx`. Nur mit Konto sichtbar. Vorschau ohne Server: localStorage
@@ -116,7 +117,9 @@ nur minimal anfassen, vor jedem Schritt `git fetch origin main` und mergen.
   Übertragene Spieler stehen unter Freunde (Tipp öffnet ihr bisheriges Profil).
   Einladungslink `#/einladung/<token>` wird beim Start gemerkt und mit Konto angenommen (`src/sync/invite.ts`).
   Freundesprofil (`src/sync/FriendProfile.tsx`): Kennzahlen vom Server je Zeitraum, darunter Bilanz und gemeinsame Partien aus dem Gerät.
-  Offen: QR-Code (Paket prüfen); in der iPhone-App öffnet der Link bisher die Web-Version
+  QR-Code aus Punkten im Blatt „Freund hinzufügen“ (`src/sync/Qr.tsx`, Paket `uqr` 0.1.3 fest: MIT, keine Abhängigkeiten,
+  keine Installationsskripte, nur Rechenlogik, wird erst beim Öffnen geladen). Mit einem QR-Leser im Test gelesen.
+  Offen: In der iPhone-App öffnet der Link bisher die Web-Version
   (eigenes Link-Schema `oinano://` braucht einen neuen Build)
 - [x] **4** Kennzahlen fürs Freundesprofil. Vorgearbeitet: Berechnung `src/sync/stats.ts` (Leistung, Ø Platz, Anteile der drei häufigsten Spiele und „Andere“, Form der letzten 5, je Zeitraum) mit Tests. Anzeige, Hochladen und Schalter gebaut
 - [x] **5** Live-Partie (`src/sync/live.ts`, `src/sync/useLive.tsx`, Store `applyShared`, `ensureFriendPlayers`).
@@ -125,7 +128,8 @@ nur minimal anfassen, vor jedem Schritt `git fetch origin main` und mergen.
   Eingaben sind dann gesperrt. Abgelehnte Änderungen fallen nach 5 Versuchen weg, der Server-Stand gilt.
   Echter Test mit zwei Testkonten gegen Supabase am 18.12. bestanden (Code annehmen, Realtime, Eintrag sehen, Sperre ohne Übernahme,
   „Weiter eintragen“, Kennzahlen). Er fand eine zu enge Leseregel beim Anlegen, behoben mit Migration 004. Testkonten danach gelöscht.
-  Offen: Abschnitte Freunde und Ohne Konto in der Spielerauswahl, „Mitspielen“-QR für Plätze
+  Spielerauswahl mit den Abschnitten Freunde und Ohne Konto, sobald es Freunde gibt (`src/ui/PlayerSelect.tsx`).
+  Offen: „Mitspielen“-QR für Plätze
 - [ ] **6** Serien und Turniere
 
 Offen bei Jakob: zweites Supabase-Projekt „Oinano Test“ für Klicktests, Apple- und Google-Login.

@@ -47,8 +47,8 @@ export function AccountSection() {
       <div className="eyebrow">{tr('Konto', 'Account')}</div>
       {!st.userId
         ? <div className="account-login">
-            <button className="login-btn apple" id="login-apple" onClick={() => signIn('apple')}>{tr('Mit Apple anmelden', 'Sign in with Apple')}</button>
-            <button className="login-btn google" id="login-google" onClick={() => signIn('google')}>{tr('Mit Google anmelden', 'Sign in with Google')}</button>
+            <button className="login-btn apple" id="login-apple" onClick={() => signIn('apple')}><AppleLogo />{tr('Mit Apple anmelden', 'Sign in with Apple')}</button>
+            <button className="login-btn google" id="login-google" onClick={() => signIn('google')}><GoogleLogo />{tr('Mit Google anmelden', 'Sign in with Google')}</button>
           </div>
         : <>
             <label className="switch-row">
@@ -67,4 +67,17 @@ export function AccountSection() {
           </>}
     </div>
   );
+}
+
+/** Logos nach den Vorgaben von Apple und Google für Anmeldeknöpfe */
+function AppleLogo() {
+  return <svg viewBox="0 0 24 24" aria-hidden="true" className="login-logo"><path fill="currentColor" d="M12.152 6.896c-.948 0-2.415-1.078-3.96-1.04-2.04.027-3.91 1.183-4.961 3.014-2.117 3.675-.546 9.103 1.519 12.09 1.013 1.454 2.208 3.09 3.792 3.039 1.52-.065 2.09-.987 3.935-.987 1.831 0 2.35.987 3.96.948 1.637-.026 2.676-1.48 3.676-2.948 1.156-1.688 1.636-3.325 1.662-3.415-.039-.013-3.182-1.221-3.22-4.857-.026-3.04 2.48-4.494 2.597-4.559-1.429-2.09-3.623-2.324-4.39-2.376-2-.156-3.675 1.09-4.61 1.09zM15.53 3.83c.843-1.012 1.4-2.427 1.245-3.83-1.207.052-2.662.805-3.532 1.818-.78.896-1.454 2.338-1.273 3.714 1.338.104 2.715-.688 3.559-1.701" /></svg>;
+}
+function GoogleLogo() {
+  return <svg viewBox="0 0 48 48" aria-hidden="true" className="login-logo">
+    <path fill="#FBBC05" d="M43.6 20.1H42V20H24v8h11.3c-1.6 4.7-6.1 8-11.3 8-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 8 3l5.6-5.6C34 6.1 29.3 4 24 4 13 4 4 13 4 24s9 20 20 20 20-9 20-20c0-1.3-.1-2.7-.4-3.9z" />
+    <path fill="#EA4335" d="m6.3 14.7 6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 8 3l5.6-5.6C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z" />
+    <path fill="#34A853" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2A11.9 11.9 0 0 1 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z" />
+    <path fill="#4285F4" d="M43.6 20.1H42V20H24v8h11.3a12 12 0 0 1-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.7-.4-3.9z" />
+  </svg>;
 }

@@ -1,3 +1,4 @@
+import { Qr } from './Qr';
 import { useEffect, useState } from 'react';
 import { tr } from '../i18n';
 import type { Community, Friend } from './useCommunity';
@@ -51,6 +52,7 @@ export function AddFriendSheet({ c, close }: { c: Community; close: () => void }
       <div className="bsheet" role="dialog" aria-label={tr('Freund hinzufügen', 'Add friend')} id="add-friend"><div className="grab" />
         <div className="sheet-body">
           <h3>{tr('Freund hinzufügen', 'Add friend')}</h3>
+          {inv ? <Qr text={inv.link} id="invite-qr" label={tr('QR-Code der Einladung', 'Invite QR code')} /> : <div className="qr" />}
           <div className="invite-code" id="invite-code">{inv?.code ?? '… …'}</div>
           <button className="primary" id="invite-share" disabled={!inv} onClick={share}>{tr('Link teilen', 'Share link')}</button>
           <div className="eyebrow">{tr('Code von einem Freund', 'Code from a friend')}</div>
