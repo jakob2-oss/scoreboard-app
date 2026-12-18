@@ -7,7 +7,7 @@ type AvatarP = Pick<Player, 'name' | 'color'> & { photo?: string | null; linkedU
 
 export function Avatar({ p, big, cls }: { p: AvatarP; big?: boolean; cls?: string }) {
   const c = 'av' + (big ? ' big' : '') + (cls ? ' ' + cls : '');
-  // Lokaler Spieler ohne Konto: kleines „l“, sichtbar nur, wenn es Freunde gibt (body.has-friends)
+  // Lokaler Spieler ohne Konto: kleines Handy, sichtbar nur, wenn es Freunde gibt (body.has-friends)
   // In Partien fehlt „Das bin ich“ an der Kopie des Spielers, deshalb gegen die aktuelle Liste prüfen
   const selfId = useSelfId();
   const local = 'id' in p && !p.linkedUserId && !p.self && (p as { id: string }).id !== selfId ? '' : undefined;

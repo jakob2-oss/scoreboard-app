@@ -1,4 +1,5 @@
-import { filterGames, performance, resultOf, type HistGame } from '../game/stats';
+import { filterGames, performance, playerTitles, resultOf, type HistGame } from '../game/stats';
+import { earnedAwards, playerClass, type EarnedAward, type PlayerClass } from '../game/awards';
 
 /** Kennzahlen fürs Freundesprofil (Tabelle profile_stats). Nur Werte, die ohne Anzahl auskommen:
  *  Leistung, Ø Platz, Anteile der Spiele, Form. Keine einzelnen Partien, keine Mitspieler. */
@@ -10,11 +11,21 @@ export interface FriendStatsRow {
   form: number[];
   /** Leistung je Spiel (Schlüssel der Vorlage), für die Rangliste unter Freunden auf der Spielseite */
   game_perf: Record<string, number>;
+  /** Nur bei „all“: erreichte Auszeichnungen und Klasse, wie oben im eigenen Profil */
+  awards?: EarnedAward[];
+  klass?: PlayerClass | null;
 }
 
 const round2 = (x: number) => Math.round(x * 100) / 100;
 
 export function friendStats(list: HistGame[], pid: string, now = Date.now()): FriendStatsRow[] {
+  const rows = periodStats(list, pid, now);
+  const mine = filterGames(list, pid, 'all', null);
+  rows[0] = { ...rows[0], awards: earnedAwards(mine, pid, playerTitles(list, pid)).slice(0, 60), klass: mine.length ? playerClass(mine, pid) : null };
+  return rows;
+}
+
+function periodStats(list: HistGame[], pid: string, now: number): FriendStatsRow[] {
   const periods: [FriendStatsRow['period'], 'all' | '30' | 'year'][] = [['all', 'all'], ['30d', '30'], ['year', 'year']];
   return periods.map(([period, f]) => {
     const games = filterGames(list, pid, f, null, now).filter(g => g.results.length >= 2 && resultOf(g, pid));

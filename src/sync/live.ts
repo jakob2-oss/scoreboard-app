@@ -76,6 +76,9 @@ export async function applyRemoteGame(r: RemoteGame, me: string, db: PzDb = new 
       if (!cur || isNewer(e.updatedAt, cur.updatedAt)) {
         // Runde der eigenen Eingabe behalten (andere Runden-ID auf dem Gerät des Gastgebers)
         await db.entries.put(cur ? { ...e, roundId: cur.roundId } : e); changed = true;
+      } else if (cur.playerId !== e.playerId) {
+        // Platz gehört inzwischen einem anderen Spieler dieses Geräts: Eintrag mitnehmen, sonst zählt er für niemanden
+        await db.entries.put({ ...cur, playerId: e.playerId }); changed = true;
       }
     }
   });

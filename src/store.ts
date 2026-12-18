@@ -1484,19 +1484,25 @@ export function createStore(repo: Repo, clock: Clock = realClock, prefs: Prefs =
     },
     openPlayerEdit(id: string) { set({ screen: 'playerEdit', editPlayer: id }); },
     /** Community: Freunde ohne lokalen Spieler bekommen einen, damit man sie wie alle anderen auswählen kann */
-    ensureFriendPlayers(friends: { id: string; name: string; color: string | null }[]) {
+    async ensureFriendPlayers(friends: { id: string; name: string; color: string | null }[]) {
       const t = clock.now();
       const add = friends.filter(f => !state.players.some(p => p.linkedUserId === f.id)).map((f, i): Player => ({
         id: clock.uid(), name: f.name.slice(0, 18), color: f.color ?? PLAYER_COLORS[(state.players.length + i) % PLAYER_COLORS.length], linkedUserId: f.id, createdAt: t, updatedAt: t }));
       if (!add.length) return;
       set({ players: [...state.players, ...add] });
-      add.forEach(p => repo.savePlayer(p).catch(() => undefined));
+      // Erst gespeichert, dann abholen: sonst legte eine ankommende Partie denselben Freund ein zweites Mal an
+      await Promise.all(add.map(p => repo.savePlayer(p).catch(() => undefined)));
     },
     /** Community: neuen Stand einer gemeinsamen Partie aus der Spieldatenbank übernehmen (src/sync/live.ts) */
     async applyShared(gameId: string) {
       const [running, players] = await Promise.all([repo.loadRunningGames(), repo.loadPlayers()]);
       const gs = running.find(x => x.game.id === gameId);
       if (!gs) {
+        // Auf einem anderen Gerät beendet: hier nicht weiter eintragen können
+        const wasOpen = state.game?.game.id === gameId;
+        if (wasOpen) set({ game: null, undo: [], sheet: null, edit: null, bidBar: null, screen: 'home' });
+        if (state.parked.some(x => x.game.id === gameId)) set({ parked: state.parked.filter(x => x.game.id !== gameId) });
+        if (wasOpen) toast(tr('Partie beendet', 'Game finished'));
         await actions.settleRemote();
         set({ players, history: named(await repo.loadHistory(), state.templates) });
         // Turnier- oder Ligapartie, die auf einem anderen Gerät zu Ende ging: Ergebnis hier eintragen

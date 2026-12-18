@@ -38,14 +38,17 @@ export function useLive() {
       const uid = await api.userId(); if (!alive || !uid) return;
       setMe(uid); setLiveMe(uid);
       await api.ensureProfile(appState().players.find(p => p.self)?.name ?? null).catch(() => undefined);
-      act().ensureFriendPlayers(await api.friends().catch(() => []));
+      await act().ensureFriendPlayers(await api.friends().catch(() => []));
       // Freunde samt Profilbild in den gemeinsamen Stand, auch wenn noch keine Freundesseite offen war
       void loadCommunity();
       // Fertige Partien, die schon früher ohne Endergebnis angekommen sind
       await act().settleRemote().catch(() => 0);
       const outbox = createOutbox();
-      const pull = async () => {
-        if (pulling.current || document.hidden) return; pulling.current = true;
+      let again = false;
+      const pull = async (): Promise<void> => {
+        // Läuft schon ein Abholen: danach gleich noch einmal, sonst ginge eine Änderung vom Server verloren
+        if (pulling.current) { again = true; return; }
+        if (document.hidden) return; pulling.current = true; again = false;
         try {
           // Erst alles senden, was offline liegen geblieben ist, dann holen
           const { pushNow } = await import('./share');
@@ -63,6 +66,7 @@ export function useLive() {
           setTick(t => t + 1);
         }
         catch { /* offline */ } finally { pulling.current = false; }
+        if (again) return pull();
       };
       await pull();
       timer = setInterval(pull, 15000);
@@ -91,6 +95,25 @@ export function useLive() {
     }, 700);
     return () => clearTimeout(t);
   }, [me, stamp]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Partie beendet (oder gewechselt): den letzten Stand sofort senden. Nach „Beenden“ ist sie nicht mehr offen,
+  // deshalb aus der Spieldatenbank. Vorher blieb sie bei allen anderen laufend.
+  const last = useRef<{ id: string; shared: boolean } | null>(null);
+  const openId = game?.game.id ?? null;
+  useEffect(() => {
+    const prev = last.current;
+    last.current = game && me ? { id: game.game.id, shared: false } : null;
+    if (game && me) void import('./live').then(l => { if (last.current?.id === game.game.id) last.current.shared = l.isShared(game, me) && l.isScorer(game.game.id, me); });
+    if (!me || isDemo() || !prev?.shared || prev.id === openId) return;
+    void (async () => {
+      await new Promise(r => setTimeout(r, 300)); // Speichern auf dem Gerät abwarten
+      const [{ createOutbox }, { queueGames, pushNow }] = await Promise.all([import('./outbox'), import('./share')]);
+      const outbox = createOutbox();
+      const players = appState().players;
+      await queueGames(g => g.id === prev.id, players, p => (p.self ? me : p.linkedUserId ?? null), outbox);
+      await pushNow(outbox).catch(() => undefined);
+    })().catch(() => undefined);
+  }, [me, openId]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Serien senden: kurz nach Änderungen, nur gemeinsame und nur als Leitung
   const { events, players, history } = useApp();

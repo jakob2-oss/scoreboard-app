@@ -765,3 +765,20 @@ Im Einstellungsblatt nur Hell und Dunkel. Ohne eigene Wahl folgt die App weiter 
 - Einladungslinks und QR-Codes führen auf `einladung.html#<token>` mit „In der App öffnen“ (`oinano://einladung/<token>`) und
   „Im Browser öffnen“. Alte Links (`#/einladung/`) gehen weiter. Direkt in die App ohne Zwischenseite ginge nur mit Universal Links,
   die eine eigene Domain brauchen (GitHub Pages erlaubt die nötige Datei im Wurzelverzeichnis nicht).
+
+## 18.12.2026 abends: Freundesseite wie die Spielerseite, Partien sofort beendet
+- Die Freundesseite ist das normale Spielerprofil des verknüpften Spielers. Teilt der Freund seine Statistik, kommen Klasse,
+  Auszeichnungen, Leistung, Ø Platz, Spiele, Form und beste Spiele vom Server (aus allen seinen Partien, Migration 009 für
+  Auszeichnungen und Klasse). Statt „Rivale“ steht dort „Vergleich“: der Direktvergleich mit mir aus den gemeinsamen Partien,
+  darunter die gemeinsamen Partien. Ohne Statistik vom Server: das Profil aus den gemeinsamen Partien, ebenfalls mit Vergleich.
+- Spieler-Tab ohne Umschalter Freunde/Lokal: eine Liste, Spieler ohne Konto tragen ein kleines Handy am Bild („nur auf diesem Gerät“).
+- Ursache „Partie lief bei mir weiter, obwohl sie beim Freund schon beendet war“ (schnelles Spiel 18.12.): Nach „Beenden“ ist
+  die Partie nicht mehr offen, und gesendet wurde nur die offene Partie. Das Ende kam nie auf dem Server an. Jetzt geht der
+  letzte Stand beim Beenden raus. Auf dem anderen Gerät schließt sich eine offene Partie, sobald sie beendet ankommt.
+- Sofort-Änderungen kamen nie an: Die App meldet sich für games, entries und series an, series fehlte in der Veröffentlichung,
+  und der Server lehnt dann die ganze Anmeldung ab. Nur die Abfrage alle 15 s lief (Migration 010). Jetzt 2 bis 6 s.
+  Änderungen, die während eines laufenden Abholens kommen, lösen danach ein weiteres Abholen aus.
+- Freunde als Spieler werden gespeichert, bevor abgeholt wird. Sonst entstand derselbe Freund doppelt, und Einträge zählten für
+  den falschen Spieler (Partie fehlte im Verlauf). Einträge ziehen bei einer neuen Zuordnung mit.
+- Lokale Spieler gibt es auf jedem Gerät für sich. Wer sie ändert (Name, Farbe, Foto), ändert sie nur auf seinem Gerät.
+  In gemeinsamen Partien reist nur der Name des Platzes mit.

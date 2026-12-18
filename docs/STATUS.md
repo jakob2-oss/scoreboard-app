@@ -10,6 +10,9 @@ Wird am Ende jeder Arbeitseinheit aktualisiert. Stand: 18.12.2026 (Version 1.0.0
   **Offen bei Jakob:** Secret `APPLE_PRIVATE_KEY` (Inhalt der .p8-Datei) in Supabase unter Edge Functions, Secrets eintragen.
   Verantwortlichen (Name und Kontakt) in die Datenschutzseite. App-Datenschutz in App Store Connect ändern.
   Erledigt: Apple-Schlüssel in Supabase (geprüft), TestFlight-Build 1.1.0 vom `main` erfolgreich (18.12.).
+- **Freundesseite und sofortiges Beenden (18.12. spät):** Freundesseite ist das Spielerprofil mit Statistik vom Server und „Vergleich“ mit mir,
+  Spieler-Tab als eine Liste mit Handy-Zeichen für lokale Spieler. Beenden geht sofort an alle (vorher nie), Sofort-Änderungen
+  funktionieren wieder (Migration 010). Migrationen 009 und 010 sind auf dem Server. Mit zwei Geräten geprüft.
 - **Freund bekommt alles (18.12. abends):** alle Partien gemeinsamer Serien, einmal alles neu holen, Profilbild für Freunde
   (Migration 008 auf dem Server), Einladungsseite `einladung.html` mit „In der App öffnen“ (`oinano://`, braucht neuen iPhone-Build).
   Mit zwei Geräten geprüft: 8 von 8 Partien, Serie mit 7 Partien, Profilbild sichtbar. Details in `docs/ENTSCHEIDUNGEN.md`.

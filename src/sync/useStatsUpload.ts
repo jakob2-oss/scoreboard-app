@@ -20,7 +20,7 @@ export function useStatsUpload() {
       const c = await getClient();
       const uid = (await c.auth.getSession()).data.session?.user.id;
       if (!uid) return;
-      const mark = `${uid}:${me}:${n}`;
+      const mark = `v2:${uid}:${me}:${n}`; // v2: mit Auszeichnungen
       if (retry && recall<string>('statsSent') === mark) return;
       const self = players.find(p => p.id === me)!;
       const pr = await c.from('profiles').upsert({ id: uid, name: self.name.slice(0, 40), color: self.color });

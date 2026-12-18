@@ -6,7 +6,7 @@ import { fmtPerf } from './lookup';
 import { Avatar } from './Avatar';
 import { TabBar } from './TabBar';
 import { useCommunity } from '../sync/useCommunity';
-import { AddFriendSheet, FriendsList } from '../sync/FriendsUi';
+import { AddFriendSheet } from '../sync/FriendsUi';
 
 /** Spielerseite: oben das eigene Profil, darunter die Mitspieler */
 export function People() {
@@ -14,14 +14,12 @@ export function People() {
   const [name, setName] = useState('');
   const [pick, setPick] = useState(false);
   const c = useCommunity();
-  const [view, setView] = useState<'friends' | 'local'>('friends');
   const [adding, setAdding] = useState(false);
-  const showFriends = !!c.userId && view === 'friends';
   const me = players.find(p => p.self) ?? null;
   const stat = (id: string) => summary(filterGames(history, id, 'all', null), id);
   const line = (n: { played: number; wins: number }) => n.played ? `${plural(n.played, 'Partie', 'Partien', 'game', 'games')}, ${plural(n.wins, 'Sieg', 'Siege', 'win', 'wins')}` : tr('Noch keine Partie', 'No games yet');
-  const friendIds = new Set(c.friends.map(f => f.id));
-  const rows = players.filter(p => p !== me && !(p.linkedUserId && friendIds.has(p.linkedUserId))).map(p => ({ p, s: stat(p.id) }))
+  // Freunde und Spieler ohne Konto in einer Liste; lokale tragen ein kleines Handy am Bild
+  const rows = players.filter(p => p !== me).map(p => ({ p, s: stat(p.id) }))
     .sort((a, b) => b.s.played - a.s.played || a.p.name.localeCompare(b.p.name));
   return (
     <section className="screen" id="s-people">
@@ -38,13 +36,8 @@ export function People() {
             : <button className="me-card" id="me-card" onClick={() => setPick(true)}>
                 <span className="av big me-empty" aria-hidden="true">?</span><span className="t"><b>{tr('Dein Profil', 'Your profile')}</b><small>{tr('Noch niemand ausgewählt', 'Nobody selected yet')}</small></span>
               </button>}
-          {c.userId && <div className="seg people-seg">
-            <button id="view-friends" aria-pressed={view === 'friends'} onClick={() => setView('friends')}>{tr('Freunde', 'Friends')}</button>
-            <button id="view-local" aria-pressed={view === 'local'} onClick={() => setView('local')}>{tr('Lokal', 'Local')}</button>
-          </div>}
-          {showFriends && <FriendsList c={c} />}
-          {!showFriends && <div className="group">
-            {!c.userId && <div className="eyebrow">{tr('Mitspieler', 'Other players')}</div>}
+          <div className="group">
+            <div className="eyebrow">{tr('Mitspieler', 'Other players')}</div>
             <form className="add-row people-add" onSubmit={e => { e.preventDefault(); act().addPlayer(name, false); setName(''); (document.activeElement as HTMLElement | null)?.blur(); }}>
               <input id="people-name" value={name} onChange={e => setName(e.target.value)} placeholder={tr('Neuer Spieler', 'New player')} autoComplete="off" maxLength={18} aria-label={tr('Neuer Spielername', 'New player name')} />
               <button type="submit" id="people-add" disabled={!name.trim()}>{tr('Hinzufügen', 'Add')}</button>
@@ -61,7 +54,7 @@ export function People() {
                 ))}
               </div>
             )}
-          </div>}
+          </div>
         </div>
       </div>
       <TabBar active="people" />
