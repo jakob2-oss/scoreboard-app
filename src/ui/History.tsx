@@ -8,6 +8,7 @@ import { Crown, IconPlus, IconShare } from './icons';
 import { sendPacket } from './send';
 import { TabBar } from './TabBar';
 import { useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { dateLong, dateShort, iconFor, monthOf, playerOf } from './lookup';
 import { SeriesPicker } from './SeriesPicker';
 import { FrontStrip } from './FrontPage';
@@ -85,7 +86,8 @@ export function GameDetail({ h: open, onClose }: { h: HistGame; onClose?: () => 
   const { players } = useApp();
   // Partie aus einem Turnier: vor dem Verschieben erinnern, was dort wegfällt
   const tn = useBracketOf(open), [move, setMove] = useState<string[] | undefined>(undefined);
-  return (
+  // Über allem anderen (auch über der Leiste unten auf Spielseiten), daher direkt am Dokument
+  return createPortal(
         <>
         <div className="scrim" onClick={() => (onClose ? onClose() : act().openDetail(null))} />
         <div className="bsheet" role="dialog" aria-label={tr('Partie', 'Game')}>
@@ -115,7 +117,7 @@ export function GameDetail({ h: open, onClose }: { h: HistGame; onClose?: () => 
             </div>
           </div>
         </div>
-      </>
+      </>, document.body
   );
 }
 
