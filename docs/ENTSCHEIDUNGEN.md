@@ -621,3 +621,9 @@ Formen wirken wie gestaltet: wenige große Flächen, an Rändern verankert, ein 
 
 ## Krone nur für die Spitze (17.12.2026)
 In Liga-Duellen ist der Sieger grün hinterlegt; die Krone trägt nur der Führende der Tabelle.
+
+## Auszeichnungen statt Stufen oben rechts
+Auszeichnungen sind keine Stufen. Sie stehen nur oben rechts im Profil (die drei besten, Antippen zeigt alle), die Klasse nur unter dem Namen. Gold ist ein eigenes Abzeichen je Spiel mit dem Zeichen des Spiels. Stammgast entfällt, weil er nur die Partienzahl wiederholt.
+
+## Strengere, einheitliche Stufen
+Jede Stufe verlangt einen Sieg (Schocken und Chic: nicht verloren), Runden zählen ab 8 (Wizard ab 10). Schwellen angehoben, z. B. Kniffel 300 ist Silber, Qwixx 150 ist Gold, Siege in Folge 3, 5, 8. Gold soll selten bleiben.

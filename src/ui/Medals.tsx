@@ -1,7 +1,9 @@
 import { useState } from 'react';
+import { createPortal } from 'react-dom';
+import { emblem, pechEmblem } from './emblems';
 import { plural, tr } from '../i18n';
-import { gameMedals, playerClass, type GameMedals, type Step } from '../game/awards';
-import type { HistGame } from '../game/stats';
+import { gameMedals, playerClass, type Step } from '../game/awards';
+import type { HistGame, PlayerTitle } from '../game/stats';
 import { GameIcon } from './GamePage';
 import { dateShort, iconFor } from './lookup';
 
@@ -24,56 +26,60 @@ export function ClassBadge({ list, pid }: { list: HistGame[]; pid: string }) {
   );
 }
 
-/** Münzen eines Spiels übereinander: Gold oben, nicht erreichte blass */
-function Stack({ m }: { m: GameMedals }) {
-  return (
-    <span className="md-stack" aria-hidden="true">
-      {m.steps.map((s, i) => <i key={i} className={'md-coin ' + TIERS[i] + (s.hit ? '' : ' off')} />)}
-      {m.special.filter(s => s.hit).map((_, i) => <i key={'s' + i} className="md-coin special" />)}
-      {m.bad.some(s => s.hit) && <i className={'md-coin pech' + (m.bad[1]?.hit ? ' two' : '')} />}
-    </span>
-  );
+/** Münze einer Stufe; Gold, Silber und Bronze sind eigene Abzeichen je Spiel, Pech ist Wolke oder Rabe */
+function Coin({ cls, game }: { cls: string; game?: string }) {
+  if (game && cls.startsWith('pech')) return <svg className="md-coin md-emblem" viewBox="-22 -22 44 44" aria-hidden="true" dangerouslySetInnerHTML={{ __html: pechEmblem(game, cls.includes('two') ? 1 : 0) }} />;
+  if (game && TIERS.includes(cls)) return <svg className="md-coin md-emblem" viewBox="-22 -22 44 44" aria-hidden="true" dangerouslySetInnerHTML={{ __html: emblem(game, cls) }} />;
+  return <i className={'md-coin ' + cls} />;
 }
 
-/** Auszeichnungen je Spiel; Antippen zeigt Stufen und die Partie, die sie gebracht hat */
-export function Medals({ list, pid, onGame, only }: { list: HistGame[]; pid: string; onGame: (id: string) => void; only?: string | null }) {
-  const [open, setOpen] = useState<string | null>(null);
-  const all = gameMedals(list, pid).filter(m => !only || m.key === only);
-  if (!all.length) return null;
-  const m = all.find(x => x.key === open);
-  const row = (s: Step, cls: string) => (
+/**
+ * Auszeichnungen stehen nur oben rechts im Profil: die drei besten (Gold vor Besonderem und Titeln,
+ * dann Silber, dann Bronze). Antippen öffnet alle Auszeichnungen je Spiel samt Pech.
+ */
+export function Awards({ list, pid, titles, onGame }: { list: HistGame[]; pid: string; titles: PlayerTitle[]; onGame: (id: string) => void }) {
+  const [open, setOpen] = useState(false);
+  const all = gameMedals(list, pid);
+  if (!all.length && !titles.length) return null;
+  const got: { name: string; cls: string; game?: string; rank: number }[] = [];
+  for (const m of all) {
+    const i = m.steps.reduce((x, s, j) => (s.hit ? j : x), -1);
+    if (i >= 0) got.push({ name: m.steps[i].name, cls: TIERS[i], game: m.key, rank: i === 2 ? 4 : i + 1 });
+    m.special.filter(s => s.hit).forEach(s => got.push({ name: s.name, cls: 'special', rank: 3 }));
+  }
+  titles.forEach(t => got.push({ name: t.title, cls: 'special', rank: 3 }));
+  const top = got.sort((a, b) => b.rank - a.rank).slice(0, 3);
+  const row = (s: Step, cls: string, game?: string) => (
     <div key={cls + s.name} className={'md-step' + (s.hit ? '' : ' off')}>
-      <i className={'md-coin ' + cls} />
+      <Coin cls={cls} game={game} />
       <span className="t"><b>{s.name}</b><small>{s.rule}</small></span>
-      {s.hit && <button className="md-game" onClick={() => { setOpen(null); onGame(s.hit!.gameId); }}>{dateShort(s.hit.at)}<small>{s.hit.value}</small></button>}
+      {s.hit && <button className="md-game" onClick={() => { setOpen(false); onGame(s.hit!.gameId); }}>{dateShort(s.hit.at)}<small>{s.hit.value}</small></button>}
     </div>
   );
-  return (
-    <div className="group" id="pf-medals"><div className="eyebrow">{tr('Auszeichnungen', 'Awards')}</div>
-      <div className="list">
-        {all.map(x => {
-          const ic = iconFor(x.key, x.name), got = x.steps.filter(s => s.hit).length;
-          return (
-            <button key={x.key} className="row md-row" onClick={() => setOpen(x.key)}>
-              <GameIcon icon={ic.icon} tint={ic.tint} />
-              <span className="t"><b>{x.name}</b><small>{got ? x.steps[got - 1].name : tr('Noch keine Stufe', 'No level yet')}</small></span>
-              <Stack m={x} />
-            </button>
-          );
-        })}
-      </div>
-      {m && <>
-        <div className="scrim" onClick={() => setOpen(null)} />
-        <div className="bsheet" id="medal-sheet" role="dialog" aria-label={m.name}>
-          <div className="grab" />
-          <div className="sheet-body">
-            <h3>{m.name}</h3>
-            <div className="md-steps">{[...m.steps.map((s, i) => row(s, TIERS[i])).reverse(), ...m.special.map(s => row(s, 'special'))]}</div>
-            <div className="eyebrow">{tr('Pech', 'Bad luck')}</div>
-            <div className="md-steps">{m.bad.map((s, i) => row(s, 'pech' + (i ? ' two' : '')))}</div>
-          </div>
+  return <>
+    <button className={'pf-awards' + (top.length ? '' : ' none')} id="pf-awards" onClick={() => setOpen(true)}>
+      {top.length ? top.map(x => <span key={x.name}><Coin cls={x.cls} game={x.game} />{x.name}</span>) : <span>{tr('Noch keine Auszeichnung', 'No awards yet')}</span>}
+    </button>
+    {open && createPortal(<>
+      <div className="scrim" onClick={() => setOpen(false)} />
+      <div className="bsheet" id="medal-sheet" role="dialog" aria-label={tr('Auszeichnungen', 'Awards')}>
+        <div className="grab" />
+        <div className="sheet-body">
+          <h3>{tr('Auszeichnungen', 'Awards')}</h3>
+          {titles.length > 0 && <div className="md-steps">{titles.map(t => (
+            <div key={t.title} className="md-step"><i className="md-coin special" /><span className="t"><b>{t.title}</b><small>{t.reason}</small></span></div>
+          ))}</div>}
+          {all.map(m => {
+            const ic = iconFor(m.key, m.name);
+            return (
+              <div key={m.key} className="md-game-group">
+                <div className="md-gh"><GameIcon icon={ic.icon} tint={ic.tint} /><b>{m.name}</b></div>
+                <div className="md-steps">{[...m.steps.map((s, i) => row(s, TIERS[i], m.key)).reverse(), ...m.special.map(s => row(s, 'special')), ...m.bad.map((s, i) => row(s, 'pech' + (i ? ' two' : ''), m.key))]}</div>
+              </div>
+            );
+          })}
         </div>
-      </>}
-    </div>
-  );
+      </div>
+    </>, document.body)}
+  </>;
 }

@@ -24,21 +24,23 @@ describe('Klassen', () => {
 
 describe('Spiel-Auszeichnungen', () => {
   it('Wizard nach getroffenen Ansagen, erste Partie je Stufe', () => {
-    const a = g('wizard', [['a', 1, 200, { rounds: 15, hits: 11 }], ['b', 2, 100, { rounds: 15, hits: 5 }]]);
-    const b = g('wizard', [['a', 1, 300, { rounds: 15, hits: 14 }], ['b', 2, 100, { rounds: 15, hits: 5 }]]);
+    const a = g('wizard', [['a', 1, 200, { rounds: 15, hits: 12 }], ['b', 2, 100, { rounds: 15, hits: 5 }]]);
+    const b = g('wizard', [['a', 1, 300, { rounds: 15, hits: 15 }], ['b', 2, 100, { rounds: 15, hits: 5 }]]);
     const m = steps([a, b], 'a', 'wizard');
     expect(m.steps.map(s => s.hit?.gameId)).toEqual([a.id, b.id, b.id]);
-    expect(m.steps[2].hit!.value).toBe('93 %');
+    expect(m.steps[2].hit!.value).toBe('100 %');
+    expect(steps([g('wizard', [['a', 2, 0, { rounds: 15, hits: 15 }], ['b', 1, 0]])], 'a', 'wizard').steps[0].hit).toBeNull();
   });
   it('Wizard erst ab 10 Runden', () => {
     expect(steps([g('wizard', [['a', 1, 0, { rounds: 8, hits: 8 }], ['b', 2, 0]])], 'a', 'wizard').steps[0].hit).toBeNull();
   });
   it('Kniffel mit Zusatz-Kniffel braucht mehr Punkte', () => {
-    expect(steps([g('kniffel', [['a', 1, 290], ['b', 2, 200]])], 'a', 'kniffel').steps.map(s => !!s.hit)).toEqual([true, true, false]);
-    expect(steps([g('kniffel', [['a', 1, 290, { xk: 1 }], ['b', 2, 200, { xk: 1 }]])], 'a', 'kniffel').steps.map(s => !!s.hit)).toEqual([true, false, false]);
+    expect(steps([g('kniffel', [['a', 1, 300], ['b', 2, 200]])], 'a', 'kniffel').steps.map(s => !!s.hit)).toEqual([true, true, false]);
+    expect(steps([g('kniffel', [['a', 2, 300], ['b', 1, 320]])], 'a', 'kniffel').steps[0].hit).toBeNull();
+    expect(steps([g('kniffel', [['a', 1, 300, { xk: 1 }], ['b', 2, 200, { xk: 1 }]])], 'a', 'kniffel').steps.map(s => !!s.hit)).toEqual([true, false, false]);
   });
-  it('Rommé: Sieg, ab 6 Runden, Anteil gewonnener Runden', () => {
-    const won = g('romme', [['a', 1, 20, { rn: 10, wins: 6 }], ['b', 2, 90, { rn: 10, wins: 4 }]]);
+  it('Rommé: Sieg, ab 8 Runden, Anteil gewonnener Runden', () => {
+    const won = g('romme', [['a', 1, 20, { rn: 10, wins: 7 }], ['b', 2, 90, { rn: 10, wins: 4 }]]);
     expect(steps([won], 'a', 'romme').steps.map(s => !!s.hit)).toEqual([true, true, false]);
     expect(steps([won], 'b', 'romme').steps[0].hit).toBeNull();
   });
@@ -47,13 +49,13 @@ describe('Spiel-Auszeichnungen', () => {
     expect(m.steps.map(s => !!s.hit)).toEqual([true, true, false]);
   });
   it('Binokel: nie abgegangen, dann Anteil als Spielmacher', () => {
-    const ok = g('binokel', [['a', 1, 1000, { roles: 8, sp: 4, ab: 0 }], ['b', 2, 600, { roles: 8, sp: 2, ab: 1 }], ['c', 3, 400]]);
+    const ok = g('binokel', [['a', 1, 1000, { roles: 10, sp: 6, ab: 0 }], ['b', 2, 600, { roles: 8, sp: 2, ab: 1 }], ['c', 3, 400]]);
     expect(steps([ok], 'a', 'binokel').steps.map(s => !!s.hit)).toEqual([true, true, true]);
     const ab = g('binokel', [['a', 1, 1000, { roles: 8, sp: 4, ab: 1 }], ['b', 2, 600]]);
     expect(steps([ab], 'a', 'binokel').steps[0].hit).toBeNull();
   });
   it('Arschloch: Sieg ohne Arschloch, dann Anteil Präsident', () => {
-    const m = steps([g('arschloch', [['a', 1, 0, { rn: 10, praes: 5, arsch: 0 }], ['b', 2, 0, { rn: 10, praes: 1, arsch: 4 }], ['c', 3, 0]])], 'a', 'arschloch');
+    const m = steps([g('arschloch', [['a', 1, 0, { rn: 10, praes: 6, arsch: 0 }], ['b', 2, 0, { rn: 10, praes: 1, arsch: 4 }], ['c', 3, 0]])], 'a', 'arschloch');
     expect(m.steps.map(s => !!s.hit)).toEqual([true, true, false]);
   });
   it('Chic: wenige Deckel und eiskalt im letzten Duell', () => {
@@ -64,6 +66,8 @@ describe('Spiel-Auszeichnungen', () => {
   it('Spiele ohne Kennzahl: Siege in Folge', () => {
     const list = Array.from({ length: 5 }, () => g('siedler', [['a', 1, 0], ['b', 2, 0]]));
     expect(steps(list, 'a', 'siedler').steps.map(s => s.hit?.gameId)).toEqual([list[2].id, list[4].id, undefined]);
+    const eight = Array.from({ length: 8 }, () => g('siedler', [['a', 1, 0], ['b', 2, 0]]));
+    expect(steps(eight, 'a', 'siedler').steps[2].hit?.gameId).toBe(eight[7].id);
   });
   it('Pech: dreimal in Folge Letzter', () => {
     const list = [g('uno', [['a', 2, 0], ['b', 1, 0]]), g('uno', [['a', 2, 0], ['b', 1, 0]]), g('uno', [['a', 1, 0], ['b', 2, 0]]), g('uno', [['a', 2, 0], ['b', 1, 0]])];

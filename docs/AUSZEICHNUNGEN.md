@@ -59,7 +59,6 @@ Titel (`playerTitles()` in `src/game/stats.ts`), je Spiel ab 3 Partien, nur wenn
 | Dauerpräsident | meiste Präsidentschaften, ab 4 |
 | Dauerschwimmer | am häufigsten geschwommen, ab 3 |
 | Schock-Magnet | am häufigsten Schock aus kassiert, ab 2 |
-| Stammgast | meiste Partien, ab 10 Partien und 3 Leuten |
 
 ## 6. Titelseite (Geschichten)
 Quelle: `src/game/frontpage.ts`. Keine Auszeichnungen im engeren Sinn, sondern Schlagzeilen:

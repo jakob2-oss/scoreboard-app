@@ -402,10 +402,6 @@ export function playerTitles(list: HistGame[], pid: string, _names?: Record<stri
     ];
     for (const [k, t, r, min] of special) { const v = top(id => sum(id, k), min); if (v) out.push({ title: t, reason: r(v), weight: 5 + v }); }
   }
-  // Über alle Spiele: wer am meisten mitspielt
-  const ids = [...new Set(list.flatMap(g => g.results.map(r => r.playerId)))];
-  const played = (id: string) => list.filter(g => resultOf(g, id)).length;
-  if (list.length >= 10 && ids.length > 2 && ids.every(o => o === pid || played(o) < played(pid))) out.push({ title: tr('Stammgast', 'Regular'), reason: tr(`${played(pid)} Partien`, `${played(pid)} games`), weight: 3 });
   return out.sort((a, b) => b.weight - a.weight);
 }
 
