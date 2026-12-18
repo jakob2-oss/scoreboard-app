@@ -35,6 +35,18 @@ export class PzDb extends Dexie {
 
 /** Sicherung aller Daten als Datei */
 export interface Backup { app: 'punktezettel'; version: 1; exportedAt: string; tables: Record<string, Record<string, unknown>[]> }
+
+/** Sicherung aus dem Dateitext lesen: duldet BOM, Leerraum und Text um das JSON herum.
+ *  Leere Datei (z. B. noch nicht aus iCloud geladen) wirft 'leer', alles andere ohne Sicherung 'keine'. */
+export function parseBackup(text: string): Backup {
+  const t = text.replace(/^\uFEFF/, '').trim();
+  if (!t) throw new Error('leer');
+  const a = t.indexOf('{'), z = t.lastIndexOf('}');
+  let b: unknown;
+  try { b = JSON.parse(a >= 0 && z > a ? t.slice(a, z + 1) : t); } catch { throw new Error('keine'); }
+  if (!b || typeof b !== 'object' || (b as Backup).app !== 'punktezettel' || !(b as Backup).tables) throw new Error('keine');
+  return b as Backup;
+}
 const TABLES = ['players', 'games', 'rounds', 'entries', 'templates', 'results', 'events', 'tallies'] as const;
 
 export interface Repo {

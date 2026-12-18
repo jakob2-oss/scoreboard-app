@@ -636,3 +636,13 @@ damit eine nachgeschickte Serie nur Neues und Geändertes bringt.
 ## Stufen nachgerechnet (18.12.2026)
 Bronze etwa jede 10. Partie, Silber jede 40., Gold jede 150. oder seltener, für einen durchschnittlichen Spieler. Per Simulation geprüft.
 Wo die Zahl der Leute die Chancen verschiebt, hängt die Schwelle davon ab (Anteil Runden, Deckel, Siege in Folge). Tabelle in `docs/STUFEN.md`.
+## Ziel nach dem App-Store-Start (17.12.2026)
+- Oina no? soll gezielt auch Fremde erreichen, mit wenig Geld: Weitersagen, Sticker, Instagram, Gemeinschaften.
+- Die App selbst ist das wichtigste Werbemittel: geteilte Bilder und der Tisch führen zur App.
+- Keine bezahlte Werbung, kein Tracking, keine Werbung in der App. Gemessen wird über Kampagnen-Links in App Store Connect.
+- Konto und Freunde erst, wenn die App spürbar genutzt wird. Plan in `docs/ROADMAP.md`.
+
+## EU-Händlerstatus (18.12.2026)
+- In App Store Connect als **„Kein Händler“** (DSA) angegeben: kostenlose Hobby-App ohne Einnahmen, keine Umsatzsteuer.
+- Ohne Angabe ist die App in allen EU-Ländern gesperrt.
+- Sobald Geld verdient wird (Plus-Kauf, Trinkgeld, Abo), auf „Händler“ umstellen. Dann werden Adresse, Telefon und E-Mail im App Store angezeigt.

@@ -54,7 +54,9 @@ function Backup() {
   };
   const load = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const f = e.target.files?.[0]; if (!f) return;
-    await act().importData(await f.text());
+    let text = '';
+    try { text = await f.text(); } catch { /* nicht lesbar, gilt als leer */ }
+    await act().importData(text);
     e.target.value = '';
   };
   return (
