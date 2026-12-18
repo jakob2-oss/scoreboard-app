@@ -1479,6 +1479,13 @@ export function createStore(repo: Repo, clock: Clock = realClock, prefs: Prefs =
       repo.savePlayer(np).catch(() => toast(tr('Speichern auf dem Gerät nicht möglich', 'Could not save on this device')));
     },
     openPlayerEdit(id: string) { set({ screen: 'playerEdit', editPlayer: id }); },
+    /** Lokalen Spieler mit dem Konto eines Freundes verbinden (Community, docs/KONTO.md) */
+    linkPlayer(id: string, userId: string | null) {
+      const p = state.players.find(x => x.id === id); if (!p) return;
+      const np = { ...p, linkedUserId: userId, updatedAt: clock.now() };
+      set({ players: state.players.map(x => (x.id === id ? np : x)) });
+      repo.savePlayer(np).catch(() => toast(tr('Speichern auf dem Gerät nicht möglich', 'Could not save on this device')));
+    },
     /** Farbe ändern (auch in der laufenden Partie) */
     setPlayerColor(id: string, color: string) {
       const p = state.players.find(x => x.id === id); if (!p || p.color === color) return;

@@ -6,6 +6,7 @@ import { CROP_CENTER, sourceFromFile, type Crop } from '../lib/photo';
 import { PhotoCrop } from './PhotoCrop';
 import { Avatar } from './Avatar';
 import { IconBack } from './icons';
+import { TransferRow } from '../sync/TransferUi';
 
 /** Spieler bearbeiten: Foto, Name, Farbe, Das bin ich, Löschen */
 export function PlayerEdit() {
@@ -55,6 +56,7 @@ export function PlayerEdit() {
             <input type="checkbox" id="pe-self" checked={!!p.self} onChange={e => a.setSelf(e.target.checked ? p.id : null)} />
             <span className="t"><b>{tr('Das bin ich', 'This is me')}</b></span>
           </label>
+          <TransferRow p={p} />
           <div className="menu-list pf-del">
             {!del
               ? <button className="warn" id="player-delete" onClick={() => setDel(true)}>{tr('Spieler löschen', 'Delete player')}</button>

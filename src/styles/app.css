@@ -1369,3 +1369,8 @@ html, body { overscroll-behavior: none; }
 .people-seg { margin: 18px 0 12px; }
 .invite-code { text-align: center; font-size: 34px; font-weight: 500; letter-spacing: .14em; margin: 18px 0 16px; font-variant-numeric: tabular-nums; }
 .invite-msg { color: var(--muted); text-align: center; margin-top: 10px; }
+.pick-dot { width: 26px; height: 26px; border-radius: 50%; background: var(--fill-2); flex: none; position: relative; }
+.pick-dot.on { background: var(--primary); }
+.pick-dot.on::after { content: ''; position: absolute; left: 9px; top: 5px; width: 6px; height: 11px; border: solid var(--on-primary, #fff); border-width: 0 2.5px 2.5px 0; transform: rotate(45deg); }
+.transfer-note { color: var(--muted); margin: 14px 4px 16px; }
+.transfer-note b { color: var(--fg); font-weight: 500; }

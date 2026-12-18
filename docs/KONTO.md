@@ -108,8 +108,9 @@ nur minimal anfassen, vor jedem Schritt `git fetch origin main` und mergen.
 - [ ] **3** Freunde, Spieler-Tab mit Umschalter, Übertragen.
   Gebaut (18.12.): Umschalter Freunde und Lokal, „+“ und Blatt „Freund hinzufügen“ (Code, Link teilen, Code eingeben) in `src/sync/useCommunity.ts`,
   `src/sync/FriendsUi.tsx`, kleine Änderung in `src/ui/People.tsx`. Nur mit Konto sichtbar. Vorschau ohne Server: localStorage
-  `oinano.community` = `demo` (Bilder in `docs/konto/umsetzung/`). Offen: QR-Code (Paket prüfen), Freundesprofil, „An Freund übertragen“,
-  Einladungslink öffnen, Supabase-Teil aus dem Vorab-Speicher der PWA nehmen (sonst lädt jeder 61 kB mehr)
+  `oinano.community` = `demo` (Bilder in `docs/konto/umsetzung/`). „An Freund übertragen“ auf der Bearbeiten-Seite des lokalen Spielers (`src/sync/TransferUi.tsx`, setzt `linkedUserId`,
+  Partien gehen über `src/sync/share.ts` in die Warteschlange). Supabase-Teil nicht mehr im Vorab-Speicher der PWA.
+  Offen: QR-Code (Paket prüfen), Freundesprofil, Einladungslink öffnen, übertragene Spieler unter Freunde statt Lokal zeigen
 - [ ] **4** Kennzahlen fürs Freundesprofil. Vorgearbeitet: Berechnung `src/sync/stats.ts` (Leistung, Ø Platz, Anteile der drei häufigsten Spiele und „Andere“, Form der letzten 5, je Zeitraum) mit Tests. Offen: Hochladen nach jeder Partie, Anzeige
 - [ ] **5** Live-Partie
 - [ ] **6** Serien und Turniere
