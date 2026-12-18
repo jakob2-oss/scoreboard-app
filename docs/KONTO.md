@@ -111,7 +111,9 @@ nur minimal anfassen, vor jedem Schritt `git fetch origin main` und mergen.
   `oinano.community` = `demo` (Bilder in `docs/konto/umsetzung/`). „An Freund übertragen“ auf der Bearbeiten-Seite des lokalen Spielers (`src/sync/TransferUi.tsx`, setzt `linkedUserId`,
   Partien gehen über `src/sync/share.ts` in die Warteschlange). Supabase-Teil nicht mehr im Vorab-Speicher der PWA.
   Übertragene Spieler stehen unter Freunde (Tipp öffnet ihr bisheriges Profil).
-  Offen: QR-Code (Paket prüfen), Freundesprofil mit Kennzahlen, Einladungslink öffnen
+  Einladungslink `#/einladung/<token>` wird beim Start gemerkt und mit Konto angenommen (`src/sync/invite.ts`).
+  Offen: QR-Code (Paket prüfen), Freundesprofil mit Kennzahlen; in der iPhone-App öffnet der Link bisher die Web-Version
+  (eigenes Link-Schema `oinano://` braucht einen neuen Build)
 - [ ] **4** Kennzahlen fürs Freundesprofil. Vorgearbeitet: Berechnung `src/sync/stats.ts` (Leistung, Ø Platz, Anteile der drei häufigsten Spiele und „Andere“, Form der letzten 5, je Zeitraum) mit Tests. Offen: Hochladen nach jeder Partie, Anzeige
 - [ ] **5** Live-Partie
 - [ ] **6** Serien und Turniere

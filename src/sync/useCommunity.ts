@@ -49,3 +49,21 @@ export function useCommunity(): Community {
   }, [on, tick]);
   return state;
 }
+
+/** Beim Start: Einladungslink aus der Adresse merken und mit Konto annehmen. Ohne Schalter: nichts. */
+export function useInviteLinks(notify: (text: string) => void) {
+  useEffect(() => {
+    if (!communityEnabled() || isDemo()) return;
+    (async () => {
+      const { catchInviteFromUrl, acceptPendingInvite, pendingInvite } = await import('./invite');
+      catchInviteFromUrl();
+      if (!pendingInvite()) return;
+      const [{ getClient }, { accountApi }] = await Promise.all([import('./client'), import('./account')]);
+      const c = await getClient(); const api = accountApi(c);
+      if (!(await api.userId())) return; // nach der Anmeldung erneut
+      const name = await acceptPendingInvite(t => api.acceptInvite(t), async id =>
+        ((await c.from('profiles').select('name').eq('id', id).maybeSingle()).data as { name: string } | null)?.name ?? null);
+      if (name) notify(`Mit ${name} befreundet`);
+    })().catch(() => { /* offline: bleibt gemerkt */ });
+  }, []);
+}
