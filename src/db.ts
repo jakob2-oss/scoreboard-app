@@ -128,6 +128,7 @@ export function createRepo(db: PzDb): Repo {
         id: g.id, key: g.rules.key, name: shown(g.rules.name), finishedAt: g.finishedAt || g.updatedAt,
         eventId: evs[0] ?? null,
         ...(evs.length > 1 ? { alsoIn: evs.slice(1) } : {}),
+        ...(g.matchId ? { matchId: g.matchId } : {}),
         occasion: (evs[0] && live.get(evs[0])) || g.place || null,
         results: results.filter(r => r.gameId === g.id && !r.deletedAt).sort((a, b) => a.place - b.place)
           .map(r => ({ playerId: r.playerId, total: r.total, place: r.place, extra: r.extra }))

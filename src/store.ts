@@ -1492,7 +1492,15 @@ export function createStore(repo: Repo, clock: Clock = realClock, prefs: Prefs =
     async applyShared(gameId: string) {
       const [running, players] = await Promise.all([repo.loadRunningGames(), repo.loadPlayers()]);
       const gs = running.find(x => x.game.id === gameId);
-      if (!gs) { set({ players, history: named(await repo.loadHistory(), state.templates) }); return; }
+      if (!gs) {
+        set({ players, history: named(await repo.loadHistory(), state.templates) });
+        // Turnier- oder Ligapartie, die auf einem anderen Gerät zu Ende ging: Ergebnis hier eintragen
+        // (doppelt schadet nicht; bei der Leitung geht der neue Stand dann an alle)
+        const h = state.history.find(x => x.id === gameId), ev = h?.matchId ? state.events.find(e => e.id === h.eventId) : undefined;
+        if (h?.matchId && ev?.kind === 'turnier' && ev.bracket) actions.bracketRecord(ev.id, h.matchId, h);
+        if (h?.matchId && ev?.league?.schedule) actions.leagueRecord(ev.id, h.matchId, h);
+        return;
+      }
       if (state.game?.game.id === gameId) set({ players, game: gs });
       else if (state.parked.some(x => x.game.id === gameId)) set({ players, parked: state.parked.map(x => (x.game.id === gameId ? gs : x)) });
       else if (!state.game) set({ players, game: gs });

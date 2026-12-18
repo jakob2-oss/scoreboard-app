@@ -447,6 +447,25 @@ describe('Turnier', () => {
     a.bracketWinners(ev.id, b.rounds[1].matches[0].id, ['id4']);
     expect(st.get().toast?.text).toBe('D gewinnt das Turnier');
   });
+  it('Turnierpartie von einem anderen Gerät: Ergebnis kommt in den Baum, doppelt zählt nicht', async () => {
+    const mem = memRepo(); const st = createStore(mem.repo, testClock(), memPrefs()); const a = st.actions;
+    await a.init();
+    a.openGame(GAMES.find(g => g.template.key === 'uno')!.template); a.toPlayers();
+    for (const n of ['A', 'B']) await a.addPlayer(n);
+    a.goHome();
+    const ev = a.startEvent('Pokal', 'turnier')!;
+    a.bracketCreate(ev.id, ['id1', 'id2'], { size: 2, advance: 1, bestOf: 1 });
+    const m = st.get().events.find(e => e.id === ev.id)!.bracket!.rounds[0].matches[0];
+    // Fertige Partie, die Lena auf ihrem Gerät eingetragen hat
+    mem.repo.loadHistory = async () => [{ id: 'fremd', key: 'uno', name: 'Uno', finishedAt: '2026-01-02T00:00:00.000Z', eventId: ev.id, matchId: m.id,
+      results: [{ playerId: 'id2', total: 10, place: 1 }, { playerId: 'id1', total: 0, place: 2 }] }];
+    await a.applyShared('fremd');
+    const b = st.get().events.find(e => e.id === ev.id)!.bracket!;
+    expect(b.rounds[0].matches[0].winners).toEqual(['id2']);
+    expect(st.get().toast?.text).toBe('B gewinnt das Turnier');
+    await a.applyShared('fremd');
+    expect(st.get().events.find(e => e.id === ev.id)!.bracket!.rounds[0].matches[0].games).toEqual(['fremd']);
+  });
 });
 
 describe('Uno und Phase 10 im Block', () => {

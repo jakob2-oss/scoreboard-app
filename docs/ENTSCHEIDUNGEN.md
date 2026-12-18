@@ -737,3 +737,10 @@ Im Einstellungsblatt nur Hell und Dunkel. Ohne eigene Wahl folgt die App weiter 
 - „Das bin ich“ wird in Partien gegen die aktuelle Spielerliste geprüft (die Kopie in der Partie trägt es nicht): kein „l“ und kein Mitspielen-Platz für mich.
 - Offline Liegengebliebenes geht raus, sobald wieder Netz da ist oder die App in den Vordergrund kommt (`onReconnect`), und bei
   jedem Abholen alle 15 s. Vorher erst mit der nächsten Änderung. Die eigene Statistik wird dann ebenfalls nachgeholt.
+
+## 18.12.2026: Turnier- und Ligaergebnisse von anderen Geräten
+- Geht eine Turnier- oder Ligapartie auf einem anderen Gerät zu Ende, trägt jedes Gerät das Ergebnis beim Empfang selbst ein
+  (`applyShared`, `matchId` steht jetzt im Verlauf). Vorher rückte der Baum nur auf dem Gerät vor, auf dem eingetragen wurde, und
+  die Leitung bekam den neuen Stand nie. Doppelt zählt nichts: Turnier und Liga übergehen Partien, die schon drin sind.
+- Bekannte Grenze: Spieler ohne Konto haben auf jedem Gerät eigene IDs. Trägt ein Mitglied eine Partie mit solchen Spielern ein,
+  findet das Gerät der Leitung sie nicht im Baum; dann entscheidet die Leitung den Tisch von Hand.
