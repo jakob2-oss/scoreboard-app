@@ -18,19 +18,22 @@ export function JoinItem({ g }: { g: GameState }) {
 let openFor: string | null = null; const subs = new Set<() => void>();
 const setOpen = (v: string | null) => { openFor = v; subs.forEach(f => f()); };
 const useOpen = () => useSyncExternalStore(f => { subs.add(f); return () => subs.delete(f); }, () => openFor);
-const localSeats = (g: GameState) => g.players.filter(p => !p.self && !p.linkedUserId && g.game.seats.some(s => s.playerId === p.id));
+// Plätze lokaler Spieler, nach dem aktuellen Stand der Spielerliste (nicht der Kopie in der Partie): ich und Freunde nie
+const localSeats = (g: GameState, players: GameState['players']) =>
+  players.filter(p => !p.self && !p.linkedUserId && g.game.seats.some(s => s.playerId === p.id));
 
 function Join({ g }: { g: GameState }) {
   const c = useCommunity();
-  if (!c.userId || !localSeats(g).length) return null;
+  const { players } = useApp();
+  if (!c.userId || !localSeats(g, players).length) return null;
   return <button id="open-join" onClick={() => { act().closeSheet(); setOpen(c.userId); }}>{tr('Mitspielen', 'Join in')}</button>;
 }
 
 export function JoinHost() {
   const me = useOpen();
-  const { game } = useApp();
-  if (!me || !game || !localSeats(game).length) return null;
-  return <JoinSheet g={game} me={me} local={localSeats(game)} close={() => setOpen(null)} />;
+  const { game, players } = useApp();
+  if (!me || !game || !localSeats(game, players).length) return null;
+  return <JoinSheet g={game} me={me} local={localSeats(game, players)} close={() => setOpen(null)} />;
 }
 
 function JoinSheet({ g, me, local, close }: { g: GameState; me: string; local: GameState['players']; close: () => void }) {
@@ -63,8 +66,8 @@ function JoinSheet({ g, me, local, close }: { g: GameState; me: string; local: G
           {local.length > 1 && <div className="chips join-pick">
             {local.map(p => <button key={p.id} className="chip" aria-pressed={p.id === pick} onClick={() => setPick(p.id)}>{p.name}</button>)}
           </div>}
-          {link ? <Qr text={link} id="join-qr" label={tr(`QR-Code für den Platz von ${name}`, `QR code for ${name}'s seat`)} /> : <div className="qr" />}
-          {msg && <p className="invite-msg" role="status">{msg}</p>}
+          {link ? <Qr text={link} id="join-qr" label={tr(`QR-Code für den Platz von ${name}`, `QR code for ${name}'s seat`)} />
+            : msg ? <p className="invite-msg" role="status">{msg}</p> : <div className="qr" />}
         </div>
       </div>
     </>

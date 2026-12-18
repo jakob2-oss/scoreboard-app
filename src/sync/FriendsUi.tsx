@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { tr } from '../i18n';
 import { friendFace, type Community, type Friend } from './useCommunity';
 import { normalizeCode } from './account';
+import { isNetError } from './offline';
 import { useApp } from '../store';
 import { Avatar } from '../ui/Avatar';
 import { FriendProfile } from './FriendProfile';
@@ -24,7 +25,8 @@ export function AddFriendSheet({ c, close }: { c: Community; close: () => void }
   const [inv, setInv] = useState<{ code: string; link: string } | null>(null);
   const [code, setCode] = useState('');
   const [msg, setMsg] = useState<string | null>(null);
-  useEffect(() => { c.api?.createFriendInvite().then(setInv).catch(() => setMsg(tr('Gerade keine Verbindung', 'No connection right now'))); }, [c.api]);
+  const [offline, setOffline] = useState(false);
+  useEffect(() => { c.api?.createFriendInvite().then(setInv).catch(() => setOffline(true)); }, [c.api]);
   const share = async () => {
     if (!inv) return;
     const text = tr(`Füg mich bei „Oina no?“ hinzu: ${inv.code}`, `Add me on “Oina no?”: ${inv.code}`);
@@ -38,7 +40,7 @@ export function AddFriendSheet({ c, close }: { c: Community; close: () => void }
   const accept = async () => {
     const n = normalizeCode(code); if (!n || !c.api) return;
     try { await c.api.acceptInvite(n); setCode(''); c.refresh(); close(); }
-    catch { setMsg(tr('Code ungültig', 'Invalid code')); }
+    catch (e) { setMsg(isNetError(e) ? tr('Gerade keine Verbindung', 'No connection right now') : tr('Code ungültig', 'Invalid code')); }
   };
   return (
     <>
@@ -46,9 +48,12 @@ export function AddFriendSheet({ c, close }: { c: Community; close: () => void }
       <div className="bsheet" role="dialog" aria-label={tr('Freund hinzufügen', 'Add friend')} id="add-friend"><div className="grab" />
         <div className="sheet-body">
           <h3>{tr('Freund hinzufügen', 'Add friend')}</h3>
-          {inv ? <Qr text={inv.link} id="invite-qr" label={tr('QR-Code der Einladung', 'Invite QR code')} /> : <div className="qr" />}
-          <div className="invite-code" id="invite-code">{inv?.code ?? '… …'}</div>
-          <button className="primary" id="invite-share" disabled={!inv} onClick={share}>{tr('Link teilen', 'Share link')}</button>
+          {/* Offline gibt es keinen eigenen Code: dann nur die Meldung statt leerer Kästen */}
+          {!inv && offline ? <p className="invite-msg" role="status">{tr('Gerade keine Verbindung', 'No connection right now')}</p> : <>
+            {inv ? <Qr text={inv.link} id="invite-qr" label={tr('QR-Code der Einladung', 'Invite QR code')} /> : <div className="qr" />}
+            <div className="invite-code" id="invite-code">{inv?.code ?? '… …'}</div>
+            <button className="primary" id="invite-share" disabled={!inv} onClick={share}>{tr('Link teilen', 'Share link')}</button>
+          </>}
           <div className="eyebrow">{tr('Code von einem Freund', 'Code from a friend')}</div>
           <form className="add-row" onSubmit={e => { e.preventDefault(); accept(); }}>
             <input id="friend-code" value={code} onChange={e => { setCode(e.target.value); setMsg(null); }} placeholder="ABC 1234"

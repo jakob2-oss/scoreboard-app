@@ -727,3 +727,11 @@ Im Einstellungsblatt nur Hell und Dunkel. Ohne eigene Wahl folgt die App weiter 
   oder bis zur Antwort als abgemeldet, und die Spieler-Seite sprang zwischen „Spieler“ und „Freunde und Lokal“.
 - Letzter Stand (angemeldet, Freunde, Statistik-Schalter) liegt in `localStorage` (`oinano.community.cache`) und ist beim Start sofort da.
   Alle Ansichten teilen sich diesen Stand und eine einzige Abfrage; Abmelden leert ihn.
+
+## 18.12.2026: Durchsicht online und offline
+- Zuletzt geladene Serverdaten (Freundesstatistik, Rangliste unter Freunden) liegen im Gerät (`src/sync/offline.ts`, Schlüssel `oinano.c.*`)
+  und werden beim Abmelden gelöscht. Offline gibt es nie ein falsches „Keine Statistik“ oder „Code ungültig“, sondern „Gerade keine Verbindung“.
+- Blätter, die nur online gehen (eigener Code, Mitspielen-QR), zeigen offline nur die Meldung statt leerer Kästen.
+- Der Statistik-Schalter springt zurück, wenn er nicht gespeichert werden konnte.
+- Der Community-Teil (`supabase-*.js`) liegt im Zwischenspeicher der Web-App; vorher ging er offline nicht zu laden.
+- „Das bin ich“ wird in Partien gegen die aktuelle Spielerliste geprüft (die Kopie in der Partie trägt es nicht): kein „l“ und kein Mitspielen-Platz für mich.

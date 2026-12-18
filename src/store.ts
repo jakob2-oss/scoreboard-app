@@ -1564,3 +1564,9 @@ export function useApp(): AppState {
 export const act = () => current!.actions;
 /** Aktueller Zustand außerhalb von React (Community-Abgleich) */
 export const appState = () => current!.get();
+
+/** Nur die ID von „Das bin ich“: rendert neu, wenn sie sich ändert, nicht bei jeder Eingabe */
+export function useSelfId(): string | undefined {
+  const s = current!;
+  return useSyncExternalStore(s.subscribe, () => s.get().players.find(p => p.self)?.id);
+}

@@ -3,11 +3,14 @@ import { tr } from '../i18n';
 import { communityEnabled } from './config';
 import { communitySnap, isDemo, setSnap, useCommunity } from './useCommunity';
 import { isNativeIos } from './nativeApple';
+import { isNetError } from './offline';
 import { useApp } from '../store';
 import { WhoAmI } from '../ui/People';
 
 /** Google-Anmeldung pausiert, bis sie in der Google Cloud Console und in Supabase eingerichtet ist */
 const GOOGLE_ON = false;
+
+const NO_NET = () => tr('Gerade keine Verbindung', 'No connection right now');
 
 type State = { userId: string | null; share: boolean } | null;
 
@@ -52,14 +55,21 @@ export function AccountSection() {
         return;
       }
       await (await client()).auth.signInWithOAuth({ provider, options: { redirectTo: location.href.split('#')[0] } });
-    } catch { setMsg(tr('Anmeldung fehlgeschlagen', 'Sign-in failed')); }
+    } catch (e) { setMsg(isNetError(e) ? NO_NET() : tr('Anmeldung fehlgeschlagen', 'Sign-in failed')); }
   };
   const setShare = async (share: boolean) => {
+    setMsg(null);
     setSt({ ...st, share }); setSnap({ ...communitySnap(), share });
     if (isDemo() || !st.userId) return;
-    const c = await client();
-    await c.from('profiles').update({ share_stats: share }).eq('id', st.userId);
-    if (!share) await c.from('profile_stats').delete().eq('user_id', st.userId);
+    try {
+      const c = await client();
+      const up = await c.from('profiles').update({ share_stats: share }).eq('id', st.userId);
+      if (up.error) throw up.error;
+      if (!share) { const d = await c.from('profile_stats').delete().eq('user_id', st.userId); if (d.error) throw d.error; }
+    } catch {
+      // Nicht gespeichert: Schalter zurück, sonst zeigt er etwas, das Freunde nicht sehen
+      setSt({ ...st, share: !share }); setSnap({ ...communitySnap(), share: !share }); setMsg(NO_NET());
+    }
   };
   const signOut = async () => { if (!isDemo()) await (await client()).auth.signOut(); setSt({ userId: null, share: true }); };
   const remove = async () => {
@@ -79,7 +89,7 @@ export function AccountSection() {
         await api.deleteAccount(code);
       }
       setSt({ userId: null, share: true }); setDel(false);
-    } catch { setMsg(tr('Löschen fehlgeschlagen', 'Deletion failed')); }
+    } catch (e) { setMsg(isNetError(e) ? NO_NET() : tr('Löschen fehlgeschlagen', 'Deletion failed')); }
     finally { setBusy(false); }
   };
   return (

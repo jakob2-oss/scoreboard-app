@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useSyncExternalStore } from 'react';
 import { communityEnabled } from './config';
 import type { AccountApi } from './account';
+import { forgetAll } from './offline';
 
 export interface Friend { id: string; name: string; color: string | null }
 /** Freund als Avatar: eigene Farbe, sonst Violett aus der Spielerpalette */
@@ -56,7 +57,7 @@ const getApi = () => apiP ??= (async () => {
   const c = await getClient();
   // Abmelden und Löschen leeren den Stand sofort, Anmelden lädt neu
   c.auth.onAuthStateChange(ev => {
-    if (ev === 'SIGNED_OUT') setSnap(EMPTY);
+    if (ev === 'SIGNED_OUT') { setSnap(EMPTY); forgetAll(); }
     else if (ev === 'SIGNED_IN') setTimeout(() => { void loadCommunity(); }, 0);
   });
   return accountApi(c);

@@ -8,6 +8,7 @@ import type { Friend } from './useCommunity';
 import { friendFace, isDemo } from './useCommunity';
 import { Avatar } from '../ui/Avatar';
 import type { FriendStatsRow } from './stats';
+import { recall, remember } from './offline';
 
 type Period = FriendStatsRow['period'];
 const PIE = ['var(--pie-1)', 'var(--pie-2)', 'var(--pie-3)', 'var(--pie-rest)'];
@@ -22,16 +23,20 @@ const DEMO: FriendStatsRow[] = (['all', '30d', 'year'] as Period[]).map((period,
 async function loadStats(id: string): Promise<FriendStatsRow[]> {
   if (isDemo()) return DEMO;
   const { getClient } = await import('./client');
-  const { data } = await (await getClient()).from('profile_stats').select('period, performance, avg_place, game_shares, form').eq('user_id', id);
+  const { data, error } = await (await getClient()).from('profile_stats').select('period, performance, avg_place, game_shares, form').eq('user_id', id);
+  if (error) throw error;
+  remember('stats:' + id, data);
   return (data ?? []) as FriendStatsRow[];
 }
 
 /** Freundesprofil: Kennzahlen aus allen Partien des Freundes (ohne Anzahl), darunter nur gemeinsame Partien */
 export function FriendProfile({ f, close }: { f: Friend; close: () => void }) {
   const { players, history } = useApp();
-  const [rows, setRows] = useState<FriendStatsRow[] | null>(null);
+  // Zuletzt geladene Statistik sofort, auch offline; ohne sie und ohne Netz kein falsches „Keine Statistik“
+  const [rows, setRows] = useState<FriendStatsRow[] | null>(() => recall<FriendStatsRow[]>('stats:' + f.id) ?? null);
+  const [offline, setOffline] = useState(false);
   const [period, setPeriod] = useState<Period>('all');
-  useEffect(() => { loadStats(f.id).then(setRows).catch(() => setRows([])); }, [f.id]);
+  useEffect(() => { loadStats(f.id).then(setRows).catch(() => setOffline(true)); }, [f.id]);
   const st = rows?.find(r => r.period === period);
   const me = players.find(p => p.self);
   const local = players.find(p => p.linkedUserId === f.id && !p.self);
@@ -62,7 +67,8 @@ export function FriendProfile({ f, close }: { f: Friend; close: () => void }) {
               <SharePie shares={st.game_shares} />
               <FormOnly vals={st.form} color={color} />
             </div>
-          </> : rows && <div className="card empty"><p>{tr('Keine Statistik', 'No stats')}</p></div>}
+          </> : rows ? <div className="card empty"><p>{tr('Keine Statistik', 'No stats')}</p></div>
+              : offline && <div className="card empty"><p>{tr('Gerade keine Verbindung', 'No connection right now')}</p></div>}
           <div className="group">
             <div className="eyebrow">{tr('Gemeinsam', 'Together')}</div>
             {shared.length ? <>
