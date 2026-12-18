@@ -701,3 +701,9 @@ Im Einstellungsblatt nur Hell und Dunkel. Ohne eigene Wahl folgt die App weiter 
 - „Mitspielen“ ersetzt das Spielmenü, statt darüber zu liegen.
 - Mit Konto, aber ohne „Das bin ich“ steht im Konto „Wer bist du?“; ohne diese Wahl zählt nichts für einen selbst.
 - Im Tab „Lokal“ kein „l“ an den Spielern, dort ist ohnehin jeder lokal.
+
+## 18.12.2026: Apple-Anmeldung in der iPhone-App mit eigenem Plugin
+- Kein Fremdpaket: `@capacitor-community/apple-sign-in` 7.1.0 passt nicht zu Capacitor 8 (Swift-Paket verlangt Version 7).
+  Ein eigenes Plugin mit rund 60 Zeilen Swift (AuthenticationServices) hat keine Abhängigkeiten und ist leicht zu prüfen.
+- Nativer Dialog statt Safari: kein Umweg über `oinano://`, die Anmeldung bleibt in der App.
+- TestFlight-Builds mit Community nur über das Häkchen im Workflow, damit der App-Store-Build ohne Community bleibt.

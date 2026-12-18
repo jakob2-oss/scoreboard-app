@@ -97,8 +97,18 @@ Die Anmeldeseite von Apple selbst ist aus dem Container nicht erreichbar, den le
 Zum Testen in der Web-Version: `https://jakob2-oss.github.io/scoreboard-app/?community=1` schaltet die Community auf
 dem Gerät ein, `?community=0` wieder aus, `?community=demo` zeigt die Vorschau ohne Server.
 
-**Offen:** Google (Google Cloud Console, danach in Supabase), Anmeldung in der iPhone-App: Apple nativ per
-`signInWithIdToken` mit `de.oinano.app` (dafür ist die zweite Client ID schon eingetragen), Google und Einladungslinks über `oinano://`.
+**iPhone-App, Apple nativ (gebaut 18.12.):** eigenes kleines Plugin statt Fremdpaket
+(`ios/App/App/AppleSignInPlugin.swift`, angemeldet in `MainViewController.swift`). Das Community-Plugin
+`@capacitor-community/apple-sign-in` 7.1.0 verlangt Capacitor 7 und lässt sich mit Capacitor 8 nicht auflösen.
+Ablauf: Die App erzeugt eine Nonce, Apple zeigt den eigenen Anmeldedialog und liefert ein ID-Token für `de.oinano.app`,
+Supabase prüft es per `signInWithIdToken` (`src/sync/nativeApple.ts`). Den Namen gibt Apple nur beim ersten Mal heraus,
+er landet im Profil. Danach lädt die App neu. Berechtigung `com.apple.developer.applesignin` in `App.entitlements`.
+Der Google-Knopf ist in der iPhone-App ausgeblendet, bis Google über `oinano://` zurückkehren kann.
+Prüf-Build auf einem Mac: Workflow „iPhone-App übersetzen (Prüfung)“. Zum Testen per TestFlight:
+„iPhone-App zu TestFlight“ mit Häkchen „Konto und Freunde einschalten“. Diesen Build nicht für den App Store einreichen.
+Bei der App-ID `de.oinano.app` muss im Apple-Developer-Portal „Sign in with Apple“ aktiviert sein.
+
+**Offen:** Google (Google Cloud Console, danach in Supabase), danach Google und Einladungslinks über `oinano://`.
 
 ## Folgen für die Veröffentlichung
 - Datenschutzseite und App-Store-Angabe neu („Keine Daten erhoben“ fällt weg: Name, Partien, Kennzahlen).

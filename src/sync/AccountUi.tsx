@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { tr } from '../i18n';
 import { communityEnabled } from './config';
 import { isDemo } from './useCommunity';
+import { isNativeIos } from './nativeApple';
 import { useApp } from '../store';
 import { WhoAmI } from '../ui/People';
 
@@ -14,6 +15,7 @@ export function AccountSection() {
   const [del, setDel] = useState(false);
   const [busy, setBusy] = useState(false);
   const [who, setWho] = useState(false);
+  const [msg, setMsg] = useState<string | null>(null);
   const hasSelf = useApp().players.some(p => p.self);
   useEffect(() => {
     if (!on) return;
@@ -29,7 +31,16 @@ export function AccountSection() {
   const client = async () => (await import('./client')).getClient();
   const signIn = async (provider: 'apple' | 'google') => {
     if (isDemo()) return;
-    await (await client()).auth.signInWithOAuth({ provider, options: { redirectTo: location.href.split('#')[0] } });
+    setMsg(null);
+    try {
+      if (provider === 'apple' && isNativeIos()) {
+        const { signInWithAppleNative } = await import('./nativeApple');
+        // Neu laden: Freunde, Live-Abgleich und Profil starten wie nach der Anmeldung im Web
+        if (await signInWithAppleNative(await client())) location.reload();
+        return;
+      }
+      await (await client()).auth.signInWithOAuth({ provider, options: { redirectTo: location.href.split('#')[0] } });
+    } catch { setMsg(tr('Anmeldung fehlgeschlagen', 'Sign-in failed')); }
   };
   const setShare = async (share: boolean) => {
     setSt({ ...st, share });
@@ -52,7 +63,9 @@ export function AccountSection() {
       {!st.userId
         ? <div className="account-login">
             <button className="login-btn apple" id="login-apple" onClick={() => signIn('apple')}><AppleLogo />{tr('Mit Apple anmelden', 'Sign in with Apple')}</button>
-            <button className="login-btn google" id="login-google" onClick={() => signIn('google')}><GoogleLogo />{tr('Mit Google anmelden', 'Sign in with Google')}</button>
+            {/* Google in der iPhone-App erst mit eigenem Rückweg (oinano://), im eingebetteten Browser lässt Google nicht zu */}
+            {!isNativeIos() && <button className="login-btn google" id="login-google" onClick={() => signIn('google')}><GoogleLogo />{tr('Mit Google anmelden', 'Sign in with Google')}</button>}
+            {msg && <p className="invite-msg" role="status">{msg}</p>}
           </div>
         : <>
             {!hasSelf && <div className="menu-list">
