@@ -2,8 +2,9 @@ import { useEffect, useState } from 'react';
 import { tr } from '../i18n';
 import type { Community, Friend } from './useCommunity';
 import { normalizeCode } from './account';
-import { act, useApp } from '../store';
+import { useApp } from '../store';
 import { Avatar } from '../ui/Avatar';
+import { FriendProfile } from './FriendProfile';
 
 const initial = (n: string) => n.trim().charAt(0).toUpperCase() || '?';
 function FriendAvatar({ f }: { f: Friend }) {
@@ -68,11 +69,12 @@ export function AddFriendSheet({ c, close }: { c: Community; close: () => void }
 /** Freund mit übertragenem lokalen Spieler: Profil mit allen bisherigen Partien */
 function FriendRow({ f }: { f: Friend }) {
   const { players } = useApp();
+  const [open, setOpen] = useState(false);
   const local = players.find(p => p.linkedUserId === f.id && !p.self);
-  if (!local) return <div className="row person-row"><FriendAvatar f={f} /><span className="t"><b>{f.name}</b></span></div>;
-  return (
-    <button className="row person-row" onClick={() => act().openProfile(local.id)}>
-      {local.photo ? <Avatar p={local} big /> : <FriendAvatar f={f} />}<span className="t"><b>{f.name}</b></span>
+  return (<>
+    <button className="row person-row" onClick={() => setOpen(true)}>
+      {local?.photo ? <Avatar p={local} big /> : <FriendAvatar f={f} />}<span className="t"><b>{f.name}</b></span>
     </button>
-  );
+    {open && <FriendProfile f={f} close={() => setOpen(false)} />}
+  </>);
 }

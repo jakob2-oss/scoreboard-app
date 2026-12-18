@@ -1374,3 +1374,16 @@ html, body { overscroll-behavior: none; }
 .pick-dot.on::after { content: ''; position: absolute; left: 9px; top: 5px; width: 6px; height: 11px; border: solid var(--on-primary, #fff); border-width: 0 2.5px 2.5px 0; transform: rotate(45deg); }
 .transfer-note { color: var(--muted); margin: 14px 4px 16px; }
 .transfer-note b { color: var(--fg); font-weight: 500; }
+.friend-profile { position: fixed; inset: 0; z-index: 40; background: var(--bg); }
+.friend-duel { display: flex; align-items: center; gap: 12px; padding: 14px 16px; margin-bottom: 10px; }
+.friend-duel .t { flex: 1; }
+.friend-duel .score { font-size: 24px; font-weight: 500; font-variant-numeric: tabular-nums; }
+.pill-soft { padding: 6px 12px; border-radius: 999px; background: var(--fill); font-size: 14px; font-weight: 500; }
+.fp-pie svg { max-width: 120px; margin: 2px auto 6px; }
+.fp-pie .slice { fill: none; stroke-width: 13; }
+.fp-form svg { margin-top: 6px; }
+.fp-form .ln { fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.fp-form .pt { stroke: var(--surface); stroke-width: 2; }
+.fp-form .avg { stroke: var(--muted); stroke-width: 1; stroke-dasharray: 2 4; opacity: .6; }
+.fp-form .guide { stroke: var(--muted); stroke-width: 1; opacity: .18; }
+.fp-form .avg-t { font-size: 9px; fill: var(--muted); }
