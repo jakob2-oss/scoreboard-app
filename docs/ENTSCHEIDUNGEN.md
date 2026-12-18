@@ -627,3 +627,8 @@ Auszeichnungen sind keine Stufen. Sie stehen nur oben rechts im Profil (die drei
 
 ## Strengere, einheitliche Stufen
 Jede Stufe verlangt einen Sieg (Schocken und Chic: nicht verloren), Runden zählen ab 8 (Wizard ab 10). Schwellen angehoben, z. B. Kniffel 300 ist Silber, Qwixx 150 ist Gold, Siege in Folge 3, 5, 8. Gold soll selten bleiben.
+
+## Teilen als Datei statt Konto (18.12.2026)
+Partien und Serien gehen als Datei `.oinano` über das Teilen-Menü (WhatsApp, AirDrop, Mail), ohne Konto und ohne Server.
+Nur beendete Partien, keine Fotos. Beim Empfang ordnet man die Spieler zu, gleiche Namen sind vorgewählt; die App merkt sich die Zuordnung (`aliases`),
+damit eine nachgeschickte Serie nur Neues und Geändertes bringt.

@@ -32,6 +32,9 @@ Wird am Ende jeder Arbeitseinheit aktualisiert. Stand: 14.12.2026 (Version 1.0.0
 - **Liga-Duelle:** Sieger nur grün hinterlegt, die Krone hat nur der Tabellenführer.
 - **Verlauf in der Serie** folgt der Tabellenwertung (Leistung, Platzpunkte, Schnitt, Quote).
 - **Formen ruhiger:** Hintergrund mit wenigen großen Formen, einem großen Spielmotiv statt verstreuter Sticker; Siegerbild ohne Konfetti, mit Lichthof.
+- **Teilen (18.12.):** im Verlauf an der Partie und oben in der Serie ein Knopf zum Senden als Datei `.oinano`. Öffnen der Datei zeigt eine Vorschau
+  („3 Partien, davon 1 neu“) mit Zuordnung der Spieler, dann „Übernehmen“. Nachschicken bringt nur Neues. Am Rechner über Einstellungen, Sicherung laden.
+  Auf dem iPhone braucht es einen neuen Build (Dateityp in `Info.plist`, Plugin `@capacitor/app`); dort in TestFlight prüfen, ob WhatsApp und AirDrop die Datei mit Oina no? öffnen.
 - Neuerungen-Text: „Die App bleibt beim Wischen über den Rand ruhiger stehen.“ / „The app stays put when you swipe past the edge.“
 
 ## Vorgemerkt für spätere Updates

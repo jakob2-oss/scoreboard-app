@@ -35,6 +35,7 @@ Eine Person am Tisch, **ohne Account**.
 | `mergedIntoId` | leer; gesetzt, wenn zwei Einträge dieselbe Person sind („Anna“ und „Anna M.“) |
 | `photo` | optional: Foto als kleines JPEG (data:-URL), nur auf dem Gerät und in der Sicherung |
 | `self` | „Das bin ich“, höchstens ein Spieler |
+| `aliases` | IDs desselben Menschen auf anderen Handys, gemerkt beim Empfangen einer geteilten Partie |
 
 Warum so: Am Tisch muss man jeden in Sekunden anlegen können, ohne Anmeldung. Später kann
 Anna ihren Spieler mit ihrem Account verknüpfen, und ihre ganze Historie gehört ihr.
@@ -116,6 +117,10 @@ Vorschlag 3, 2, 1). Partien verweisen per `eventId` darauf. Damit gibt es späte
 - **Backup:** Export und Import als JSON-Datei. Das kommt früh, weil Safari Daten von
   Websites nach etwa 7 Tagen ohne Nutzung löscht. Als Home-Bildschirm-App passiert das
   nicht, ein Backup ist trotzdem Pflicht.
+- **Teilen:** Datei `*.oinano` (JSON `{app:'oinano', kind:'share', v:1, sentAt, title, eventId, tables}`), gebaut in
+  `src/game/share.ts`. Nur beendete Partien, Spieler nur mit Name und Farbe (kein Foto, kein „Das bin ich“), Serie ohne Titelbild.
+  Beim Empfangen wird jeder fremde Spieler einem eigenen zugeordnet (gleiche ID, gemerkte `aliases`, gleicher Name) oder neu angelegt;
+  die Zuordnung landet in `aliases`. Partien behalten ihre ID, darum kommt beim Nachschicken nichts doppelt an, geänderte ersetzen ältere (`updatedAt`).
 - **Keine Spieldaten im Repo**, keine Secrets im Code.
 
 ## Statistik (abgeleitet, nichts davon wird extra gespeichert)
