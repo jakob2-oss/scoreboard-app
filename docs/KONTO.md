@@ -105,8 +105,8 @@ nur minimal anfassen, vor jedem Schritt `git fetch origin main` und mergen.
 - [ ] **2** Anmelden (wartet auf Jakob: Apple-Login und Google-Login einrichten), Profil, Konto löschen.
   Vorgearbeitet: `src/sync/account.ts` (Anmelden per ID-Token, Profil, Konto löschen, Einladungen, Freunde, Weiter eintragen, Leitung).
   Offen: natives Plugin für Apple- und Google-Login prüfen, Oberfläche, Öffnen des Einladungslinks (`#/einladung/…`) in App und Web
-- [ ] **3** Freunde, Spieler-Tab mit Umschalter, Übertragen
-- [ ] **4** Kennzahlen fürs Freundesprofil
+- [ ] **3** Freunde, Spieler-Tab mit Umschalter, Übertragen. Nächster Schritt: Oberfläche hinter `communityEnabled()` (Umschalter nur mit Konto), Blatt „Freund hinzufügen“, Menü „An Freund übertragen“ (setzt `linkedUserId`, Partien in die Warteschlange)
+- [ ] **4** Kennzahlen fürs Freundesprofil. Vorgearbeitet: Berechnung `src/sync/stats.ts` (Leistung, Ø Platz, Anteile der drei häufigsten Spiele und „Andere“, Form der letzten 5, je Zeitraum) mit Tests. Offen: Hochladen nach jeder Partie, Anzeige
 - [ ] **5** Live-Partie
 - [ ] **6** Serien und Turniere
 
