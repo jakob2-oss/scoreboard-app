@@ -1,46 +1,93 @@
-# Konto und Freunde (Konzept, vorgemerkt)
+# Konto, Freunde und gemeinsam spielen
 
-Stand 06.12.2026. Noch nicht gebaut. Version 1.0 geht ohne Konto in den Store, das Konto kommt danach.
-Entwürfe als Bilder in `docs/konto/` (hell und dunkel).
+Stand 18.12.2026. Datenbank in Supabase steht und ist geprüft, die App ist noch nicht umgebaut.
+Geplant für **Version 1.2**, 1.1 erscheint ohne Konto. Entwürfe als Bilder in `docs/konto/` (hell und dunkel).
 
 ## Leitlinien
-- Am Tisch nie anmelden: Spieler anlegen bleibt so schnell wie heute.
-- Konto ist freiwillig, ohne Konto funktioniert alles wie bisher (auch Apple-Vorgabe).
-- Verbinden statt Suchen: keine öffentliche Namenssuche, Einladung per QR-Code am Tisch oder Link.
-- Eine Partie wird einmal eingetragen und erscheint bei allen verbundenen Spielern.
+- Alles Lokale bleibt. Ohne Konto funktioniert die App wie heute, auch offline (Apple-Vorgabe: Konto freiwillig).
+- Am Tisch nie anmelden müssen: Spieler ohne Konto sind normale Plätze.
+- Verbinden statt suchen: keine Namenssuche, Freunde nur per Link, kurzem Code oder QR-Code.
+- Offline zuerst: Das Gerät ist die Quelle, Änderungen gehen in eine Warteschlange und werden abgeglichen, sobald Netz da ist.
+- Eine Person trägt ein, alle anderen sehen live zu.
+- Freunde sehen nur, was sie selbst betrifft, plus deine Kennzahlen.
 
-## Abläufe
-1. **Anmelden:** „Mit Apple anmelden“ oben auf der Spielerseite, danach einmal „Partien mitnehmen?“.
-2. **Freund verbinden:** QR-Code oder Link. Der Freund sieht „Jakob hat dich als Anna eingetragen. Das bist du?“
-   und übernimmt damit die Historie des lokalen Spielers (`linkedUserId`).
-3. **Gemeinsame Partien:** erscheinen automatisch bei allen verbundenen Spielern, zuerst nach dem Speichern, später live.
-4. **Serien teilen:** „Mitspieler einladen“, alle sehen die Tabelle und tragen Partien ein.
+## Anmelden
+„Mit Apple anmelden“ und „Mit Google anmelden“, keine Anmeldung per E-Mail (Mailversand bräuchte einen eigenen Dienst).
+Google für Mitspieler mit Android, die die Web-Version nutzen. Apple erlaubt Google, solange es Apple-Login gibt.
+Wer beides nutzt, hat zunächst zwei Konten; „Weiteren Anmeldeweg verbinden“ im Profil führt sie zusammen.
+Entwurf: `login-*.png`, Profil mit Abmelden und Konto löschen: `editMe-*.png`.
 
-## Spielerseite (`list-*.png`, `login-*.png`)
-- Oben „Dein Profil“ als Karte mit Foto. Ohne Anmeldung an der Stelle „Mit Apple anmelden“.
-- Abschnitte **Freunde** (Zeile: „18 gemeinsame Partien“, darunter „Freund einladen“) und **Lokale Spieler**
-  (wie bisher, Eingabefeld „Neuer Spieler“ im Abschnitt). Die Abschnitte sind die Kennzeichnung, kein Etikett je Zeile.
+## Spieler-Tab (`spieler-umschalter-*.png`, verworfen: `spieler-abschnitte-*.png`)
+- Oben „Ich“ wie heute, darunter ein Umschalter **Freunde** und **Lokal**. Er hält die Seite bei vielen lokalen Spielern übersichtlich.
+- Lokal: selbst angelegte Spieler und Spieler ohne Konto aus gemeinsamen Partien (Zusatz „Von Lena“).
+- „+“ oben rechts: Freund hinzufügen oder lokaler Spieler.
+- Ohne Konto gibt es keinen Umschalter, die Seite sieht aus wie heute.
 
-## Freundesprofil (`friend-*.png`, `friendAll-*.png`)
-Umschalter „Mit dir“ und „Gesamt“:
-- **Mit dir:** nur gemeinsame Partien, wer wie oft vorn lag, je Spiel, letzte gemeinsame Partien.
-- **Gesamt:** öffentliche Bilanz (Partien, Siege, Leistung, Stärken, Titel), keine einzelnen Partien mit anderen.
+## Lokalen Spieler übertragen (`spieler-menue-*.png`, `spieler-uebertragen-*.png`)
+Im Profil über „•••“: Bearbeiten, **An Freund übertragen**, Mit anderem Spieler zusammenführen, Löschen.
+Übertragen wählt einen Freund. Danach zählen die Partien des lokalen Spielers für den Freund, und er sieht diese Partien.
+Vor dem Bestätigen steht das in einem Satz, weil es nicht rückgängig zu machen ist.
+„Zusammenführen“ verbindet zwei lokale Spieler (doppelt angelegte „Anna“).
 
-## Bearbeiten (`editMe-*.png`, `editLocal-*.png`)
-- **Dein Profil:** Foto, Name, Farbe; Konto mit Abmelden und Konto löschen (Apple-Pflicht).
-- **Lokaler Spieler:** Foto, Name, Farbe, „Mit Freund verbinden“, Spieler löschen.
-- **Freunde:** Foto und Name wählt jeder selbst, nicht überschreibbar.
+## Freund hinzufügen (`freund-hinzufuegen-*.png`)
+Ein Blatt mit QR-Code, kurzem Code („K7M 4QPX“, 7 Zeichen ohne 0, O, 1, I, L) und „Link teilen“ (iPhone-Teilen, also auch WhatsApp).
+Darunter ein Feld für den Code eines Freundes. Codes gelten 7 Tage und nur einmal.
 
-## Vorstufe ohne Server (gebaut in 0.11.0)
-Fotos für alle Spieler (JPEG 256 px im Spieler-Datensatz, bleiben auf dem Gerät, nicht in Partien kopiert),
-Bearbeiten-Seite (`src/ui/PlayerEdit.tsx`: Foto, Name, Farbe, „Das bin ich“, Löschen), oben auf der Spielerseite
-„Dein Profil“ (Feld `self`, Auswahl „Wer bist du?“), darunter „Mitspieler“. „Keine Daten erhoben“ bleibt richtig.
+## Freundesprofil (`freund-profil-*.png`)
+Aufgebaut wie die normale Spielerseite:
+- **Kennzahlen aus allen Partien des Freundes:** Leistung, Ø Platz, Form, je Zeitraum (Immer, 30 Tage, Dieses Jahr).
+- **Gespielt:** welche Spiele wie oft, nur als Anteil im Ring, ohne Anzahl.
+- **Nicht sichtbar:** Zahl der Partien und Siege insgesamt, einzelne Partien mit anderen Leuten.
+- **Gemeinsam:** eure Bilanz („8 zu 6“) und nur eure gemeinsamen Partien.
+Die Kennzahlen rechnet das Gerät des Freundes aus und lädt nur sie hoch. Schalter in den Einstellungen
+„Statistik für Freunde zeigen“, standardmäßig an.
 
-## Technik und Folgen
-- Supabase, Region EU, Anmeldung mit Apple (auch in der Browser-Version). Datenmodell ist vorbereitet
-  (IDs, Zeitstempel, Löschmarken, `linkedUserId`, `groupId`).
-- Datenschutzseite und App-Store-Angabe neu (Name, Partien), Konto löschen in der App.
-- Jakob braucht ein Supabase-Konto und die Einstellung „Mit Apple anmelden“ im Apple-Account.
+## Gemeinsame Partie (`partie-spieler-waehlen-*.png`, `partie-live-*.png`, `partie-live-mitspieler-*.png`, `partie-mitspielen-qr-*.png`)
+- Beim Spieler wählen Abschnitte Freunde und Ohne Konto. Freunde bekommen eine Mitteilung und sehen die Partie live.
+- Oben in der Partie die Mitspieler, grüner Punkt heißt gerade dabei.
+- „Weiter eintragen“: ein Mitspieler übernimmt das Eintragen, der bisherige schaut dann zu.
+- „Mitspielen“ zeigt einen QR-Code für einen Platz ohne Konto („Platz für Opa Karl“). Wer ihn scannt, übernimmt den Platz
+  und ist danach mit dem Gastgeber befreundet.
+- Konflikte: Jedes Feld (Runde und Spieler) hat einen Zeitstempel, die neuere Änderung gewinnt.
 
-## Offene Fragen
-- Bezeichnung „Lokale Spieler“ oder „Ohne Konto“.
+## Serien und Turniere (`serie-gemeinsam-*.png`, `turnier-gemeinsam-*.png`)
+- Eine Serie oder ein Turnier bekommt Mitglieder (nur Freunde). Alle Mitglieder sehen alle Partien darin.
+- **Eine Person leitet:** Aufbau, Gruppen, Paarungen, Einstellungen. Sie kann die Leitung an ein Mitglied abgeben.
+- Jede einzelne Partie darf jedes Mitglied starten und eintragen, wie jede andere Partie. So laufen zwei Halbfinale gleichzeitig.
+- Wird das Konto der Leitung gelöscht, übernimmt ein Mitglied.
+- Freundeslisten und Serien aktualisieren sich beim Öffnen, live laufen nur Partien.
+
+## Datenbank (Supabase)
+Projekt „Oinano“, Region Irland (eu-west-1). SQL in `supabase/migrations/`, Prüfung der Regeln in `supabase/tests/regeln.sql`
+(28 Fälle, läuft in einer Transaktion und rollt alles zurück).
+
+| Tabelle | Inhalt |
+|---|---|
+| profiles | Name, Farbe, Kennzahlen teilen ja oder nein |
+| profile_stats | Kennzahlen je Zeitraum, nur für Freunde |
+| friends | Freundschaften, immer als Paar |
+| invites | Einladungen mit Link-Code und kurzem Code |
+| games | Partie, wer leitet, wer einträgt |
+| seats | Plätze, mit oder ohne Konto |
+| entries | ein Feld je Runde, Platz und Kategorie |
+| series | Serie oder Turnier, Leitung, Aufbau |
+| series_members | Mitglieder einer Serie |
+
+Abläufe als Funktionen: `accept_invite` (Link oder Code), `take_over` (Weiter eintragen), `hand_over_series` und
+`take_over_series` (Leitung), `delete_account`. Prüf-Funktionen liegen im Schema `private` und sind nicht von außen aufrufbar.
+Zugriffsregeln (RLS) auf allen Tabellen, ohne Anmeldung kein Zugriff. Live (Realtime) für games, seats, entries.
+
+Zugang für Claude: Management-API-Token als Network-Secret der Cloud-Umgebung „scoreboard-app“ (läuft nach 30 Tagen ab).
+Keine Schlüssel im Repo.
+
+## Folgen für die Veröffentlichung
+- Datenschutzseite und App-Store-Angabe neu („Keine Daten erhoben“ fällt weg: Name, Partien, Kennzahlen).
+- Konto löschen in der App, Testzugang für Apples Prüfung.
+- Einrichtung offen: „Sign in with Apple“ bei der App-ID `de.oinano.app`, Google Cloud Console (Anmelde-IDs für iOS und Web),
+  beide als Anmeldeweg in Supabase.
+
+## Reihenfolge
+1. Anmelden, Freunde, Spieler-Tab, Übertragen, Freundesprofil
+2. Live-Partie mit Warteschlange
+3. Gemeinsame Serien und Turniere
+4. Später: Mitteilungen aufs Handy, Feedback in der Community

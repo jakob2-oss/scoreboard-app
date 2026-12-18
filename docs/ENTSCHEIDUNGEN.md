@@ -666,3 +666,14 @@ Spielerfotos bleiben weiter zu Hause.
 ## Alle Partien ansehen (18.12.2026)
 Serie, Profil und Spielseite zeigen alle Partien in einem aufklappbaren Bereich mit Zahl, anfangs zu (wie die Titelseiten).
 Im Profil bleiben die letzten acht offen, der Rest steht unter „Ältere Partien“, damit keine Partie doppelt erscheint.
+
+## Gemeinsam spielen mit Konto (18.12.2026)
+- **Keine eigene „Runde“**, sie überschneidet sich mit der Serie. Stattdessen bekommen Partien, Serien und Turniere Mitspieler mit Konto.
+- **Offline zuerst und live:** Das Gerät bleibt die Quelle, eine Person trägt ein, die anderen sehen zu; die neuere Änderung je Feld gewinnt.
+- **Supabase** (Region Irland, EU), nicht Airtable: Airtable hat kein Live, keine Zugriffsregeln je Zeile und kein Apple-Login.
+- **Anmelden mit Apple und Google**, keine E-Mail-Anmeldung. Google für Android-Mitspieler in der Web-Version.
+- **Spieler-Tab mit Umschalter** Freunde und Lokal statt zwei Abschnitten untereinander, weil viele lokale Spieler die Freunde verdrängen.
+- **Freunde sehen nicht alle Partien**, nur gemeinsame. Öffentlich unter Freunden sind Kennzahlen (Leistung, Ø Platz, Form) und
+  Anteile der Spiele ohne Anzahl, abschaltbar. Sonst müssten alle, die bei jemandem mitspielen, einverstanden sein.
+- **Turniere leitet eine Person** (Aufbau, Paarungen), abgebbar. Einzelne Partien darf jedes Mitglied eintragen.
+- **Kommt mit 1.2**, nicht in 1.1: 1.1 ist fertig, Anmeldung macht Apples Prüfung strenger und braucht neue Datenschutzangaben.

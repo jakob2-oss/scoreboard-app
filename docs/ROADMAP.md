@@ -66,10 +66,12 @@ danach geteilt wird, muss zur App führen.
       zeigen, um Rückmeldung bitten, nicht werben
 - [ ] Lokale Spieletreffs besuchen, App am Tisch einsetzen
 
-## Phase 4: Großer Schritt (frühestens Frühjahr, nur wenn genutzt)
-- [ ] **Konto und Freunde** (`KONTO.md`): Spielstände zwischen Handys teilen
-- Voraussetzung: spürbare Nutzung (Richtwert: einige hundert aktive Geräte), weil ein Server laufend
-  Geld, Pflege und Datenschutz-Aufwand kostet
+## Phase 4: Konto und gemeinsam spielen (Version 1.2)
+- [x] Konzept, Entwürfe und Datenbank in Supabase (18.12., `KONTO.md`, `supabase/`)
+- [ ] Anmelden mit Apple und Google einrichten
+- [ ] Freunde, Spieler-Tab mit Umschalter, Übertragen, Freundesprofil
+- [ ] Live-Partie mit Warteschlange, danach gemeinsame Serien und Turniere
+- Früher als geplant (vorher: erst ab einigen hundert Geräten). Supabase ist im kostenlosen Tarif, die Kosten kommen erst mit vielen Nutzern
 
 ## Messen statt raten
 - Monatlich in App Store Connect: Aufrufe der Produktseite, Downloads je Kampagne, Bewertungen
