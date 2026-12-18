@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { tr } from '../i18n';
 import { communityEnabled } from './config';
-import { isDemo } from './useCommunity';
+import { communitySnap, isDemo, setSnap, useCommunity } from './useCommunity';
 import { isNativeIos } from './nativeApple';
 import { useApp } from '../store';
 import { WhoAmI } from '../ui/People';
@@ -14,7 +14,8 @@ type State = { userId: string | null; share: boolean } | null;
 /** Konto in den Einstellungen. Ohne Schalter: nichts. */
 export function AccountSection() {
   const on = communityEnabled() || isDemo();
-  const [st, setSt] = useState<State>(null);
+  // Letzter bekannter Stand sofort, damit nichts zwischen angemeldet und abgemeldet springt
+  const [st, setSt] = useState<State>(() => on && !isDemo() ? { userId: communitySnap().userId, share: communitySnap().share ?? true } : null);
   const [del, setDel] = useState(false);
   const [busy, setBusy] = useState(false);
   const [who, setWho] = useState(false);
@@ -23,13 +24,21 @@ export function AccountSection() {
   useEffect(() => {
     if (!on) return;
     if (isDemo()) { setSt({ userId: 'demo-ich', share: true }); return; }
+    let alive = true;
     (async () => {
       const c = await (await import('./client')).getClient();
-      const uid = (await c.auth.getUser()).data.user?.id ?? null;
-      const share = uid ? ((await c.from('profiles').select('share_stats').eq('id', uid).maybeSingle()).data as { share_stats: boolean } | null)?.share_stats ?? true : true;
-      setSt({ userId: uid, share });
-    })().catch(() => setSt({ userId: null, share: true }));
+      const uid = (await c.auth.getSession()).data.session?.user.id ?? null;
+      if (!alive) return;
+      setSt(x => ({ userId: uid, share: x?.share ?? true }));
+      if (!uid) return;
+      const row = (await c.from('profiles').select('share_stats').eq('id', uid).maybeSingle()).data as { share_stats: boolean } | null;
+      if (row && alive) { setSt({ userId: uid, share: row.share_stats }); setSnap({ ...communitySnap(), share: row.share_stats }); }
+    })().catch(() => { /* offline: Stand bleibt */ });
+    return () => { alive = false; };
   }, [on]);
+  // Abmelden oder Löschen woanders: Stand mitziehen
+  const shared = useCommunity().userId;
+  useEffect(() => { if (on && !isDemo()) setSt(x => x && x.userId !== shared ? { ...x, userId: shared } : x); }, [on, shared]);
   if (!on || !st) return null;
   const client = async () => (await import('./client')).getClient();
   const signIn = async (provider: 'apple' | 'google') => {
@@ -46,7 +55,7 @@ export function AccountSection() {
     } catch { setMsg(tr('Anmeldung fehlgeschlagen', 'Sign-in failed')); }
   };
   const setShare = async (share: boolean) => {
-    setSt({ ...st, share });
+    setSt({ ...st, share }); setSnap({ ...communitySnap(), share });
     if (isDemo() || !st.userId) return;
     const c = await client();
     await c.from('profiles').update({ share_stats: share }).eq('id', st.userId);

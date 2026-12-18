@@ -721,3 +721,9 @@ Im Einstellungsblatt nur Hell und Dunkel. Ohne eigene Wahl folgt die App weiter 
   echten Builds an. Lokale Builds und Klicktests bleiben ohne, damit die Tests unverändert laufen.
 - Apple verlangt beim Löschen eines Kontos den Widerruf der Apple-Anmeldung (Richtlinie 5.1.1(v)). Gelöst ohne gespeicherte Tokens:
   vor dem Löschen einmal bei Apple bestätigen, der Server tauscht den frischen Code und widerruft sofort.
+
+## 18.12.2026: Angemeldet-Stand sofort und offline
+- Der Anmeldestatus kommt aus der gespeicherten Sitzung (`getSession`) statt vom Server (`getUser`). Vorher galt man ohne Netz
+  oder bis zur Antwort als abgemeldet, und die Spieler-Seite sprang zwischen „Spieler“ und „Freunde und Lokal“.
+- Letzter Stand (angemeldet, Freunde, Statistik-Schalter) liegt in `localStorage` (`oinano.community.cache`) und ist beim Start sofort da.
+  Alle Ansichten teilen sich diesen Stand und eine einzige Abfrage; Abmelden leert ihn.

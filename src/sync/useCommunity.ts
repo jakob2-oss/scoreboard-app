@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useSyncExternalStore } from 'react';
 import { communityEnabled } from './config';
 import type { AccountApi } from './account';
 
@@ -30,26 +30,69 @@ const demoApi: Community['api'] = {
   async friends() { return DEMO_FRIENDS; }
 };
 
+/** Letzter bekannter Stand (angemeldet, Freunde) im Gerät: die Seiten zeigen ihn sofort, auch offline,
+ *  und der Abgleich mit dem Server läuft dahinter. Alle Ansichten teilen sich einen Stand und eine Abfrage. */
+const CACHE = 'oinano.community.cache';
+type Snap = { userId: string | null; friends: Friend[]; share?: boolean };
+const EMPTY: Snap = { userId: null, friends: [] };
+function readCache(): Snap {
+  try { const v = JSON.parse(globalThis.localStorage?.getItem(CACHE) ?? 'null'); if (v && typeof v === 'object' && 'userId' in v) return v as Snap; }
+  catch { /* kaputt oder kein Speicher */ }
+  return EMPTY;
+}
+let snap: Snap = readCache();
+const listeners = new Set<() => void>();
+export function setSnap(next: Snap) {
+  snap = next;
+  try { globalThis.localStorage?.setItem(CACHE, JSON.stringify(next)); } catch { /* voll oder privat */ }
+  listeners.forEach(f => f());
+}
+export const communitySnap = () => snap;
+const subscribe = (f: () => void) => { listeners.add(f); return () => { listeners.delete(f); }; };
+
+let apiP: Promise<AccountApi> | null = null;
+const getApi = () => apiP ??= (async () => {
+  const [{ getClient }, { accountApi }] = await Promise.all([import('./client'), import('./account')]);
+  const c = await getClient();
+  // Abmelden und Löschen leeren den Stand sofort, Anmelden lädt neu
+  c.auth.onAuthStateChange(ev => {
+    if (ev === 'SIGNED_OUT') setSnap(EMPTY);
+    else if (ev === 'SIGNED_IN') setTimeout(() => { void loadCommunity(); }, 0);
+  });
+  return accountApi(c);
+})();
+/** Knöpfe funktionieren sofort, auch bevor Supabase geladen ist */
+const lazyApi: NonNullable<Community['api']> = {
+  createFriendInvite: async () => (await getApi()).createFriendInvite(),
+  acceptInvite: async t => (await getApi()).acceptInvite(t),
+  friends: async () => (await getApi()).friends()
+};
+
+let loading: Promise<void> | null = null;
+/** Mit dem Server abgleichen. Offline bleibt der letzte Stand stehen. */
+export function loadCommunity(): Promise<void> {
+  if (!communityEnabled() || isDemo()) return Promise.resolve();
+  return loading ??= (async () => {
+    const api = await getApi();
+    const userId = await api.userId();
+    if (!userId) { if (snap.userId) setSnap(EMPTY); return; }
+    const friends = await api.friends().catch(() => null);
+    setSnap({ ...snap, userId, friends: friends ?? (snap.userId === userId ? snap.friends : []) });
+  })().catch(() => { /* offline */ }).finally(() => { loading = null; });
+}
+
+const DEMO: Community = { userId: 'demo-ich', friends: DEMO_FRIENDS, api: demoApi, refresh: () => {} };
+
 /** Community-Zustand. Ohne Schalter wird weder Supabase geladen noch irgendetwas abgefragt. */
 export function useCommunity(): Community {
-  const on = communityEnabled() || isDemo();
-  const [state, setState] = useState<Community>(OFF);
-  const [tick, setTick] = useState(0);
-  useEffect(() => {
-    if (!on) return;
-    let alive = true;
-    const refresh = () => setTick(t => t + 1);
-    (async () => {
-      if (isDemo()) { const f = await demoApi!.friends(); if (alive) setState({ userId: 'demo-ich', friends: f, api: demoApi, refresh }); return; }
-      const [{ getClient }, { accountApi }] = await Promise.all([import('./client'), import('./account')]);
-      const api = accountApi(await getClient());
-      const userId = await api.userId();
-      const friends = userId ? await api.friends().catch(() => []) : [];
-      if (alive) setState({ userId, friends, api: userId ? api : null, refresh });
-    })().catch(() => { /* offline: Freunde bleiben, wie sie waren */ });
-    return () => { alive = false; };
-  }, [on, tick]);
-  return state;
+  const on = communityEnabled() && !isDemo();
+  const s = useSyncExternalStore(subscribe, () => snap);
+  useEffect(() => { if (on) void loadCommunity(); }, [on]);
+  return useMemo(() => {
+    if (isDemo()) return DEMO;
+    if (!on) return OFF;
+    return { userId: s.userId, friends: s.friends, api: s.userId ? lazyApi : null, refresh: () => { void loadCommunity(); } };
+  }, [on, s]);
 }
 
 /** Beim Start: Einladungslink aus der Adresse merken und mit Konto annehmen. Ohne Schalter: nichts. */

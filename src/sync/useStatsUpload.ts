@@ -14,7 +14,7 @@ export function useStatsUpload() {
     const t = setTimeout(async () => {
       const [{ getClient }] = await Promise.all([import('./client')]);
       const c = await getClient();
-      const uid = (await c.auth.getUser()).data.user?.id;
+      const uid = (await c.auth.getSession()).data.session?.user.id;
       if (!uid) return;
       const self = players.find(p => p.id === me)!;
       await c.from('profiles').upsert({ id: uid, name: self.name.slice(0, 40), color: self.color });
