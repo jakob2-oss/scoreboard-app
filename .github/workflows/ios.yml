@@ -4,6 +4,11 @@ name: iPhone-App zu TestFlight
 # Braucht die Secrets APPLE_TEAM_ID, APPSTORE_KEY_ID, APPSTORE_ISSUER_ID und APPSTORE_KEY (Inhalt der .p8-Datei).
 on:
   workflow_dispatch:
+    inputs:
+      community:
+        description: 'Konto und Freunde einschalten (nur für TestFlight-Tests, nicht für den App Store)'
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -24,6 +29,8 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npm run build:app
+        env:
+          VITE_COMMUNITY: ${{ inputs.community && '1' || '' }}
 
       - name: Schlüssel für App Store Connect
         env:
@@ -49,6 +56,14 @@ jobs:
             -authenticationKeyID "$KEY_ID" -authenticationKeyIssuerID "$ISSUER" \
             DEVELOPMENT_TEAM="$TEAM" CODE_SIGN_STYLE=Automatic CODE_SIGNING_ALLOWED=NO \
             MARKETING_VERSION="$VERSION" CURRENT_PROJECT_VERSION="${{ github.run_number }}"
+
+      # Ohne Signatur fehlen im Archiv die Berechtigungen (Sign in with Apple). Eine Ad-hoc-Signatur trägt sie,
+      # der Export übernimmt sie in die App-Store-Signatur.
+      - name: Berechtigungen einbetten
+        run: |
+          APP="$RUNNER_TEMP/App.xcarchive/Products/Applications/App.app"
+          codesign --force --sign - --entitlements ios/App/App/App.entitlements --generate-entitlement-der "$APP"
+          codesign -d --entitlements - "$APP" 2>&1 | grep -q com.apple.developer.applesignin
 
       - name: Signieren und zu TestFlight hochladen
         env:

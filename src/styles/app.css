@@ -1362,3 +1362,56 @@ html, body { overscroll-behavior: none; }
 .page-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .page-add { flex: none; width: 42px; height: 42px; margin-top: 6px; border-radius: 50%; border: 0; display: grid; place-items: center; background: var(--surface); color: var(--fg); box-shadow: var(--soft); }
 .page-add svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; }
+
+/* Community (nur mit Konto sichtbar, docs/KONTO.md) */
+.people-title { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.people-title .round-add { width: 40px; height: 40px; border-radius: 50%; background: var(--surface); box-shadow: var(--shadow-soft, var(--soft)); color: var(--primary); font-size: 26px; line-height: 1; }
+.people-seg { margin: 18px 0 12px; }
+.invite-code { text-align: center; font-size: 34px; font-weight: 500; letter-spacing: .14em; margin: 18px 0 16px; font-variant-numeric: tabular-nums; }
+.qr { width: 196px; aspect-ratio: 1; margin: 6px auto 0; padding: 12px; border-radius: 24px; background: #fffdf8; }
+.qr svg { display: block; width: 100%; height: 100%; fill: #2e2b4f; } /* immer dunkel auf hell, damit Kameras lesen */
+.join-pick { margin: 4px 0 6px; }
+.invite-msg { color: var(--muted); text-align: center; margin-top: 10px; }
+.pick-dot { width: 26px; height: 26px; border-radius: 50%; background: var(--fill-2); flex: none; position: relative; }
+.pick-dot.on { background: var(--primary); }
+.pick-dot.on::after { content: ''; position: absolute; left: 9px; top: 5px; width: 6px; height: 11px; border: solid var(--on-primary, #fff); border-width: 0 2.5px 2.5px 0; transform: rotate(45deg); }
+.transfer-note { color: var(--muted); margin: 14px 4px 16px; }
+.transfer-note b { color: var(--fg); font-weight: 500; }
+.friend-profile { position: fixed; inset: 0; z-index: 40; background: var(--bg); }
+.friend-duel { display: flex; align-items: center; gap: 12px; padding: 14px 16px; margin-bottom: 10px; }
+.friend-duel { flex-direction: row; justify-content: center; gap: 18px; }
+.friend-duel .score { font-size: 24px; font-weight: 500; font-variant-numeric: tabular-nums; }
+.pill-soft { padding: 6px 12px; border-radius: 999px; background: var(--fill); font-size: 14px; font-weight: 500; }
+.fp-pie svg { max-width: 120px; margin: 2px auto 6px; }
+.fp-pie .slice { fill: none; stroke-width: 13; }
+.fp-form svg { margin-top: 6px; }
+.fp-form .ln { fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.fp-form .pt { stroke: var(--surface); stroke-width: 2; }
+.fp-form .avg { stroke: var(--muted); stroke-width: 1; stroke-dasharray: 2 4; opacity: .6; }
+.fp-form .guide { stroke: var(--muted); stroke-width: 1; opacity: .18; }
+.fp-form .avg-t { font-size: 9px; fill: var(--muted); }
+.account-login { display: grid; gap: 10px; }
+.login-btn { min-height: 50px; border-radius: 999px; font-weight: 500; font-size: 17px; display: flex; align-items: center; justify-content: center; gap: 10px; }
+.login-logo { width: 20px; height: 20px; flex: none; }
+.login-btn.apple { background: #000; color: #fff; }
+.login-btn.google { background: var(--surface); color: var(--fg); box-shadow: var(--shadow-soft, 0 1px 2px rgba(0,0,0,.08)); }
+[data-theme='dark'] .login-btn.apple { background: #fff; color: #000; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme='light']) .login-btn.apple { background: #fff; color: #000; } }
+.live-bar { position: fixed; left: 12px; right: 12px; bottom: calc(14px + env(safe-area-inset-bottom)); z-index: 50; display: flex; align-items: center; gap: 12px;
+  padding: 10px 10px 10px 18px; border-radius: 999px; background: var(--surface); box-shadow: 0 10px 30px -10px rgba(0,0,0,.35); }
+.live-bar .t { flex: 1; }
+.live-bar .primary { min-height: 44px; padding: 0 18px; width: auto; white-space: nowrap; flex: none; }
+body.watching #s-game .sheet-wrap, body.watching #s-game .pad, body.watching #s-game .result-board, body.watching #s-game .table-view { pointer-events: none; }
+
+/* Lokale Spieler (ohne Konto) tragen ein kleines „l“, sobald es Freunde gibt */
+body.has-friends .av[data-l] { position: relative; overflow: visible; }
+body.has-friends .av[data-l]::after { content: 'l'; position: absolute; right: -3px; bottom: -3px; width: 14px; height: 14px; border-radius: 50%;
+  background: var(--surface); color: var(--muted); box-shadow: 0 0 0 1.5px var(--bg); font: 600 10px/14px var(--f-display); text-align: center; letter-spacing: 0; }
+#s-people .person-row .av[data-l]::after { display: none; } /* im Tab Lokal ist jeder lokal */
+body.has-friends .av.big[data-l]::after, body.has-friends .av.huge[data-l]::after { width: 18px; height: 18px; font-size: 12px; line-height: 18px; right: -2px; bottom: -2px; }
+
+/* Gemeinsame Serie: Leitung */
+.series-lead .lead-row { display: flex; justify-content: space-between; align-items: center; padding: 14px 16px; }
+.series-lead .lead-row { font-size: 17px; }
+.series-lead .menu-list .lead-act { width: auto; padding: 0; border: 0; background: none; color: var(--primary); font-weight: 500; }
+.series-lead .lead-pick { padding-left: 32px; }

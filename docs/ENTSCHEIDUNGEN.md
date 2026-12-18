@@ -670,3 +670,48 @@ Im Profil bleiben die letzten acht offen, der Rest steht unter „Ältere Partie
 ## Kniffel-Stufen (18.12.2026)
 Kniffel ohne Zusatzfelder: Bronze 270, Silber 300, Gold 340 Punkte (vorher 260, 290, 320). Jakob: 300 ist im normalen Spiel Silber.
 Mit Zusatz-Kniffel bleibt 280, 360, 440.
+
+## Gemeinsam spielen mit Konto (18.12.2026)
+- **Keine eigene „Runde“**, sie überschneidet sich mit der Serie. Stattdessen bekommen Partien, Serien und Turniere Mitspieler mit Konto.
+- **Offline zuerst und live:** Das Gerät bleibt die Quelle, eine Person trägt ein, die anderen sehen zu; die neuere Änderung je Feld gewinnt.
+- **Supabase** (Region Irland, EU), nicht Airtable: Airtable hat kein Live, keine Zugriffsregeln je Zeile und kein Apple-Login.
+- **Anmelden mit Apple und Google**, keine E-Mail-Anmeldung. Google für Android-Mitspieler in der Web-Version.
+- **Spieler-Tab mit Umschalter** Freunde und Lokal statt zwei Abschnitten untereinander, weil viele lokale Spieler die Freunde verdrängen.
+- **Freunde sehen nicht alle Partien**, nur gemeinsame. Öffentlich unter Freunden sind Kennzahlen (Leistung, Ø Platz, Form) und
+  Anteile der Spiele ohne Anzahl, abschaltbar. Sonst müssten alle, die bei jemandem mitspielen, einverstanden sein.
+- **Turniere leitet eine Person** (Aufbau, Paarungen), abgebbar. Einzelne Partien darf jedes Mitglied eintragen.
+- **Kommt mit 1.2**, nicht in 1.1: 1.1 ist fertig, Anmeldung macht Apples Prüfung strenger und braucht neue Datenschutzangaben.
+
+## Darstellung ohne „Automatisch“ (18.12.2026)
+Im Einstellungsblatt nur Hell und Dunkel. Ohne eigene Wahl folgt die App weiter dem iPhone, markiert ist das gerade gezeigte Design. Jakob: „Automatisch“ ergibt dort keinen Sinn.
+
+## 18.12.2026: Markierung lokaler Spieler, Rangliste unter Freunden
+- Lokale Spieler (ohne Konto) bekommen ein kleines „l“ am Avatar, in allen Übersichten. Nur sichtbar, wenn es Freunde gibt,
+  sonst wäre jeder Spieler markiert. Freunde und man selbst bleiben unmarkiert.
+- „Ohne Konto“ heißt „Lokal“, passend zum Umschalter im Spieler-Tab.
+- Auf jeder Spielseite eine Rangliste „Unter Freunden“ nach Leistung in diesem Spiel, aus allen Partien der Freunde.
+  Öffentlich ist dafür nur die Leistung je Spiel, ohne Anzahl. Der Schalter „Statistik für Freunde zeigen“ gilt auch hier.
+- Volle Klicktests laufen nur noch einmal pro Arbeitspaket direkt vor dem Push, im Hintergrund. Dazwischen reichen
+  Typprüfung, Unit-Tests und gezielte Screenshots.
+
+## 18.12.2026: Community aus Nutzersicht aufgeräumt
+- Kein Knopf „Mitglied entfernen“: Mitglied einer Serie ist, wer darin vorkommt. Die Leitung nimmt jemanden aus dem
+  Turnier oder der Serie, dann endet die Mitgliedschaft von selbst.
+- Mitglieder sehen keine Einstellungen, die sie nicht ändern dürfen: nur „Leitung“ und „Verlassen“.
+- „Mitspielen“ ersetzt das Spielmenü, statt darüber zu liegen.
+- Mit Konto, aber ohne „Das bin ich“ steht im Konto „Wer bist du?“; ohne diese Wahl zählt nichts für einen selbst.
+- Im Tab „Lokal“ kein „l“ an den Spielern, dort ist ohnehin jeder lokal.
+
+## 18.12.2026: Apple-Anmeldung in der iPhone-App mit eigenem Plugin
+- Kein Fremdpaket: `@capacitor-community/apple-sign-in` 7.1.0 passt nicht zu Capacitor 8 (Swift-Paket verlangt Version 7).
+  Ein eigenes Plugin mit rund 60 Zeilen Swift (AuthenticationServices) hat keine Abhängigkeiten und ist leicht zu prüfen.
+- Nativer Dialog statt Safari: kein Umweg über `oinano://`, die Anmeldung bleibt in der App.
+- TestFlight-Builds mit Community nur über das Häkchen im Workflow, damit der App-Store-Build ohne Community bleibt.
+
+## 18.12.2026: Design-Durchsicht der Community-Ansichten
+- Freunde erscheinen überall mit dem normalen Avatar (`friendFace`), keine eigenen Kreise mehr.
+- Freundesprofil: Bilanz als „Avatar 3 zu 2 Avatar“ statt „Du und Lena“, je Partie der Avatar des Besseren, bei Gleichstand nichts.
+  So steht der Name nur einmal oben.
+- Leere Freundesliste ohne zweiten Hinzufügen-Knopf, das „+“ oben reicht.
+- Mitspielen-Blatt: Überschrift „Mitspielen“, wenn mehrere Plätze zur Wahl stehen, damit der Name nicht doppelt steht.
+- QR-Code in der Palettenfarbe statt Schwarz. Teilen-Text in gesprochenem Deutsch.

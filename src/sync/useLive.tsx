@@ -1,0 +1,128 @@
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { tr } from '../i18n';
+import { act, appState, useApp } from '../store';
+import { communityEnabled } from './config';
+import { DEMO_FRIENDS, isDemo } from './useCommunity';
+
+let liveMe: string | null = null; const subs = new Set<() => void>();
+const setLiveMe = (v: string | null) => { liveMe = v; subs.forEach(f => f()); };
+export const useLiveMe = () => useSyncExternalStore(f => { subs.add(f); return () => subs.delete(f); }, () => liveMe);
+
+/** Immer eingehängt (App.tsx), zeigt nichts. */
+export function LiveSync() { useLive(); useFriendMark(); return null; }
+
+/** Markierung lokaler Spieler nur, wenn es überhaupt Freunde gibt */
+function useFriendMark() {
+  const { players } = useApp();
+  const on = players.some(p => !!p.linkedUserId && !p.self);
+  useEffect(() => { document.body.classList.toggle('has-friends', on); }, [on]);
+}
+
+/** Live-Partie: senden (als Eintragende), holen (alle 15 s und sofort bei Änderungen auf dem Server),
+ *  Leiste „Lena trägt ein“ mit „Weiter eintragen“. Ohne Schalter und Konto: nichts. */
+export function useLive() {
+  const { game } = useApp();
+  const [me, setMe] = useState<string | null>(null);
+  const [tick, setTick] = useState(0);
+  const pulling = useRef(false);
+
+  // Anmeldung, Freunde als Spieler, Abholen und Live-Kanal
+  useEffect(() => {
+    if (isDemo()) { setMe('demo-ich'); setLiveMe('demo-ich'); act().ensureFriendPlayers(DEMO_FRIENDS); return; }
+    if (!communityEnabled()) return;
+    let alive = true, timer: ReturnType<typeof setInterval> | undefined, off: (() => void) | undefined;
+    (async () => {
+      const [{ getClient }, { accountApi }, live, { createOutbox }] = await Promise.all([import('./client'), import('./account'), import('./live'), import('./outbox')]);
+      const c = await getClient(); const api = accountApi(c);
+      const uid = await api.userId(); if (!alive || !uid) return;
+      setMe(uid); setLiveMe(uid);
+      await api.ensureProfile(appState().players.find(p => p.self)?.name ?? null).catch(() => undefined);
+      act().ensureFriendPlayers(await api.friends().catch(() => []));
+      const outbox = createOutbox();
+      const pull = async () => {
+        if (pulling.current || document.hidden) return; pulling.current = true;
+        try {
+          const { pullSeries } = await import('./seriesSync');
+          const st = appState();
+          for (const x of await pullSeries(uid, outbox, st.events, st.players)) act().applySharedEvent(x.ev, x.created);
+          for (const id of await live.pullShared(uid, outbox)) await act().applyShared(id);
+          setTick(t => t + 1);
+        }
+        catch { /* offline */ } finally { pulling.current = false; }
+      };
+      await pull();
+      timer = setInterval(pull, 15000);
+      const ch = c.channel('oinano-live')
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'entries' }, () => { void pull(); })
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'games' }, () => { void pull(); })
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'series' }, () => { void pull(); })
+        .subscribe();
+      off = () => { void c.removeChannel(ch); };
+    })().catch(() => undefined);
+    return () => { alive = false; if (timer) clearInterval(timer); off?.(); };
+  }, []);
+
+  // Senden: kurz nach jeder Änderung, nur als Eintragende
+  const stamp = game ? game.game.updatedAt + game.entries.length : '';
+  useEffect(() => {
+    if (!me || !game || isDemo()) return;
+    const t = setTimeout(async () => {
+      const live = await import('./live');
+      if (!live.isShared(game, me) || !live.isScorer(game.game.id, me)) return;
+      const [{ createOutbox }, { pushNow }] = await Promise.all([import('./outbox'), import('./share')]);
+      const outbox = createOutbox();
+      await live.queueGameState(game, me, outbox);
+      await pushNow(outbox).catch(() => undefined);
+    }, 700);
+    return () => clearTimeout(t);
+  }, [me, stamp]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Serien senden: kurz nach Änderungen, nur gemeinsame und nur als Leitung
+  const { events, players } = useApp();
+  const evStamp = events.map(e => e.updatedAt).join();
+  useEffect(() => {
+    if (!me || isDemo()) return;
+    const t = setTimeout(async () => {
+      const [ss, { createOutbox }, { pushNow }] = await Promise.all([import('./seriesSync'), import('./outbox'), import('./share')]);
+      const { toUuid } = await import('./map');
+      // gelöschte gemeinsame Serien: Leitung löscht, Mitglied tritt aus
+      const now = new Set(events.map(e => toUuid(e.id)));
+      for (const id of [...ss.sharedSeries.keys()]) if (!now.has(id)) await ss.dropSeries(id, me).catch(() => undefined);
+      const outbox = createOutbox();
+      if (!(await ss.queueSeries(events, players, me, outbox))) return;
+      try { await pushNow(outbox); ss.markSent(events, me); await ss.syncMembers(events, players, me); } catch { /* offline: bleibt in der Warteschlange */ }
+    }, 1000);
+    return () => clearTimeout(t);
+  }, [me, evStamp]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  return { me, tick };
+}
+
+/** Leiste unten in der Partie, wenn jemand anderes einträgt */
+export function LiveBar() {
+  const { game, players, screen } = useApp();
+  const me = useLiveMe();
+  const watching = screen === 'game' && !!game && !!me;
+  const [scorer, setScorer] = useState<string | null | undefined>(undefined);
+  useEffect(() => {
+    if (!watching || !game || !me) { setScorer(undefined); return; }
+    import('./live').then(l => {
+      if (isDemo() && l.isShared(game, me) && !l.scorers.has(game.game.id)) l.scorers.set(game.game.id, 'demo-lena');
+      setScorer(l.isShared(game, me) && !l.isScorer(game.game.id, me) ? (l.scorers.get(game.game.id) ?? null) : undefined);
+    });
+  });
+  useEffect(() => { document.body.classList.toggle('watching', scorer !== undefined); return () => document.body.classList.remove('watching'); }, [scorer]);
+  if (scorer === undefined || !game) return null;
+  const name = players.find(p => p.linkedUserId === scorer)?.name;
+  const take = async () => {
+    const [{ getClient }, { accountApi }, live] = await Promise.all([import('./client'), import('./account'), import('./live')]);
+    try { if (!isDemo()) await accountApi(await getClient()).takeOver(game.game.id); live.scorers.set(game.game.id, me); setScorer(undefined); }
+    catch { act().notify(tr('Gerade keine Verbindung', 'No connection right now')); }
+  };
+  return (
+    <div className="live-bar" id="live-bar" role="status">
+      <span className="t"><b>{name ? tr(`${name} trägt ein`, `${name} is scoring`) : tr('Jemand anderes trägt ein', 'Someone else is scoring')}</b></span>
+      <button className="primary" id="take-over" onClick={take}>{tr('Weiter eintragen', 'Take over')}</button>
+    </div>
+  );
+}

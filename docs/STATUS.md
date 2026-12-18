@@ -47,9 +47,15 @@ Wird am Ende jeder Arbeitseinheit aktualisiert. Stand: 18.12.2026 (Version 1.0.0
 - **Auszeichnungen:** Im Blatt oben nur die erreichten, auch Pech; „Noch offen“ klappt die übrigen auf. Pech erscheint oben rechts im Profil, wenn weniger als drei andere Auszeichnungen da sind.
 - Neuerungen-Text: „Die App bleibt beim Wischen über den Rand ruhiger stehen.“ / „The app stays put when you swipe past the edge.“
 
+## Version 1.2: Konto und gemeinsam spielen (in Planung)
+- **Stand 18.12.:** Konzept und Entwürfe in `docs/KONTO.md` und `docs/konto/`. Datenbank im Supabase-Projekt „Oinano“ angelegt
+  (`supabase/migrations/`), Zugriffsregeln mit Testkonten geprüft (`supabase/tests/regeln.sql`, 28 Fälle bestanden). App noch nicht umgebaut.
+- **Code (18.12. nachts):** `src/sync/` mit Schalter, Warteschlange, Senden und Holen, Umrechnung der Partien, Konto und Einladungen, Kennzahlen; dazu Spieler-Tab mit Umschalter Freunde und Lokal und Blatt „Freund hinzufügen“ (nur mit Konto sichtbar, Vorschau mit `oinano.community` = `demo`). Bis 18.12. abends: Schritte 1 bis 5 gebaut (Übertragen, Freundesprofil, Konto in den Einstellungen, Live-Partie, QR-Code, Spielerauswahl mit Freunden). Live-Partie mit zwei Testkonten gegen den echten Server geprüft (Migration 004), Testkonten wieder gelöscht. Danach: „l“ für lokale Spieler, Rangliste unter Freunden, „Mitspielen“-QR und gemeinsame Serien und Turniere mit Leitung (Schritt 6). Es fehlen nur noch Teile, die Jakobs Einrichtung oder einen neuen iPhone-Build brauchen. Stand je Schritt in `docs/KONTO.md`, Abschnitt „Umsetzung“.
+- **Als Nächstes:** Apple-Login ist fertig (Web und nativ), Design-Durchsicht erledigt (18.12.). TestFlight-Build vom Branch mit Häkchen „Konto und Freunde einschalten“. Google ist vorbereitet, aber aus (`GOOGLE_ON`), Reste in `docs/KONTO.md`.
+- Dazu gehört **Spieler zusammenführen** (zwei „Anna“ zu einer). Feedback kommt später in die Community zurück
+  (der Knopf auf der Startseite ist seit 17.12. entfernt).
+
 ## Vorgemerkt für spätere Updates
-- **Community mit Internet und Abgleich:** Feedback kommt dorthin zurück (der Knopf auf der Startseite ist seit 17.12. entfernt).
-  Für Import und Abgleich: **Spieler zusammenführen** (zwei „Anna“ zu einer), damit nicht jede Partie einzeln umgestellt werden muss.
 - **Sportspiele:** Darts, Billard und ähnliche. Darts braucht eine eigene Eingabe (Würfe je Aufnahme, Doppel und Triple, Checkout von 501/301).
 
 ## Fertig

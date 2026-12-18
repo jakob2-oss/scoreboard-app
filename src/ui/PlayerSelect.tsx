@@ -88,16 +88,24 @@ export function PlayerSelect() {
               </div>}
             </div>
           )}
-          {players.length > 0 && (
-            <div className="group">
-              <div className="eyebrow">{tr('Spieler', 'Players')}</div>
-              <div className="chips">
-                {players.map(p => (
-                  <button key={p.id} className="chip" aria-pressed={selected.includes(p.id)} onClick={() => act().toggleSelect(p.id)}>{p.name}</button>
-                ))}
+          {(() => {
+            // Mit Konto: Freunde und Spieler ohne Konto getrennt, sonst eine Gruppe wie bisher
+            const friends = players.filter(p => p.linkedUserId && !p.self);
+            const rest = players.filter(p => !(p.linkedUserId && !p.self));
+            const groups = friends.length
+              ? [{ id: 'pick-friends', t: tr('Freunde', 'Friends'), l: friends }, { id: 'pick-local', t: tr('Lokal', 'Local'), l: rest }]
+              : [{ id: 'pick-all', t: tr('Spieler', 'Players'), l: rest }];
+            return groups.filter(g => g.l.length).map(g => (
+              <div className="group" key={g.id} id={g.id}>
+                <div className="eyebrow">{g.t}</div>
+                <div className="chips">
+                  {g.l.map(p => (
+                    <button key={p.id} className="chip" aria-pressed={selected.includes(p.id)} onClick={() => act().toggleSelect(p.id)}>{p.name}</button>
+                  ))}
+                </div>
               </div>
-            </div>
-          )}
+            ));
+          })()}
           <form className="add-row" onSubmit={submit}>
             <input id="add-name" value={name} onChange={e => setName(e.target.value)} placeholder={tr('Neuer Spieler', 'New player')} autoComplete="off" maxLength={18} aria-label={tr('Neuer Spielername', 'New player name')} />
             <button type="submit">{tr('Hinzufügen', 'Add')}</button>
