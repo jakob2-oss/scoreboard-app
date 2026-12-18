@@ -82,10 +82,14 @@ export function useLive() {
   useEffect(() => {
     if (!me || isDemo()) return;
     const t = setTimeout(async () => {
-      const [{ queueSeries, markSent }, { createOutbox }, { pushNow }] = await Promise.all([import('./seriesSync'), import('./outbox'), import('./share')]);
+      const [ss, { createOutbox }, { pushNow }] = await Promise.all([import('./seriesSync'), import('./outbox'), import('./share')]);
+      const { toUuid } = await import('./map');
+      // gelöschte gemeinsame Serien: Leitung löscht, Mitglied tritt aus
+      const now = new Set(events.map(e => toUuid(e.id)));
+      for (const id of [...ss.sharedSeries.keys()]) if (!now.has(id)) await ss.dropSeries(id, me).catch(() => undefined);
       const outbox = createOutbox();
-      if (!(await queueSeries(events, players, me, outbox))) return;
-      try { await pushNow(outbox); markSent(events, me); } catch { /* offline: bleibt in der Warteschlange */ }
+      if (!(await ss.queueSeries(events, players, me, outbox))) return;
+      try { await pushNow(outbox); ss.markSent(events, me); await ss.syncMembers(events, players, me); } catch { /* offline: bleibt in der Warteschlange */ }
     }, 1000);
     return () => clearTimeout(t);
   }, [me, evStamp]); // eslint-disable-line react-hooks/exhaustive-deps

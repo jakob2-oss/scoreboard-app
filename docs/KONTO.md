@@ -144,7 +144,9 @@ nur minimal anfassen, vor jedem Schritt `git fetch origin main` und mergen.
   series_id, sobald die Serie auf dem Server steht, und landen bei den anderen in derselben Serie.
   In den Einstellungen der Serie: wer leitet, „Abgeben“ an ein Mitglied, „Übernehmen“, wenn die Leitung frei ist.
   SQL-Prüfungen 30 und 31 für den Sendeweg.
-  Offen: Bearbeiten ist für Mitglieder nicht gesperrt, ihre Änderungen gehen aber nicht raus und werden beim nächsten
-  Stand der Leitung überschrieben. Mitglied entfernen fehlt noch
+  Mitglieder sehen in den Einstellungen nur, wer leitet, und „Turnier verlassen“ bzw. „Serie verlassen“.
+  Mitglied ist, wer in der Serie vorkommt: Nimmt die Leitung jemanden heraus, wird er nach dem Senden ausgetragen
+  (`syncMembers`), ein eigener Knopf ist unnötig. Löscht die Leitung die Serie, verschwindet sie vom Server,
+  die Mitglieder behalten ihre Kopie auf dem Gerät
 
 Offen bei Jakob: zweites Supabase-Projekt „Oinano Test“ für Klicktests, Apple- und Google-Login.

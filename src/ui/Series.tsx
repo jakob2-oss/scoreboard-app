@@ -1,4 +1,4 @@
-import { SeriesLead } from '../sync/SeriesLead';
+import { SeriesLead, useMemberOnly } from '../sync/SeriesLead';
 import { LOCALE, ordinal, plural, tr } from '../i18n';
 import { act, useApp } from '../store';
 import { RaceLines } from './RaceChart';
@@ -39,6 +39,7 @@ export function Series() {
   const [crop, setCrop] = useState<{ src: string; crop: Crop } | null>(null);
   const file = useRef<HTMLInputElement>(null);
   const ev = events.find(e => e.id === series?.id);
+  const memberOnly = useMemberOnly(ev);
   if (!series || !ev) return null;
   const pickPhoto = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const f = e.target.files?.[0]; e.target.value = '';
@@ -211,6 +212,7 @@ export function Series() {
           <div className="grab" />
           <div className="sheet-body">
             <h3>{tr('Einstellungen', 'Settings')}</h3>
+            {memberOnly ? <><SeriesLead ev={ev} /><DeleteSeries id={ev.id} kind={kind} leave /></> : <>
             <div className="group"><div className="eyebrow">{tr('Banner', 'Banner')}</div><div className="ser-banners ser-banners-top">
             {BANNERS.map((b, i) => (
               <button key={b.name} className="ser-bthumb" aria-pressed={!ev.bannerPhoto && banner.i === i} aria-label={b.name} id={`banner-${i}`} onClick={() => a.updateEvent(ev.id, { banner: i, bannerPhoto: null, bannerSrc: null, bannerCrop: null })}
@@ -267,6 +269,7 @@ export function Series() {
             <SeriesLead ev={ev} />
             {ev.active && !planSetup && <button className="secondary ser-end" id="series-end" onClick={() => { setSettings(false); a.endEvent(ev.id); }}>{ev.kind === 'turnier' ? tr('Turnier beenden', 'End tournament') : tr('Serie beenden', 'End series')}</button>}
             <DeleteSeries id={ev.id} kind={kind} />
+            </>}
           </div>
         </div>
       </>}
@@ -276,14 +279,16 @@ export function Series() {
   );
 }
 
-function DeleteSeries({ id, kind }: { id: string; kind: GameEvent['kind'] }) {
+function DeleteSeries({ id, kind, leave }: { id: string; kind: GameEvent['kind']; leave?: boolean }) {
   const [confirm, setConfirm] = useState(false);
-  const label = kind === 'turnier' ? tr('Turnier löschen', 'Delete tournament') : tr('Serie löschen', 'Delete series');
+  const label = leave
+    ? (kind === 'turnier' ? tr('Turnier verlassen', 'Leave tournament') : tr('Serie verlassen', 'Leave series'))
+    : kind === 'turnier' ? tr('Turnier löschen', 'Delete tournament') : tr('Serie löschen', 'Delete series');
   return (
     <div className="menu-list hist-del">
       {!confirm
         ? <button className="warn" id="series-delete" onClick={() => setConfirm(true)}>{label}</button>
-        : <div className="confirm-row"><button className="no" onClick={() => setConfirm(false)}>{tr('Abbrechen', 'Cancel')}</button><button className="yes" id="series-delete-yes" onClick={() => act().deleteEvent(id)}>{tr('Wirklich löschen', 'Delete for good')}</button></div>}
+        : <div className="confirm-row"><button className="no" onClick={() => setConfirm(false)}>{tr('Abbrechen', 'Cancel')}</button><button className="yes" id="series-delete-yes" onClick={() => act().deleteEvent(id)}>{leave ? tr('Wirklich verlassen', 'Leave for good') : tr('Wirklich löschen', 'Delete for good')}</button></div>}
     </div>
   );
 }

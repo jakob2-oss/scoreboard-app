@@ -39,3 +39,17 @@ describe('Serien teilen', () => {
     expect(back.active).toBe(true);
   });
 });
+
+describe('Leitung', () => {
+  it('nur Mitglied, wenn die Serie auf dem Server jemand anderem gehört', async () => {
+    const { sharedSeries, isMemberOnly } = await import('./seriesSync');
+    expect(isMemberOnly(ev, 'u-ich')).toBe(false); // noch nicht geteilt
+    sharedSeries.set(ev.id, 'u-ich');
+    expect(isMemberOnly(ev, 'u-ich')).toBe(false);
+    sharedSeries.set(ev.id, 'u-lena');
+    expect(isMemberOnly(ev, 'u-ich')).toBe(true);
+    sharedSeries.set(ev.id, null); // Leitung frei: Übernehmen statt Bearbeiten
+    expect(isMemberOnly(ev, 'u-ich')).toBe(true);
+    sharedSeries.clear();
+  });
+});

@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react';
 import { tr } from '../i18n';
 import { communityEnabled } from './config';
 import { isDemo } from './useCommunity';
+import { useApp } from '../store';
+import { WhoAmI } from '../ui/People';
 
 type State = { userId: string | null; share: boolean } | null;
 
@@ -11,6 +13,8 @@ export function AccountSection() {
   const [st, setSt] = useState<State>(null);
   const [del, setDel] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [who, setWho] = useState(false);
+  const hasSelf = useApp().players.some(p => p.self);
   useEffect(() => {
     if (!on) return;
     if (isDemo()) { setSt({ userId: 'demo-ich', share: true }); return; }
@@ -51,6 +55,10 @@ export function AccountSection() {
             <button className="login-btn google" id="login-google" onClick={() => signIn('google')}><GoogleLogo />{tr('Mit Google anmelden', 'Sign in with Google')}</button>
           </div>
         : <>
+            {!hasSelf && <div className="menu-list">
+              <button className="row" id="account-whoami" onClick={() => setWho(true)}><span className="t"><b>{tr('Wer bist du?', 'Who are you?')}</b></span></button>
+            </div>}
+            {who && <WhoAmI close={() => setWho(false)} />}
             <label className="switch-row">
               <input type="checkbox" id="share-stats" checked={st.share} onChange={e => setShare(e.target.checked)} />
               <span className="t"><b>{tr('Statistik für Freunde zeigen', 'Show stats to friends')}</b></span>

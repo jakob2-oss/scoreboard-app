@@ -4,7 +4,7 @@ import type { GameEvent } from '../model/types';
 import { useApp } from '../store';
 import { communityEnabled } from './config';
 import { toUuid } from './map';
-import { isSharedEvent, sharedSeries } from './seriesSync';
+import { isMemberOnly, isSharedEvent, sharedSeries } from './seriesSync';
 import { isDemo } from './useCommunity';
 import { useLiveMe } from './useLive';
 
@@ -48,4 +48,10 @@ function Lead({ ev }: { ev: GameEvent }) {
       {msg && <p className="invite-msg" role="status">{msg}</p>}
     </div>
   );
+}
+
+/** true, wenn ich in dieser gemeinsamen Serie nur Mitglied bin (dann kein Aufbau, keine Einstellungen) */
+export function useMemberOnly(ev: GameEvent | undefined) {
+  const me = useLiveMe();
+  return !!ev && (communityEnabled() || isDemo()) && isMemberOnly(ev, me);
 }

@@ -693,3 +693,11 @@ Im Einstellungsblatt nur Hell und Dunkel. Ohne eigene Wahl folgt die App weiter 
   Öffentlich ist dafür nur die Leistung je Spiel, ohne Anzahl. Der Schalter „Statistik für Freunde zeigen“ gilt auch hier.
 - Volle Klicktests laufen nur noch einmal pro Arbeitspaket direkt vor dem Push, im Hintergrund. Dazwischen reichen
   Typprüfung, Unit-Tests und gezielte Screenshots.
+
+## 18.12.2026: Community aus Nutzersicht aufgeräumt
+- Kein Knopf „Mitglied entfernen“: Mitglied einer Serie ist, wer darin vorkommt. Die Leitung nimmt jemanden aus dem
+  Turnier oder der Serie, dann endet die Mitgliedschaft von selbst.
+- Mitglieder sehen keine Einstellungen, die sie nicht ändern dürfen: nur „Leitung“ und „Verlassen“.
+- „Mitspielen“ ersetzt das Spielmenü, statt darüber zu liegen.
+- Mit Konto, aber ohne „Das bin ich“ steht im Konto „Wer bist du?“; ohne diese Wahl zählt nichts für einen selbst.
+- Im Tab „Lokal“ kein „l“ an den Spielern, dort ist ohnehin jeder lokal.

@@ -74,3 +74,33 @@ export function applyRemoteSeries(r: RemoteSeries, me: string, players: Player[]
   };
   return { ev: remoteToEvent(r, playerFor, old), created };
 }
+
+/** Nach dem Senden als Leitung: Mitglieder, die nicht mehr in der Serie vorkommen, austragen. */
+export async function syncMembers(events: GameEvent[], players: Player[], me: string) {
+  const c = await (await import('./client')).getClient();
+  for (const ev of events) {
+    const id = toUuid(ev.id);
+    if (ev.deletedAt || sharedSeries.get(id) !== me) continue;
+    const want = new Set([me, ...membersOf(eventToRemote(ev, players, p => (p.self ? me : p.linkedUserId ?? null)), me)]);
+    const { data } = await c.from('series_members').select('user_id').eq('series_id', id);
+    const gone = ((data ?? []) as { user_id: string }[]).map(r => r.user_id).filter(u => !want.has(u));
+    if (gone.length) await c.from('series_members').delete().eq('series_id', id).in('user_id', gone);
+  }
+}
+
+/** Serie auf dem Gerät gelöscht: als Leitung auf dem Server löschen, als Mitglied austreten. */
+export async function dropSeries(id: string, me: string) {
+  if (!sharedSeries.has(id)) return;
+  const c = await (await import('./client')).getClient();
+  const res = sharedSeries.get(id) === me
+    ? await c.from('series').delete().eq('id', id)
+    : await c.from('series_members').delete().eq('series_id', id).eq('user_id', me);
+  if (!res.error) { sharedSeries.delete(id); sent.delete(id); }
+}
+
+/** Mitglied, aber nicht Leitung: Aufbau und Einstellungen gehören der Leitung. */
+export const isMemberOnly = (ev: GameEvent, me: string | null) => {
+  if (!me) return false;
+  const owner = sharedSeries.get(toUuid(ev.id));
+  return owner !== undefined && owner !== me;
+};

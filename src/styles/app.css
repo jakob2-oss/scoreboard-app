@@ -1407,6 +1407,7 @@ body.watching #s-game .sheet-wrap, body.watching #s-game .pad, body.watching #s-
 body.has-friends .av[data-l] { position: relative; overflow: visible; }
 body.has-friends .av[data-l]::after { content: 'l'; position: absolute; right: -3px; bottom: -3px; width: 14px; height: 14px; border-radius: 50%;
   background: var(--surface); color: var(--muted); box-shadow: 0 0 0 1.5px var(--bg); font: 600 10px/14px var(--f-display); text-align: center; letter-spacing: 0; }
+#s-people .person-row .av[data-l]::after { display: none; } /* im Tab Lokal ist jeder lokal */
 body.has-friends .av.big[data-l]::after, body.has-friends .av.huge[data-l]::after { width: 18px; height: 18px; font-size: 12px; line-height: 18px; right: -2px; bottom: -2px; }
 
 /* Gemeinsame Serie: Leitung */

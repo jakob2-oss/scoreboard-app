@@ -72,7 +72,7 @@ export function People() {
 }
 
 /** Auswahl: Wer bist du? */
-function WhoAmI({ close }: { close: () => void }) {
+export function WhoAmI({ close }: { close: () => void }) {
   const { players } = useApp();
   const [name, setName] = useState('');
   const choose = (id: string) => { act().setSelf(id); close(); };

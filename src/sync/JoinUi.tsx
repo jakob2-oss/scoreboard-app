@@ -1,7 +1,7 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useSyncExternalStore } from 'react';
 import { tr } from '../i18n';
 import type { GameState } from '../game/engine';
-import { useApp } from '../store';
+import { act, useApp } from '../store';
 import { communityEnabled } from './config';
 import { seatIdOf } from './map';
 import { Qr } from './Qr';
@@ -14,15 +14,23 @@ export function JoinItem({ g }: { g: GameState }) {
   return <Join g={g} />;
 }
 
+// Das Blatt liegt nicht im Spielmenü, sondern ersetzt es (JoinHost auf dem Spielbildschirm)
+let openFor: string | null = null; const subs = new Set<() => void>();
+const setOpen = (v: string | null) => { openFor = v; subs.forEach(f => f()); };
+const useOpen = () => useSyncExternalStore(f => { subs.add(f); return () => subs.delete(f); }, () => openFor);
+const localSeats = (g: GameState) => g.players.filter(p => !p.self && !p.linkedUserId && g.game.seats.some(s => s.playerId === p.id));
+
 function Join({ g }: { g: GameState }) {
   const c = useCommunity();
-  const [open, setOpen] = useState(false);
-  const local = g.players.filter(p => !p.self && !p.linkedUserId && g.game.seats.some(s => s.playerId === p.id));
-  if (!c.userId || !local.length) return null;
-  return <>
-    <button id="open-join" onClick={() => setOpen(true)}>{tr('Mitspielen', 'Join in')}</button>
-    {open && <JoinSheet g={g} me={c.userId} local={local} close={() => setOpen(false)} />}
-  </>;
+  if (!c.userId || !localSeats(g).length) return null;
+  return <button id="open-join" onClick={() => { act().closeSheet(); setOpen(c.userId); }}>{tr('Mitspielen', 'Join in')}</button>;
+}
+
+export function JoinHost() {
+  const me = useOpen();
+  const { game } = useApp();
+  if (!me || !game || !localSeats(game).length) return null;
+  return <JoinSheet g={game} me={me} local={localSeats(game)} close={() => setOpen(null)} />;
 }
 
 function JoinSheet({ g, me, local, close }: { g: GameState; me: string; local: GameState['players']; close: () => void }) {
