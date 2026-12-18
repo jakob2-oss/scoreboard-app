@@ -2,6 +2,8 @@ import { tr } from '../i18n';
 import { useRef, useState } from 'react';
 import { act, canTeam, useApp } from '../store';
 
+/** Ab so vielen Spielern ist eine Gruppe anfangs zugeklappt */
+const FOLD_AT = 8;
 const TEAM_COLORS = ['#97c4e3', '#f3a98f', '#86cbb8', '#f2cf86', '#bba8e6', '#eda7bf'];
 import { IconBack } from './icons';
 
@@ -31,6 +33,7 @@ export function useReorder(count: number, move: (from: number, to: number) => vo
 export function PlayerSelect() {
   const { template, players, selected, teamMode, teamOf, teamCount } = useApp();
   const [name, setName] = useState('');
+  const [folds, setFolds] = useState<Record<string, boolean>>({});
   const chosen = selected.map(id => players.find(p => p.id === id)).filter(p => !!p);
   const dnd = useReorder(chosen.length);
   if (!template) return null;
@@ -95,16 +98,25 @@ export function PlayerSelect() {
             const groups = friends.length
               ? [{ id: 'pick-friends', t: tr('Freunde', 'Friends'), l: friends }, { id: 'pick-local', t: tr('Lokal', 'Local'), l: rest }]
               : [{ id: 'pick-all', t: tr('Spieler', 'Players'), l: rest }];
-            return groups.filter(g => g.l.length).map(g => (
-              <div className="group" key={g.id} id={g.id}>
-                <div className="eyebrow">{g.t}</div>
-                <div className="chips">
-                  {g.l.map(p => (
-                    <button key={p.id} className="chip" aria-pressed={selected.includes(p.id)} onClick={() => act().toggleSelect(p.id)}>{p.name}</button>
-                  ))}
+            // Viele Spieler: Gruppe aufklappbar, zugeklappt bleiben die Gewählten sichtbar
+            return groups.filter(g => g.l.length).map(g => {
+              const isOpen = folds[g.id] ?? g.l.length <= FOLD_AT;
+              const shown = isOpen ? g.l : g.l.filter(p => selected.includes(p.id));
+              const on = g.l.filter(p => selected.includes(p.id)).length;
+              return (
+                <div className={'group grp' + (isOpen ? ' open' : '')} key={g.id} id={g.id}>
+                  <button className="grp-head" id={g.id + '-head'} aria-expanded={isOpen} onClick={() => setFolds({ ...folds, [g.id]: !isOpen })}>
+                    <span className="eyebrow">{g.t}</span><span className="grp-count">{on ? tr(`${on} von ${g.l.length}`, `${on} of ${g.l.length}`) : g.l.length}</span>
+                    <svg className="grp-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10l5 5 5-5" /></svg>
+                  </button>
+                  {shown.length > 0 && <div className="chips">
+                    {shown.map(p => (
+                      <button key={p.id} className="chip" aria-pressed={selected.includes(p.id)} onClick={() => act().toggleSelect(p.id)}>{p.name}</button>
+                    ))}
+                  </div>}
                 </div>
-              </div>
-            ));
+              );
+            });
           })()}
           <form className="add-row" onSubmit={submit}>
             <input id="add-name" value={name} onChange={e => setName(e.target.value)} placeholder={tr('Neuer Spieler', 'New player')} autoComplete="off" maxLength={18} aria-label={tr('Neuer Spielername', 'New player name')} />

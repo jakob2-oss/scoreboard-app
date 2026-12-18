@@ -782,3 +782,12 @@ Im Einstellungsblatt nur Hell und Dunkel. Ohne eigene Wahl folgt die App weiter 
   den falschen Spieler (Partie fehlte im Verlauf). Einträge ziehen bei einer neuen Zuordnung mit.
 - Lokale Spieler gibt es auf jedem Gerät für sich. Wer sie ändert (Name, Farbe, Foto), ändert sie nur auf seinem Gerät.
   In gemeinsamen Partien reist nur der Name des Platzes mit.
+
+## 18.12.2026 nachts: Gleiche Titelseiten, Update-Hinweis, aufklappbare Spielerauswahl
+- Titelseiten wählen ihre Fassung aus dem Tag und den Namen, nicht mehr aus der Zahl der Abende auf dem Gerät und den Spieler-IDs.
+  „Premiere“ heißt jetzt: niemand vom Tisch hat vorher gespielt. So liest sich ein gemeinsamer Abend auf beiden Geräten gleich,
+  solange beide dieselben Partien des Abends haben und dieselbe Frech-Stufe eingestellt ist.
+- iPhone-App fragt höchstens alle 12 Stunden den App Store nach der Version (nativ, wegen CORS). Ist sie neuer: kleiner Punkt am
+  Zahnrad und „Update auf …“ neben der Versionsnummer, verlinkt in den App Store. Die Web-Version aktualisiert sich selbst.
+- Spielerauswahl: Gruppen „Freunde“ und „Lokal“ lassen sich aufklappen. Ab 9 Spielern in einer Gruppe ist sie anfangs zu,
+  die Gewählten bleiben sichtbar, die Zahl zeigt „2 von 12“.

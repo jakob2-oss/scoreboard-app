@@ -1416,3 +1416,8 @@ body.has-friends .av.big[data-l]::before, body.has-friends .av.huge[data-l]::bef
 .series-lead .lead-row { font-size: 17px; }
 .series-lead .menu-list .lead-act { width: auto; padding: 0; border: 0; background: none; color: var(--primary); font-weight: 500; }
 .series-lead .lead-pick { padding-left: 32px; }
+
+/* Neue Version im App Store: kleiner Punkt am Zahnrad, Hinweis neben der Versionsnummer */
+#open-settings { position: relative; }
+.upd-dot { position: absolute; top: 7px; right: 7px; width: 9px; height: 9px; border-radius: 50%; background: var(--i-coral, #ef7a5c); box-shadow: 0 0 0 2px var(--surface); }
+#store-update { color: var(--primary); font-weight: 500; text-decoration: none; margin-left: 6px; }
