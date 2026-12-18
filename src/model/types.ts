@@ -137,6 +137,9 @@ export interface Game extends Base {
   matchId?: string | null;
   place?: string | null;
   groupId?: string | null;
+  /** Gemeinsame Partie: Platz-ID auf dem Server je Spieler, wenn sie nicht aus dessen ID folgt
+   *  (empfangen oder nach dem Zusammenführen doppelter Spieler) */
+  seatIds?: Record<string, string> | null;
 }
 
 /** Kategorie eines Zettels (z. B. Kniffel): oben zählt für den Bonus */

@@ -4,6 +4,7 @@ import { communityEnabled } from './config';
 import { communitySnap, isDemo, setSnap, useCommunity } from './useCommunity';
 import { isNativeIos } from './nativeApple';
 import { isNetError } from './offline';
+import { backupOn, setBackupOn } from './backup';
 import { useApp } from '../store';
 import { WhoAmI } from '../ui/People';
 
@@ -71,6 +72,17 @@ export function AccountSection() {
       setSt({ ...st, share: !share }); setSnap({ ...communitySnap(), share: !share }); setMsg(NO_NET());
     }
   };
+  const [backup, setBackup] = useState(backupOn);
+  const toggleBackup = async (on: boolean) => {
+    setMsg(null); setBackup(on); setBackupOn(on);
+    if (isDemo() || !st.userId) return;
+    try {
+      if (on) { location.reload(); return; } // Abgleich startet beim Laden
+      const [{ dropBackup }, { createOutbox }] = await Promise.all([import('./backup'), import('./outbox')]);
+      const db = createOutbox().db;
+      await dropBackup(await client(), st.userId, { get: async k => (await db.meta.get(k))?.value, set: async (k, v) => { await db.meta.put({ key: k, value: v }); } });
+    } catch { setBackup(!on); setBackupOn(!on); setMsg(NO_NET()); }
+  };
   const signOut = async () => { if (!isDemo()) await (await client()).auth.signOut(); setSt({ userId: null, share: true }); };
   const remove = async () => {
     setBusy(true);
@@ -110,6 +122,10 @@ export function AccountSection() {
             <label className="switch-row">
               <input type="checkbox" id="share-stats" checked={st.share} onChange={e => setShare(e.target.checked)} />
               <span className="t"><b>{tr('Statistik für Freunde zeigen', 'Show stats to friends')}</b></span>
+            </label>
+            <label className="switch-row">
+              <input type="checkbox" id="account-backup" checked={backup} onChange={e => toggleBackup(e.target.checked)} />
+              <span className="t"><b>{tr('Alles mit meinem Konto sichern', 'Back up everything to my account')}</b></span>
             </label>
             <div className="menu-list">
               <button className="row" id="sign-out" onClick={signOut}><span className="t"><b>{tr('Abmelden', 'Sign out')}</b></span></button>

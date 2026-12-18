@@ -791,3 +791,17 @@ Im Einstellungsblatt nur Hell und Dunkel. Ohne eigene Wahl folgt die App weiter 
   Zahnrad und „Update auf …“ neben der Versionsnummer, verlinkt in den App Store. Die Web-Version aktualisiert sich selbst.
 - Spielerauswahl: Gruppen „Freunde“ und „Lokal“ lassen sich aufklappen. Ab 9 Spielern in einer Gruppe ist sie anfangs zu,
   die Gewählten bleiben sichtbar, die Zahl zeigt „2 von 12“.
+
+## 18.12.2026 nachts: Kontosicherung zwischen eigenen Geräten
+- Jakobs Wunsch: lokale Daten sollen auf allen eigenen iPhones gleich sein. Schalter „Alles mit meinem Konto sichern“, ab Werk an, gilt je Gerät.
+- Server: eine Tabelle `user_backup` (Konto, Tabelle, Schlüssel, Datensatz als JSON) statt eigener Tabellen je Art. Nur das Konto selbst
+  liest und schreibt (RLS). Ein älterer Stand vom Gerät überschreibt keinen neueren (Trigger), Serverzeit für den Merker beim Abholen.
+- Ablauf in `useLive`: erst Sicherung holen, dann Freunde als Spieler anlegen und gemeinsame Partien holen, damit nichts doppelt entsteht.
+  Danach alle 15 Sekunden und sofort bei Änderungen (Realtime) holen und senden. Hat sich etwas geändert, lädt der Store neu (`reloadFromDb`).
+- Doppelte Spieler von zwei Geräten: gleiche Person heißt „ich“, gleiches Konto oder (lokal) gleicher Name. Der ältere bleibt, der andere ist gelöscht
+  mit `mergedIntoId`, Verweise in Partien, Eingaben, Ergebnissen, Serien und Strichlisten werden umgeschrieben. Jedes Gerät macht das selbst
+  und kommt zum selben Ergebnis, umgeschriebene Partien behalten ihr Datum (kein erneutes Senden).
+- Gemeinsame Partien merken sich die Platz-ID auf dem Server (`seatIds`), sonst entstünden nach dem Zusammenführen oder beim Übernehmen
+  einer empfangenen Partie neue Plätze.
+- Original-Fotos fallen weg, wenn ein Datensatz sonst zu groß wäre (über 900 000 Zeichen); der Ausschnitt bleibt.
+- Ausschalten löscht die Sicherung sofort vom Server; Einschalten lädt neu und sendet alles.

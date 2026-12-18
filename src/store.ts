@@ -1527,6 +1527,23 @@ export function createStore(repo: Repo, clock: Clock = realClock, prefs: Prefs =
       return open.length;
     },
     /** Community: Serie vom Server übernehmen (src/sync/seriesSync.ts), samt neu angelegter Spieler */
+    /** Kontosicherung (src/sync/backup.ts): Stand eines anderen Geräts ist in der Datenbank, alles neu laden.
+     *  Die offene Partie bleibt offen, außer sie wurde inzwischen beendet. */
+    async reloadFromDb() {
+      // Fertige Partien ohne Endergebnis (ein anderes Gerät war noch nicht so weit) hier abrechnen
+      await actions.settleRemote().catch(() => 0);
+      const [players, running, templates, hist, events, goneKeys, formerPlayers, tallies] = await Promise.all([
+        repo.loadPlayers(), repo.loadRunningGames(), repo.loadTemplates(), repo.loadHistory(), repo.loadEvents(),
+        repo.loadDeletedTemplateKeys(), repo.loadDeletedPlayers(), repo.loadTallies?.() ?? Promise.resolve([])]);
+      const history = named(hist, templates);
+      const open = state.game?.game.id;
+      const g = open ? running.find(x => x.game.id === open) ?? null : null;
+      const done = !!open && !g && history.some(h => h.id === open);
+      set({ players, templates, history, events, goneKeys, formerPlayers, tallies,
+        game: open && !done ? g ?? state.game : null,
+        parked: running.filter(x => x.game.id !== open),
+        ...(done ? { screen: 'home' as const, undo: [], sheet: null, edit: null, bidBar: null } : {}) });
+    },
     applySharedEvent(e: GameEvent, created: Player[]) {
       const known = state.events.some(x => x.id === e.id);
       set({ players: created.length ? [...state.players, ...created] : state.players,

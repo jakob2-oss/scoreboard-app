@@ -4,10 +4,22 @@ import { act, appState, useApp } from '../store';
 import { communityEnabled } from './config';
 import { DEMO_FRIENDS, isDemo, loadCommunity } from './useCommunity';
 import { onReconnect } from './offline';
+import type { Outbox } from './outbox';
 
 let liveMe: string | null = null; const subs = new Set<() => void>();
 const setLiveMe = (v: string | null) => { liveMe = v; subs.forEach(f => f()); };
 export const useLiveMe = () => useSyncExternalStore(f => { subs.add(f); return () => subs.delete(f); }, () => liveMe);
+
+/** Ein Durchgang der Kontosicherung (src/sync/backup.ts); hat sich auf dem Gerät etwas geändert, lädt der Store neu */
+async function backupRunner(c: Parameters<typeof import('./backup').syncBackup>[0], uid: string, outbox: Outbox) {
+  const [{ syncBackup, backupOn }, { PzDb }] = await Promise.all([import('./backup'), import('../db')]);
+  const db = new PzDb();
+  const meta = { get: async (k: string) => (await outbox.db.meta.get(k))?.value, set: async (k: string, v: string) => { await outbox.db.meta.put({ key: k, value: v }); } };
+  return async () => {
+    if (!backupOn()) return;
+    if (await syncBackup(c, db, uid, meta)) await act().reloadFromDb();
+  };
+}
 
 /** Immer eingehängt (App.tsx), zeigt nichts. */
 export function LiveSync() { useLive(); useFriendMark(); return null; }
@@ -37,13 +49,16 @@ export function useLive() {
       const c = await getClient(); const api = accountApi(c);
       const uid = await api.userId(); if (!alive || !uid) return;
       setMe(uid); setLiveMe(uid);
+      const outbox = createOutbox();
+      // Kontosicherung zuerst: Spieler vom anderen Gerät sind dann schon da und entstehen nicht doppelt
+      const backup = await backupRunner(c, uid, outbox);
+      await backup().catch(() => undefined);
       await api.ensureProfile(appState().players.find(p => p.self)?.name ?? null).catch(() => undefined);
       await act().ensureFriendPlayers(await api.friends().catch(() => []));
       // Freunde samt Profilbild in den gemeinsamen Stand, auch wenn noch keine Freundesseite offen war
       void loadCommunity();
       // Fertige Partien, die schon früher ohne Endergebnis angekommen sind
       await act().settleRemote().catch(() => 0);
-      const outbox = createOutbox();
       let again = false;
       const pull = async (): Promise<void> => {
         // Läuft schon ein Abholen: danach gleich noch einmal, sonst ginge eine Änderung vom Server verloren
@@ -53,6 +68,7 @@ export function useLive() {
           // Erst alles senden, was offline liegen geblieben ist, dann holen
           const { pushNow } = await import('./share');
           await pushNow(outbox).catch(() => undefined);
+          await backup().catch(() => undefined);
           const { pullSeries } = await import('./seriesSync');
           const st = appState();
           const { toUuid } = await import('./map');
@@ -75,6 +91,7 @@ export function useLive() {
         .on('postgres_changes', { event: '*', schema: 'public', table: 'entries' }, () => { void pull(); })
         .on('postgres_changes', { event: '*', schema: 'public', table: 'games' }, () => { void pull(); })
         .on('postgres_changes', { event: '*', schema: 'public', table: 'series' }, () => { void pull(); })
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'user_backup', filter: `user_id=eq.${uid}` }, () => { void pull(); })
         .subscribe();
       off = () => { void c.removeChannel(ch); offReconnect(); };
     })().catch(() => undefined);

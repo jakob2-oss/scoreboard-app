@@ -10,6 +10,10 @@ Wird am Ende jeder Arbeitseinheit aktualisiert. Stand: 18.12.2026 (Version 1.0.0
   **Offen bei Jakob:** Secret `APPLE_PRIVATE_KEY` (Inhalt der .p8-Datei) in Supabase unter Edge Functions, Secrets eintragen.
   Verantwortlichen (Name und Kontakt) in die Datenschutzseite. App-Datenschutz in App Store Connect ändern.
   Erledigt: Apple-Schlüssel in Supabase (geprüft), TestFlight-Build 1.1.0 vom `main` erfolgreich (18.12.).
+- **Kontosicherung (18.12. nachts):** Schalter „Alles mit meinem Konto sichern“ in den Kontoeinstellungen, ab Werk an.
+  Alle Daten des Geräts gehen in `public.user_backup` (Migration 011, auf dem Server), jedes iPhone mit demselben Konto hat denselben Stand.
+  Doppelte Spieler (ich, Freund mit Konto, lokaler Spieler mit gleichem Namen) werden zusammengeführt, der ältere bleibt.
+  Ausschalten löscht die Sicherung vom Server. Code in `src/sync/backup.ts`, mit zwei Geräten geprüft. Datenschutzseiten angepasst.
 - **Nachts (18.12.):** gleiche Titelseiten auf beiden Geräten, Update-Hinweis in der iPhone-App, aufklappbare Spielerauswahl.
 - **Freundesseite und sofortiges Beenden (18.12. spät):** Freundesseite ist das Spielerprofil mit Statistik vom Server und „Vergleich“ mit mir,
   Spieler-Tab als eine Liste mit Handy-Zeichen für lokale Spieler. Beenden geht sofort an alle (vorher nie), Sofort-Änderungen

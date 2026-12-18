@@ -72,7 +72,7 @@ turnier,turnierplan,liga,kartenspiel,würfel,wizard,kniffel,schafkopf,doppelkopf
 - Datenerhebung: **Ja**. Tracking: **Nein**. Alle Typen „mit der Identität verknüpft“, Zweck jeweils nur **App-Funktionalität**.
 - **Kontaktinformationen:** Name, E-Mail-Adresse (Apple gibt sie teils als Weiterleitung heraus)
 - **Identifikatoren:** Benutzer-ID
-- **Nutzerinhalte:** Spielinhalte (Partien, Punkte, Serien), Fotos oder Videos (kleines Profilbild, falls gewählt)
+- **Nutzerinhalte:** Spielinhalte (Partien, Punkte, Serien), Fotos oder Videos (kleines Profilbild, falls gewählt, und Fotos von Spielern, Serien und eigenen Spielen in der Kontosicherung)
 - **Andere Daten:** keine. Keine Nutzungsdaten, keine Diagnose, kein Standort.
 
 **Hinweise für die Prüfung (1.1):** „Sign in with Apple is optional (Settings, Account). All features work offline without an
