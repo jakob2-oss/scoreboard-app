@@ -7,7 +7,8 @@ let client: Promise<SupabaseClient> | undefined;
 export function getClient(): Promise<SupabaseClient> {
   client ??= import('@supabase/supabase-js').then(({ createClient }) =>
     createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
-      auth: { persistSession: true, autoRefreshToken: true, storageKey: 'oinano.auth' }
+      // PKCE: Apple und Google schicken ?code= zurück, die #/-Adressen der App bleiben unberührt
+      auth: { persistSession: true, autoRefreshToken: true, storageKey: 'oinano.auth', flowType: 'pkce', detectSessionInUrl: true }
     }));
   return client;
 }

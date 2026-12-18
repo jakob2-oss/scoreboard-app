@@ -80,11 +80,30 @@ Zugriffsregeln (RLS) auf allen Tabellen, ohne Anmeldung kein Zugriff. Live (Real
 Zugang für Claude: Management-API-Token als Network-Secret der Cloud-Umgebung „scoreboard-app“ (läuft nach 30 Tagen ab).
 Keine Schlüssel im Repo.
 
+## Anmeldung eingerichtet (Stand 18.12.2026)
+**Apple** ist in Supabase eingerichtet:
+- Services-ID `de.oinano.web`, Client IDs `de.oinano.web,de.oinano.app`, Team ID `9ADQ4TS5BQ`, Key ID `RB9CPXD6RY`.
+- Site URL `https://jakob2-oss.github.io/scoreboard-app/`, Redirect URLs dazu mit `/**` und `http://localhost:4173/scoreboard-app/**`.
+- „Allow users without an email“ ist an.
+- **Der Secret Key gilt bis 19.06.2027.** Apple lässt höchstens 6 Monate zu. Vorher in Supabase
+  (Authentication, Sign In / Providers, Apple) einen neuen Secret Key aus dem Schlüssel `RB9CPXD6RY` erzeugen und eintragen.
+  Sonst schlägt ab dem 19.06.2027 jede Anmeldung mit Apple fehl.
+
+Geprüft am 18.12. im Container: Supabase leitet mit `de.oinano.web` und der Rückadresse `…supabase.co/auth/v1/callback`
+zu Apple weiter. Die App nutzt PKCE (`?code=` statt Daten im `#`), damit die `#/`-Adressen der App unberührt bleiben,
+und legt nach der ersten Anmeldung das Profil an (Name aus „Das bin ich“, sonst von Apple, sonst „Ich“).
+Die Anmeldeseite von Apple selbst ist aus dem Container nicht erreichbar, den letzten Schritt prüft Jakob am iPhone.
+
+Zum Testen in der Web-Version: `https://jakob2-oss.github.io/scoreboard-app/?community=1` schaltet die Community auf
+dem Gerät ein, `?community=0` wieder aus, `?community=demo` zeigt die Vorschau ohne Server.
+
+**Offen:** Google (Google Cloud Console, danach in Supabase), Anmeldung in der iPhone-App: Apple nativ per
+`signInWithIdToken` mit `de.oinano.app` (dafür ist die zweite Client ID schon eingetragen), Google und Einladungslinks über `oinano://`.
+
 ## Folgen für die Veröffentlichung
 - Datenschutzseite und App-Store-Angabe neu („Keine Daten erhoben“ fällt weg: Name, Partien, Kennzahlen).
 - Konto löschen in der App, Testzugang für Apples Prüfung.
-- Einrichtung offen: „Sign in with Apple“ bei der App-ID `de.oinano.app`, Google Cloud Console (Anmelde-IDs für iOS und Web),
-  beide als Anmeldeweg in Supabase.
+- Einrichtung offen: Google Cloud Console (Anmelde-IDs für iOS und Web) und Google als Anmeldeweg in Supabase.
 
 ## Reihenfolge
 1. Anmelden, Freunde, Spieler-Tab, Übertragen, Freundesprofil
@@ -149,4 +168,4 @@ nur minimal anfassen, vor jedem Schritt `git fetch origin main` und mergen.
   (`syncMembers`), ein eigener Knopf ist unnötig. Löscht die Leitung die Serie, verschwindet sie vom Server,
   die Mitglieder behalten ihre Kopie auf dem Gerät
 
-Offen bei Jakob: zweites Supabase-Projekt „Oinano Test“ für Klicktests, Apple- und Google-Login.
+Offen bei Jakob: zweites Supabase-Projekt „Oinano Test“ für Klicktests, Google-Login. Apple ist eingerichtet (Secret Key bis 19.06.2027).

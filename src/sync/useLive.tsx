@@ -36,6 +36,7 @@ export function useLive() {
       const c = await getClient(); const api = accountApi(c);
       const uid = await api.userId(); if (!alive || !uid) return;
       setMe(uid); setLiveMe(uid);
+      await api.ensureProfile(appState().players.find(p => p.self)?.name ?? null).catch(() => undefined);
       act().ensureFriendPlayers(await api.friends().catch(() => []));
       const outbox = createOutbox();
       const pull = async () => {

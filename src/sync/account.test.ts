@@ -15,3 +15,17 @@ describe('Einladungscodes', () => {
     expect(tokenFromLink('https://example.org/#/einladung/kurz')).toBeNull();
   });
 });
+
+describe('Community per Adresse einschalten', () => {
+  it('setzt den Schalter und entfernt den Zusatz aus der Adresse', async () => {
+    const { communityFromUrl } = await import('./config');
+    const m = new Map<string, string>();
+    const store = { setItem: (k: string, v: string) => m.set(k, v), removeItem: (k: string) => m.delete(k) } as unknown as Storage;
+    let url = '';
+    communityFromUrl({ search: '?community=1', href: 'https://x.de/scoreboard-app/?community=1#/spieler' }, store, u => { url = u; });
+    expect(m.get('oinano.community')).toBe('1');
+    expect(url).toBe('https://x.de/scoreboard-app/#/spieler');
+    communityFromUrl({ search: '?community=0', href: 'https://x.de/?community=0' }, store, () => {});
+    expect(m.has('oinano.community')).toBe(false);
+  });
+});

@@ -29,6 +29,15 @@ export function accountApi(c: SupabaseClient) {
     },
     async signOut() { await c.auth.signOut(); },
     async userId(): Promise<string | null> { return (await c.auth.getUser()).data.user?.id ?? null; },
+    /** Nach der ersten Anmeldung: Profil anlegen, falls es fehlt. Name aus „Das bin ich“, sonst von Apple oder Google. */
+    async ensureProfile(fallbackName: string | null): Promise<void> {
+      const u = (await c.auth.getUser()).data.user; if (!u) return;
+      const has = check(await c.from('profiles').select('id').eq('id', u.id).maybeSingle());
+      if (has) return;
+      const meta = (u.user_metadata ?? {}) as { full_name?: string; name?: string };
+      const name = (fallbackName || meta.full_name || meta.name || '').trim().slice(0, 40) || 'Ich';
+      check(await c.from('profiles').insert({ id: u.id, name }));
+    },
     async saveProfile(p: { id: string; name: string; color: string | null; share_stats?: boolean }) {
       check(await c.from('profiles').upsert(p));
     },
