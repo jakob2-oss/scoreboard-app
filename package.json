@@ -15,6 +15,7 @@
     "e2e:games": "node e2e/games.e2e.cjs"
   },
   "dependencies": {
+    "@capacitor/app": "8.1.2",
     "@capacitor/core": "8.6.0",
     "@capacitor/filesystem": "8.1.5",
     "@capacitor/haptics": "8.0.2",

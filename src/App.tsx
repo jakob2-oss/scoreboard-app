@@ -17,6 +17,8 @@ import { Backdrop } from './ui/Backdrop';
 import { Events } from './ui/Events';
 import { FrontView } from './ui/FrontPage';
 import { setupBackNav } from './lib/backnav';
+import { onOpenFile } from './lib/native';
+import { Incoming } from './ui/Incoming';
 
 export default function App() {
   const s = useApp();
@@ -26,6 +28,8 @@ export default function App() {
     navigator.storage?.persist?.().catch(() => undefined);
   }, []);
   useEffect(() => setupBackNav(), []);
+  // iPhone-App: eine geöffnete .oinano-Datei (WhatsApp, AirDrop, Mail) landet in der Vorschau
+  useEffect(() => (s.ready ? onOpenFile(text => act().importData(text)) : undefined), [s.ready]);
   registerLooks(s.templates); registerFormer(s.formerPlayers);
   if (!s.ready) return <div className="screen" />;
   // Formen im Hintergrund passend zum Spiel (Kopien eigener Spiele nutzen das Original)
@@ -49,6 +53,7 @@ export default function App() {
       {s.screen === 'gamepage' && <GameInfo />}
       {s.screen === 'players' && <PlayerSelect />}
       {s.screen === 'game' && s.game && <GameScreen />}
+      {s.incoming && <Incoming key={s.incoming.packet.sentAt + s.incoming.plan.title} />}
       <Toast />
     </>
   );

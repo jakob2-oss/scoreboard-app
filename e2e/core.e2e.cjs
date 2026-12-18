@@ -769,6 +769,9 @@ const check = (name, ok, detail = '') => { console.log((ok ? '✓ ' : '✗ ') + 
   check('Serie: unter der Mindestzahl ausgegraut ohne Platz', (await text('#min-games')) === String(nGames + 1) && (await p.locator('.ser-table .prow.short').count()) === (await p.locator('.ser-table .prow').count()) && (await text('.ser-table .prow .place >> nth=0')) === '');
   await shot('41e-series-settings');
   await p.mouse.click(195, 40); await p.waitForTimeout(300); await p.evaluate(() => document.querySelector('.ser-table').scrollIntoView({ block: 'center' })); await shot('41f-series-short');
+  const [serFile] = await Promise.all([p.waitForEvent('download'), p.click('#series-send')]);
+  const serPk = JSON.parse(require('fs').readFileSync(await serFile.path(), 'utf8'));
+  check('Serie senden mit allen Partien', serPk.eventId && serPk.tables.events.length === 1 && serPk.tables.games.length >= nGames && !serPk.tables.events[0].bannerPhoto, `${serPk.tables.games.length} ${nGames}`);
   await p.click('#series-settings-open'); await p.waitForTimeout(250);
   for (let k = 0; k <= nGames; k++) await p.click('[aria-label="Mindestens Partien weniger"]');
   await p.click('[aria-label="Beste Partien mehr"]'); await p.waitForTimeout(100);
@@ -998,6 +1001,34 @@ const check = (name, ok, detail = '') => { console.log((ok ? '✓ ' : '✗ ') + 
   check('falsche Datei wird abgelehnt', (await text('.toast')) === 'Diese Datei ist keine Sicherung');
   await shot('48-people-backup');
   await p.click('.scrim', { position: { x: 20, y: 20 } }); await p.waitForTimeout(200);
+  {
+  // Partie senden und auf einem anderen Gerät empfangen (simuliert: neue IDs, eine neue Person)
+  await p.click('#tab-history'); await p.click('.hist-row >> nth=0'); await p.waitForTimeout(200);
+  const [sent] = await Promise.all([p.waitForEvent('download'), p.click('#hist-send')]);
+  const pk = JSON.parse(require('fs').readFileSync(await sent.path(), 'utf8'));
+  check('Partie senden als Datei', sent.suggestedFilename().endsWith('.oinano') && pk.app === 'oinano' && pk.tables.games.length === 1 && !pk.tables.players.some(x => x.photo), sent.suggestedFilename());
+  await p.mouse.click(30, 40); await p.waitForTimeout(150);
+  const other = JSON.parse(JSON.stringify(pk).replace(new RegExp(pk.tables.games[0].id, 'g'), 'fremd-partie-1'));
+  const first = other.tables.players[0], oldId = first.id, nameFirst = first.name;
+  const swap = JSON.parse(JSON.stringify(other).split(`"${oldId}"`).join('"fremd-spieler-1"'));
+  const last = swap.tables.players[swap.tables.players.length - 1], lastId = last.id;
+  const fresh = JSON.parse(JSON.stringify(swap).split(`"${lastId}"`).join('"fremd-dora"'));
+  fresh.tables.players.find(x => x.id === 'fremd-dora').name = 'Zora';
+  const buf = Buffer.from(JSON.stringify(fresh));
+  await p.goto(URL); await p.waitForSelector('.wordmark'); await p.click('#open-settings'); await p.waitForTimeout(200);
+  await p.setInputFiles('#backup-file', { name: 'x.oinano', mimeType: 'application/json', buffer: buf }); await p.waitForTimeout(400);
+  const pick = async nm => p.locator(`#incoming select[aria-label="${nm}"]`).inputValue();
+  check('Empfangen: Vorschau mit Titel und neuer Partie', await p.isVisible('#incoming') && (await raw('#in-title')) === pk.title && (await raw('#in-what')) === '1 neue Partie', await raw('#in-what'));
+  check('Empfangen: gleicher Name vorgewählt, Unbekannte neu', (await pick(nameFirst)) !== '' && (await pick('Zora')) === '', `${await pick(nameFirst)} ${await pick('Zora')}`);
+  await shot('48b-incoming');
+  await p.click('#in-take'); await p.waitForTimeout(500);
+  check('Empfangen: übernommen', (await text('.toast')) === '1 Partie übernommen' && !(await p.isVisible('#incoming')), await text('.toast'));
+  await p.goto(URL); await p.waitForSelector('.wordmark'); await p.click('#open-settings'); await p.waitForTimeout(200);
+  await p.setInputFiles('#backup-file', { name: 'x.oinano', mimeType: 'application/json', buffer: buf }); await p.waitForTimeout(400);
+  check('Nachschicken: nichts doppelt, Zuordnung gemerkt', (await raw('#in-what')) === 'Nichts Neues dabei' && (await pick('Zora')) !== '' && (await pick(nameFirst)) !== '', await raw('#in-what'));
+  await p.click('#in-drop'); await p.waitForTimeout(200);
+  await p.click('.scrim', { position: { x: 20, y: 20 } }); await p.waitForTimeout(200);
+  }
   await p.click('#tab-people'); await p.waitForTimeout(150);
   check('Spieler-Reiter ohne Sprache und Sicherung', !(await p.isVisible('#lang-seg')) && !(await p.isVisible('#backup-save')));
   check('Dein Profil: noch niemand', (await text('#me-card')).includes('Noch niemand ausgewählt'));

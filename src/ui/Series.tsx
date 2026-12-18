@@ -16,7 +16,8 @@ import { AWARD_ART } from './awardArt';
 import { bracketAwards, playedInApp } from '../game/bracket';
 import { Avatar } from './Avatar';
 import { GameIcon } from './GamePage';
-import { Crown, IconBack, IconGear } from './icons';
+import { Crown, IconBack, IconGear, IconShare } from './icons';
+import { sendPacket } from './send';
 import { dateShort, fmtPerf, iconFor, nameList, playerOf, spanOf } from './lookup';
 
 const dec = (n: number) => n.toLocaleString(LOCALE, { maximumFractionDigits: 1 });
@@ -111,6 +112,7 @@ export function Series() {
             ? <div className="ser-banner ser-banner-champ" id="series-champ-top" dangerouslySetInnerHTML={{ __html: seriesChampScene(crowned) }} />
             : <button className="ser-banner" id="banner-edit" aria-label={tr('Banner ändern', 'Change banner')} onClick={() => setSettings(true)} dangerouslySetInnerHTML={{ __html: bannerHtml(ev) }} />}
           <button className="tpl-back" onClick={() => a.goBack(a.closeSeries)} aria-label={tr('Zurück', 'Back')}><IconBack /></button>
+          <button className="tpl-fav ser-gear ser-send" id="series-send" onClick={() => sendPacket({ eventId: ev.id })} aria-label={tr('Serie senden', 'Send series')}><IconShare /></button>
           <button className="tpl-fav ser-gear" id="series-settings-open" onClick={() => setSettings(true)} aria-label={tr('Einstellungen', 'Settings')}><IconGear /></button>
         </div>
         <div className="gutter pf-body">
