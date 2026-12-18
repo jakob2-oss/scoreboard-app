@@ -56,9 +56,22 @@ export function AccountSection() {
   const remove = async () => {
     setBusy(true);
     try {
-      if (!isDemo()) { const { accountApi } = await import('./account'); await accountApi(await client()).deleteAccount(); }
+      if (!isDemo()) {
+        const { accountApi } = await import('./account');
+        const api = accountApi(await client());
+        let code: string | undefined;
+        if (isNativeIos() && await api.isApple()) {
+          // Apple verlangt den Widerruf der Anmeldung; dafür einmal bestätigen lassen
+          const { appleCodeForDelete } = await import('./nativeApple');
+          const got = await appleCodeForDelete();
+          if (got === null) return;
+          code = got || undefined;
+        }
+        await api.deleteAccount(code);
+      }
       setSt({ userId: null, share: true }); setDel(false);
-    } finally { setBusy(false); }
+    } catch { setMsg(tr('Löschen fehlgeschlagen', 'Deletion failed')); }
+    finally { setBusy(false); }
   };
   return (
     <div className="group" id="account">
@@ -88,6 +101,7 @@ export function AccountSection() {
                 : <div className="confirm-row"><button className="no" onClick={() => setDel(false)}>{tr('Abbrechen', 'Cancel')}</button>
                     <button className="yes" id="account-delete-yes" disabled={busy} onClick={remove}>{tr('Wirklich löschen', 'Delete for good')}</button></div>}
             </div>
+            {msg && <p className="invite-msg" role="status">{msg}</p>}
           </>}
     </div>
   );

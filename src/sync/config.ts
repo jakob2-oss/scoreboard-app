@@ -15,8 +15,8 @@ export function communityFromUrl(loc: { search: string; href: string } | undefin
 }
 try { communityFromUrl(); } catch { /* kein Browser */ }
 
-/** Community (Konto, Freunde, gemeinsam spielen) ist eingebaut, aber aus, bis sie fertig ist.
- *  An: Build mit VITE_COMMUNITY=1 (TestFlight) oder auf dem Gerät localStorage 'oinano.community' = '1'. */
+/** Community (Konto, Freunde, gemeinsam spielen): seit 1.1 in den echten Builds an (VITE_COMMUNITY=1 in deploy.yml
+ *  und ios.yml). Lokale Builds und Klicktests bleiben ohne; dort schaltet localStorage 'oinano.community' = '1' ein. */
 export function communityEnabled(): boolean {
   if (import.meta.env?.VITE_COMMUNITY === '1') return true;
   try { return globalThis.localStorage?.getItem('oinano.community') === '1'; } catch { return false; }

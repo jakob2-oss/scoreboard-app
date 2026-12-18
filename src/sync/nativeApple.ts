@@ -3,7 +3,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 
 /** Apple-Anmeldung in der iPhone-App: eigenes Plugin (ios/App/App/AppleSignInPlugin.swift) liefert das ID-Token,
  *  Supabase prüft es (Client ID de.oinano.app) samt Nonce. Kein Umweg über Safari, keine oinano://-Adresse nötig. */
-interface AppleSignInPlugin { signIn(o: { nonce: string }): Promise<{ idToken: string; name: string }> }
+interface AppleSignInPlugin { signIn(o: { nonce: string }): Promise<{ idToken: string; name: string; code?: string }> }
 const AppleSignIn = registerPlugin<AppleSignInPlugin>('AppleSignIn');
 
 export const isNativeIos = () => Capacitor.isNativePlatform() && Capacitor.getPlatform() === 'ios';
@@ -24,4 +24,11 @@ export async function signInWithAppleNative(c: SupabaseClient, plugin: AppleSign
   // Den Namen gibt Apple nur beim ersten Mal heraus; er landet im Profil (ensureProfile)
   if (res.name.trim()) await c.auth.updateUser({ data: { full_name: res.name.trim() } }).catch(() => undefined);
   return true;
+}
+
+/** Vor dem Löschen: Apple noch einmal fragen und den Einmal-Code holen, mit dem der Server die Anmeldung widerruft.
+ *  null heißt abgebrochen. */
+export async function appleCodeForDelete(plugin: AppleSignInPlugin = AppleSignIn): Promise<string | null> {
+  try { return (await plugin.signIn({ nonce: newNonce() })).code ?? ''; }
+  catch (e) { if ((e as { code?: string }).code === 'canceled') return null; throw e; }
 }

@@ -715,3 +715,9 @@ Im Einstellungsblatt nur Hell und Dunkel. Ohne eigene Wahl folgt die App weiter 
 - Leere Freundesliste ohne zweiten Hinzufügen-Knopf, das „+“ oben reicht.
 - Mitspielen-Blatt: Überschrift „Mitspielen“, wenn mehrere Plätze zur Wahl stehen, damit der Name nicht doppelt steht.
 - QR-Code in der Palettenfarbe statt Schwarz. Teilen-Text in gesprochenem Deutsch.
+
+## 18.12.2026: Konto und Freunde schon in Version 1.1
+- Jakob hat PR #72 vor dem Hochladen von 1.1 gemergt und will Apple-Login in 1.1. Version zurück auf 1.1.0, Community in den
+  echten Builds an. Lokale Builds und Klicktests bleiben ohne, damit die Tests unverändert laufen.
+- Apple verlangt beim Löschen eines Kontos den Widerruf der Apple-Anmeldung (Richtlinie 5.1.1(v)). Gelöst ohne gespeicherte Tokens:
+  vor dem Löschen einmal bei Apple bestätigen, der Server tauscht den frischen Code und widerruft sofort.

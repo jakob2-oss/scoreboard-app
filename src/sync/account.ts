@@ -41,8 +41,17 @@ export function accountApi(c: SupabaseClient) {
     async saveProfile(p: { id: string; name: string; color: string | null; share_stats?: boolean }) {
       check(await c.from('profiles').upsert(p));
     },
-    /** Konto mit allem Eigenen löschen (Apple-Pflicht), danach abmelden. Lokale Daten bleiben. */
-    async deleteAccount() { check(await c.rpc('delete_account')); await c.auth.signOut(); },
+    /** Konto mit allem Eigenen löschen (Apple-Pflicht), danach abmelden. Lokale Daten bleiben.
+     *  Mit Apple-Code läuft es über die Edge Function delete-account, die zuerst die Anmeldung bei Apple widerruft. */
+    async deleteAccount(appleCode?: string) {
+      if (appleCode) {
+        const { error } = await c.functions.invoke('delete-account', { body: { code: appleCode } });
+        if (error) throw error;
+      } else check(await c.rpc('delete_account'));
+      await c.auth.signOut();
+    },
+    /** Mit Apple angemeldet? Dann muss beim Löschen widerrufen werden. */
+    async isApple() { return (await c.auth.getUser()).data.user?.app_metadata?.provider === 'apple'; },
 
     async createFriendInvite(): Promise<{ token: string; code: string; link: string; expiresAt: string }> {
       const row = check(await c.from('invites').insert({ kind: 'friend' }).select('token, short_code, expires_at').single()) as
