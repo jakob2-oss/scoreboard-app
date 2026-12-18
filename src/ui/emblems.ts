@@ -77,9 +77,10 @@ export const goldEmblem = (key: string) => emblem(key, 'gold');
 
 // ---------------------------------------------------------------- Pech
 
-const GREY: [string, string, string] = ['#a3a0b6', '#d3d1de', '#4a4762'];
+// Dunkle Gewitterwolke mit hellem Zeichen: klar anders als Silber (hell mit dunklem Zeichen)
+const GREY: [string, string, string] = ['#5e5a76', '#77738f', '#e6e3f0'];
 
-/** Pechsträhne: runde graue Wolke mit dem Zeichen des Spiels */
+/** Pechsträhne: runde dunkelgraue Wolke mit dem Zeichen des Spiels */
 function cloud(key: string): string {
   const k = SIGNS[key] ? key : 'star';
   const puff = (f: string, R: number, r: number) => Array.from({ length: 9 }, (_, i) => {

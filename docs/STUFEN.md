@@ -49,7 +49,7 @@ Rundensieg: Rommé mit 0 Punkten, Skyjo mit den wenigsten, Uno mit den meisten P
 
 **Besonders:** Chic „Eiskalt“: im letzten Duell (nur noch zwei im Spiel) rausgeschickt, der andere verliert.
 
-**Pech (zwei Stufen, alle Spiele):** Pechsträhne 3-mal, Unglücksrabe 5-mal in Folge Letzter in diesem Spiel. Bild: Pechsträhne als runde graue Wolke mit dem Spielzeichen, Unglücksrabe als Rabe im Flug von unten (bei allen Spielen gleich).
+**Pech (zwei Stufen, alle Spiele):** Pechsträhne 3-mal, Unglücksrabe 5-mal in Folge Letzter in diesem Spiel. Bild: Pechsträhne als runde dunkelgraue Wolke mit hellem Zeichen mit dem Spielzeichen, Unglücksrabe als Rabe im Flug von unten (bei allen Spielen gleich).
 
 **Zurückgestellt:** Schafkopf und Doppelkopf.
 
