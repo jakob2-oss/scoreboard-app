@@ -25,6 +25,8 @@ export function AccountSection() {
   const [who, setWho] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
   const hasSelf = useApp().players.some(p => p.self);
+  // Vor jedem frühen return: React verlangt immer dieselben Hooks
+  const [backup, setBackup] = useState(backupOn);
   useEffect(() => {
     if (!on) return;
     if (isDemo()) { setSt({ userId: 'demo-ich', share: true }); return; }
@@ -72,7 +74,6 @@ export function AccountSection() {
       setSt({ ...st, share: !share }); setSnap({ ...communitySnap(), share: !share }); setMsg(NO_NET());
     }
   };
-  const [backup, setBackup] = useState(backupOn);
   const toggleBackup = async (on: boolean) => {
     setMsg(null); setBackup(on); setBackupOn(on);
     if (isDemo() || !st.userId) return;
