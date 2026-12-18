@@ -41,7 +41,9 @@ Spielseiten folgen `docs/SPIELSEITEN.md`. App-Icon: Würfel mit einem Auge auf M
 ```bash
 npx tsc -b && npm test && npm run build
 npx vite preview --port 4173 &   # dann:
-npm run e2e                      # Klicktest, muss „Alle Prüfungen bestanden“ melden
+npm run e2e:all                  # Klicktest und alle Spiele gleichzeitig (gut 3½ Minuten),
+                                 # muss „Alle Prüfungen bestanden“ und „Alle Spiele durchgespielt“ melden
+# Vorschau nicht neu bauen oder starten, solange ein Test läuft. Screenshots: SHOTS=<Ordner>
 ```
 Zusätzlich Screenshots der geänderten Ansichten (Hell und Dunkel) ansehen.
 

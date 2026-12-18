@@ -17,6 +17,8 @@ const check = (name, ok, detail = '') => { console.log((ok ? '✓ ' : '✗ ') + 
   // Kacheln der Startseite für die Prüfung aufgeklappt
   await c.addInitScript(() => { try { if (!localStorage.getItem('pz:tiles')) localStorage.setItem('pz:tiles', '"all"'); } catch {} });
   const p = await c.newPage();
+  // Fehlt ein Element, lieber schnell scheitern als 30 Sekunden warten
+  p.setDefaultTimeout(8000);
   const errors = [];
   p.on('pageerror', e => errors.push(e.message));
   p.on('console', m => { if (m.type() === 'error' && !/fonts\.g/.test(m.text())) errors.push(m.text()); });
@@ -840,7 +842,6 @@ const check = (name, ok, detail = '') => { console.log((ok ? '✓ ' : '✗ ') + 
     await q.setInputFiles('#backup-file', { name: 'serie.oinano', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(serPk)) }); await q.waitForTimeout(400);
     await q.click('#in-take'); await q.waitForTimeout(900);
     const shown = await q.isVisible('#s-series') ? (await q.textContent('#s-series h1, #s-series .ser-hero h1, #s-series h2')) || '' : '';
-    await q.click('#tab-events').catch(() => undefined); await q.waitForTimeout(300);
     const listed = await q.locator(`text=${serPk.title}`).count();
     check('Serie empfangen: Serie selbst kommt an und öffnet sich', listed > 0 && shown.includes(serPk.title), `${listed} ${shown}`);
     while (await q.isVisible('.tpl-back')) { await q.click('.tpl-back'); await q.waitForTimeout(250); }
@@ -951,7 +952,7 @@ const check = (name, ok, detail = '') => { console.log((ok ? '✓ ' : '✗ ') + 
   await p.evaluate(() => document.querySelector('.duel').scrollIntoView()); await shot('47-duel-rate');
   await p.click('.rematch >> nth=0'); await p.waitForTimeout(200);
   check('Revanche öffnet die Spielerauswahl mit denselben Spielern', await p.isVisible('#start-btn') && (await raw('#start-btn')).includes('3'));
-  await p.click('#tab-home').catch(() => undefined); await p.goto(URL); await p.waitForSelector('.wordmark');
+  await p.goto(URL); await p.waitForSelector('.wordmark');
 
   // Eigenes Spiel bearbeiten und löschen
   const accOf = () => p.evaluate(() => document.querySelector('#s-setup .rule-card').style.getPropertyValue('--acc'));
@@ -1209,7 +1210,7 @@ const check = (name, ok, detail = '') => { console.log((ok ? '✓ ' : '✗ ') + 
   await p.evaluate(() => localStorage.setItem('pz:pages', '1'));
 
   // Turnier mit Gruppenphase, danach löschen
-  await p.click('#s-game [aria-label="Zurück"]').catch(() => undefined); await p.goto(URL); await p.waitForSelector('.wordmark');
+  await p.goto(URL); await p.waitForSelector('.wordmark');
   await p.click('#tab-events'); await p.waitForTimeout(200);
   if (await p.isVisible('#series-create')) await p.click('#series-create');
   check('Schaubild zur Serienart', await p.isVisible('#kind-diagram svg'));
