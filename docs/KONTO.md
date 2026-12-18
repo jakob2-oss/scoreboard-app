@@ -101,7 +101,7 @@ nur minimal anfassen, vor jedem Schritt `git fetch origin main` und mergen.
 - [x] **1a** Konfiguration (Projekt-Adresse, öffentlicher Schlüssel, Schalter) und Warteschlange mit Tests (`src/sync/outbox.ts`)
 - [x] **1b** Paket `@supabase/supabase-js` prüfen (Größe, Lizenz, Abhängigkeiten) und einbinden, nur in `src/sync/` laden (dynamischer Import, damit die App ohne Community nicht größer wird). Geprüft 18.12.: Version 2.120.0 fest, MIT, keine Installationsskripte, `npm audit` ohne Befund; 2.120.1 war erst 2 Tage alt
 - [x] **1c** Senden und Holen (`src/sync/engine.ts`): Warteschlange abarbeiten, Änderungen seit Merker holen, neuere gewinnt; Tests mit nachgebautem Server. Offen: Löschen in `series_members` (zusammengesetzter Schlüssel) braucht eine eigene Anfrage
-- [ ] **1d** Umrechnung lokale Partie in `games`, `seats`, `entries` und zurück (`src/sync/map.ts`) mit Tests
+- [x] **1d** Umrechnung lokale Partie in `games`, `seats`, `entries` und zurück (`src/sync/map.ts`) mit Tests
 - [ ] **2** Anmelden (wartet auf Jakob: Apple-Login und Google-Login einrichten), Profil, Konto löschen
 - [ ] **3** Freunde, Spieler-Tab mit Umschalter, Übertragen
 - [ ] **4** Kennzahlen fürs Freundesprofil
