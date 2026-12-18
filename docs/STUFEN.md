@@ -37,7 +37,7 @@ zu zweit gewinnt man die Hälfte der Runden ohnehin, zu fünft ist schon ein Dri
 | Spiel | Bronze, Silber, Gold |
 |---|---|
 | Wizard | Wahrsager 80 %, Hellseher 90 %, Orakel 95 % getroffene Ansagen |
-| Kniffel | 260, 290, 320 Punkte; mit Zusatz-Kniffel 280, 360, 440 |
+| Kniffel | 270, 300, 340 Punkte (ohne Zusatzfelder; 300 als Silber festgelegt, 18.12.); mit Zusatz-Kniffel 280, 360, 440 |
 | Rommé, Skyjo, Uno | gewonnene Runden zu zweit 70/80/90 %, zu dritt 55/65/75 %, zu viert 45/55/65 %, ab fünf 40/50/60 % |
 | Phase 10 | höchstens 3, höchstens 1, kein Fehlversuch |
 | Binokel | nie abgegangen und als Spielmacher gewonnen: zu dritt 35/50/60 %, ab vier 30/40/55 % der Runden |
