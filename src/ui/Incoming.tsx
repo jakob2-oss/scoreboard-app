@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { act, useApp } from '../store';
-import { plural, tr } from '../i18n';
+import { plural, shown, tr } from '../i18n';
 import { Avatar } from './Avatar';
 
 /** Empfangene Partien oder Serie: Vorschau, Spieler zuordnen, übernehmen */
@@ -25,7 +25,7 @@ export function Incoming() {
         <div className="grab" />
         <div className="sheet-body">
           <div className="eyebrow">{plan.isEvent ? tr('Serie', 'Series') : tr('Partie', 'Game')}</div>
-          <h3 id="in-title">{plan.title}</h3>
+          <h3 id="in-title">{plan.isEvent ? plan.title : shown(plan.title)}</h3>
           <p className="in-what" id="in-what">{what}</p>
           <div className="group"><div className="eyebrow">{tr('Spieler', 'Players')}</div>
             <div className="list">

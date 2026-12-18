@@ -1028,6 +1028,17 @@ const check = (name, ok, detail = '') => { console.log((ok ? '✓ ' : '✗ ') + 
   check('Nachschicken: nichts doppelt, Zuordnung gemerkt', (await raw('#in-what')) === 'Nichts Neues dabei' && (await pick('Zora')) !== '' && (await pick(nameFirst)) !== '', await raw('#in-what'));
   await p.click('#in-drop'); await p.waitForTimeout(200);
   await p.click('.scrim', { position: { x: 20, y: 20 } }); await p.waitForTimeout(200);
+  // Empfangen auf Englisch: dieselbe Datei mit einer weiteren Partie
+  const en = JSON.parse(JSON.stringify(fresh).split('"fremd-partie-1"').join('"fremd-partie-2"'));
+  const q = await c.newPage(); await q.addInitScript(() => localStorage.setItem('pz:lang', 'en'));
+  await q.goto(URL); await q.waitForSelector('.wordmark'); await q.click('#open-settings'); await q.waitForTimeout(200);
+  await q.setInputFiles('#backup-file', { name: 'x.oinano', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(en)) }); await q.waitForTimeout(400);
+  check('Empfangen auf Englisch: Vorschau und Zuordnung', (await q.textContent('#in-what')) === '1 new game' && (await q.textContent('#in-take')).trim() === 'Add'
+    && (await q.locator('#incoming select[aria-label="Zora"]').inputValue()) !== '', await q.textContent('#in-what'));
+  await q.click('#in-take'); await q.waitForTimeout(500);
+  check('Empfangen auf Englisch: übernommen', ((await q.textContent('.toast')) || '').includes('1 game added'), await q.textContent('.toast'));
+  await q.evaluate(() => localStorage.removeItem('pz:lang')); await q.close();
+  await p.goto(URL); await p.waitForSelector('.wordmark');
   }
   await p.click('#tab-people'); await p.waitForTimeout(150);
   check('Spieler-Reiter ohne Sprache und Sicherung', !(await p.isVisible('#lang-seg')) && !(await p.isVisible('#backup-save')));

@@ -632,3 +632,7 @@ Jede Stufe verlangt einen Sieg (Schocken und Chic: nicht verloren), Runden zähl
 Partien und Serien gehen als Datei `.oinano` über das Teilen-Menü (WhatsApp, AirDrop, Mail), ohne Konto und ohne Server.
 Nur beendete Partien, keine Fotos. Beim Empfang ordnet man die Spieler zu, gleiche Namen sind vorgewählt; die App merkt sich die Zuordnung (`aliases`),
 damit eine nachgeschickte Serie nur Neues und Geändertes bringt.
+
+## Stufen nachgerechnet (18.12.2026)
+Bronze etwa jede 10. Partie, Silber jede 40., Gold jede 150. oder seltener, für einen durchschnittlichen Spieler. Per Simulation geprüft.
+Wo die Zahl der Leute die Chancen verschiebt, hängt die Schwelle davon ab (Anteil Runden, Deckel, Siege in Folge). Tabelle in `docs/STUFEN.md`.

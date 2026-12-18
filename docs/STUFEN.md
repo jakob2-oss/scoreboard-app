@@ -1,6 +1,6 @@
 # Klassen und Spiel-Auszeichnungen
 
-Stand: 17.12.2026, umgesetzt. Logik in `src/game/awards.ts` (Tests in `awards.test.ts`), Kennzahlen je Ergebnis in
+Stand: 18.12.2026, umgesetzt. Logik in `src/game/awards.ts` (Tests in `awards.test.ts`), Kennzahlen je Ergebnis in
 `src/game/extras.ts`, Ansicht im Profil in `src/ui/Medals.tsx`. Auszeichnungen hängen an Leistung, nicht an der Zahl der Siege.
 
 ## 1. Klassen
@@ -25,28 +25,45 @@ Im Profil unter dem Namen: Nummer im Punkte-Ring (zeigt den Weg zur nächsten Kl
 Je Partie bewertet, die erste Partie, die eine Stufe erreicht, bleibt gespeichert. Im Profil drei Münzen übereinander,
 nicht erreichte blass. Antippen zeigt alle Stufen mit Bedingung und Datum; das Datum öffnet die Partie.
 
-**Einheitliche Regel:** Jede Stufe verlangt einen Sieg (Schocken und Chic: nicht verloren). Wo Runden zählen, erst ab
-8 Runden (Wizard ab 10). Bronze ist eine starke Partie, Silber eine Ausnahmepartie, Gold eine Partie fürs Leben.
+**Maßstab (18.12.2026, nachgerechnet):** Jede Stufe verlangt einen Sieg (Schocken und Chic: nicht verloren). Wo Runden zählen,
+erst ab 8 Runden (Wizard ab 10). Die Schwellen sind so gesetzt, dass ein durchschnittlicher Spieler in einer gleich starken Runde
+**Bronze etwa in jeder 10. Partie** schafft, **Silber etwa in jeder 40.** und **Gold erst in jeder 150. oder seltener**.
+Silber ist also rund viermal seltener als Bronze, Gold noch einmal vier- bis fünfmal seltener als Silber.
+Eine Partie, die Bronze bringt, bringt nur in etwa jedem 15. bis 20. Fall gleich Gold mit.
+
+Wo die Zahl der Leute die Chancen stark verschiebt (Anteil gewonnener Runden, Deckel, Siege in Folge), hängt die Schwelle davon ab:
+zu zweit gewinnt man die Hälfte der Runden ohnehin, zu fünft ist schon ein Drittel stark.
 
 | Spiel | Bronze, Silber, Gold |
 |---|---|
-| Wizard | Wahrsager 75 %, Hellseher 85 %, Orakel 95 % getroffene Ansagen |
-| Kniffel | Glückswürfel 270, Würfelkönig 300, Kniffel-Gott 340 Punkte; mit Zusatz-Kniffel 300, 340, 400 |
-| Rommé | Ausleger, Kartenhai, Kartenkönig: 50, 65, 80 % gewonnene Runden |
-| Skyjo | Tiefstapler, Tiefflieger, Absoluter Nullpunkt: wie Rommé |
-| Uno | Schnellableger, Farbwechsler, Kartenkaiser: wie Rommé |
-| Phase 10 | Phasenläufer (höchstens 2 Fehlversuche), Phasenjäger (höchstens 1), Durchmarsch (keiner) |
-| Binokel | Standhaft (nie abgegangen), Reizkönig (+40 % der Runden als Spielmacher), Binokel-Baron (+60 %); nur mit erfassten Rollen |
-| Arschloch | Hofstaat (nie Arschloch), Staatschef (+50 % Präsident), Alleinherrscher (+70 %) |
-| Qwixx | Kreuzritter 110, Reihenschließer 130, Kreuzkönig 150 Punkte |
-| Schocken | Glücksbecher (höchstens 2 Deckel), Deckelscheu (höchstens 1), Weiße Weste (keiner); ab 3 Leuten und 6 Deckeln |
-| Chic | Stilsicher, Feiner Pinkel, Ganz schön chic: wie Schocken |
-| Scrabble | Wortfinder, Wortakrobat, Wandelndes Lexikon: 3, 5, 8 Siege in Folge |
-| Siedler | Landnehmer, Baumeister, Inselherrscher: wie Scrabble |
-| Monopoly | Hausbesitzer, Hotelier, Monopolist: wie Scrabble |
-| Skat | Stichsicher, Skatbruder, Grand Hand: wie Scrabble |
-| Schwimmen | Wasserratte, Rettungsschwimmer, Unsinkbar: wie Scrabble |
-| eigene Spiele | Hattrick, Siegeszug, Unbesiegbar: wie Scrabble |
+| Wizard | Wahrsager 80 %, Hellseher 90 %, Orakel 95 % getroffene Ansagen |
+| Kniffel | 260, 290, 320 Punkte; mit Zusatz-Kniffel 280, 360, 440 |
+| Rommé, Skyjo, Uno | gewonnene Runden zu zweit 70/80/90 %, zu dritt 55/65/75 %, zu viert 45/55/65 %, ab fünf 40/50/60 % |
+| Phase 10 | höchstens 3, höchstens 1, kein Fehlversuch |
+| Binokel | nie abgegangen und als Spielmacher gewonnen: zu dritt 35/50/60 %, ab vier 30/40/55 % der Runden |
+| Arschloch | nie Arschloch; dazu 60 %, 80 % der Runden Präsident |
+| Qwixx | 110, 135, 160 Punkte (geschätzt, ohne Simulation) |
+| Schocken, Chic | höchstens so viele Deckel kassiert: zu dritt 6/2/0, zu viert 4/1/0, ab fünf 3/1/0 |
+| Spiele ohne Kennzahl | Siege in Folge: zu zweit 4/6/8, zu dritt 3/4/6, ab vier 2/3/4 |
+
+Siege in Folge sind gewichtet: ein Sieg zählt log2 der Leute (zu zweit 1, zu dritt 1,58, zu viert 2). Bronze ab 4, Silber ab 6,
+Gold ab 8. Damit ist jede Stufe gleich unwahrscheinlich, egal wie viele mitspielen, auch wenn die Runde wechselt.
+
+**Gerechnet** mit Simulationen (je 60 000 bis 200 000 Partien, gleich starke Spieler):
+
+| Spiel | Bronze, Silber, Gold: jede wievielte Partie |
+|---|---|
+| Wizard (3 bis 6 Leute) | 8 bis 10, 14 bis 60, 70 bis 480 |
+| Kniffel | 14, 55, über 500 (gute Spieler eher 1:100) |
+| Kniffel mit Zusatz | 10, 33, 150 |
+| Rommé, Skyjo, Uno (8 bis 12 Runden) | 7 bis 18, 30 bis 70, 100 bis 350 |
+| Phase 10 | 7, 32, 155 |
+| Binokel | 6 bis 12, 15 bis 34, 58 bis 650 |
+| Arschloch | 6 bis 9, 12 bis 45, 60 bis 240 |
+| Schocken | 10 bis 18, 30 bis 70, 50 bis 300 (zu fünft ist Gold leichter) |
+| Siege in Folge | zu zweit 30, 126, 510; zu dritt 39, 120, 1100; zu viert 20, 84, 340 |
+
+Die Rechnung liegt nicht im Repo; sie modelliert gleich starke Spieler. Wer besser spielt, kommt entsprechend öfter an die Stufen.
 
 Rundensieg: Rommé mit 0 Punkten, Skyjo mit den wenigsten, Uno mit den meisten Punkten der Runde. Gleichstand aller zählt nicht.
 

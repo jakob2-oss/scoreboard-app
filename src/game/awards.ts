@@ -42,18 +42,35 @@ const isLast = (g: HistGame, r: HistResult) => g.results.length > 1 && r.place >
 type Rate = (g: HistGame, r: HistResult) => { tier: number; value: string } | null;
 interface Ladder { names: string[]; rules: string[]; rate: Rate }
 
+/** Schwellen nach Zahl der Leute: [ab so vielen Leuten, Schwellen] absteigend sortiert nach Leuten */
+const byCount = (n: number, list: [number, number[]][]) => (list.find(([k]) => n >= k) ?? list[list.length - 1])[1];
+const ZU = ['', '', 'zu zweit', 'zu dritt', 'zu viert'], AB = ['', '', 'ab zwei', 'ab drei', 'ab vier', 'ab fünf'];
+const WITH = ['', '', 'two', 'three', 'four', 'five'];
+/** „70 % zu zweit, 55 % zu dritt, 40 % ab vier“: die erste Zeile der Liste gilt für alle ab dieser Zahl */
+const peopleText = (list: [number, number[]][], i: number, unit: string, unitEn: string) => {
+  const rev = [...list].reverse(), last = rev.length - 1;
+  return tr(rev.map(([k, th], j) => `${th[i]}${unit} ${j === last ? AB[k] : ZU[k]}`).join(', '),
+    rev.map(([k, th], j) => `${th[i]}${unitEn} with ${WITH[k]}${j === last ? ' or more' : ''}`).join(', '));
+};
+
 const tierOf = (v: number, th: number[], low = false) => th.reduce((t, x, i) => ((low ? v <= x : v >= x) ? i + 1 : t), 0);
+
+/** Schwellen nach docs/STUFEN.md: Bronze etwa jede 10., Silber jede 40., Gold jede 150. Partie eines durchschnittlichen Spielers */
+const ROUND_SHARE: [number, number[]][] = [[5, [40, 50, 60]], [4, [45, 55, 65]], [3, [55, 65, 75]], [2, [70, 80, 90]]];
+const BINOKEL: [number, number[]][] = [[4, [30, 40, 55]], [3, [35, 50, 60]]];
+const LIDS: [number, number[]][] = [[5, [3, 1, 0]], [4, [4, 1, 0]], [3, [6, 2, 0]]];
+const QWIXX = [110, 135, 160];
 
 function ladder(key: string, sample: HistResult[]): Ladder | null {
   switch (key) {
     case 'wizard':
       return {
         names: [tr('Wahrsager', 'Fortune Teller'), tr('Hellseher', 'Mind Reader'), tr('Orakel', 'Oracle')],
-        rules: ['75', '85', '95'].map(v => tr(`Sieg mit ${v} % getroffenen Ansagen, ab 10 Runden`, `Win with ${v}% of bids made, 10 rounds or more`)),
-        rate: (_, r) => { const n = num(r, 'rounds'); if (r.place !== 1 || n < 10) return null; const p = pct(num(r, 'hits'), n); return { tier: tierOf(p, [75, 85, 95]), value: `${p} %` }; }
+        rules: ['80', '90', '95'].map(v => tr(`Sieg mit ${v} % getroffenen Ansagen, ab 10 Runden`, `Win with ${v}% of bids made, 10 rounds or more`)),
+        rate: (_, r) => { const n = num(r, 'rounds'); if (r.place !== 1 || n < 10) return null; const p = pct(num(r, 'hits'), n); return { tier: tierOf(p, [80, 90, 95]), value: `${p} %` }; }
       };
     case 'kniffel': {
-      const XK = [300, 340, 400], PLAIN = [270, 300, 340];
+      const XK = [280, 360, 440], PLAIN = [260, 290, 320];
       const xk = sample.some(r => num(r, 'xk') > 0), th = xk ? XK : PLAIN;
       return {
         names: [tr('Glückswürfel', 'Lucky Dice'), tr('Würfelkönig', 'Dice King'), tr('Kniffel-Gott', 'Yahtzee God')],
@@ -64,53 +81,54 @@ function ladder(key: string, sample: HistResult[]): Ladder | null {
     case 'romme': case 'skyjo': case 'uno':
       return {
         names: [tr('Abräumer', 'Sweeper'), tr('Kartenhai', 'Card Shark'), tr('Unantastbar', 'Untouchable')],
-        rules: ['50', '65', '80'].map(v => tr(`Sieg mit ${v} % gewonnenen Runden, ab 8 Runden`, `Win with ${v}% of rounds won, 8 rounds or more`)),
-        rate: (_, r) => {
+        rules: [0, 1, 2].map(i => tr(`Sieg mit gewonnenen Runden: ${peopleText(ROUND_SHARE, i, ' %', '')}; ab 8 Runden`, `Win with rounds won: ${peopleText(ROUND_SHARE, i, '', '%')}; 8 rounds or more`)),
+        rate: (g, r) => {
           const n = num(r, 'rn'), w = has(r, 'rw') ? num(r, 'rw') : num(r, 'wins');
           if (r.place !== 1 || n < 8 || !(has(r, 'rw') || has(r, 'wins'))) return null;
-          const p = pct(w, n); return { tier: tierOf(p, [50, 65, 80]), value: tr(`${w} von ${n} Runden`, `${w} of ${n} rounds`) };
+          const p = pct(w, n); return { tier: tierOf(p, byCount(g.results.length, ROUND_SHARE)), value: tr(`${w} von ${n} Runden`, `${w} of ${n} rounds`) };
         }
       };
     case 'phase10':
       return {
         names: [tr('Phasenläufer', 'Phase Runner'), tr('Phasenjäger', 'Phase Hunter'), tr('Durchmarsch', 'Clean Sweep')],
-        rules: [tr('Sieg mit höchstens zwei Fehlversuchen', 'Win with two misses at most'), tr('Sieg mit höchstens einem Fehlversuch', 'Win with one miss at most'), tr('Sieg mit allen zehn Phasen auf Anhieb', 'Win with all ten phases at the first attempt')],
+        rules: [tr('Sieg mit höchstens drei Fehlversuchen', 'Win with three misses at most'), tr('Sieg mit höchstens einem Fehlversuch', 'Win with one miss at most'), tr('Sieg mit allen zehn Phasen auf Anhieb', 'Win with all ten phases at the first attempt')],
         rate: (_, r) => {
           if (r.place !== 1 || !has(r, 'ph') || num(r, 'ph') < 10) return null;
-          const f = num(r, 'fail'); return { tier: tierOf(f, [2, 1, 0], true), value: f ? tr(`${f} ${f === 1 ? 'Fehlversuch' : 'Fehlversuche'}`, `${f} ${f === 1 ? 'miss' : 'misses'}`) : tr('ohne Fehlversuch', 'no misses') };
+          const f = num(r, 'fail'); return { tier: tierOf(f, [3, 1, 0], true), value: f ? tr(`${f} ${f === 1 ? 'Fehlversuch' : 'Fehlversuche'}`, `${f} ${f === 1 ? 'miss' : 'misses'}`) : tr('ohne Fehlversuch', 'no misses') };
         }
       };
     case 'binokel':
       return {
         names: [tr('Standhaft', 'Steadfast'), tr('Reizkönig', 'Bidding King'), tr('Binokel-Baron', 'Binokel Baron')],
-        rules: [tr('Sieg, nie abgegangen, ab 8 Runden', 'Win, never conceded, 8 rounds or more'), tr('Dazu 40 % der Runden als Spielmacher gewonnen', 'Plus 40% of rounds won as declarer'), tr('Dazu 60 % der Runden als Spielmacher gewonnen', 'Plus 60% of rounds won as declarer')],
-        rate: (_, r) => {
+        rules: [0, 1, 2].map(i => tr(`Sieg, nie abgegangen, als Spielmacher gewonnen: ${peopleText(BINOKEL, i, ' %', '')}; ab 8 Runden`, `Win, never conceded, won as declarer: ${peopleText(BINOKEL, i, '', '%')}; 8 rounds or more`)),
+        rate: (g, r) => {
           const n = num(r, 'roles'); if (r.place !== 1 || n < 8 || num(r, 'ab') > 0) return null;
-          const p = pct(num(r, 'sp'), n); return { tier: 1 + tierOf(p, [40, 60]), value: tr(`${num(r, 'sp')} von ${n} Runden`, `${num(r, 'sp')} of ${n} rounds`) };
+          const p = pct(num(r, 'sp'), n); return { tier: tierOf(p, byCount(g.results.length, BINOKEL)), value: tr(`${num(r, 'sp')} von ${n} Runden`, `${num(r, 'sp')} of ${n} rounds`) };
         }
       };
     case 'arschloch':
       return {
         names: [tr('Hofstaat', 'Courtier'), tr('Staatschef', 'Head of State'), tr('Alleinherrscher', 'Sole Ruler')],
-        rules: [tr('Sieg, nie Arschloch, ab 8 Runden', 'Win, never the scum, 8 rounds or more'), tr('Dazu 50 % der Runden Präsident', 'Plus president in 50% of rounds'), tr('Dazu 70 % der Runden Präsident', 'Plus president in 70% of rounds')],
+        rules: [tr('Sieg, nie Arschloch, ab 8 Runden', 'Win, never the scum, 8 rounds or more'), tr('Dazu 60 % der Runden Präsident', 'Plus president in 60% of rounds'), tr('Dazu 80 % der Runden Präsident', 'Plus president in 80% of rounds')],
         rate: (_, r) => {
           const n = num(r, 'rn'); if (r.place !== 1 || n < 8 || num(r, 'arsch') > 0 || !has(r, 'praes')) return null;
-          const p = pct(num(r, 'praes'), n); return { tier: 1 + tierOf(p, [50, 70]), value: tr(`${num(r, 'praes')} von ${n} Runden Präsident`, `president in ${num(r, 'praes')} of ${n} rounds`) };
+          const p = pct(num(r, 'praes'), n); return { tier: 1 + tierOf(p, [60, 80]), value: tr(`${num(r, 'praes')} von ${n} Runden Präsident`, `president in ${num(r, 'praes')} of ${n} rounds`) };
         }
       };
     case 'qwixx':
       return {
         names: [tr('Kreuzritter', 'Cross Knight'), tr('Reihenschließer', 'Row Closer'), tr('Kreuzkönig', 'Cross King')],
-        rules: [110, 130, 150].map(v => tr(`Sieg mit ${v} Punkten`, `Win with ${v} points`)),
-        rate: (_, r) => r.place !== 1 ? null : ({ tier: tierOf(r.total, [110, 130, 150]), value: tr(`${r.total} Punkte`, `${r.total} points`) })
+        rules: QWIXX.map(v => tr(`Sieg mit ${v} Punkten`, `Win with ${v} points`)),
+        rate: (_, r) => r.place !== 1 ? null : ({ tier: tierOf(r.total, QWIXX), value: tr(`${r.total} Punkte`, `${r.total} points`) })
       };
     case 'schocken': case 'chic':
       return {
         names: [tr('Sauber', 'Clean'), tr('Fast blank', 'Nearly Spotless'), tr('Weiße Weste', 'Spotless')],
-        rules: [tr('Höchstens zwei Deckel kassiert', 'Two lids taken at most'), tr('Höchstens ein Deckel kassiert', 'One lid taken at most'), tr('Keinen einzigen Deckel kassiert', 'Not a single lid taken')].map(x => x + tr(', ab drei Leuten und 6 Deckeln', ', three players and 6 lids or more')),
+        rules: [0, 1].map(i => tr(`Nicht verloren, höchstens so viele Deckel kassiert: ${peopleText(LIDS, i, '', '')}`, `Not lost, lids taken at most: ${peopleText(LIDS, i, '', '')}`))
+          .concat(tr('Nicht verloren, keinen einzigen Deckel kassiert', 'Not lost, not a single lid taken')).map(x => x + tr('; ab 6 Deckeln', '; 6 lids or more')),
         rate: (g, r) => {
           if (!has(r, 'taken') || num(r, 'tot') < 6 || g.results.length < 3 || isLast(g, r)) return null;
-          const t = num(r, 'taken'); return { tier: tierOf(t, [2, 1, 0], true), value: t ? tr(`${t} Deckel`, `${t} ${t === 1 ? 'lid' : 'lids'}`) : tr('kein Deckel', 'no lids') };
+          const t = num(r, 'taken'); return { tier: tierOf(t, byCount(g.results.length, LIDS), true), value: t ? tr(`${t} Deckel`, `${t} ${t === 1 ? 'lid' : 'lids'}`) : tr('kein Deckel', 'no lids') };
         }
       };
     default: return null;
@@ -126,6 +144,20 @@ function streakSteps(games: HistGame[], pid: string, ok: (g: HistGame, r: HistRe
     th.forEach((t, i) => { if (c >= t && !hits[i]) hits[i] = { gameId: g.id, at: g.finishedAt, value: tr(`${c} in Folge`, `${c} in a row`) }; });
   }
   return th.map((t, i) => ({ name: names[i], rule: rule(t), hit: hits[i] }));
+}
+
+/** Siege in Folge, gewichtet nach Zahl der Leute: ein Sieg zu zweit zählt 1, zu dritt 1,58, zu viert 2 (log2 der Leute).
+ *  So ist jede Stufe gleich unwahrscheinlich, egal wie viele mitspielen: zu zweit 4, 6, 8 Siege, zu dritt 3, 4, 6, ab vier 2, 3, 4. */
+const RUN = [4, 6, 8], RUN_RULE: [number, number[]][] = [[4, [2, 3, 4]], [3, [3, 4, 6]], [2, [4, 6, 8]]];
+function winRun(games: HistGame[], pid: string, names: string[]): Step[] {
+  const hits: (Hit | null)[] = [null, null, null];
+  let w = 0, c = 0;
+  for (const g of games) {
+    const r = resultOf(g, pid)!;
+    if (r.place === 1) { w += Math.log2(g.results.length); c++; } else { w = 0; c = 0; }
+    RUN.forEach((t, i) => { if (w >= t - 1e-9 && !hits[i]) hits[i] = { gameId: g.id, at: g.finishedAt, value: tr(`${c} in Folge`, `${c} in a row`) }; });
+  }
+  return names.map((name, i) => ({ name, rule: tr(`Siege in Folge: ${peopleText(RUN_RULE, i, '', '')}`, `Wins in a row: ${peopleText(RUN_RULE, i, '', '')}`), hit: hits[i] }));
 }
 
 const POSTPONED = new Set(['schafkopf', 'doppelkopf']);
@@ -165,8 +197,7 @@ export function gameMedals(list: HistGame[], pid: string): GameMedals[] {
       steps = names.map((n, i) => ({ name: n, rule: lad.rules[i], hit: hits[i] }));
     } else {
       // Spiele ohne eigene Kennzahl: Siege in Folge
-      steps = streakSteps(games, pid, (_, r) => r.place === 1, [3, 5, 8], ownNames(key) ?? [tr('Hattrick', 'Hat Trick'), tr('Siegeszug', 'Winning Run'), tr('Unbesiegbar', 'Unbeatable')],
-        n => tr(`${n} Siege in Folge`, `${n} wins in a row`));
+      steps = winRun(games, pid, ownNames(key) ?? [tr('Hattrick', 'Hat Trick'), tr('Siegeszug', 'Winning Run'), tr('Unbesiegbar', 'Unbeatable')]);
     }
     const bad = streakSteps(games, pid, isLast, [3, 5], [tr('Pechsträhne', 'Bad Run'), tr('Unglücksrabe', 'Jinxed')], n => tr(`${n}-mal in Folge Letzter`, `Last ${n} times in a row`));
     const special: Step[] = [];
