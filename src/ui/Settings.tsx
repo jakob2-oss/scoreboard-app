@@ -4,6 +4,7 @@ import { act } from '../store';
 import { shareFile } from '../lib/native';
 import { setTheme, useThemeChoice } from '../useTheme';
 import { dateLong } from './lookup';
+import { AccountSection } from '../sync/AccountUi';
 
 /** Einstellungen von der Startseite: Darstellung, Sprache und Datensicherung */
 export function SettingsSheet({ onClose }: { onClose: () => void }) {
@@ -30,6 +31,7 @@ export function SettingsSheet({ onClose }: { onClose: () => void }) {
               <button aria-pressed={LANG === 'en'} onClick={() => LANG !== 'en' && setLang('en')}>English</button>
             </div>
           </div>
+          <AccountSection />
           <Backup />
         </div>
       </div>

@@ -104,7 +104,10 @@ nur minimal anfassen, vor jedem Schritt `git fetch origin main` und mergen.
 - [x] **1d** Umrechnung lokale Partie in `games`, `seats`, `entries` und zurück (`src/sync/map.ts`) mit Tests
 - [ ] **2** Anmelden (wartet auf Jakob: Apple-Login und Google-Login einrichten), Profil, Konto löschen.
   Vorgearbeitet: `src/sync/account.ts` (Anmelden per ID-Token, Profil, Konto löschen, Einladungen, Freunde, Weiter eintragen, Leitung).
-  Offen: natives Plugin für Apple- und Google-Login prüfen, Oberfläche, Öffnen des Einladungslinks (`#/einladung/…`) in App und Web
+  Gebaut: Bereich „Konto“ in den Einstellungen (`src/sync/AccountUi.tsx`): abgemeldet „Mit Apple anmelden“ und „Mit Google anmelden“
+  (Web per Weiterleitung, sobald in Supabase eingerichtet), angemeldet „Statistik für Freunde zeigen“, Abmelden, Konto löschen.
+  Profil und Kennzahlen werden nach jeder Partie hochgeladen (`src/sync/useStatsUpload.ts`, braucht „Das bin ich“).
+  Offen: natives Plugin für Apple- und Google-Login in der iPhone-App prüfen, Apple-Logo im Knopf (Apple-Vorgabe)
 - [ ] **3** Freunde, Spieler-Tab mit Umschalter, Übertragen.
   Gebaut (18.12.): Umschalter Freunde und Lokal, „+“ und Blatt „Freund hinzufügen“ (Code, Link teilen, Code eingeben) in `src/sync/useCommunity.ts`,
   `src/sync/FriendsUi.tsx`, kleine Änderung in `src/ui/People.tsx`. Nur mit Konto sichtbar. Vorschau ohne Server: localStorage
@@ -115,7 +118,7 @@ nur minimal anfassen, vor jedem Schritt `git fetch origin main` und mergen.
   Freundesprofil (`src/sync/FriendProfile.tsx`): Kennzahlen vom Server je Zeitraum, darunter Bilanz und gemeinsame Partien aus dem Gerät.
   Offen: QR-Code (Paket prüfen); in der iPhone-App öffnet der Link bisher die Web-Version
   (eigenes Link-Schema `oinano://` braucht einen neuen Build)
-- [ ] **4** Kennzahlen fürs Freundesprofil. Vorgearbeitet: Berechnung `src/sync/stats.ts` (Leistung, Ø Platz, Anteile der drei häufigsten Spiele und „Andere“, Form der letzten 5, je Zeitraum) mit Tests. Anzeige im Freundesprofil gebaut. Offen: Hochladen nach jeder Partie, Schalter „Statistik für Freunde zeigen“
+- [x] **4** Kennzahlen fürs Freundesprofil. Vorgearbeitet: Berechnung `src/sync/stats.ts` (Leistung, Ø Platz, Anteile der drei häufigsten Spiele und „Andere“, Form der letzten 5, je Zeitraum) mit Tests. Anzeige, Hochladen und Schalter gebaut
 - [ ] **5** Live-Partie
 - [ ] **6** Serien und Turniere
 

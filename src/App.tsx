@@ -19,6 +19,7 @@ import { FrontView } from './ui/FrontPage';
 import { setupBackNav } from './lib/backnav';
 import { onOpenFile } from './lib/native';
 import { useInviteLinks } from './sync/useCommunity';
+import { useStatsUpload } from './sync/useStatsUpload';
 import { Incoming } from './ui/Incoming';
 
 export default function App() {
@@ -32,6 +33,7 @@ export default function App() {
   // iPhone-App: eine geöffnete .oinano-Datei (WhatsApp, AirDrop, Mail) landet in der Vorschau
   useEffect(() => (s.ready ? onOpenFile(text => act().importData(text)) : undefined), [s.ready]);
   useInviteLinks(text => act().notify(text));
+  useStatsUpload();
   registerLooks(s.templates); registerFormer(s.formerPlayers);
   if (!s.ready) return <div className="screen" />;
   // Formen im Hintergrund passend zum Spiel (Kopien eigener Spiele nutzen das Original)
