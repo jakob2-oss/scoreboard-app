@@ -6,9 +6,9 @@ on:
   workflow_dispatch:
     inputs:
       community:
-        description: 'Konto und Freunde einschalten (nur für TestFlight-Tests, nicht für den App Store)'
+        description: 'Konto und Freunde einschalten (seit 1.1 Standard)'
         type: boolean
-        default: false
+        default: true
 
 permissions:
   contents: read

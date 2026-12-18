@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { newNonce, signInWithAppleNative } from './nativeApple';
+import { appleCodeForDelete, newNonce, signInWithAppleNative } from './nativeApple';
 
 describe('Apple-Anmeldung in der iPhone-App', () => {
   it('erzeugt eine Nonce aus Hex-Zeichen', () => {
@@ -21,5 +21,10 @@ describe('Apple-Anmeldung in der iPhone-App', () => {
     const auth = { signInWithIdToken: vi.fn() };
     expect(await signInWithAppleNative({ auth } as never, plugin)).toBe(false);
     expect(auth.signInWithIdToken).not.toHaveBeenCalled();
+  });
+
+  it('holt vor dem Löschen den Einmal-Code, Abbrechen liefert null', async () => {
+    expect(await appleCodeForDelete({ signIn: async () => ({ idToken: 't', name: '', code: 'c1' }) })).toBe('c1');
+    expect(await appleCodeForDelete({ signIn: async () => { throw Object.assign(new Error('x'), { code: 'canceled' }); } })).toBeNull();
   });
 });

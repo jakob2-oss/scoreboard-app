@@ -50,7 +50,9 @@ public class AppleSignInPlugin: CAPPlugin, CAPBridgedPlugin, ASAuthorizationCont
         // Den Namen gibt Apple nur bei der allerersten Anmeldung heraus
         let name = [credential.fullName?.givenName, credential.fullName?.familyName]
             .compactMap { $0 }.joined(separator: " ")
-        pending?.resolve(["idToken": token, "name": name])
+        // Einmal-Code für den Server: damit widerruft er beim Löschen des Kontos die Anmeldung bei Apple
+        let code = credential.authorizationCode.flatMap { String(data: $0, encoding: .utf8) } ?? ""
+        pending?.resolve(["idToken": token, "name": name, "code": code])
         pending = nil
     }
 

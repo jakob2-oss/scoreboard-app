@@ -114,12 +114,17 @@ Vorbereitet in der Google Cloud: Projekt „Oina no“, Zustimmungsbildschirm, W
 nie in Chat oder Repo), iOS-Client, Zustimmungsbildschirm veröffentlichen, Google in Supabase einschalten, in der iPhone-App
 Rückweg über `oinano://` oder nativ. Danach `GOOGLE_ON` auf `true`.
 
-**TestFlight-Test (Stand 18.12.):** Version 1.2.0 auf dem Branch, damit Test-Builds nicht mit 1.1 verwechselt werden.
-PR #72 erst nach dem Erscheinen von 1.1 mergen. Bis dahin den Workflow „iPhone-App zu TestFlight“ auf dem Branch
-`claude/intelligent-johnson-l4600z` starten, mit Häkchen „Konto und Freunde einschalten“. Der Workflow bettet die
+**Konto löschen und Apple (18.12.):** Die iPhone-App fragt vor dem Löschen Apple noch einmal (Einmal-Code), die Edge Function
+`delete-account` tauscht ihn gegen ein Token, widerruft es bei Apple und ruft dann `delete_account()` auf. Dafür braucht sie das
+Secret `APPLE_PRIVATE_KEY` (Inhalt der .p8-Datei zum Key `RB9CPXD6RY`), nur im Supabase-Dashboard eintragen. Fehlt es, wird trotzdem
+gelöscht, aber nicht widerrufen. Hochladen: Management API `functions/deploy?slug=delete-account`, `verify_jwt` aus (die Funktion
+prüft die Anmeldung selbst). Im Web gibt es keinen Code, dort löscht die App wie bisher direkt.
+
+**TestFlight-Test (Stand 18.12.):** Seit dem Merge von PR #72 kommt alles in 1.1, Build vom `main`.
+Den Workflow „iPhone-App zu TestFlight“ auf `main` starten, das Häkchen „Konto und Freunde einschalten“ ist vorbelegt. Der Workflow bettet die
 Berechtigung für Sign in with Apple ins Archiv ein (sonst fehlt sie, weil das Archiv ohne Signatur gebaut wird).
 Was im Test geht: Anmelden, Freunde per Code, Partie mit Freunden live, Serien und Turniere, Rangliste unter Freunden.
-Was nicht geht: Einladungslink und QR-Codes (auch „Mitspielen“) öffnen die Web-Version, und die hat die Community erst nach dem Merge.
+Einladungslink und QR-Codes (auch „Mitspielen“) öffnen die Web-Version, die seit dem Merge die Community ebenfalls an hat.
 
 **Vor dem App Store (1.2):** Beim Konto löschen das Apple-Token widerrufen (Apple-Vorgabe für Sign in with Apple),
 Datenschutzseite und App-Store-Angaben, Einladungslinks direkt in die App (Universal Links oder `oinano://`),
