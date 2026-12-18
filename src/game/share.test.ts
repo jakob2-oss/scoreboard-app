@@ -68,9 +68,9 @@ describe('Empfangen', () => {
     expect(rows.players.find(r => r.id === 'x')!.aliases).toEqual(['a']);
     expect(rows.players.filter(r => r.id !== 'x').map(r => r.id).sort()).toEqual(['b', 'c']);
   });
-  it('Nachschicken: nur Neues zählt', () => {
-    const plan = planImport(p, [], [{ id: 'g1', updatedAt: T }, { id: 'g2', updatedAt: '2026-01-01T00:00:00Z' }]);
-    expect(plan.fresh).toBe(1);
+  it('Nachschicken: nur Neues zählt, Geändertes extra', () => {
+    expect(planImport(p, [], [{ id: 'g1', updatedAt: T }])).toMatchObject({ fresh: 1, changed: 0 });
+    expect(planImport(p, [], [{ id: 'g1', updatedAt: T }, { id: 'g2', updatedAt: '2026-01-01T00:00:00Z' }])).toMatchObject({ fresh: 0, changed: 1 });
   });
   it('Serie zählt als neu, auch wenn alle Partien schon da sind', () => {
     const local = [{ id: 'g1', updatedAt: T }, { id: 'g2', updatedAt: T }];
@@ -78,6 +78,11 @@ describe('Empfangen', () => {
     expect(plan.fresh).toBe(0); expect(plan.eventNew).toBe(true);
     expect(planImport(p, [], local, [{ id: 'e1', updatedAt: T }]).eventNew).toBe(false);
     expect(p.tables.events![0].active).toBe(true);
+  });
+  it('Bekannte Partie mit neuerem Stand zählt als geändert, nicht als neu', () => {
+    const p = buildPacket(source(), { eventId: 'e1' }, T)!;
+    const plan = planImport(p, [], [{ id: 'g1', updatedAt: '2026-02-01T10:00:00Z' }, { id: 'g2', updatedAt: T }]);
+    expect(plan).toMatchObject({ games: 2, fresh: 0, changed: 1 });
   });
   it('Hier gelöschte Partien und Serie kommen beim erneuten Einlesen zurück', () => {
     const p = buildPacket(source(), { eventId: 'e1' }, T)!, L = '2026-04-01T10:00:00Z', N = '2026-05-01T10:00:00Z';
