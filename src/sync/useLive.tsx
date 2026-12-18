@@ -3,6 +3,7 @@ import { tr } from '../i18n';
 import { act, appState, useApp } from '../store';
 import { communityEnabled } from './config';
 import { DEMO_FRIENDS, isDemo } from './useCommunity';
+import { onReconnect } from './offline';
 
 let liveMe: string | null = null; const subs = new Set<() => void>();
 const setLiveMe = (v: string | null) => { liveMe = v; subs.forEach(f => f()); };
@@ -42,6 +43,9 @@ export function useLive() {
       const pull = async () => {
         if (pulling.current || document.hidden) return; pulling.current = true;
         try {
+          // Erst alles senden, was offline liegen geblieben ist, dann holen
+          const { pushNow } = await import('./share');
+          await pushNow(outbox).catch(() => undefined);
           const { pullSeries } = await import('./seriesSync');
           const st = appState();
           for (const x of await pullSeries(uid, outbox, st.events, st.players)) act().applySharedEvent(x.ev, x.created);
@@ -52,12 +56,13 @@ export function useLive() {
       };
       await pull();
       timer = setInterval(pull, 15000);
+      const offReconnect = onReconnect(() => { void pull(); });
       const ch = c.channel('oinano-live')
         .on('postgres_changes', { event: '*', schema: 'public', table: 'entries' }, () => { void pull(); })
         .on('postgres_changes', { event: '*', schema: 'public', table: 'games' }, () => { void pull(); })
         .on('postgres_changes', { event: '*', schema: 'public', table: 'series' }, () => { void pull(); })
         .subscribe();
-      off = () => { void c.removeChannel(ch); };
+      off = () => { void c.removeChannel(ch); offReconnect(); };
     })().catch(() => undefined);
     return () => { alive = false; if (timer) clearInterval(timer); off?.(); };
   }, []);

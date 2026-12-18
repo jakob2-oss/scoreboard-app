@@ -735,3 +735,5 @@ Im Einstellungsblatt nur Hell und Dunkel. Ohne eigene Wahl folgt die App weiter 
 - Der Statistik-Schalter springt zurück, wenn er nicht gespeichert werden konnte.
 - Der Community-Teil (`supabase-*.js`) liegt im Zwischenspeicher der Web-App; vorher ging er offline nicht zu laden.
 - „Das bin ich“ wird in Partien gegen die aktuelle Spielerliste geprüft (die Kopie in der Partie trägt es nicht): kein „l“ und kein Mitspielen-Platz für mich.
+- Offline Liegengebliebenes geht raus, sobald wieder Netz da ist oder die App in den Vordergrund kommt (`onReconnect`), und bei
+  jedem Abholen alle 15 s. Vorher erst mit der nächsten Änderung. Die eigene Statistik wird dann ebenfalls nachgeholt.

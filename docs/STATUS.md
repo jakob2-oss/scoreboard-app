@@ -8,7 +8,8 @@ Wird am Ende jeder Arbeitseinheit aktualisiert. Stand: 18.12.2026 (Version 1.0.0
   Konto löschen widerruft in der iPhone-App die Apple-Anmeldung (Edge Function `supabase/functions/delete-account`, auf dem Server aktiv).
   Datenschutzseiten Deutsch und Englisch neu, Angaben für „App-Datenschutz“ und Hinweise für die Prüfung in `docs/APPSTORE.md`.
   **Offen bei Jakob:** Secret `APPLE_PRIVATE_KEY` (Inhalt der .p8-Datei) in Supabase unter Edge Functions, Secrets eintragen.
-  Verantwortlichen (Name und Kontakt) in die Datenschutzseite. App-Datenschutz in App Store Connect ändern. TestFlight vom `main`.
+  Verantwortlichen (Name und Kontakt) in die Datenschutzseite. App-Datenschutz in App Store Connect ändern.
+  Erledigt: Apple-Schlüssel in Supabase (geprüft), TestFlight-Build 1.1.0 vom `main` erfolgreich (18.12.).
 - **Nach TestFlight 11 (18.12.):** Knöpfe auf dem Serien-Titelbild sitzen direkt unter der Statusleiste (Abstand war doppelt).
   Hier gelöschte Partien und Serien kommen beim erneuten Einlesen zurück (`applyImport` mit `gone`), vorher hieß es „Nichts Neues dabei“.
   Pechvogel: wenigste Siege, dann meiste Partien, ab Mindestzahl; Zahl und Zusatz brechen in der Karte um.

@@ -18,3 +18,12 @@ export function isNetError(e: unknown, online = globalThis.navigator?.onLine ?? 
   const m = String((e as { message?: string })?.message ?? e);
   return /failed to fetch|network|load failed|fetch failed|internet connection/i.test(m);
 }
+
+/** Wieder online oder App wieder im Vordergrund: Warteschlange senden, neu abholen. Liefert das Abmelden. */
+export function onReconnect(cb: () => void, win: Pick<Window, 'addEventListener' | 'removeEventListener'> | undefined = globalThis.window,
+  doc: Pick<Document, 'addEventListener' | 'removeEventListener' | 'visibilityState'> | undefined = globalThis.document) {
+  if (!win || !doc) return () => {};
+  const vis = () => { if (doc.visibilityState === 'visible') cb(); };
+  win.addEventListener('online', cb); doc.addEventListener('visibilitychange', vis);
+  return () => { win.removeEventListener('online', cb); doc.removeEventListener('visibilitychange', vis); };
+}
