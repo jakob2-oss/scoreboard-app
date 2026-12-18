@@ -20,7 +20,8 @@ export function People() {
   const me = players.find(p => p.self) ?? null;
   const stat = (id: string) => summary(filterGames(history, id, 'all', null), id);
   const line = (n: { played: number; wins: number }) => n.played ? `${plural(n.played, 'Partie', 'Partien', 'game', 'games')}, ${plural(n.wins, 'Sieg', 'Siege', 'win', 'wins')}` : tr('Noch keine Partie', 'No games yet');
-  const rows = players.filter(p => p !== me).map(p => ({ p, s: stat(p.id) }))
+  const friendIds = new Set(c.friends.map(f => f.id));
+  const rows = players.filter(p => p !== me && !(p.linkedUserId && friendIds.has(p.linkedUserId))).map(p => ({ p, s: stat(p.id) }))
     .sort((a, b) => b.s.played - a.s.played || a.p.name.localeCompare(b.p.name));
   return (
     <section className="screen" id="s-people">

@@ -110,7 +110,8 @@ nur minimal anfassen, vor jedem Schritt `git fetch origin main` und mergen.
   `src/sync/FriendsUi.tsx`, kleine Änderung in `src/ui/People.tsx`. Nur mit Konto sichtbar. Vorschau ohne Server: localStorage
   `oinano.community` = `demo` (Bilder in `docs/konto/umsetzung/`). „An Freund übertragen“ auf der Bearbeiten-Seite des lokalen Spielers (`src/sync/TransferUi.tsx`, setzt `linkedUserId`,
   Partien gehen über `src/sync/share.ts` in die Warteschlange). Supabase-Teil nicht mehr im Vorab-Speicher der PWA.
-  Offen: QR-Code (Paket prüfen), Freundesprofil, Einladungslink öffnen, übertragene Spieler unter Freunde statt Lokal zeigen
+  Übertragene Spieler stehen unter Freunde (Tipp öffnet ihr bisheriges Profil).
+  Offen: QR-Code (Paket prüfen), Freundesprofil mit Kennzahlen, Einladungslink öffnen
 - [ ] **4** Kennzahlen fürs Freundesprofil. Vorgearbeitet: Berechnung `src/sync/stats.ts` (Leistung, Ø Platz, Anteile der drei häufigsten Spiele und „Andere“, Form der letzten 5, je Zeitraum) mit Tests. Offen: Hochladen nach jeder Partie, Anzeige
 - [ ] **5** Live-Partie
 - [ ] **6** Serien und Turniere
