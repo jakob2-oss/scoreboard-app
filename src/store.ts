@@ -214,6 +214,14 @@ export function createStore(repo: Repo, clock: Clock = realClock, prefs: Prefs =
   const names = (l: string[]) => (l.length < 2 ? l.join('') : l.slice(0, -1).join(', ') + tr(' und ', ' and ') + l[l.length - 1]);
   /** Turnier, zu dem eine Partie gehört (über ihren Tisch) */
   // Turnier- oder Ligapartie: die Serie, zu der ihr Tisch oder ihr Duell gehört
+  /** Endergebnis je Spieler: Platz, Punkte und Kennzahlen (Teampartie: jedes Mitglied bekommt die seines Teams) */
+  const resultsOf = (f: GameState, rk: ReturnType<typeof ranking>, t: string): Result[] => {
+    const ex = resultExtras(f);
+    return rk.flatMap(x => {
+      const extra: Result['extra'] = ex[x.player.id];
+      return membersOf(f, x.player.id).map(pid => ({ id: clock.uid(), createdAt: t, updatedAt: t, gameId: f.game.id, playerId: pid, total: x.total, place: x.place, ...(extra ? { extra: { ...extra, ...(isTeamGame(f) ? { team: 1 } : {}) } } : isTeamGame(f) ? { extra: { team: 1 } } : {}) }));
+    });
+  };
   const tournamentOf = (g: GameState | null) => (g?.game.matchId ? state.events.find(e => (e.bracket && findMatch(e.bracket, g.game.matchId!)) || e.league?.schedule?.some(f => f.id === g.game.matchId))?.id ?? null : null);
   const persist = (g: GameState) => {
     repo.saveGame(g).catch(() => toast(tr('Speichern auf dem Gerät nicht möglich', 'Could not save on this device')));
@@ -1220,11 +1228,7 @@ export function createStore(repo: Repo, clock: Clock = realClock, prefs: Prefs =
       const t = clock.now(), rk = ranking(f);
       if (anyScore(f)) {
         // Teampartie: jedes Mitglied bekommt Platz, Punkte und Kennzahlen seines Teams
-        const ex = resultExtras(f);
-        const results: Result[] = rk.flatMap(x => {
-          const extra: Result['extra'] = ex[x.player.id];
-          return membersOf(f, x.player.id).map(pid => ({ id: clock.uid(), createdAt: t, updatedAt: t, gameId: f.game.id, playerId: pid, total: x.total, place: x.place, ...(extra ? { extra: { ...extra, ...(isTeamGame(f) ? { team: 1 } : {}) } } : isTeamGame(f) ? { extra: { team: 1 } } : {}) }));
-        });
+        const results = resultsOf(f, rk, t);
         repo.saveResults(results).catch(() => toast(tr('Speichern auf dem Gerät nicht möglich', 'Could not save on this device')));
         const h: HistGame = { id: f.game.id, key: f.game.rules.key, name: shown(f.game.rules.name), finishedAt: t, occasion: ev?.name ?? null, eventId: ev?.id ?? null, ...(more.length ? { alsoIn: more } : {}),
           results: results.map(r => ({ playerId: r.playerId, total: r.total, place: r.place, extra: r.extra })) };
@@ -1493,6 +1497,7 @@ export function createStore(repo: Repo, clock: Clock = realClock, prefs: Prefs =
       const [running, players] = await Promise.all([repo.loadRunningGames(), repo.loadPlayers()]);
       const gs = running.find(x => x.game.id === gameId);
       if (!gs) {
+        await actions.settleRemote();
         set({ players, history: named(await repo.loadHistory(), state.templates) });
         // Turnier- oder Ligapartie, die auf einem anderen Gerät zu Ende ging: Ergebnis hier eintragen
         // (doppelt schadet nicht; bei der Leitung geht der neue Stand dann an alle)
@@ -1505,6 +1510,15 @@ export function createStore(repo: Repo, clock: Clock = realClock, prefs: Prefs =
       else if (state.parked.some(x => x.game.id === gameId)) set({ players, parked: state.parked.map(x => (x.game.id === gameId ? gs : x)) });
       else if (!state.game) set({ players, game: gs });
       else set({ players, parked: [...state.parked, gs] });
+    },
+    /** Fertige Partien von anderen Geräten bekommen hier ihr Endergebnis, damit sie im Verlauf und in der Statistik zählen */
+    async settleRemote(): Promise<number> {
+      const open = (await repo.loadUnsettled?.()) ?? [];
+      const results = open.filter(anyScore).flatMap(f => resultsOf(f, ranking(f), f.game.finishedAt || f.game.updatedAt));
+      if (!results.length) return 0;
+      await repo.saveResults(results);
+      set({ history: named(await repo.loadHistory(), state.templates) });
+      return open.length;
     },
     /** Community: Serie vom Server übernehmen (src/sync/seriesSync.ts), samt neu angelegter Spieler */
     applySharedEvent(e: GameEvent, created: Player[]) {

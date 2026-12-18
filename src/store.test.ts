@@ -447,6 +447,21 @@ describe('Turnier', () => {
     a.bracketWinners(ev.id, b.rounds[1].matches[0].id, ['id4']);
     expect(st.get().toast?.text).toBe('D gewinnt das Turnier');
   });
+  it('Fertige Partie von einem anderen Gerät bekommt ihr Endergebnis', async () => {
+    const mem = memRepo(); const st = createStore(mem.repo, testClock(), memPrefs()); const a = st.actions;
+    await a.init();
+    a.openGame(GAMES.find(g => g.template.key === 'romme')!.template); a.toPlayers();
+    for (const n of ['A', 'B']) await a.addPlayer(n);
+    a.start(); a.roundGo(); a.setValue(0); a.next(); a.add(30); a.next();
+    a.finishGame();
+    const done = mem.last()!; expect(done.game.status).toBe('finished');
+    // So sieht es auf dem Gerät des Freundes aus: Partie da, Endergebnis fehlt
+    mem.results.length = 0;
+    mem.repo.loadUnsettled = async () => (mem.results.length ? [] : [done]);
+    expect(await a.settleRemote()).toBe(1);
+    expect(mem.results.map(r => [r.playerId, r.place])).toEqual([['id1', 1], ['id2', 2]]);
+    expect(await a.settleRemote()).toBe(0);
+  });
   it('Turnierpartie von einem anderen Gerät: Ergebnis kommt in den Baum, doppelt zählt nicht', async () => {
     const mem = memRepo(); const st = createStore(mem.repo, testClock(), memPrefs()); const a = st.actions;
     await a.init();

@@ -39,6 +39,8 @@ export function useLive() {
       setMe(uid); setLiveMe(uid);
       await api.ensureProfile(appState().players.find(p => p.self)?.name ?? null).catch(() => undefined);
       act().ensureFriendPlayers(await api.friends().catch(() => []));
+      // Fertige Partien, die schon früher ohne Endergebnis angekommen sind
+      await act().settleRemote().catch(() => 0);
       const outbox = createOutbox();
       const pull = async () => {
         if (pulling.current || document.hidden) return; pulling.current = true;
@@ -83,8 +85,10 @@ export function useLive() {
   }, [me, stamp]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Serien senden: kurz nach Änderungen, nur gemeinsame und nur als Leitung
-  const { events, players } = useApp();
-  const evStamp = events.map(e => e.updatedAt).join();
+  const { events, players, history } = useApp();
+  // Auch Konten der Spieler zählen: nach „Übertragen“ wird eine Serie gemeinsam, ohne dass sie sich selbst ändert
+  // und neue Partien: in einer einfachen Serie macht erst eine Partie mit einem Freund sie gemeinsam
+  const evStamp = events.map(e => e.updatedAt).join() + '|' + players.map(p => (p.self ? 'ich' : p.linkedUserId ?? '')).join() + '|' + history.length;
   useEffect(() => {
     if (!me || isDemo()) return;
     const t = setTimeout(async () => {
@@ -94,8 +98,26 @@ export function useLive() {
       const now = new Set(events.map(e => toUuid(e.id)));
       for (const id of [...ss.sharedSeries.keys()]) if (!now.has(id)) await ss.dropSeries(id, me).catch(() => undefined);
       const outbox = createOutbox();
-      if (!(await ss.queueSeries(events, players, me, outbox))) return;
-      try { await pushNow(outbox); ss.markSent(events, me); await ss.syncMembers(events, players, me); } catch { /* offline: bleibt in der Warteschlange */ }
+      if (!(await ss.queueSeries(events, players, me, outbox, history))) return;
+      try {
+        await pushNow(outbox);
+        const before = new Set(ss.sharedSeries.keys());
+        ss.markSent(events, me); await ss.syncMembers(events, players, me, history);
+        // Serie neu auf dem Server: ihre Partien noch einmal senden, jetzt mit Serie, damit sie bei den Mitgliedern dazugehören
+        // Nur einmal je Serie (gemerkt im Gerät), sonst holten alle Mitglieder nach jedem App-Start alles neu
+        const { recall, remember } = await import('./offline');
+        const fresh = new Set([...ss.sharedSeries.keys()].filter(id => !before.has(id) && ss.sharedSeries.get(id) === me && !recall(`seriesGames:${id}`)));
+        if (fresh.size) {
+          const { queueGames } = await import('./share');
+          const userOf = (p: { self?: boolean; linkedUserId?: string | null }) => (p.self ? me : p.linkedUserId ?? null);
+          const byId = new Map(players.map(p => [p.id, p]));
+          const box = createOutbox();
+          await queueGames(g => !!g.eventId && fresh.has(toUuid(g.eventId)) && g.seats.some(x => { const p = byId.get(x.playerId); return !!p && !p.self && !!p.linkedUserId; }),
+            players, userOf, box);
+          await pushNow(box);
+          for (const id of fresh) remember(`seriesGames:${id}`, true);
+        }
+      } catch { /* offline: bleibt in der Warteschlange */ }
     }, 1000);
     return () => clearTimeout(t);
   }, [me, evStamp]); // eslint-disable-line react-hooks/exhaustive-deps

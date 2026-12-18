@@ -744,3 +744,11 @@ Im Einstellungsblatt nur Hell und Dunkel. Ohne eigene Wahl folgt die App weiter 
   die Leitung bekam den neuen Stand nie. Doppelt zählt nichts: Turnier und Liga übergehen Partien, die schon drin sind.
 - Vermutete Grenze (noch nicht mit zwei Geräten geprüft): Spieler ohne Konto haben auf jedem Gerät eigene IDs. Trägt ein Mitglied eine Partie mit solchen Spielern ein,
   findet das Gerät der Leitung sie nicht im Baum; dann entscheidet die Leitung den Tisch von Hand.
+
+## 18.12.2026: Übertragen bringt Partien und Serien wirklich mit
+- Fertige Partien von anderen Geräten bekommen ihr Endergebnis auf dem empfangenden Gerät (`settleRemote`), sonst fehlten sie im Verlauf.
+- Eine Serie ist gemeinsam, sobald ein Freund mit Konto in ihr oder in einer ihrer Partien mitspielt. Einfache Serien nennen ihre Spieler
+  nicht selbst, deshalb zählen die Partien mit (`peopleOf` mit Verlauf). Neu gesendet wird auch, wenn ein Spieler ein Konto bekommt.
+- Wird eine Serie neu geteilt, gehen ihre Partien mit Freunden einmal erneut raus, jetzt mit Serie; das Gerät des Freundes trägt die Serie nach.
+- Server setzt beim Anlegen von Partien, Plätzen und Serien die eigene Zeit (Migration 007). Übertragene Partien trugen sonst ihr altes Datum
+  und wurden von Geräten übersehen, die schon weiter abgeholt hatten.

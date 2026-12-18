@@ -15,12 +15,12 @@ export function SeriesLead({ ev }: { ev: GameEvent }) {
 }
 
 function Lead({ ev }: { ev: GameEvent }) {
-  const { players } = useApp();
+  const { players, history } = useApp();
   const me = useLiveMe();
   const [, redraw] = useState(0);
   const [pick, setPick] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
-  if (!me || !isSharedEvent(ev, players)) return null;
+  if (!me || !isSharedEvent(ev, players, history)) return null;
   const id = toUuid(ev.id);
   const lead = sharedSeries.has(id) ? sharedSeries.get(id)! : me;
   const json = JSON.stringify(ev);

@@ -61,9 +61,13 @@ export async function applyRemoteGame(r: RemoteGame, me: string, db: PzDb = new 
     if (created.length) await db.players.bulkPut(created);
     if (linked.length) await db.players.bulkPut(linked);
     const old = await db.games.get(local.game.id);
+    const series = (r.game.series_id as string | null) ?? null;
     if (!old || isNewer(local.game.updatedAt, old.updatedAt)) {
-      await db.games.put(old ? { ...old, ...local.game, eventId: old.eventId, alsoIn: old.alsoIn }
-        : { ...local.game, eventId: (r.game.series_id as string | null) ?? null }); changed = true;
+      await db.games.put(old ? { ...old, ...local.game, eventId: old.eventId ?? series, alsoIn: old.alsoIn }
+        : { ...local.game, eventId: series }); changed = true;
+    } else if (series && !old.eventId) {
+      // Partie kam früher ohne Serie an, die Serie wurde erst später geteilt
+      await db.games.put({ ...old, eventId: series }); changed = true;
     }
     for (const rd of local.rounds) if (!(await db.rounds.get(rd.id))) { await db.rounds.put(rd); changed = true; }
     for (const e of local.entries) {
