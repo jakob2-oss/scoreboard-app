@@ -3,6 +3,14 @@
 Wird am Ende jeder Arbeitseinheit aktualisiert. Stand: 18.12.2026 (Version 1.0.0 im App Store, Deutsch und Englisch)
 
 ## Für das nächste Update: Version 1.1.0 (nach 1.0.0)
+- **Rückmeldung zur TestFlight-Version (18.12.), umgesetzt:** Zahnrad und Suche wieder oben rechts im Banner
+  (CSS `#open-settings{position:relative}` entfernt). Spielerauswahl zählt nur noch „n“ statt „x von n“.
+  Neue Serie: eigener Bildschirm `NewSeries.tsx` mit Name, Bild (Motiv oder Foto), Spielern als Kacheln (`PickCards`)
+  und Art (Serie, Jeder gegen jeden, Turnier). Gewählte Spieler stehen in `GameEvent.members` und gleich auf der Serienseite;
+  bei Jeder gegen jeden steht der Spielplan sofort, beim Turnier sind sie im Setup vorausgewählt.
+  Turnier- und Spielplan-Auswahl nutzen jetzt auch die Kacheln.
+  Freunde (Spieler mit Konto) lassen sich nicht mehr umbenennen, färben, mit Foto versehen, löschen, verknüpfen oder übertragen;
+  Name, Farbe und Foto kommen aus ihrem eigenen Profil. Übertragen geht nur mit Netz.
 - **Konto und Freunde kommen schon in 1.1 (18.12., Jakobs Entscheidung):** PR #72 ist gemergt, Version zurück auf 1.1.0.
   Community ist in den echten Builds an (`VITE_COMMUNITY=1` in `deploy.yml`, Häkchen in `ios.yml` steht jetzt auf an).
   Konto löschen widerruft in der iPhone-App die Apple-Anmeldung (Edge Function `supabase/functions/delete-account`, auf dem Server aktiv).

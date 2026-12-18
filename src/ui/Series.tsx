@@ -77,8 +77,9 @@ export function Series() {
   const lastPl = Math.max(...places, 0), lows = rows.filter((_, i) => places[i] === lastPl);
   const lantern = !done || kind === 'turnier' ? null : lg ? lg.lantern : rows.length >= 3 && lows.length === 1 && lastPl > 1 ? lows[0].playerId : null;
   if (lantern) awards.push({ key: 'laterne', label: tr('Rote Laterne', 'Lanterne rouge'), n: lg ? lg.rows.length : lastPl, unit: tr('Platz', 'place'), who: [lantern] });
-  // Teilnehmer: alle, die in einer Partie der Serie mitgespielt haben (Reihenfolge wie die Tabelle)
-  const people = rows.map(r => ({ ...playerOf(players, r.playerId), id: r.playerId }));
+  // Teilnehmer: alle, die in einer Partie der Serie mitgespielt haben (Reihenfolge wie die Tabelle), dann die beim Anlegen gewählten
+  const people = [...rows.map(r => r.playerId), ...(ev.members ?? []).filter(id => !rows.some(r => r.playerId === id) && players.some(p => p.id === id))]
+    .map(id => ({ ...playerOf(players, id), id }));
   // Verlauf nach dem Wert der Tabelle (Leistung, Platzpunkte, Schnitt, Quote); beim Turnier Platzpunkte
   const raceSort: SeriesSort = kind === 'turnier' ? 'points' : series.sort;
   const race = seriesRace(games, kind === 'turnier' ? DEFAULT_POINTS : pts, raceSort, kind === 'turnier' ? {} : opts);
@@ -133,7 +134,7 @@ export function Series() {
           {done && kind !== 'turnier' && champ.length > 0 && <div className="ser-champ-card">
             <div className="ser-champ">{names(champ)} {champ.length > 1 ? tr('gewinnen die Serie', 'win the series') : tr('gewinnt die Serie', 'wins the series')}</div>
           </div>}
-          {planSetup && <PlanSetup ev={ev} />}
+          {planSetup && <PlanSetup ev={ev} start={(ev.members ?? []).filter(id => players.some(p => p.id === id))} />}
           {!planSetup && !ev.active && <>
               <button className="secondary ser-end" id="series-resume" onClick={() => a.resumeEvent(ev.id)}>{ev.endedAt ? tr('Fortsetzen', 'Continue') : tr('Starten', 'Start')}</button></>}
           <FrontStrip eventId={ev.id} />

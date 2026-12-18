@@ -1,5 +1,6 @@
 import { shown, tr } from '../i18n';
 import { useMemo, useState } from 'react';
+import { PickCards } from './PlayerSelect';
 import { act, useApp } from '../store';
 import { advanceOf, canCorrect, canReset, groupGames, groupPlayed, pairDone, resetImpact, resetLoses, champion, createBracket, finished, swapCandidates, groupLetter, groupTable, placeTreeName, placeTrees, plannedPlaceRanges, plannedRounds, roundName, standings, tierName, winsNeeded, type Bracket, type Match } from '../game/bracket';
 import { GAMES } from '../game/games';
@@ -32,7 +33,7 @@ export function lastGameOf(history: { eventId?: string | null; key: string }[], 
 /** Turnier anlegen: Teilnehmer, Format, Spiel, Einteilung (ausgelost oder von Hand im Blatt), Vorschau der ersten Runde */
 export function TournamentSetup({ ev }: { ev: GameEvent }) {
   const { players } = useApp();
-  const [sel, setSel] = useState<string[]>([]);
+  const [sel, setSel] = useState<string[]>(() => (ev.members ?? []).filter(id => players.some(p => p.id === id)));
   const [format, setFormat] = useState<'duel' | 'tables' | 'groups'>('duel');
   const tables = format === 'tables', groups = format === 'groups';
   const [places, setPlaces] = useState(false);
@@ -77,7 +78,7 @@ export function TournamentSetup({ ev }: { ev: GameEvent }) {
   return (
     <div className="tn-setup" id="tn-setup">
       <div className="group"><div className="eyebrow">{tr('Teilnehmer', 'Players')}</div>
-        {players.length > 0 && <div className="chips">{players.map(p => <button key={p.id} className="chip" aria-pressed={sel.includes(p.id)} onClick={() => tap(p.id)}>{p.name}</button>)}</div>}
+        <PickCards selected={sel} onToggle={tap} />
         <form className="add-row" onSubmit={add}>
           <input id="tn-add-name" value={name} onChange={e => setName(e.target.value)} placeholder={tr('Neuer Spieler', 'New player')} autoComplete="off" maxLength={18} aria-label={tr('Neuer Spielername', 'New player name')} />
           <button type="submit" disabled={!name.trim()}>{tr('Hinzufügen', 'Add')}</button>
