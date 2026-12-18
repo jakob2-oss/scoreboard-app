@@ -38,4 +38,19 @@ describe('Live-Partie empfangen', () => {
     scorers.clear();
     expect(isScorer(gid, 'u-me')).toBe(true);
   });
+
+  it('verknüpft den eigenen Platz, den jemand per QR-Code übernommen hat', async () => {
+    const db = new PzDb('live-2');
+    await db.players.bulkPut([
+      { id: 'a', name: 'Jakob', color: '#000', self: true, createdAt: t1, updatedAt: t1 },
+      { id: 'b', name: 'Lena', color: '#222', linkedUserId: 'u-lena', createdAt: t1, updatedAt: t1 },
+      { id: 'c', name: 'Opa Karl', color: '#111', createdAt: t1, updatedAt: t1 }
+    ]);
+    const r = remote(5, t2); r.seats[2] = { ...r.seats[2], user_id: 'u-karl' as unknown as null };
+    expect(await applyRemoteGame(r, 'u-me', db)).toBe(true);
+    const ps = await db.players.toArray();
+    expect(ps.length).toBe(3); // kein neuer Spieler
+    expect(ps.find(p => p.id === 'c')!.linkedUserId).toBe('u-karl');
+    expect((await db.games.get(gid))!.seats.map(s => s.playerId)).toEqual(['a', 'b', 'c']);
+  });
 });

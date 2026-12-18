@@ -59,7 +59,7 @@ Die Kennzahlen rechnet das Gerät des Freundes aus und lädt nur sie hoch. Schal
 
 ## Datenbank (Supabase)
 Projekt „Oinano“, Region Irland (eu-west-1). SQL in `supabase/migrations/`, Prüfung der Regeln in `supabase/tests/regeln.sql`
-(28 Fälle, läuft in einer Transaktion und rollt alles zurück).
+(31 Fälle, läuft in einer Transaktion und rollt alles zurück).
 
 | Tabelle | Inhalt |
 |---|---|
@@ -129,12 +129,22 @@ nur minimal anfassen, vor jedem Schritt `git fetch origin main` und mergen.
   Echter Test mit zwei Testkonten gegen Supabase am 18.12. bestanden (Code annehmen, Realtime, Eintrag sehen, Sperre ohne Übernahme,
   „Weiter eintragen“, Kennzahlen). Er fand eine zu enge Leseregel beim Anlegen, behoben mit Migration 004. Testkonten danach gelöscht.
   Spielerauswahl mit den Abschnitten Freunde und Lokal, sobald es Freunde gibt (`src/ui/PlayerSelect.tsx`).
-  Offen: „Mitspielen“-QR für Plätze
+  „Mitspielen“ im Spielmenü (`src/sync/JoinUi.tsx`): QR-Code für einen lokalen Platz. Wer scannt, übernimmt den Platz
+  und ist mit dem Gastgeber befreundet; auf dessen Gerät wird der lokale Spieler verknüpft (`live.ts`, gleiche Platz-ID).
+  Migration 006: Ein übernommener Platz bleibt beim Konto, auch wenn die Eintragende noch den alten Stand sendet
 - [x] **5b** Ergänzungen 18.12.: Lokale Spieler tragen in allen Übersichten ein kleines „l“ am Avatar (`src/ui/Avatar.tsx`,
   sichtbar nur, wenn es Freunde gibt: `body.has-friends`). Abschnitt „Ohne Konto“ heißt jetzt „Lokal“.
   Spielseite: Rangliste „Unter Freunden“ nach Leistung in diesem Spiel (`src/sync/FriendRanking.tsx`), aus der neuen
   Kennzahl `game_perf` je Spiel in `profile_stats` (Migration 005, auf dem Server ausgeführt). Eigene Spiele haben
   geräteweise eigene Schlüssel und tauchen darum nur bei einem selbst auf
-- [ ] **6** Serien und Turniere
+- [x] **6** Serien und Turniere (`src/sync/series.ts`, `seriesSync.ts`, `SeriesLead.tsx`).
+  Gemeinsam ist eine Serie, sobald ein Freund darin vorkommt. Die Leitung sendet sie kurz nach jeder Änderung,
+  Mitglieder sind alle Freunde darin. Statt lokaler Spieler-IDs stehen Personen-Referenzen in der Serie, jedes Gerät
+  ordnet sie seinen Spielern zu (Konto, sonst Name, sonst neu). Fotos bleiben auf dem Gerät. Partien bekommen die
+  series_id, sobald die Serie auf dem Server steht, und landen bei den anderen in derselben Serie.
+  In den Einstellungen der Serie: wer leitet, „Abgeben“ an ein Mitglied, „Übernehmen“, wenn die Leitung frei ist.
+  SQL-Prüfungen 30 und 31 für den Sendeweg.
+  Offen: Bearbeiten ist für Mitglieder nicht gesperrt, ihre Änderungen gehen aber nicht raus und werden beim nächsten
+  Stand der Leitung überschrieben. Mitglied entfernen fehlt noch
 
 Offen bei Jakob: zweites Supabase-Projekt „Oinano Test“ für Klicktests, Apple- und Google-Login.

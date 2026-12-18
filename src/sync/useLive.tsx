@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { tr } from '../i18n';
-import { act, useApp } from '../store';
+import { act, appState, useApp } from '../store';
 import { communityEnabled } from './config';
 import { DEMO_FRIENDS, isDemo } from './useCommunity';
 
 let liveMe: string | null = null; const subs = new Set<() => void>();
 const setLiveMe = (v: string | null) => { liveMe = v; subs.forEach(f => f()); };
-const useLiveMe = () => useSyncExternalStore(f => { subs.add(f); return () => subs.delete(f); }, () => liveMe);
+export const useLiveMe = () => useSyncExternalStore(f => { subs.add(f); return () => subs.delete(f); }, () => liveMe);
 
 /** Immer eingehängt (App.tsx), zeigt nichts. */
 export function LiveSync() { useLive(); useFriendMark(); return null; }
@@ -40,7 +40,13 @@ export function useLive() {
       const outbox = createOutbox();
       const pull = async () => {
         if (pulling.current || document.hidden) return; pulling.current = true;
-        try { for (const id of await live.pullShared(uid, outbox)) await act().applyShared(id); setTick(t => t + 1); }
+        try {
+          const { pullSeries } = await import('./seriesSync');
+          const st = appState();
+          for (const x of await pullSeries(uid, outbox, st.events, st.players)) act().applySharedEvent(x.ev, x.created);
+          for (const id of await live.pullShared(uid, outbox)) await act().applyShared(id);
+          setTick(t => t + 1);
+        }
         catch { /* offline */ } finally { pulling.current = false; }
       };
       await pull();
@@ -48,6 +54,7 @@ export function useLive() {
       const ch = c.channel('oinano-live')
         .on('postgres_changes', { event: '*', schema: 'public', table: 'entries' }, () => { void pull(); })
         .on('postgres_changes', { event: '*', schema: 'public', table: 'games' }, () => { void pull(); })
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'series' }, () => { void pull(); })
         .subscribe();
       off = () => { void c.removeChannel(ch); };
     })().catch(() => undefined);
@@ -68,6 +75,20 @@ export function useLive() {
     }, 700);
     return () => clearTimeout(t);
   }, [me, stamp]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Serien senden: kurz nach Änderungen, nur gemeinsame und nur als Leitung
+  const { events, players } = useApp();
+  const evStamp = events.map(e => e.updatedAt).join();
+  useEffect(() => {
+    if (!me || isDemo()) return;
+    const t = setTimeout(async () => {
+      const [{ queueSeries, markSent }, { createOutbox }, { pushNow }] = await Promise.all([import('./seriesSync'), import('./outbox'), import('./share')]);
+      const outbox = createOutbox();
+      if (!(await queueSeries(events, players, me, outbox))) return;
+      try { await pushNow(outbox); markSent(events, me); } catch { /* offline: bleibt in der Warteschlange */ }
+    }, 1000);
+    return () => clearTimeout(t);
+  }, [me, evStamp]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return { me, tick };
 }

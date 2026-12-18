@@ -1498,6 +1498,14 @@ export function createStore(repo: Repo, clock: Clock = realClock, prefs: Prefs =
       else if (!state.game) set({ players, game: gs });
       else set({ players, parked: [...state.parked, gs] });
     },
+    /** Community: Serie vom Server übernehmen (src/sync/seriesSync.ts), samt neu angelegter Spieler */
+    applySharedEvent(e: GameEvent, created: Player[]) {
+      const known = state.events.some(x => x.id === e.id);
+      set({ players: created.length ? [...state.players, ...created] : state.players,
+        events: known ? state.events.map(x => (x.id === e.id ? e : x)) : [...state.events, e] });
+      created.forEach(p => repo.savePlayer(p).catch(() => undefined));
+      repo.saveEvent(e).catch(() => toast(tr('Speichern auf dem Gerät nicht möglich', 'Could not save on this device')));
+    },
     /** Lokalen Spieler mit dem Konto eines Freundes verbinden (Community, docs/KONTO.md) */
     linkPlayer(id: string, userId: string | null) {
       const p = state.players.find(x => x.id === id); if (!p) return;
@@ -1554,3 +1562,5 @@ export function useApp(): AppState {
   return useSyncExternalStore(s.subscribe, s.get);
 }
 export const act = () => current!.actions;
+/** Aktueller Zustand außerhalb von React (Community-Abgleich) */
+export const appState = () => current!.get();

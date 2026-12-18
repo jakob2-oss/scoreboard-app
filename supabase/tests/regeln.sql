@@ -66,6 +66,10 @@ begin
   perform public.accept_invite(tok);
   select count(*) into n from public.entries; r := r || E'\n11 Sarah sieht nach „Das bin ich“ Felder (2): ' || n;
   select count(*) into n from public.profiles; r := r || E'\n12 Sarah sieht Profile (3): ' || n;
+  perform set_config('request.jwt.claims', json_build_object('sub',b,'role','authenticated')::text, true);
+  update public.seats set user_id = null, name = 'Sarah' where id = s_sarah;
+  select count(*) into n from public.seats where id = s_sarah and user_id = c;
+  r := r || E'\n29 Übernommener Platz bleibt beim Senden der Eintragenden (1): ' || n;
 
   -- Serie
   perform set_config('request.jwt.claims', json_build_object('sub',a,'role','authenticated')::text, true);
@@ -76,6 +80,17 @@ begin
   exception when others then r := r || E'\n13 Nicht-Freund in Serie abgelehnt: ok'; end;
   perform set_config('request.jwt.claims', json_build_object('sub',b,'role','authenticated')::text, true);
   select count(*) into n from public.series_members; r := r || E'\n14 Lena sieht Serienmitglieder (2): ' || n;
+  -- So sendet die App: Serie, Mitglieder ohne Doppel, Partie mit series_id
+  perform set_config('request.jwt.claims', json_build_object('sub',a,'role','authenticated')::text, true);
+  insert into public.series(id,name,kind,settings) values (ser,'Kniffel-Winter','tournament','{"event":{}}')
+    on conflict (id) do update set name = excluded.name, kind = excluded.kind, settings = excluded.settings;
+  insert into public.series_members(series_id,user_id) values (ser,a),(ser,b) on conflict do nothing;
+  insert into public.games(id,game_key,series_id) values (gen_random_uuid(),'kniffel',ser);
+  perform set_config('request.jwt.claims', json_build_object('sub',b,'role','authenticated')::text, true);
+  select count(*) into n from public.games where series_id = ser;
+  r := r || E'\n30 Lena sieht die Partie der Serie (1): ' || n;
+  select count(*) into n from public.series where id = ser and kind = 'tournament';
+  r := r || E'\n31 Lena sieht das Turnier nach erneutem Senden (1): ' || n;
 
 
   -- Kurzer Code

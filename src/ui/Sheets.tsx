@@ -1,3 +1,4 @@
+import { JoinItem } from '../sync/JoinUi';
 import { shown, LOCALE, plural, tr } from '../i18n';
 import { forwardRef, useEffect, useState } from 'react';
 import { act, useApp, type Edit } from '../store';
@@ -147,6 +148,7 @@ export function MenuSheet({ g }: { g: GameState }) {
           {(['brav', 'frech', 'atzig'] as const).map(l => <button key={l} id={`quip-${l}`} aria-pressed={otter === l} onClick={() => { setQuipLevel(l); setOtter(l); }}>{l === 'brav' ? tr('Brav', 'Nice') : l === 'frech' ? tr('Frech', 'Cheeky') : tr('Atzig', 'Savage')}</button>)}
         </div></div>
         {seated(g).length > 1 && <button id="open-seats" onClick={() => act().openSheet('seats')}>{tr('Reihenfolge am Tisch', 'Seating order')}</button>}
+        <JoinItem g={g} />
         {!!g.game.rules.params?.restTiles && <button id="open-rest" onClick={() => act().openSheet('rest')}>{tr('Reststeine verrechnen', 'Score unplayed tiles')}</button>}
         {g.game.rules.scoring === 'categories' && <button id="open-cats" onClick={() => act().openSheet('cats')}>{tr('Kategorien', 'Categories')}</button>}
         {g.game.rules.scoring === 'rounds' && !g.game.rules.params?.split && <button id="open-notes" onClick={() => act().openSheet('notes')}>{tr('Notizfelder', 'Note fields')} <small>{g.game.rules.params?.notes?.length || ''}</small></button>}

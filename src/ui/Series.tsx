@@ -1,3 +1,4 @@
+import { SeriesLead } from '../sync/SeriesLead';
 import { LOCALE, ordinal, plural, tr } from '../i18n';
 import { act, useApp } from '../store';
 import { RaceLines } from './RaceChart';
@@ -263,6 +264,7 @@ export function Series() {
             </div>}
             {kind === 'turnier' && ev.bracket && <FormatEditor ev={ev} />}
             {kind === 'turnier' && ev.bracket && <div className="group"><div className="eyebrow">{tr('Standardspiel', 'Default game')}</div><DefaultGamePicker ev={ev} /></div>}
+            <SeriesLead ev={ev} />
             {ev.active && !planSetup && <button className="secondary ser-end" id="series-end" onClick={() => { setSettings(false); a.endEvent(ev.id); }}>{ev.kind === 'turnier' ? tr('Turnier beenden', 'End tournament') : tr('Serie beenden', 'End series')}</button>}
             <DeleteSeries id={ev.id} kind={kind} />
           </div>

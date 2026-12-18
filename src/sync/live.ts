@@ -3,9 +3,11 @@ import type { GameState } from '../game/engine';
 import type { Player } from '../model/types';
 import { uid as newId } from '../lib/id';
 import { PLAYER_COLORS } from '../lib/color';
-import { gameToRemote, remoteToGame, type RemoteGame } from './map';
+import { gameToRemote, remoteToGame, seatIdOf, type RemoteGame } from './map';
 import type { Outbox } from './outbox';
 import { isNewer } from './outbox';
+import { sharedSeries } from './seriesSync';
+import { toUuid } from './map';
 
 /** Live-Partie (docs/KONTO.md, Schritt 5). Eine Person trägt ein (scorer_id), alle anderen sehen zu. */
 
@@ -18,7 +20,9 @@ export const isShared = (gs: GameState, me: string) => gs.players.some(p => !!p.
 
 /** Eigenen Stand einer Partie vormerken (nur als Eintragende). */
 export async function queueGameState(gs: GameState, me: string, outbox: Outbox) {
-  const r = gameToRemote(gs.game, gs.rounds.filter(x => !x.deletedAt), gs.entries, gs.players, p => (p.self ? me : p.linkedUserId ?? null));
+  const ev = gs.game.eventId ? toUuid(gs.game.eventId) : null;
+  const r = gameToRemote(gs.game, gs.rounds.filter(x => !x.deletedAt), gs.entries, gs.players, p => (p.self ? me : p.linkedUserId ?? null),
+    ev && sharedSeries.has(ev) ? ev : null);
   await outbox.put('games', String(r.game.id), r.game, gs.game.updatedAt);
   for (const s of r.seats) await outbox.put('seats', String(s.id), s, gs.game.updatedAt);
   for (const e of r.entries) await outbox.put('entries', String(e.id), e, String(e.updated_at));
@@ -31,10 +35,18 @@ export async function queueGameState(gs: GameState, me: string, outbox: Outbox) 
 export async function applyRemoteGame(r: RemoteGame, me: string, db: PzDb = new PzDb()): Promise<boolean> {
   const players = (await db.players.toArray()).filter(p => !p.deletedAt);
   const created: Player[] = [];
+  const linked: Player[] = [];
   const now = new Date().toISOString();
+  const gid = String(r.game.id);
   const playerFor = (seat: Record<string, unknown>): string => {
     const user = (seat.user_id as string | null) ?? null, name = String(seat.name);
     const all = [...players, ...created];
+    // Eigener Platz auf diesem Gerät (gleiche Platz-ID). Hat ihn jemand per QR-Code übernommen, wird der lokale Spieler verknüpft.
+    const own = all.find(p => seatIdOf(gid, p.id) === seat.id);
+    if (own) {
+      if (user && user !== me && !own.self && !own.linkedUserId) linked.push({ ...own, linkedUserId: user, updatedAt: now });
+      return own.id;
+    }
     const hit = user === me ? all.find(p => p.self)
       : user ? all.find(p => p.linkedUserId === user)
       : all.find(p => !p.linkedUserId && !p.self && p.name.toLowerCase() === name.toLowerCase());
@@ -44,12 +56,14 @@ export async function applyRemoteGame(r: RemoteGame, me: string, db: PzDb = new 
     created.push(p); return p.id;
   };
   const local = remoteToGame(r, playerFor);
-  let changed = created.length > 0;
+  let changed = created.length > 0 || linked.length > 0;
   await db.transaction('rw', db.games, db.rounds, db.entries, db.players, async () => {
     if (created.length) await db.players.bulkPut(created);
+    if (linked.length) await db.players.bulkPut(linked);
     const old = await db.games.get(local.game.id);
     if (!old || isNewer(local.game.updatedAt, old.updatedAt)) {
-      await db.games.put(old ? { ...old, ...local.game, eventId: old.eventId, alsoIn: old.alsoIn } : local.game); changed = true;
+      await db.games.put(old ? { ...old, ...local.game, eventId: old.eventId, alsoIn: old.alsoIn }
+        : { ...local.game, eventId: (r.game.series_id as string | null) ?? null }); changed = true;
     }
     for (const rd of local.rounds) if (!(await db.rounds.get(rd.id))) { await db.rounds.put(rd); changed = true; }
     for (const e of local.entries) {

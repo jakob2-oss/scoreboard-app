@@ -75,7 +75,12 @@ export function isOffline(e: unknown): boolean {
 export function supabaseRemote(getClient: () => Promise<import('@supabase/supabase-js').SupabaseClient>): Remote {
   const fail = (error: { message: string } | null) => { if (error) throw new Error(error.message); };
   return {
-    async upsert(table, rows) { const c = await getClient(); fail((await c.from(table).upsert(rows)).error); },
+    async upsert(table, rows) {
+      const c = await getClient();
+      // Mitglieder ändern sich nie, nur hinzufügen: vorhandene überspringen (keine Änderungsregel nötig)
+      const opts = table === 'series_members' ? { onConflict: 'series_id,user_id', ignoreDuplicates: true } : undefined;
+      fail((await c.from(table).upsert(rows, opts)).error);
+    },
     async remove(table, ids) { const c = await getClient(); fail((await c.from(table).delete().in(PK[table] ?? 'id', ids)).error); },
     async pull(table, since, limit) {
       const c = await getClient();
