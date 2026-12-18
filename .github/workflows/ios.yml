@@ -57,6 +57,14 @@ jobs:
             DEVELOPMENT_TEAM="$TEAM" CODE_SIGN_STYLE=Automatic CODE_SIGNING_ALLOWED=NO \
             MARKETING_VERSION="$VERSION" CURRENT_PROJECT_VERSION="${{ github.run_number }}"
 
+      # Ohne Signatur fehlen im Archiv die Berechtigungen (Sign in with Apple). Eine Ad-hoc-Signatur trägt sie,
+      # der Export übernimmt sie in die App-Store-Signatur.
+      - name: Berechtigungen einbetten
+        run: |
+          APP="$RUNNER_TEMP/App.xcarchive/Products/Applications/App.app"
+          codesign --force --sign - --entitlements ios/App/App/App.entitlements --generate-entitlement-der "$APP"
+          codesign -d --entitlements - "$APP" 2>&1 | grep -q com.apple.developer.applesignin
+
       - name: Signieren und zu TestFlight hochladen
         env:
           TEAM: ${{ secrets.APPLE_TEAM_ID }}

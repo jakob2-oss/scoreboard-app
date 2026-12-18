@@ -6,6 +6,9 @@ import { isNativeIos } from './nativeApple';
 import { useApp } from '../store';
 import { WhoAmI } from '../ui/People';
 
+/** Google-Anmeldung pausiert, bis sie in der Google Cloud Console und in Supabase eingerichtet ist */
+const GOOGLE_ON = false;
+
 type State = { userId: string | null; share: boolean } | null;
 
 /** Konto in den Einstellungen. Ohne Schalter: nichts. */
@@ -63,8 +66,8 @@ export function AccountSection() {
       {!st.userId
         ? <div className="account-login">
             <button className="login-btn apple" id="login-apple" onClick={() => signIn('apple')}><AppleLogo />{tr('Mit Apple anmelden', 'Sign in with Apple')}</button>
-            {/* Google in der iPhone-App erst mit eigenem Rückweg (oinano://), im eingebetteten Browser lässt Google nicht zu */}
-            {!isNativeIos() && <button className="login-btn google" id="login-google" onClick={() => signIn('google')}><GoogleLogo />{tr('Mit Google anmelden', 'Sign in with Google')}</button>}
+            {/* Google ist pausiert (docs/KONTO.md); in der iPhone-App bräuchte es außerdem den Rückweg über oinano:// */}
+            {GOOGLE_ON && !isNativeIos() && <button className="login-btn google" id="login-google" onClick={() => signIn('google')}><GoogleLogo />{tr('Mit Google anmelden', 'Sign in with Google')}</button>}
             {msg && <p className="invite-msg" role="status">{msg}</p>}
           </div>
         : <>

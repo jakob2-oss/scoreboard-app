@@ -108,7 +108,19 @@ Prüf-Build auf einem Mac: Workflow „iPhone-App übersetzen (Prüfung)“. Zum
 „iPhone-App zu TestFlight“ mit Häkchen „Konto und Freunde einschalten“. Diesen Build nicht für den App Store einreichen.
 Bei der App-ID `de.oinano.app` muss im Apple-Developer-Portal „Sign in with Apple“ aktiviert sein.
 
-**Offen:** Google (Google Cloud Console, danach in Supabase), danach Google und Einladungslinks über `oinano://`.
+**Google ist pausiert (18.12.):** Knopf überall aus (`GOOGLE_ON` in `src/sync/AccountUi.tsx`). Später: Google Cloud Console,
+Supabase, in der iPhone-App Rückweg über `oinano://`.
+
+**TestFlight-Test (Stand 18.12.):** Version 1.2.0 auf dem Branch, damit Test-Builds nicht mit 1.1 verwechselt werden.
+PR #72 erst nach dem Erscheinen von 1.1 mergen. Bis dahin den Workflow „iPhone-App zu TestFlight“ auf dem Branch
+`claude/intelligent-johnson-l4600z` starten, mit Häkchen „Konto und Freunde einschalten“. Der Workflow bettet die
+Berechtigung für Sign in with Apple ins Archiv ein (sonst fehlt sie, weil das Archiv ohne Signatur gebaut wird).
+Was im Test geht: Anmelden, Freunde per Code, Partie mit Freunden live, Serien und Turniere, Rangliste unter Freunden.
+Was nicht geht: Einladungslink und QR-Codes (auch „Mitspielen“) öffnen die Web-Version, und die hat die Community erst nach dem Merge.
+
+**Vor dem App Store (1.2):** Beim Konto löschen das Apple-Token widerrufen (Apple-Vorgabe für Sign in with Apple),
+Datenschutzseite und App-Store-Angaben, Einladungslinks direkt in die App (Universal Links oder `oinano://`),
+QR-Codes in der App scannen.
 
 ## Folgen für die Veröffentlichung
 - Datenschutzseite und App-Store-Angabe neu („Keine Daten erhoben“ fällt weg: Name, Partien, Kennzahlen).

@@ -4,7 +4,7 @@ name: iPhone-App übersetzen (Prüfung)
 on:
   push:
     branches: ['claude/**']
-    paths: ['ios/**', 'src/sync/nativeApple.ts', 'capacitor.config.ts', 'package.json']
+    paths: ['ios/**', 'src/sync/nativeApple.ts', 'capacitor.config.ts', 'package.json', '.github/workflows/ios*.yml']
   workflow_dispatch:
 
 permissions:
@@ -30,3 +30,11 @@ jobs:
           xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Debug \
             -destination 'generic/platform=iOS Simulator' build CODE_SIGNING_ALLOWED=NO | tail -40
           test ${PIPESTATUS[0]} -eq 0
+      - name: Archiv wie für TestFlight, Berechtigungen einbetten
+        run: |
+          xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Release \
+            -destination 'generic/platform=iOS' -archivePath "$RUNNER_TEMP/App.xcarchive" archive CODE_SIGNING_ALLOWED=NO | tail -5
+          APP="$RUNNER_TEMP/App.xcarchive/Products/Applications/App.app"
+          codesign --force --sign - --entitlements ios/App/App/App.entitlements --generate-entitlement-der "$APP"
+          codesign -d --entitlements - "$APP" 2>&1 | tee /dev/stderr | grep -q com.apple.developer.applesignin
+          echo "Berechtigung Sign in with Apple ist im Archiv"
