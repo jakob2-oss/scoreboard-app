@@ -95,7 +95,7 @@ export function PlayerSelect() {
             </div>
           )}
           {(() => {
-            // Kacheln statt Liste: ich zuerst, dann wer am häufigsten mitspielt. Mit Konto zwei Karten (Freunde, ohne Konto).
+            // Kacheln statt Liste: ich zuerst, dann wer am häufigsten mitspielt. Mit Konto zwei Karten (Freunde, lokal).
             const played = new Map<string, number>();
             for (const h of history) for (const r of h.results) played.set(r.playerId, (played.get(r.playerId) ?? 0) + 1);
             const order = (l: typeof players) => [...l].sort((a, b) => Number(!!b.self) - Number(!!a.self)
@@ -105,7 +105,7 @@ export function PlayerSelect() {
             const me = players.filter(p => p.self);
             const rest = players.filter(p => !isFriend(p) && !p.self);
             const groups = friends.length
-              ? [{ id: 'pick-friends', t: tr('Freunde', 'Friends'), l: order([...me, ...friends]) }, { id: 'pick-local', t: tr('Ohne Konto', 'Without account'), l: order(rest) }]
+              ? [{ id: 'pick-friends', t: tr('Freunde', 'Friends'), l: order([...me, ...friends]) }, { id: 'pick-local', t: tr('Lokal', 'Local'), l: order(rest) }]
               : [{ id: 'pick-all', t: tr('Spieler', 'Players'), l: order([...me, ...rest]) }];
             // Viele Spieler: die ersten Kacheln und alle Gewählten, der Rest hinter „+n“
             return groups.filter(g => g.l.length).map(g => {

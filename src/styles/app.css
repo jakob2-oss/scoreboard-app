@@ -1430,8 +1430,8 @@ body.has-friends .av.big[data-l]::before, body.has-friends .av.huge[data-l]::bef
 #store-update { color: var(--primary); font-weight: 500; text-decoration: none; margin-left: 6px; }
 
 /* Das eigene Konto: kleines „Ich“ am Bild, in Spielerauswahl, Spielerseite und Reihenfolge */
-:is(.pick-tile, .me-card, .p-tile) .av[data-me] { position: relative; overflow: visible; }
-:is(.pick-tile, .me-card, .p-tile) .av[data-me]::after { content: attr(data-me); position: absolute; left: 50%; bottom: -7px; transform: translateX(-50%);
+:is(.pick-tile, .me-card) .av[data-me] { position: relative; overflow: visible; }
+:is(.pick-tile, .me-card) .av[data-me]::after { content: attr(data-me); position: absolute; left: 50%; bottom: -7px; transform: translateX(-50%);
   font-family: var(--f-body, inherit); font-size: 11px; font-weight: 500; letter-spacing: .02em; line-height: 1; padding: 3px 7px; border-radius: 999px;
   background: var(--primary); color: var(--on-primary, #fff); box-shadow: 0 0 0 2px var(--surface); white-space: nowrap; }
 
@@ -1458,13 +1458,5 @@ body.has-friends .av.big[data-l]::before, body.has-friends .av.huge[data-l]::bef
 .pick-tile[aria-pressed="true"] .av[data-l]::after, .pick-tile[aria-pressed="true"] .av[data-l]::before { box-shadow: 0 0 0 1.5px var(--fill); }
 .pick-more .av.big { background: var(--fill); color: var(--muted); font-size: 18px; }
 
-/* Spielerseite: Mitspieler als Kacheln (zwei je Reihe) statt Liste */
-.p-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
-.p-tile { position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 12px; min-width: 0; padding: 16px; border: 0;
-  border-radius: var(--r-lg); background: var(--surface); box-shadow: var(--soft); color: var(--fg); text-align: left; font: inherit; }
-.p-tile:active { transform: scale(.97); }
-.p-tile .av.big { width: 48px; height: 48px; font-size: 21px; }
-.p-tile .t { display: flex; flex-direction: column; min-width: 0; max-width: 100%; }
-.p-tile b { font-size: 17px; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.p-tile small { color: var(--muted); font-size: 13px; line-height: 1.3; }
-.p-tile .perf-badge { position: absolute; top: 16px; right: 16px; }
+/* Spielerseite: schneller Filter Alle, Freunde, Lokal */
+.people-filter { margin: 0 -16px 12px; }

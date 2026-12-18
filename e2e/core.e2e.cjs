@@ -718,7 +718,7 @@ const check = (name, ok, detail = '') => { console.log((ok ? '✓ ' : '✗ ') + 
 
   // Spieler im Reiter Spieler anlegen
   await p.click('#tab-people'); await p.fill('#people-name', 'Lena'); await p.click('#people-add'); await p.waitForTimeout(200);
-  check('Spieler: im Reiter anlegbar', (await raw('#s-people .p-grid')).includes('Lena') && (await raw('.toast')) === 'Lena angelegt');
+  check('Spieler: im Reiter anlegbar', (await raw('#s-people .list')).includes('Lena') && (await raw('.toast')) === 'Lena angelegt');
   await p.click('#tab-home');
 
   // Strichliste: anlegen, Striche, Notiz, Rückgängig, Ausgleichen, Bilanz im Profil

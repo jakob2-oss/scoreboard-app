@@ -809,7 +809,8 @@ Im Einstellungsblatt nur Hell und Dunkel. Ohne eigene Wahl folgt die App weiter 
 ## 19.12.2026: Widgets statt Listen, Abgleich-Punkt, eigenes Konto sichtbar
 - Jakob möchte das Gefühl von Listen vermeiden und keine Pfeile. Spielerauswahl und Spielerseite sind jetzt Kacheln,
   aufklappbare Gruppen haben keinen Pfeil mehr: zugeklappt eine Kachel mit Zahl, in der Auswahl eine „+n“-Kachel.
-- Spielerauswahl: ich stehe bei den Freunden (nicht mehr bei „Lokal“), die Gruppe ohne Konto heißt „Ohne Konto“.
+- Spielerauswahl: ich stehe bei den Freunden (nicht mehr bei „Lokal“).
+- Spielerseite bleibt nach Jakobs Wunsch eine Liste, oben ein schneller Filter Alle, Freunde, Lokal (nur wenn es beides gibt).
   Reihenfolge: ich, dann nach Zahl der Partien. Gewählte zeigen ihre Platznummer am Bild.
 - Mit „Update-Hinweis“ meinte Jakob den Abgleich: Der Punkt am Zahnrad (Startseite) und neben dem Spielnamen (Partie)
   pulsiert, solange Änderungen noch nicht gesendet sind oder gerade etwas vom Server kommt, und steht grau still ohne Netz.

@@ -21,6 +21,11 @@ export function People() {
   // Freunde und Spieler ohne Konto in einer Liste; lokale tragen ein kleines Handy am Bild
   const rows = players.filter(p => p !== me).map(p => ({ p, s: stat(p.id) }))
     .sort((a, b) => b.s.played - a.s.played || a.p.name.localeCompare(b.p.name));
+  // Schneller Filter, sobald es Freunde und Spieler ohne Konto gibt
+  const [filter, setFilter] = useState<'all' | 'friends' | 'local'>('all');
+  const isFriend = (p: { linkedUserId?: string | null }) => !!p.linkedUserId;
+  const hasBoth = rows.some(r => isFriend(r.p)) && rows.some(r => !isFriend(r.p));
+  const shownRows = !hasBoth || filter === 'all' ? rows : rows.filter(r => isFriend(r.p) === (filter === 'friends'));
   return (
     <section className="screen" id="s-people">
       <div className="scroll">
@@ -38,18 +43,23 @@ export function People() {
               </button>}
           <div className="group">
             <div className="eyebrow">{tr('Mitspieler', 'Other players')}</div>
+            {hasBoth && <div className="fchips people-filter">
+              {([['all', tr('Alle', 'All')], ['friends', tr('Freunde', 'Friends')], ['local', tr('Lokal', 'Local')]] as const).map(([k, l]) => (
+                <button key={k} className="fchip" id={'people-' + k} aria-pressed={filter === k} onClick={() => setFilter(k)}>{l}</button>
+              ))}
+            </div>}
             <form className="add-row people-add" onSubmit={e => { e.preventDefault(); act().addPlayer(name, false); setName(''); (document.activeElement as HTMLElement | null)?.blur(); }}>
               <input id="people-name" value={name} onChange={e => setName(e.target.value)} placeholder={tr('Neuer Spieler', 'New player')} autoComplete="off" maxLength={18} aria-label={tr('Neuer Spielername', 'New player name')} />
               <button type="submit" id="people-add" disabled={!name.trim()}>{tr('Hinzufügen', 'Add')}</button>
             </form>
             {!rows.length && <div className="card empty"><p>{tr('Noch keine Spieler', 'No players yet')}</p></div>}
             {rows.length > 0 && (
-              <div className="p-grid">
-                {rows.map(({ p, s }) => (
-                  <button key={p.id} className="person-row p-tile" onClick={() => act().openProfile(p.id)}>
+              <div className="list">
+                {shownRows.map(({ p, s }) => (
+                  <button key={p.id} className="row person-row" onClick={() => act().openProfile(p.id)}>
                     <Avatar p={p} big />
-                    {s.played > 0 && <span className="perf-badge">{fmtPerf(performance(history, p.id).score)}</span>}
                     <span className="t"><b>{p.name}</b><small>{line(s)}</small></span>
+                    {s.played > 0 && <span className="perf-badge">{fmtPerf(performance(history, p.id).score)}</span>}
                   </button>
                 ))}
               </div>
