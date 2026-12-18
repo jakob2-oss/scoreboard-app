@@ -91,31 +91,33 @@ Bilder nie über Fotos oder geteilt aus der Claude-App hochladen: Die werden ver
 Unverändert ankommen sie als ZIP oder direkt von GitHub in Safari, über „In Dateien sichern“.
 
 ## Store-Eintrag Englisch
-In App Store Connect unter „App-Informationen“ die Sprache **Englisch (USA)** hinzufügen und dort eintragen.
-Bilder: `docs/store/en/` (1320 × 2868, gleiche Szenen wie die deutschen, Erzeugung wie oben; beim Klicktest mit STORE schlagen die zwei Meldungs-Prüfungen erwartbar fehl, weil Meldungen ausgeblendet sind).
+**Englisch (USA) ist Hauptsprache** (App-Informationen, Primäre Sprache), Deutsch zusätzlich.
+So sehen Deutschland, Österreich und die Schweiz Deutsch, alle anderen Länder Englisch.
+Bilder: `docs/store/en/` (1320 × 2868).
 
 Kamera- und Fotohinweis: `ios/App/App/de.lproj` und `en.lproj/InfoPlist.strings`, iOS wählt die Sprache selbst.
 
-**Subtitle** (30 Zeichen): Keep score on game night
+**Subtitle** (30 Zeichen): Scorekeeper for game night
 
 **Promotional Text** (170 Zeichen):
-No more pen and paper. Wizard, Yahtzee, Phase 10, Skat, Schocken and your own games: enter scores, let the app do the math, celebrate the winner.
+No more pen and paper. Quick notes for any game, or pick Yahtzee, Wizard, Phase 10 and many more. Enter the scores, the app adds up and crowns the winner.
 
 **Description:**
 Oina no? is the score sheet for your game night.
 
-Wizard, Rummy, Uno, Phase 10, Yahtzee, Qwixx, Scrabble, President, Schafkopf, Doppelkopf, Skat, Binokel, Schocken, Chic or Schwimmen: the app knows the rules, does the math and always shows who is ahead.
+Start a quick game for anything you play, or pick one the app already knows: Yahtzee, Wizard, Rummy, Uno, Phase 10, Qwixx, Scrabble, President, Skat, Doppelkopf, Schafkopf and many more. The app knows the rules, does the math and always shows who is ahead.
 
-Create your own games in a minute, with points, rounds, lives or lids. Set the game end, lives and lids fresh for every game.
+Create your own games in a minute, with points, rounds, lives or lids.
 
-After the night, the front page is waiting: a newspaper about your games, with headline, rivalries and the lanterne rouge, ready to share with your group.
+Every win gets a podium and a cheeky comment. After the night, the front page is waiting: a newspaper about your games, with headline, rivalries and the lanterne rouge, ready to share with your group.
 
-Series over several nights, tournaments, profiles with records and head-to-head stats, and tallies for open rounds are all included.
+Play tournaments as knockout, groups or round robin, keep series over several nights, and see who wins the most in every player's profile with records and head-to-head stats.
 
-Everything stays on your device. No account, no ads, no data collection.
+Free and without ads. Your data stays on your device.
 
 **Keywords** (100 Zeichen):
-score,scorekeeper,game night,card game,dice,wizard,yahtzee,phase 10,skat,rummy,tally,points
+score,tally,points,counter,card,dice,board,party,yahtzee,wizard,phase 10,rummy,uno,tournament,league
+(„scorekeeper“, „game“ und „night“ stehen schon im Untertitel, Apple durchsucht beides gemeinsam)
 
 **Support URL:** https://jakob2-oss.github.io/scoreboard-app/help.html
 **Privacy Policy URL:** https://jakob2-oss.github.io/scoreboard-app/privacy.html
