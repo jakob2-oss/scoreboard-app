@@ -13,7 +13,9 @@ const NAMES = ['Anna', 'Ben', 'Cleo', 'Dan', 'Eva'];
 
 async function run(lang, only) {
   const b = await chromium.launch();
-  const c = await b.newContext({ ...devices['iPhone 13'], locale: lang === 'en' ? 'en-US' : 'de-DE' });
+  // SAFE=1: wie die iPhone-App (ganze Bildschirmhöhe, Statusleiste 59, Home-Leiste 34)
+  const c = await b.newContext({ ...devices['iPhone 13'], ...(process.env.SAFE ? { viewport: { width: 390, height: 844 } } : {}), locale: lang === 'en' ? 'en-US' : 'de-DE' });
+  if (process.env.SAFE) await c.addInitScript(() => document.addEventListener('DOMContentLoaded', () => { const st = document.createElement('style'); st.textContent = ':root{--safe-top:59px!important;--safe-bottom:34px!important}'; document.head.appendChild(st); }));
   await c.addInitScript(l => { localStorage.setItem('pz:lang', l); localStorage.setItem('pz:quip', 'brav'); }, lang);
   // Kacheln der Startseite für die Prüfung aufgeklappt
   await c.addInitScript(() => { try { if (!localStorage.getItem('pz:tiles')) localStorage.setItem('pz:tiles', '"all"'); } catch {} });
