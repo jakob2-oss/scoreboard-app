@@ -94,8 +94,8 @@ export interface LocalPlayer { id: string; name: string; aliases?: string[] | nu
 export interface Guess { remote: { id: string; name: string; color: string }; games: number; match: string | null }
 export interface Plan {
   title: string; isEvent: boolean;
-  /** Partien im Paket (ohne gelöschte) und davon neue oder geänderte */
-  games: number; fresh: number;
+  /** Partien im Paket (ohne gelöschte), davon hier noch nicht vorhandene (fresh) und vorhandene, die sich geändert haben (changed) */
+  games: number; fresh: number; changed: number;
   /** Serie gibt es hier noch nicht (oder älter) */
   eventNew: boolean;
   players: Guess[];
@@ -112,7 +112,9 @@ export function planImport(p: Packet, players: LocalPlayer[], localGames: { id: 
   const results = p.tables.results ?? [];
   // hier gelöschte Partien zählen als neu: wer sie noch einmal einliest, will sie zurück
   const known = new Map(localGames.filter(g => !g.deletedAt).map(g => [g.id, g.updatedAt]));
-  const fresh = games.filter(g => { const t = known.get(str(g.id)); return !t || str(g.updatedAt) > t; }).length;
+  // Neu ist nur, was hier fehlt; eine bekannte Partie mit neuerem Stand (z. B. anderer Serie) wird nur aktualisiert
+  const fresh = games.filter(g => !known.has(str(g.id))).length;
+  const changed = games.filter(g => { const t = known.get(str(g.id)); return !!t && str(g.updatedAt) > t; }).length;
   const mine = players.filter(x => !x.deletedAt);
   const taken = new Set<string>();
   const guesses = (p.tables.players ?? []).map(r => {
@@ -125,7 +127,7 @@ export function planImport(p: Packet, players: LocalPlayer[], localGames: { id: 
   }).sort((a, b) => b.games - a.games || a.remote.name.localeCompare(b.remote.name));
   const ev = (p.tables.events ?? []).find(e => e.id === p.eventId), local = localEvents.find(e => e.id === p.eventId);
   const eventNew = !!ev && (!local || !!local.deletedAt || str(ev.updatedAt) > local.updatedAt);
-  return { title: p.title, isEvent: !!p.eventId, games: games.length, fresh, eventNew, players: guesses };
+  return { title: p.title, isEvent: !!p.eventId, games: games.length, fresh, changed, eventNew, players: guesses };
 }
 
 /** Ersetzt jede Zeichenkette, die eine fremde Spieler-ID ist, durch die eigene (auch in Liga und Turnier) */

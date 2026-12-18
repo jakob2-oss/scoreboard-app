@@ -351,7 +351,7 @@ export function createStore(repo: Repo, clock: Clock = realClock, prefs: Prefs =
       await actions.init();
       const n = inc.plan.fresh;
       if (inc.plan.eventNew) toast(n ? tr(`Serie mit ${plural(n, 'neuen Partie', 'neuen Partien', 'new game', 'new games')} übernommen`, `Series added with ${plural(n, 'new game', 'new games', 'new game', 'new games')}`) : tr('Serie übernommen', 'Series added'));
-      else toast(n ? plural(n, 'Partie übernommen', 'Partien übernommen', 'game added', 'games added') : tr('Nichts Neues dabei', 'Nothing new'));
+      else toast(n ? plural(n, 'Partie übernommen', 'Partien übernommen', 'game added', 'games added') : inc.plan.changed ? plural(inc.plan.changed, 'Partie aktualisiert', 'Partien aktualisiert', 'game updated', 'games updated') : tr('Nichts Neues dabei', 'Nothing new'));
       const ev = inc.packet.eventId;
       if (ev && state.events.some(e => e.id === ev && !e.deletedAt)) actions.openSeries(ev);
     },
