@@ -667,6 +667,10 @@ Spielerfotos bleiben weiter zu Hause.
 Serie, Profil und Spielseite zeigen alle Partien in einem aufklappbaren Bereich mit Zahl, anfangs zu (wie die Titelseiten).
 Im Profil bleiben die letzten acht offen, der Rest steht unter „Ältere Partien“, damit keine Partie doppelt erscheint.
 
+## Kniffel-Stufen (18.12.2026)
+Kniffel ohne Zusatzfelder: Bronze 270, Silber 300, Gold 340 Punkte (vorher 260, 290, 320). Jakob: 300 ist im normalen Spiel Silber.
+Mit Zusatz-Kniffel bleibt 280, 360, 440.
+
 ## Gemeinsam spielen mit Konto (18.12.2026)
 - **Keine eigene „Runde“**, sie überschneidet sich mit der Serie. Stattdessen bekommen Partien, Serien und Turniere Mitspieler mit Konto.
 - **Offline zuerst und live:** Das Gerät bleibt die Quelle, eine Person trägt ein, die anderen sehen zu; die neuere Änderung je Feld gewinnt.

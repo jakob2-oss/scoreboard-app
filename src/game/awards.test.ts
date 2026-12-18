@@ -37,6 +37,9 @@ describe('Spiel-Auszeichnungen', () => {
   it('Kniffel mit Zusatz-Kniffel braucht mehr Punkte', () => {
     expect(steps([g('kniffel', [['a', 1, 300], ['b', 2, 200]])], 'a', 'kniffel').steps.map(s => !!s.hit)).toEqual([true, true, false]);
     expect(steps([g('kniffel', [['a', 2, 300], ['b', 1, 320]])], 'a', 'kniffel').steps[0].hit).toBeNull();
+    // ohne Zusatzfelder: 270 Bronze, 300 Silber, 340 Gold
+    expect(steps([g('kniffel', [['a', 1, 299], ['b', 2, 200]])], 'a', 'kniffel').steps.map(s => !!s.hit)).toEqual([true, false, false]);
+    expect(steps([g('kniffel', [['a', 1, 340], ['b', 2, 200]])], 'a', 'kniffel').steps.map(s => !!s.hit)).toEqual([true, true, true]);
     expect(steps([g('kniffel', [['a', 1, 300, { xk: 1 }], ['b', 2, 200, { xk: 1 }]])], 'a', 'kniffel').steps.map(s => !!s.hit)).toEqual([true, false, false]);
   });
   it('Rommé: Sieg, ab 8 Runden, Anteil gewonnener Runden', () => {

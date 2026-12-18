@@ -70,7 +70,7 @@ function ladder(key: string, sample: HistResult[]): Ladder | null {
         rate: (_, r) => { const n = num(r, 'rounds'); if (r.place !== 1 || n < 10) return null; const p = pct(num(r, 'hits'), n); return { tier: tierOf(p, [80, 90, 95]), value: `${p} %` }; }
       };
     case 'kniffel': {
-      const XK = [280, 360, 440], PLAIN = [260, 290, 320];
+      const XK = [280, 360, 440], PLAIN = [270, 300, 340];
       const xk = sample.some(r => num(r, 'xk') > 0), th = xk ? XK : PLAIN;
       return {
         names: [tr('Glückswürfel', 'Lucky Dice'), tr('Würfelkönig', 'Dice King'), tr('Kniffel-Gott', 'Yahtzee God')],

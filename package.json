@@ -12,7 +12,8 @@
     "typecheck": "tsc -b",
     "e2e": "node e2e/core.e2e.cjs",
     "e2e:en": "node e2e/en.e2e.cjs",
-    "e2e:games": "node e2e/games.e2e.cjs"
+    "e2e:games": "node e2e/games.e2e.cjs",
+    "e2e:all": "node e2e/all.cjs"
   },
   "dependencies": {
     "@capacitor/app": "8.1.2",
