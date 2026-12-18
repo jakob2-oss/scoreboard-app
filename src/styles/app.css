@@ -566,8 +566,8 @@ td.cell.rank small { display: block; font-size: 11px; font-weight: 500; opacity:
 .a-allround .award-ill { background: rgba(134, 203, 184, .22); }
 .a-pech .award-ill { background: rgba(151, 196, 227, .22); }
 .award small { font-size: 10.5px; font-weight: 500; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); margin-top: 4px; }
-.award b { font-family: var(--f-num); font-size: 30px; font-weight: 500; line-height: 1.05; display: flex; align-items: baseline; gap: 6px; white-space: nowrap; }
-.award b em { font-style: normal; font-size: 14px; font-weight: 400; color: var(--muted); }
+.award b { font-family: var(--f-num); font-size: 30px; font-weight: 500; line-height: 1.05; display: flex; flex-wrap: wrap; justify-content: center; align-items: baseline; gap: 2px 6px; max-width: 100%; }
+.award b em { font-style: normal; line-height: 1.25; font-size: 14px; font-weight: 400; color: var(--muted); }
 .award-who { font-size: 14px; font-weight: 500; color: var(--fg); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* Geber: kleines Schild unter dem Namen in der Spalte */
 /* Geber: kleine Karte am Avatar, ohne eigene Zeile */

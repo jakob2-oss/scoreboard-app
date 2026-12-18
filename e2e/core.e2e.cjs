@@ -833,6 +833,21 @@ const check = (name, ok, detail = '') => { console.log((ok ? '✓ ' : '✗ ') + 
     await q.click('#tab-events').catch(() => undefined); await q.waitForTimeout(300);
     const listed = await q.locator(`text=${serPk.title}`).count();
     check('Serie empfangen: Serie selbst kommt an und öffnet sich', listed > 0 && shown.includes(serPk.title), `${listed} ${shown}`);
+    while (await q.isVisible('.tpl-back')) { await q.click('.tpl-back'); await q.waitForTimeout(250); }
+    await q.click('#tab-history'); await q.waitForTimeout(300);
+    const inHist = await q.locator('#s-history .hist-row').count();
+    require('fs').writeFileSync((process.env.SHOTS || '.') + '/serie.oinano', JSON.stringify(serPk));
+    check('Serie empfangen: Partien stehen im Verlauf', inHist >= serPk.tables.games.filter(g => !g.deletedAt).length, `${inHist}`);
+    // Partie hier löschen, Datei noch einmal einlesen: die Partie kommt zurück
+    await q.click('#s-history .hist-row >> nth=0'); await q.waitForTimeout(300);
+    await q.click('#hist-delete'); await q.click('#hist-delete-yes'); await q.waitForTimeout(400);
+    const afterDel = await q.locator('#s-history .hist-row').count();
+    await q.setInputFiles('#hist-file', { name: 'serie.oinano', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(serPk)) }); await q.waitForTimeout(400);
+    const again = (await q.textContent('#in-what')) || '';
+    await q.click('#in-take'); await q.waitForTimeout(900);
+    while (await q.isVisible('.tpl-back')) { await q.click('.tpl-back'); await q.waitForTimeout(250); }
+    await q.click('#tab-history'); await q.waitForTimeout(300);
+    check('Gelöschte Partie kommt beim erneuten Einlesen zurück', afterDel === inHist - 1 && /1 /.test(again) && (await q.locator('#s-history .hist-row').count()) === inHist, `${afterDel} ${again}`);
     await c2.close();
   }
   await p.click('#series-settings-open'); await p.waitForTimeout(250);

@@ -78,6 +78,19 @@ describe('Empfangen', () => {
     expect(planImport(p, [], local, [{ id: 'e1', updatedAt: T }]).eventNew).toBe(false);
     expect(p.tables.events![0].active).toBe(true);
   });
+  it('Hier gelöschte Partien und Serie kommen beim erneuten Einlesen zurück', () => {
+    const p = buildPacket(source(), { eventId: 'e1' }, T)!, L = '2026-04-01T10:00:00Z', N = '2026-05-01T10:00:00Z';
+    const local = [{ id: 'g1', updatedAt: L, deletedAt: L }, { id: 'g2', updatedAt: T }];
+    const plan = planImport(p, [], local, [{ id: 'e1', updatedAt: L, deletedAt: L }]);
+    expect(plan.fresh).toBe(1); expect(plan.eventNew).toBe(true);
+    const rows = applyImport(p, {}, [], N, { games: ['g1', 'g5'], events: ['e1'] });
+    expect(rows.games.find(g => g.id === 'g1')!.updatedAt).toBe(N);
+    expect(rows.games.find(g => g.id === 'g2')!.updatedAt).toBe(T);
+    // beim Absender gelöschte Partie bleibt gelöscht
+    expect(rows.games.find(g => g.id === 'g5')!.updatedAt).toBe(T);
+    expect(rows.results.filter(r => r.gameId === 'g1').every(r => r.updatedAt === N)).toBe(true);
+    expect(rows.rounds[0].updatedAt).toBe(N); expect(rows.events[0].updatedAt).toBe(N);
+  });
   it('Keine Sicherung und kein Fremdformat als Paket', () => {
     expect(isPacket({ app: 'punktezettel', tables: {} })).toBe(false);
   });

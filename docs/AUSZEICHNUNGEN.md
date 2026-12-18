@@ -36,7 +36,7 @@ Quelle: `seriesAwards()` in `src/game/stats.ts` und `src/ui/Series.tsx`.
 | Meiste Siege | ab 1 Sieg |
 | Siege in Folge | ab 2 Siegen hintereinander, Partien ohne die Person unterbrechen die Serie |
 | Allrounder | Siege in den meisten verschiedenen Spielen, ab 2 |
-| Pechvogel | meiste Partien ohne Sieg, ab 2 |
+| Pechvogel | wenigste Siege, bei Gleichstand meiste Partien; nur wer die Mindestzahl an Partien der Serie hat (sonst 2) |
 | Rote Laterne | beendete Serie, ab 3 Spielern, allein auf dem letzten Platz der Tabelle |
 
 ## 4. Turnier

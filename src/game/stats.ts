@@ -270,8 +270,8 @@ export interface Award {
   unit: string; who: string[];
 }
 
-/** Auszeichnungen einer Serie: meiste Siege, längste Siegesserie, Allrounder, Pechvogel (meiste Partien ohne Sieg). Partien in beliebiger Reihenfolge. */
-export function seriesAwards(list: HistGame[]): Award[] {
+/** Auszeichnungen einer Serie: meiste Siege, längste Siegesserie, Allrounder, Pechvogel (wenigste Siege, dann meiste Partien). Partien in beliebiger Reihenfolge. */
+export function seriesAwards(list: HistGame[], minGames = 0): Award[] {
   const games = [...list].sort((a, b) => a.finishedAt.localeCompare(b.finishedAt)).filter(g => g.results.length > 1);
   const ids = [...new Set(games.flatMap(g => g.results.map(r => r.playerId)))];
   const best = (score: (id: string) => number, min: number) => {
@@ -288,9 +288,15 @@ export function seriesAwards(list: HistGame[]): Award[] {
   // Allrounder: Siege in den meisten verschiedenen Spielen, gezählt gegen alle gespielten Spiele der Serie
   const total = new Set(games.map(g => g.key)).size;
   if (kinds) out.push({ key: 'allround', label: tr('Allrounder', 'All-rounder'), n: kinds.v, unit: tr(`von ${total} Spielen`, `of ${total} games`), who: kinds.who });
-  // Pechvogel: die meisten Partien ohne Sieg (ab zwei)
-  const dry = best(id => games.filter(g => { const r = resultOf(g, id); return !!r && r.place !== 1; }).length, 2);
-  if (dry) out.push({ key: 'pech', label: tr('Pechvogel', 'Unlucky'), n: dry.v, unit: tr('Partien ohne Sieg', 'games without a win'), who: dry.who });
+  // Pechvogel: die wenigsten Siege, bei Gleichstand die meisten Partien; zählt nur, wer die Mindestzahl an Partien hat (sonst zwei)
+  const played = (id: string) => games.filter(g => !!resultOf(g, id)).length;
+  const won = (id: string) => games.filter(g => isWin(g, id)).length;
+  const pool = ids.filter(id => played(id) >= Math.max(2, minGames));
+  if (pool.length > 1) {
+    const w = Math.min(...pool.map(won)), low = pool.filter(id => won(id) === w);
+    const most = Math.max(...low.map(played)), who = low.filter(id => played(id) === most);
+    out.push({ key: 'pech', label: tr('Pechvogel', 'Unlucky'), n: w, unit: tr(`Siege in ${most} Partien`, `wins in ${most} games`), who });
+  }
   return out;
 }
 

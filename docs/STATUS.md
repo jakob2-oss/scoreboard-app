@@ -3,6 +3,9 @@
 Wird am Ende jeder Arbeitseinheit aktualisiert. Stand: 18.12.2026 (Version 1.0.0 im App Store, Deutsch und Englisch)
 
 ## Für das nächste Update: Version 1.1.0 (nach 1.0.0)
+- **Nach TestFlight 11 (18.12.):** Knöpfe auf dem Serien-Titelbild sitzen direkt unter der Statusleiste (Abstand war doppelt).
+  Hier gelöschte Partien und Serien kommen beim erneuten Einlesen zurück (`applyImport` mit `gone`), vorher hieß es „Nichts Neues dabei“.
+  Pechvogel: wenigste Siege, dann meiste Partien, ab Mindestzahl; Zahl und Zusatz brechen in der Karte um.
 - **App bleibt am Rand stehen (16.12.):** der Rahmen der iPhone-App federt nicht mehr über den Rand (`ios.scrollEnabled: false` in `capacitor.config.ts`),
   Listen und Blätter federn nur in sich selbst nach (`overscroll-behavior` am Ende von `app.css`). Kopfleiste und Leiste unten bleiben dabei stehen. Die Startseite federt gar nicht, weil dort Banner und Inhalt zusammen scrollen. Startseite lässt sich auch seitlich nicht mehr verschieben (Illustration ragte 6 Pixel über den Rand, jetzt abgeschnitten). Keine Scrollbalken mehr (`scrollbar-width`, `::-webkit-scrollbar`).
   In TestFlight prüfen: Eingabefelder weiter unten (Spielername, Feedback) bleiben über der Tastatur sichtbar.

@@ -320,7 +320,7 @@ function KindSheet({ games, onClose }: { games: HistGame[]; onClose: () => void 
 
 /** Auszeichnungen: im Turnier ohne Spielstände nur, was der Baum hergibt (Siege, Außenseiter, Freilose) */
 function tournamentAwards(ev: GameEvent, games: HistGame[]) {
-  const b = ev.bracket; if (!b) return seriesAwards(games);
+  const b = ev.bracket; if (!b) return seriesAwards(games, ev.minGames ?? 0);
   const tree = bracketAwards(b);
-  return playedInApp(b) && games.length ? [...seriesAwards(games), ...tree.filter(x => x.key !== 'siege')] : tree;
+  return playedInApp(b) && games.length ? [...seriesAwards(games, ev.minGames ?? 0), ...tree.filter(x => x.key !== 'siege')] : tree;
 }
