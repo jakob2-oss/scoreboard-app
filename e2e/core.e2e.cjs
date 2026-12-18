@@ -559,6 +559,13 @@ const check = (name, ok, detail = '') => { console.log((ok ? '✓ ' : '✗ ') + 
   await p.click('[data-game="skat"]'); await p.waitForTimeout(200);
   check('Skat: Rekorde auf der Spielseite', await p.isVisible('.records') && (await raw('.records')).includes('Längste Partie'));
   await p.evaluate(() => document.querySelector('.records').scrollIntoView({ block: 'center' })); await shot('36i-skat-records');
+  {
+    const n = await p.locator('#s-gamepage #past-games').count();
+    if (n) { await p.click('#past-games'); await p.waitForTimeout(150); }
+    const rows = await p.locator('#s-gamepage .game-row').count();
+    check('Spielseite: frühere Partien aufklappbar', n === 1 && rows > 0, `${n} ${rows}`);
+    if (rows) { await p.evaluate(() => document.querySelector('#s-gamepage .game-row').scrollIntoView({ block: 'center' })); await shot('36i2-skat-past'); await p.click('#s-gamepage .game-row >> nth=0'); await p.waitForTimeout(250); check('Spielseite: Partie öffnet die Einzelheiten', await p.isVisible('.bsheet[aria-label="Partie"] .podium')); await p.mouse.click(195, 100); await p.waitForTimeout(300); }
+  }
   await p.click('#quick-start'); await p.waitForTimeout(300);
   await p.click('#round-go'); await p.click('#skat .deal-p >> nth=0'); await p.click('#skat [aria-label="Spitzen mehr"]'); await p.click('#skat-won');
   check('Skat: Kreuz mit 2 ist 36', (await raw('#skat-go')) === '36 eintragen');
@@ -772,6 +779,9 @@ const check = (name, ok, detail = '') => { console.log((ok ? '✓ ' : '✗ ') + 
   const yBack = await p.evaluate(() => document.querySelector('#s-series .scroll').scrollTop);
   check('Zurück aus dem Profil: Serie an derselben Stelle', ySer > 0 && Math.abs(yBack - ySer) < 4, `${ySer} → ${yBack}`);
   await p.evaluate(() => { document.querySelector('#s-series .scroll').scrollTop = 0; });
+  check('Serie: Partien anfangs zugeklappt', !(await p.isVisible('.ser-game')) && (await p.getAttribute('#series-games', 'aria-expanded')) === 'false');
+  await p.click('#series-games'); await p.waitForTimeout(150);
+  { const all = parseInt(await text('.ser-hero small'), 10), cnt = await p.locator('.ser-game').count(); check('Serie: aufgeklappt alle Partien', cnt === all && all > 0, `${cnt} ${all}`); }
   await p.click('.ser-game >> nth=0'); await p.waitForTimeout(250);
   check('Serie: Partie öffnet die Einzelheiten', await p.isVisible('.bsheet[aria-label="Partie"] .podium'));
   await shot('41b-series-detail');
@@ -822,7 +832,7 @@ const check = (name, ok, detail = '') => { console.log((ok ? '✓ ' : '✗ ') + 
   await p.mouse.click(195, 40); await p.waitForTimeout(300); await p.evaluate(() => document.querySelector('.ser-table').scrollIntoView({ block: 'center' })); await shot('41f-series-short');
   const [serFile] = await Promise.all([p.waitForEvent('download'), p.click('#series-send')]);
   const serPk = JSON.parse(require('fs').readFileSync(await serFile.path(), 'utf8'));
-  check('Serie senden mit allen Partien', serPk.eventId && serPk.tables.events.length === 1 && serPk.tables.games.length >= nGames && !serPk.tables.events[0].bannerPhoto, `${serPk.tables.games.length} ${nGames}`);
+  check('Serie senden mit allen Partien', serPk.eventId && serPk.tables.events.length === 1 && serPk.tables.games.length >= nGames && !serPk.tables.events[0].bannerSrc, `${serPk.tables.games.length} ${nGames}`);
   // Serie auf einem anderen Gerät empfangen (frischer Speicher): Serie samt Partien kommt an
   {
     const c2 = await b.newContext({ ...dev, locale: 'de-DE' }), q = await c2.newPage();
@@ -833,6 +843,21 @@ const check = (name, ok, detail = '') => { console.log((ok ? '✓ ' : '✗ ') + 
     await q.click('#tab-events').catch(() => undefined); await q.waitForTimeout(300);
     const listed = await q.locator(`text=${serPk.title}`).count();
     check('Serie empfangen: Serie selbst kommt an und öffnet sich', listed > 0 && shown.includes(serPk.title), `${listed} ${shown}`);
+    while (await q.isVisible('.tpl-back')) { await q.click('.tpl-back'); await q.waitForTimeout(250); }
+    await q.click('#tab-history'); await q.waitForTimeout(300);
+    const inHist = await q.locator('#s-history .hist-row').count();
+    require('fs').writeFileSync((process.env.SHOTS || '.') + '/serie.oinano', JSON.stringify(serPk));
+    check('Serie empfangen: Partien stehen im Verlauf', inHist >= serPk.tables.games.filter(g => !g.deletedAt).length, `${inHist}`);
+    // Partie hier löschen, Datei noch einmal einlesen: die Partie kommt zurück
+    await q.click('#s-history .hist-row >> nth=0'); await q.waitForTimeout(300);
+    await q.click('#hist-delete'); await q.click('#hist-delete-yes'); await q.waitForTimeout(400);
+    const afterDel = await q.locator('#s-history .hist-row').count();
+    await q.setInputFiles('#hist-file', { name: 'serie.oinano', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(serPk)) }); await q.waitForTimeout(400);
+    const again = (await q.textContent('#in-what')) || '';
+    await q.click('#in-take'); await q.waitForTimeout(900);
+    while (await q.isVisible('.tpl-back')) { await q.click('.tpl-back'); await q.waitForTimeout(250); }
+    await q.click('#tab-history'); await q.waitForTimeout(300);
+    check('Gelöschte Partie kommt beim erneuten Einlesen zurück', afterDel === inHist - 1 && /1 /.test(again) && (await q.locator('#s-history .hist-row').count()) === inHist, `${afterDel} ${again}`);
     await c2.close();
   }
   await p.click('#series-settings-open'); await p.waitForTimeout(250);

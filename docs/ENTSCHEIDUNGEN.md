@@ -654,3 +654,15 @@ eine neue Versionsnummer in `package.json` (der TestFlight-Workflow liest sie vo
 ## Fotos im Format der App zuschneiden (18.12.2026)
 Profilbild, Serien-Banner und Bild eigener Spiele haben feste Formate. Statt automatisch mittig zuzuschneiden, wählt man den Ausschnitt selbst.
 Das Original bleibt auf dem Gerät, damit der Ausschnitt später geändert werden kann. Partien speichern nur das fertige Bild.
+
+## Pechvogel und erneutes Einlesen (18.12.2026)
+Pechvogel einer Serie ist, wer die wenigsten Siege hat; bei Gleichstand, wer dabei die meisten Partien gespielt hat.
+Es zählt nur, wer die Mindestzahl an Partien der Serie erreicht (ohne Einstellung zwei). Anzeige: „0 Siege in 14 Partien“.
+Liest man eine Datei mit Partien oder einer Serie ein, die hier gelöscht wurden, kommen sie zurück: Wer sie noch einmal einliest, will sie haben.
+Beim Absender gelöschte Partien bleiben gelöscht.
+Das Titelbild einer Serie wird beim Teilen mitgeschickt, nur als fertiger Ausschnitt (`bannerPhoto`); Original und Ausschnitt-Werte bleiben auf dem Gerät.
+Spielerfotos bleiben weiter zu Hause.
+
+## Alle Partien ansehen (18.12.2026)
+Serie, Profil und Spielseite zeigen alle Partien in einem aufklappbaren Bereich mit Zahl, anfangs zu (wie die Titelseiten).
+Im Profil bleiben die letzten acht offen, der Rest steht unter „Ältere Partien“, damit keine Partie doppelt erscheint.

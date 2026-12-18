@@ -3,7 +3,7 @@
  * Reine Logik ohne Oberfläche und ohne Datenbank: Paket bauen, Empfang planen, Spieler umschreiben.
  *
  * Grundsätze:
- * - Nur beendete Partien, ohne Fotos (Spielerfoto, Bannerfoto), damit die Datei klein bleibt.
+ * - Nur beendete Partien, ohne Spielerfotos, damit die Datei klein bleibt. Das Titelbild der Serie reist als fertiger Ausschnitt mit.
  * - IDs bleiben erhalten. Schickt jemand dieselbe Serie noch einmal, kommen nur neue oder geänderte Partien dazu.
  * - Fremde Spieler werden einem eigenen Spieler zugeordnet oder neu angelegt (mit der ID des Absenders).
  *   Die Zuordnung merkt sich der eigene Spieler in `aliases`, beim nächsten Mal ist sie vorgewählt.
@@ -49,7 +49,7 @@ function playerIds(games: Row[], results: Row[], entries: Row[]): Set<string> {
  * Paket bauen: eine einzelne Partie (gameId) oder eine ganze Serie (eventId) mit allen beendeten Partien.
  * Gelöschte Partien einer Serie gehen nur als Markierung mit, damit das Löschen beim Nachschicken ankommt.
  */
-/** Fotos bleiben auf dem Gerät: Banner und eigene Bilder (auch tief in Regeln und Aussehen) werden geleert */
+/** Fotos bleiben auf dem Gerät: Spielerfotos und eigene Bilder (auch tief in Regeln und Aussehen) werden geleert; Ausnahme siehe Serie */
 const PHOTO_KEYS = new Set(['photo', 'photoSrc', 'photoCrop', 'bannerPhoto', 'bannerSrc', 'bannerCrop']);
 function noPhotos<T>(v: T): T {
   if (Array.isArray(v)) return v.map(noPhotos) as T;
@@ -75,7 +75,8 @@ export function buildPacket(src: Source, pick: { gameId?: string; eventId?: stri
   // eigene Spiele: Vorlage mitschicken, damit das Spiel beim Empfänger einen Namen und ein Bild hat
   const keys = new Set(games.map(g => str((g.rules as Row | undefined)?.key)));
   const templates = src.templates.filter(t => keys.has(str(t.key)) && live(t)).map(t => noPhotos({ ...t, lastUsedAt: null }));
-  const event = ev ? [noPhotos({ ...ev })] : [];
+  // Das Titelbild der Serie reist mit (nur der fertige Ausschnitt, nicht das Original)
+  const event = ev ? [{ ...noPhotos({ ...ev }), bannerPhoto: ev.bannerPhoto ?? null }] : [];
   const title = ev ? str(ev.name) : str((games[0].rules as Row | undefined)?.name) || 'Partie';
   return {
     app: 'oinano', kind: 'share', v: 1, sentAt: now, title, eventId: ev ? str(ev.id) : null,
@@ -106,10 +107,11 @@ const norm = (s: string) => s.trim().toLocaleLowerCase('de');
  * Empfang planen: Spieler zuordnen (gleiche ID, früher gemerkte Zuordnung, gleicher Name) und zählen, was neu ist.
  * localGames: vorhandene Partien mit updatedAt, um Neues von Bekanntem zu trennen.
  */
-export function planImport(p: Packet, players: LocalPlayer[], localGames: { id: string; updatedAt: string }[], localEvents: { id: string; updatedAt: string; deletedAt?: string | null }[] = []): Plan {
+export function planImport(p: Packet, players: LocalPlayer[], localGames: { id: string; updatedAt: string; deletedAt?: string | null }[], localEvents: { id: string; updatedAt: string; deletedAt?: string | null }[] = []): Plan {
   const games = (p.tables.games ?? []).filter(live);
   const results = p.tables.results ?? [];
-  const known = new Map(localGames.map(g => [g.id, g.updatedAt]));
+  // hier gelöschte Partien zählen als neu: wer sie noch einmal einliest, will sie zurück
+  const known = new Map(localGames.filter(g => !g.deletedAt).map(g => [g.id, g.updatedAt]));
   const fresh = games.filter(g => { const t = known.get(str(g.id)); return !t || str(g.updatedAt) > t; }).length;
   const mine = players.filter(x => !x.deletedAt);
   const taken = new Set<string>();
@@ -138,10 +140,16 @@ function remap<T>(v: T, map: Map<string, string>): T {
  * Zeilen zum Speichern: Spieler-IDs umgeschrieben. match[remoteId] = eigene ID oder null (neu anlegen).
  * Neue Spieler behalten die ID des Absenders; zugeordnete bekommen die fremde ID als Alias dazu.
  */
-export function applyImport(p: Packet, match: Record<string, string | null>, players: (LocalPlayer & Row)[], now: string): Record<ShareTable, Row[]> {
+export function applyImport(p: Packet, match: Record<string, string | null>, players: (LocalPlayer & Row)[], now: string, gone: { games?: string[]; events?: string[] } = {}): Record<ShareTable, Row[]> {
   const map = new Map(Object.entries(match).filter((e): e is [string, string] => !!e[1] && e[0] !== e[1]));
+  // Hier gelöschte Partien und Serien kommen zurück: frischer Zeitstempel, damit das Einlesen die Löschung überschreibt
+  const deadGames = new Set(gone.games ?? []), deadEvents = new Set(gone.events ?? []);
+  const revive = (t: ShareTable, r: Row): Row => {
+    const hit = t === 'games' ? deadGames.has(str(r.id)) && live(r) : t === 'events' ? deadEvents.has(str(r.id)) : ['rounds', 'entries', 'results'].includes(t) && deadGames.has(str(r.gameId));
+    return hit ? { ...r, updatedAt: now } : r;
+  };
   const out = {} as Record<ShareTable, Row[]>;
-  for (const t of SHARE_TABLES) out[t] = t === 'players' ? [] : (p.tables[t] ?? []).map(r => remap(r, map));
+  for (const t of SHARE_TABLES) out[t] = t === 'players' ? [] : (p.tables[t] ?? []).map(r => revive(t, remap(r, map)));
   for (const r of p.tables.players ?? []) {
     const id = str(r.id), to = match[id];
     if (!to) { out.players.push({ id, name: r.name, color: r.color, createdAt: r.createdAt ?? now, updatedAt: now }); continue; }

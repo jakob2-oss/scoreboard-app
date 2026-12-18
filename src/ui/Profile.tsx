@@ -13,6 +13,7 @@ import { GameIcon } from './GamePage';
 import { Crown, IconBack } from './icons';
 import { dateShort, fmtPerf, iconFor, playerOf } from './lookup';
 import { GameDetail } from './History';
+import { Fold, GamesByMonth } from './GameList';
 import { Awards, ClassBadge } from './Medals';
 
 const css = (v: Record<string, string>) => v as React.CSSProperties;
@@ -164,6 +165,7 @@ export function Profile() {
                 {!list.length && <div className="row"><span className="t"><small>{tr('Keine Partien in diesem Zeitraum', 'No games in this period')}</small></span></div>}
               </div>
             </div>
+            <Fold key={profile.id + profile.time + profile.key} id="pf-older" label={tr('Ältere Partien', 'Older games')} count={Math.max(0, list.length - 8)}><GamesByMonth games={list.slice(8)} pid={profile.id} /></Fold>
           </>}
           {!mine.length && <TournamentRecord pid={profile.id} />}
           {!mine.length && <TallyBalance pid={profile.id} />}

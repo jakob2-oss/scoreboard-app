@@ -4,6 +4,7 @@ import { act, useApp } from '../store';
 import { gameDef } from '../game/games';
 import { GamePage } from './GamePage';
 import { GameRecords } from './Records';
+import { PastGames } from './GameList';
 import { PlayOptions } from './EndPicker';
 import type { End } from '../model/types';
 import { GAME_ART } from './art';
@@ -80,6 +81,7 @@ export function GameInfo() {
         <span className="t"><b>Bockrunden</b></span>
       </label>}
       <GameRecords tpl={template} />
+      <PastGames gameKey={template.key} />
       <div className="menu-list own-actions">
         <button id="customize" onClick={() => a.customizeGame(def.template)}>{tr('Als eigenes Spiel anpassen', 'Customize as your own game')}</button>
       </div>

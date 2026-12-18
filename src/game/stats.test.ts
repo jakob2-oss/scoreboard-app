@@ -144,8 +144,20 @@ describe('Auszeichnungen einer Serie', () => {
       { key: 'siege', label: 'Meiste Siege', n: 2, unit: '', who: ['a'] },
       { key: 'serie', label: 'Siege in Folge', n: 2, unit: '', who: ['a'] },
       { key: 'allround', label: 'Allrounder', n: 2, unit: 'von 2 Spielen', who: ['a'] },
-      { key: 'pech', label: 'Pechvogel', n: 3, unit: 'Partien ohne Sieg', who: ['c'] }
+      { key: 'pech', label: 'Pechvogel', n: 0, unit: 'Siege in 3 Partien', who: ['c'] }
     ]);
+  });
+  it('Pechvogel: wenigste Siege, bei Gleichstand meiste Partien, nur ab der Mindestzahl', () => {
+    const list = [
+      g('1', 'uno', '2026-11-01T20:00', [['a', 1], ['b', 2], ['c', 3], ['d', 4]]),
+      g('2', 'uno', '2026-11-01T21:00', [['a', 1], ['b', 2], ['c', 3]]),
+      g('3', 'uno', '2026-11-01T22:00', [['c', 1], ['b', 2]]),
+      g('4', 'uno', '2026-11-01T23:00', [['a', 1], ['b', 2], ['d', 3]])
+    ];
+    // b und d ohne Sieg, b hat mehr Partien
+    expect(seriesAwards(list).find(x => x.key === 'pech')).toMatchObject({ n: 0, unit: 'Siege in 4 Partien', who: ['b'] });
+    // ab 5 Partien zählt niemand: keine Auszeichnung
+    expect(seriesAwards(list, 5).find(x => x.key === 'pech')).toBeUndefined();
   });
   it('ohne Partien keine Auszeichnungen', () => { expect(seriesAwards([])).toEqual([]); });
   it('Siege in Folge reißen ab, wenn jemand aussetzt', () => {

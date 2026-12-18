@@ -335,7 +335,7 @@ export function createStore(repo: Repo, clock: Clock = realClock, prefs: Prefs =
       let data: unknown; try { data = JSON.parse(text); } catch { return false; }
       if (!isPacket(data)) return false;
       const all = (await repo.exportAll()).tables;
-      const games = (all.games ?? []) as { id: string; updatedAt: string }[], events = (all.events ?? []) as { id: string; updatedAt: string }[];
+      const games = (all.games ?? []) as { id: string; updatedAt: string; deletedAt?: string | null }[], events = (all.events ?? []) as { id: string; updatedAt: string }[];
       set({ incoming: { packet: data, plan: planImport(data, state.players, games, events) } });
       return true;
     },
@@ -343,7 +343,9 @@ export function createStore(repo: Repo, clock: Clock = realClock, prefs: Prefs =
     /** Empfangenes übernehmen: match[fremde ID] = eigener Spieler oder null (neu anlegen) */
     async acceptIncoming(match: Record<string, string | null>) {
       const inc = state.incoming; if (!inc) return;
-      const rows = applyImport(inc.packet, match, state.players as never, clock.now());
+      const all = (await repo.exportAll()).tables as Record<string, { id: string; deletedAt?: string | null }[]>;
+      const dead = (t: string) => (all[t] ?? []).filter(r => r.deletedAt).map(r => r.id);
+      const rows = applyImport(inc.packet, match, state.players as never, clock.now(), { games: dead('games'), events: dead('events') });
       await repo.importAll({ app: 'punktezettel', version: 1, exportedAt: clock.now(), tables: rows as never });
       set({ incoming: null });
       await actions.init();

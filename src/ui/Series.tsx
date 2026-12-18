@@ -7,6 +7,7 @@ import { BANNERS, bannerHtml, bannerOf, seriesChampScene } from './banners';
 import { CROP_CENTER, sourceFromFile, type Crop } from '../lib/photo';
 import { PhotoCrop } from './PhotoCrop';
 import { GameDetail } from './History';
+import { Fold } from './GameList';
 import { FrontStrip } from './FrontPage';
 import { DefaultGamePicker, FormatEditor, TournamentSetup, TournamentStandings, TournamentView } from './Tournament';
 import { champion } from '../game/bracket';
@@ -163,7 +164,7 @@ export function Series() {
               })}
             </div>
           </div>}
-          {kind === 'turnier' && dayList}
+          {kind === 'turnier' && <Fold id="series-games" label={tr('Partien', 'Games')} count={games.length}>{dayList}</Fold>}
           {kind !== 'turnier' && rows.length > 0 && <>
 <div className="group">
             <div className="eyebrow ser-table-h">{tr('Tabelle', 'Table')}</div>
@@ -198,7 +199,7 @@ export function Series() {
           </>}
           {/* Spielplan jeder gegen jeden: Duelle zusätzlich zur offenen Serie */}
           {lg && <LeagueView ev={ev} />}
-          {kind !== 'turnier' && rows.length > 0 && dayList}
+          {kind !== 'turnier' && rows.length > 0 && <Fold id="series-games" label={tr('Partien', 'Games')} count={games.length}>{dayList}</Fold>}
         </div>
       </div>
       {crop && <PhotoCrop src={crop.src} crop={crop.crop} format="banner" onClose={() => setCrop(null)}
@@ -320,7 +321,7 @@ function KindSheet({ games, onClose }: { games: HistGame[]; onClose: () => void 
 
 /** Auszeichnungen: im Turnier ohne Spielstände nur, was der Baum hergibt (Siege, Außenseiter, Freilose) */
 function tournamentAwards(ev: GameEvent, games: HistGame[]) {
-  const b = ev.bracket; if (!b) return seriesAwards(games);
+  const b = ev.bracket; if (!b) return seriesAwards(games, ev.minGames ?? 0);
   const tree = bracketAwards(b);
-  return playedInApp(b) && games.length ? [...seriesAwards(games), ...tree.filter(x => x.key !== 'siege')] : tree;
+  return playedInApp(b) && games.length ? [...seriesAwards(games, ev.minGames ?? 0), ...tree.filter(x => x.key !== 'siege')] : tree;
 }
