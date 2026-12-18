@@ -35,6 +35,8 @@ Wird am Ende jeder Arbeitseinheit aktualisiert. Stand: 18.12.2026 (Version 1.0.0
 - **Teilen (18.12.):** im Verlauf an der Partie und oben in der Serie ein Knopf zum Senden als Datei `.oinano`. Öffnen der Datei zeigt eine Vorschau
   („3 Partien, davon 1 neu“) mit Zuordnung der Spieler, dann „Übernehmen“. Nachschicken bringt nur Neues. Am Rechner über Einstellungen, Sicherung laden.
   Auf dem iPhone braucht es einen neuen Build (Dateityp in `Info.plist`, Plugin `@capacitor/app`); dort in TestFlight prüfen, ob WhatsApp und AirDrop die Datei mit Oina no? öffnen.
+- **Fotos zuschneiden (18.12.):** Nach dem Auswählen eines Fotos öffnet sich „Ausschnitt“ im Format der App: rund fürs Profilbild, breit (1170 × 840) für Serien-Banner und Bilder eigener Spiele. Verschieben mit dem Finger, Vergrößern mit zwei Fingern oder dem Regler. Das Original bleibt gespeichert, „Ausschnitt“ ändert ihn später. Banner waren vorher auf 390 : 150 zugeschnitten und wirkten im hohen Kopfbild der Serie stark vergrößert.
+  Geteilte Partien und Serien nehmen keine Fotos mit (auch nicht aus Banner und Aussehen).
 - Neuerungen-Text: „Die App bleibt beim Wischen über den Rand ruhiger stehen.“ / „The app stays put when you swipe past the edge.“
 
 ## Vorgemerkt für spätere Updates

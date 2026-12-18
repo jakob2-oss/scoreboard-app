@@ -650,3 +650,7 @@ Wo die Zahl der Leute die Chancen verschiebt, hängt die Schwelle davon ab (Ante
 ## Nächstes Update ist 1.1.0 (18.12.2026)
 App Store Connect nimmt für eine freigegebene Version keine neuen Builds an. Jedes Update nach einer Freigabe bekommt daher
 eine neue Versionsnummer in `package.json` (der TestFlight-Workflow liest sie von dort). 1.1.0 bringt das Teilen.
+
+## Fotos im Format der App zuschneiden (18.12.2026)
+Profilbild, Serien-Banner und Bild eigener Spiele haben feste Formate. Statt automatisch mittig zuzuschneiden, wählt man den Ausschnitt selbst.
+Das Original bleibt auf dem Gerät, damit der Ausschnitt später geändert werden kann. Partien speichern nur das fertige Bild.

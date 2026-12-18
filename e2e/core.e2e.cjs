@@ -96,6 +96,8 @@ const check = (name, ok, detail = '') => { console.log((ok ? '✓ ' : '✗ ') + 
   await p.click('#motif-wuerfel'); await p.click('#family-none'); await p.waitForTimeout(100);
   check('Aussehen: gewähltes Motiv bleibt', (await p.getAttribute('#motif-wuerfel', 'aria-pressed')) === 'true');
   await p.setInputFiles('#s-setup input[type=file]', require('path').join(__dirname, '../docs/store/kopfzeile.png')); await p.waitForTimeout(600);
+  check('Aussehen: Foto öffnet den Ausschnitt', await p.isVisible('#photo-crop .crop-frame img'));
+  await p.click('#crop-take'); await p.waitForTimeout(500);
   check('Aussehen: eigenes Foto als Bild', (await p.getAttribute('#look-photo', 'aria-pressed')) === 'true' && (await p.locator('#s-setup .scene image').count()) === 1);
   await shot('01c-setup-photo');
   await p.click('#s-setup .chip >> text=Punkte'); await p.click('#motif-zettel'); await p.waitForTimeout(100);
@@ -792,7 +794,23 @@ const check = (name, ok, detail = '') => { console.log((ok ? '✓ ' : '✗ ') + 
   await p.click('#banner-2'); await p.waitForTimeout(150);
   check('Serie: Banner wählbar', (await p.getAttribute('#banner-2', 'aria-pressed')) === 'true');
   await p.setInputFiles('#series-settings input[type=file]', require('path').join(__dirname, '../docs/store/kopfzeile.png')); await p.waitForTimeout(600);
+  check('Serie: Foto öffnet den Ausschnitt im Bannerformat', await p.isVisible('#photo-crop .crop-frame img') && !(await p.isVisible('#photo-crop .crop-ring')));
+  {
+    const tf = () => p.getAttribute('#photo-crop .crop-frame img', 'style');
+    await p.locator('#crop-zoom').fill('2'); await p.waitForTimeout(100);
+    const t0 = await tf(), fb = await p.locator('#photo-crop .crop-frame').boundingBox();
+    await p.mouse.move(fb.x + fb.width / 2, fb.y + fb.height / 2); await p.mouse.down();
+    await p.mouse.move(fb.x + fb.width / 2 + 60, fb.y + fb.height / 2 + 20, { steps: 5 }); await p.mouse.up(); await p.waitForTimeout(100);
+    check('Ausschnitt: vergrößern und verschieben', t0 !== (await tf()) && (await p.inputValue('#crop-zoom')) === '2', `${t0} | ${await tf()}`);
+    await shot('41g-photo-crop'); await p.evaluate(() => { document.documentElement.dataset.theme = 'light'; }); await shot('41g-photo-crop-light'); await p.evaluate(() => { document.documentElement.dataset.theme = 'dark'; });
+    await p.click('#crop-take'); await p.waitForTimeout(600);
+  }
   check('Serie: eigenes Foto als Banner', (await p.locator('#banner-edit img.ser-banner-img').count()) === 1 && (await p.getAttribute('#banner-photo', 'aria-pressed')) === 'true');
+  const ban1 = await p.getAttribute('#banner-edit img', 'src');
+  await p.click('#banner-crop'); await p.waitForTimeout(400);
+  check('Ausschnitt später ändern: Zoom gemerkt', (await p.inputValue('#crop-zoom')) === '2');
+  await p.locator('#crop-zoom').fill('1'); await p.click('#crop-take'); await p.waitForTimeout(600);
+  check('Ausschnitt später ändern: neues Banner', (await p.getAttribute('#banner-edit img', 'src')) !== ban1);
   await p.click('#banner-2'); await p.waitForTimeout(150);
   check('Serie: Motiv ersetzt das Foto wieder', (await p.locator('#banner-edit img').count()) === 0);
   // Wertung: Mindestzahl Partien graut alle aus, die darunter liegen; beste Partien zählen
@@ -1083,7 +1101,13 @@ const check = (name, ok, detail = '') => { console.log((ok ? '✓ ' : '✗ ') + 
   check('Bearbeiten-Seite offen', await p.isVisible('#s-player-edit') && (await p.inputValue('#pe-name')) === 'Clara');
   await p.fill('#pe-name', 'Clara M'); await p.press('#pe-name', 'Enter');
   await p.setInputFiles('#pe-file', { name: 'f.png', mimeType: 'image/png', buffer: png }); await p.waitForTimeout(500);
+  check('Profilbild: Ausschnitt rund', await p.isVisible('#photo-crop .crop-ring'));
+  await shot('49b-avatar-crop');
+  await p.click('#crop-take'); await p.waitForTimeout(500);
   check('Foto gesetzt', await p.isVisible('#s-player-edit .av.photo') && (await text('#pe-photo')) === 'Foto ändern');
+  await p.click('#pe-photo-crop'); await p.waitForTimeout(300);
+  check('Profilbild: Ausschnitt später änderbar', await p.isVisible('#photo-crop .crop-frame img'));
+  await p.click('#photo-crop .secondary'); await p.waitForTimeout(200);
   await p.click('.pe-colors button >> nth=5'); await p.waitForTimeout(100);
   check('Farbe gewählt', (await p.getAttribute('.pe-colors button >> nth=5', 'aria-checked')) === 'true');
   await p.check('#pe-self'); await p.waitForTimeout(100);

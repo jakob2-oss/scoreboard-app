@@ -1,6 +1,6 @@
 import { plural, shown, tr } from './i18n';
 import { useSyncExternalStore } from 'react';
-import type { Category, End, GameEvent, Player, Result, Tally, Template } from './model/types';
+import type { Category, End, GameEvent, PhotoCrop, Player, Result, Tally, Template } from './model/types';
 import { haptic } from './lib/device';
 import { singleHidden, entryMode, setEntryMode, playerPages, setPlayerPages, quipLevel, type EntryMode, type QuipLevel } from './lib/modes';
 import { quip, type QuipEvent } from './game/quips';
@@ -1367,7 +1367,7 @@ export function createStore(repo: Repo, clock: Clock = realClock, prefs: Prefs =
       set({ events: state.events.map(x => (x.id === id ? e : x)) });
       repo.saveEvent(e).catch(() => toast(tr('Speichern auf dem Gerät nicht möglich', 'Could not save on this device')));
     },
-    updateEvent(id: string, patch: Partial<Pick<GameEvent, 'name' | 'points' | 'banner' | 'bannerPhoto' | 'minGames' | 'bestOf'>>) {
+    updateEvent(id: string, patch: Partial<Pick<GameEvent, 'name' | 'points' | 'banner' | 'bannerPhoto' | 'bannerSrc' | 'bannerCrop' | 'minGames' | 'bestOf'>>) {
       const old = state.events.find(e => e.id === id); if (!old) return;
       if (patch.name !== undefined && !patch.name.trim()) return;
       const e = { ...old, ...patch, updatedAt: clock.now() };
@@ -1485,9 +1485,9 @@ export function createStore(repo: Repo, clock: Clock = realClock, prefs: Prefs =
       if (g) persist(g);
     },
     /** Foto setzen oder entfernen */
-    setPlayerPhoto(id: string, photo: string | null) {
+    setPlayerPhoto(id: string, photo: string | null, src: string | null = null, crop: PhotoCrop | null = null) {
       const p = state.players.find(x => x.id === id); if (!p) return;
-      const np = { ...p, photo, updatedAt: clock.now() };
+      const np = { ...p, photo, photoSrc: photo ? src : null, photoCrop: photo ? crop : null, updatedAt: clock.now() };
       set({ players: state.players.map(x => (x.id === id ? np : x)) });
       repo.savePlayer(np).catch(() => toast(tr('Speichern auf dem Gerät nicht möglich', 'Could not save on this device')));
     },

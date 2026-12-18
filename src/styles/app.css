@@ -1346,3 +1346,15 @@ html, body { overscroll-behavior: none; }
 /* Senden: neben dem Zahnrad der Serie, in der Partie über dem Löschen */
 .ser-top .ser-send { right: calc(max(12px, env(safe-area-inset-right, 0px)) + 52px); }
 
+
+/* ---------- Foto zuschneiden ---------- */
+.crop-frame { position: relative; width: 100%; max-width: 420px; margin: 4px auto 18px; overflow: hidden; border-radius: 22px; background: var(--fill-2); touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none; }
+.crop-frame.round { max-width: 300px; }
+.crop-frame img { position: absolute; left: 0; top: 0; max-width: none; transform-origin: 0 0; pointer-events: none; -webkit-user-drag: none; }
+.crop-ring { position: absolute; inset: 0; border-radius: 50%; box-shadow: 0 0 0 200px rgba(20, 18, 40, .5); pointer-events: none; }
+.crop-zoom { display: block; width: 100%; max-width: 420px; height: 28px; margin: 0 auto 20px; background: none; -webkit-appearance: none; appearance: none; }
+.crop-zoom::-webkit-slider-runnable-track { height: 6px; border-radius: 3px; border: 0; background: var(--fill-2); }
+.crop-zoom::-moz-range-track { height: 6px; border-radius: 3px; border: 0; background: var(--fill-2); }
+.crop-zoom::-webkit-slider-thumb { -webkit-appearance: none; width: 26px; height: 26px; margin-top: -10px; border-radius: 50%; border: 0; background: var(--primary); }
+.crop-zoom::-moz-range-thumb { width: 26px; height: 26px; border-radius: 50%; border: 0; background: var(--primary); }
+.ser-crop { margin-top: 10px; }

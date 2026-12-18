@@ -18,6 +18,9 @@ export interface Player extends Base {
   mergedIntoId?: string | null;
   /** Foto als kleines JPEG (data:-URL), bleibt auf dem Gerät */
   photo?: string | null;
+  /** Original des Fotos und gewählter Ausschnitt, damit er sich später ändern lässt */
+  photoSrc?: string | null;
+  photoCrop?: PhotoCrop | null;
   /** Das bin ich (höchstens ein Spieler) */
   self?: boolean;
   /** IDs desselben Menschen auf anderen Geräten (aus empfangenen Partien), für die nächste Zuordnung */
@@ -181,6 +184,9 @@ export interface GameEvent extends Base {
   banner?: number | null;
   /** Eigenes Foto als Banner (JPEG als data:-URL, bleibt auf dem Gerät); hat Vorrang vor dem Motiv */
   bannerPhoto?: string | null;
+  /** Original des Banner-Fotos und gewählter Ausschnitt */
+  bannerSrc?: string | null;
+  bannerCrop?: PhotoCrop | null;
   /** Mindestzahl Partien für einen Platz in der Tabelle; darunter ausgegraut am Ende (fehlt oder 0: keine) */
   minGames?: number | null;
   /** Nur die besten X Partien zählen für Punkte und Schnitt (fehlt oder 0: alle) */
@@ -214,4 +220,6 @@ export interface Tally extends Base {
 /** Motiv eines eigenen Spiels (Icon und Bild) */
 export type Motif = 'zettel' | 'karten' | 'wuerfel' | 'pokal' | 'krone' | 'figur' | 'herz' | 'deckel';
 /** Aussehen eines eigenen Spiels: Farbe, Muster der Szene, Motiv, eigenes Foto als Bild */
-export interface Look { color: string; pattern: string; motif?: Motif; photo?: string | null }
+export interface Look { color: string; pattern: string; motif?: Motif; photo?: string | null; photoSrc?: string | null; photoCrop?: PhotoCrop | null }
+/** Ausschnitt eines Fotos: Mitte (0 bis 1) und Zoom (1 = füllt den Rahmen) */
+export interface PhotoCrop { x: number; y: number; z: number }

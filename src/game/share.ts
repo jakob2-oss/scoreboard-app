@@ -49,6 +49,14 @@ function playerIds(games: Row[], results: Row[], entries: Row[]): Set<string> {
  * Paket bauen: eine einzelne Partie (gameId) oder eine ganze Serie (eventId) mit allen beendeten Partien.
  * Gelöschte Partien einer Serie gehen nur als Markierung mit, damit das Löschen beim Nachschicken ankommt.
  */
+/** Fotos bleiben auf dem Gerät: Banner und eigene Bilder (auch tief in Regeln und Aussehen) werden geleert */
+const PHOTO_KEYS = new Set(['photo', 'photoSrc', 'photoCrop', 'bannerPhoto', 'bannerSrc', 'bannerCrop']);
+function noPhotos<T>(v: T): T {
+  if (Array.isArray(v)) return v.map(noPhotos) as T;
+  if (!v || typeof v !== 'object') return v;
+  return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, PHOTO_KEYS.has(k) ? null : noPhotos(x)])) as T;
+}
+
 export function buildPacket(src: Source, pick: { gameId?: string; eventId?: string }, now: string): Packet | null {
   const ev = pick.eventId ? src.events.find(e => e.id === pick.eventId && live(e)) : undefined;
   if (pick.eventId && !ev) return null;
@@ -66,12 +74,12 @@ export function buildPacket(src: Source, pick: { gameId?: string; eventId?: stri
   const players = src.players.filter(p => pids.has(str(p.id))).map(p => ({ id: p.id, name: p.name, color: p.color, createdAt: p.createdAt, updatedAt: p.updatedAt }));
   // eigene Spiele: Vorlage mitschicken, damit das Spiel beim Empfänger einen Namen und ein Bild hat
   const keys = new Set(games.map(g => str((g.rules as Row | undefined)?.key)));
-  const templates = src.templates.filter(t => keys.has(str(t.key)) && live(t)).map(t => ({ ...t, lastUsedAt: null }));
-  const event = ev ? [{ ...ev, bannerPhoto: null, active: false }] : [];
+  const templates = src.templates.filter(t => keys.has(str(t.key)) && live(t)).map(t => noPhotos({ ...t, lastUsedAt: null }));
+  const event = ev ? [noPhotos({ ...ev, active: false })] : [];
   const title = ev ? str(ev.name) : str((games[0].rules as Row | undefined)?.name) || 'Partie';
   return {
     app: 'oinano', kind: 'share', v: 1, sentAt: now, title, eventId: ev ? str(ev.id) : null,
-    tables: { players, games: [...games, ...gone], rounds, entries, results, events: event, templates }
+    tables: { players, games: [...games, ...gone].map(noPhotos), rounds, entries, results, events: event, templates }
   };
 }
 
