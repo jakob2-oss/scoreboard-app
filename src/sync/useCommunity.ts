@@ -3,6 +3,8 @@ import { communityEnabled } from './config';
 import type { AccountApi } from './account';
 
 export interface Friend { id: string; name: string; color: string | null }
+/** Freund als Avatar: eigene Farbe, sonst Violett aus der Spielerpalette */
+export const friendFace = (f: Friend) => ({ name: f.name, color: f.color ?? '#9a7ad6' });
 export interface Community {
   /** Schalter an und angemeldet: nur dann zeigt die App Freunde & Co. */
   userId: string | null;

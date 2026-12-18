@@ -1,22 +1,16 @@
 import { Qr } from './Qr';
 import { useEffect, useState } from 'react';
 import { tr } from '../i18n';
-import type { Community, Friend } from './useCommunity';
+import { friendFace, type Community, type Friend } from './useCommunity';
 import { normalizeCode } from './account';
 import { useApp } from '../store';
 import { Avatar } from '../ui/Avatar';
 import { FriendProfile } from './FriendProfile';
 
-const initial = (n: string) => n.trim().charAt(0).toUpperCase() || '?';
-function FriendAvatar({ f }: { f: Friend }) {
-  return <span className="av big" style={{ background: f.color ?? 'var(--fill-2)' }} aria-hidden="true">{initial(f.name)}</span>;
-}
-
 /** Liste der Freunde im Spieler-Tab */
-export function FriendsList({ c, onAdd }: { c: Community; onAdd: () => void }) {
+export function FriendsList({ c }: { c: Community }) {
   if (!c.friends.length) return (
-    <div className="card empty" id="friends-empty"><p>{tr('Noch keine Freunde', 'No friends yet')}</p>
-      <button className="primary" id="friends-add-empty" onClick={onAdd}>{tr('Freund hinzufügen', 'Add friend')}</button></div>
+    <div className="card empty" id="friends-empty"><p>{tr('Noch keine Freunde', 'No friends yet')}</p></div>
   );
   return (
     <div className="list" id="friends-list">
@@ -33,7 +27,7 @@ export function AddFriendSheet({ c, close }: { c: Community; close: () => void }
   useEffect(() => { c.api?.createFriendInvite().then(setInv).catch(() => setMsg(tr('Gerade keine Verbindung', 'No connection right now'))); }, [c.api]);
   const share = async () => {
     if (!inv) return;
-    const text = tr(`Spiel mit mir bei Oina no? Code ${inv.code}`, `Play with me on Oina no? Code ${inv.code}`);
+    const text = tr(`Füg mich bei „Oina no?“ hinzu: ${inv.code}`, `Add me on “Oina no?”: ${inv.code}`);
     try {
       const { Share } = await import('@capacitor/share');
       if ((await Share.canShare()).value) { await Share.share({ text, url: inv.link }); return; }
@@ -75,7 +69,7 @@ function FriendRow({ f }: { f: Friend }) {
   const local = players.find(p => p.linkedUserId === f.id && !p.self);
   return (<>
     <button className="row person-row" onClick={() => setOpen(true)}>
-      {local?.photo ? <Avatar p={local} big /> : <FriendAvatar f={f} />}<span className="t"><b>{f.name}</b></span>
+      <Avatar p={local?.photo ? local : friendFace(f)} big /><span className="t"><b>{f.name}</b></span>
     </button>
     {open && <FriendProfile f={f} close={() => setOpen(false)} />}
   </>);

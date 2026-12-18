@@ -42,7 +42,7 @@ export function People() {
             <button id="view-friends" aria-pressed={view === 'friends'} onClick={() => setView('friends')}>{tr('Freunde', 'Friends')}</button>
             <button id="view-local" aria-pressed={view === 'local'} onClick={() => setView('local')}>{tr('Lokal', 'Local')}</button>
           </div>}
-          {showFriends && <FriendsList c={c} onAdd={() => setAdding(true)} />}
+          {showFriends && <FriendsList c={c} />}
           {!showFriends && <div className="group">
             {!c.userId && <div className="eyebrow">{tr('Mitspieler', 'Other players')}</div>}
             <form className="add-row people-add" onSubmit={e => { e.preventDefault(); act().addPlayer(name, false); setName(''); (document.activeElement as HTMLElement | null)?.blur(); }}>

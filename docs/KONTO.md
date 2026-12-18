@@ -108,8 +108,11 @@ Prüf-Build auf einem Mac: Workflow „iPhone-App übersetzen (Prüfung)“. Zum
 „iPhone-App zu TestFlight“ mit Häkchen „Konto und Freunde einschalten“. Diesen Build nicht für den App Store einreichen.
 Bei der App-ID `de.oinano.app` muss im Apple-Developer-Portal „Sign in with Apple“ aktiviert sein.
 
-**Google ist pausiert (18.12.):** Knopf überall aus (`GOOGLE_ON` in `src/sync/AccountUi.tsx`). Später: Google Cloud Console,
-Supabase, in der iPhone-App Rückweg über `oinano://`.
+**Google ist pausiert (18.12.):** Knopf überall aus (`GOOGLE_ON` in `src/sync/AccountUi.tsx`), bis Google in Supabase eingerichtet ist.
+Vorbereitet in der Google Cloud: Projekt „Oina no“, Zustimmungsbildschirm, Web-Client mit der (öffentlichen) Client-ID
+`539345596595-juchvas4nmr55dleg1a01gisj7hmac7b.apps.googleusercontent.com`. Es fehlen: Client-Secret (nur in Supabase eintragen,
+nie in Chat oder Repo), iOS-Client, Zustimmungsbildschirm veröffentlichen, Google in Supabase einschalten, in der iPhone-App
+Rückweg über `oinano://` oder nativ. Danach `GOOGLE_ON` auf `true`.
 
 **TestFlight-Test (Stand 18.12.):** Version 1.2.0 auf dem Branch, damit Test-Builds nicht mit 1.1 verwechselt werden.
 PR #72 erst nach dem Erscheinen von 1.1 mergen. Bis dahin den Workflow „iPhone-App zu TestFlight“ auf dem Branch

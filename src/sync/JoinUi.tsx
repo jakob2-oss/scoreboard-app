@@ -59,7 +59,7 @@ function JoinSheet({ g, me, local, close }: { g: GameState; me: string; local: G
       <div className="scrim" onClick={close} />
       <div className="bsheet" role="dialog" aria-label={tr('Mitspielen', 'Join in')} id="join-sheet"><div className="grab" />
         <div className="sheet-body">
-          <h3>{tr(`Platz für ${name}`, `Seat for ${name}`)}</h3>
+          <h3>{local.length > 1 ? tr('Mitspielen', 'Join in') : tr(`Platz für ${name}`, `Seat for ${name}`)}</h3>
           {local.length > 1 && <div className="chips join-pick">
             {local.map(p => <button key={p.id} className="chip" aria-pressed={p.id === pick} onClick={() => setPick(p.id)}>{p.name}</button>)}
           </div>}

@@ -707,3 +707,11 @@ Im Einstellungsblatt nur Hell und Dunkel. Ohne eigene Wahl folgt die App weiter 
   Ein eigenes Plugin mit rund 60 Zeilen Swift (AuthenticationServices) hat keine Abhängigkeiten und ist leicht zu prüfen.
 - Nativer Dialog statt Safari: kein Umweg über `oinano://`, die Anmeldung bleibt in der App.
 - TestFlight-Builds mit Community nur über das Häkchen im Workflow, damit der App-Store-Build ohne Community bleibt.
+
+## 18.12.2026: Design-Durchsicht der Community-Ansichten
+- Freunde erscheinen überall mit dem normalen Avatar (`friendFace`), keine eigenen Kreise mehr.
+- Freundesprofil: Bilanz als „Avatar 3 zu 2 Avatar“ statt „Du und Lena“, je Partie der Avatar des Besseren, bei Gleichstand nichts.
+  So steht der Name nur einmal oben.
+- Leere Freundesliste ohne zweiten Hinzufügen-Knopf, das „+“ oben reicht.
+- Mitspielen-Blatt: Überschrift „Mitspielen“, wenn mehrere Plätze zur Wahl stehen, damit der Name nicht doppelt steht.
+- QR-Code in der Palettenfarbe statt Schwarz. Teilen-Text in gesprochenem Deutsch.

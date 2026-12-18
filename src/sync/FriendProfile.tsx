@@ -5,7 +5,8 @@ import { resultOf, type HistGame } from '../game/stats';
 import { fmtPerf } from '../ui/lookup';
 import { IconBack } from '../ui/icons';
 import type { Friend } from './useCommunity';
-import { isDemo } from './useCommunity';
+import { friendFace, isDemo } from './useCommunity';
+import { Avatar } from '../ui/Avatar';
 import type { FriendStatsRow } from './stats';
 
 type Period = FriendStatsRow['period'];
@@ -37,7 +38,7 @@ export function FriendProfile({ f, close }: { f: Friend; close: () => void }) {
   const shared: HistGame[] = me && local ? history.filter(g => resultOf(g, me.id) && resultOf(g, local.id)) : [];
   const mine = shared.filter(g => resultOf(g, me!.id)!.place < resultOf(g, local!.id)!.place).length;
   const theirs = shared.filter(g => resultOf(g, local!.id)!.place < resultOf(g, me!.id)!.place).length;
-  const color = f.color ?? 'var(--primary)';
+  const face = friendFace(f), color = face.color;
   const chip = (p: Period, label: string) => <button className="fchip" aria-pressed={period === p} onClick={() => setPeriod(p)}>{label}</button>;
   return (
     <section className="screen friend-profile" id="s-friend" role="dialog" aria-label={f.name}>
@@ -48,7 +49,7 @@ export function FriendProfile({ f, close }: { f: Friend; close: () => void }) {
       <div className="scroll">
         <div className="gutter pf-body">
           <div className="pf-hero">
-            <span className="av big" style={{ background: color }} aria-hidden="true">{f.name.charAt(0).toUpperCase()}</span>
+            <Avatar p={face} big />
             <div className="pf-id"><h1>{f.name}</h1></div>
           </div>
           {st && st.performance !== null ? <>
@@ -65,10 +66,12 @@ export function FriendProfile({ f, close }: { f: Friend; close: () => void }) {
           <div className="group">
             <div className="eyebrow">{tr('Gemeinsam', 'Together')}</div>
             {shared.length ? <>
-              <div className="card friend-duel"><span className="t"><b>{tr(`Du und ${f.name}`, `You and ${f.name}`)}</b></span><b className="score">{mine} {tr('zu', 'to')} {theirs}</b></div>
+              <div className="card friend-duel" aria-label={tr(`Du ${mine}, ${f.name} ${theirs}`, `You ${mine}, ${f.name} ${theirs}`)}>
+                <Avatar p={me!} big /><b className="score">{mine} {tr('zu', 'to')} {theirs}</b><Avatar p={face} big /></div>
               <div className="list">{shared.slice(0, 5).map(g => (
                 <div key={g.id} className="row"><span className="t"><b>{g.name}</b><small>{new Date(g.finishedAt).toLocaleDateString(LOCALE, { day: 'numeric', month: 'long' })}</small></span>
-                  <span className="pill-soft">{resultOf(g, me!.id)!.place <= resultOf(g, local!.id)!.place ? tr('Du', 'You') : f.name}</span></div>
+                  {(() => { const a = resultOf(g, me!.id)!.place, b = resultOf(g, local!.id)!.place;
+                    return a === b ? null : <Avatar p={a < b ? me! : face} />; })()}</div>
               ))}</div>
             </> : <div className="card empty"><p>{tr('Noch keine gemeinsame Partie', 'No games together yet')}</p></div>}
           </div>

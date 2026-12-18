@@ -51,7 +51,7 @@ Wird am Ende jeder Arbeitseinheit aktualisiert. Stand: 18.12.2026 (Version 1.0.0
 - **Stand 18.12.:** Konzept und Entwürfe in `docs/KONTO.md` und `docs/konto/`. Datenbank im Supabase-Projekt „Oinano“ angelegt
   (`supabase/migrations/`), Zugriffsregeln mit Testkonten geprüft (`supabase/tests/regeln.sql`, 28 Fälle bestanden). App noch nicht umgebaut.
 - **Code (18.12. nachts):** `src/sync/` mit Schalter, Warteschlange, Senden und Holen, Umrechnung der Partien, Konto und Einladungen, Kennzahlen; dazu Spieler-Tab mit Umschalter Freunde und Lokal und Blatt „Freund hinzufügen“ (nur mit Konto sichtbar, Vorschau mit `oinano.community` = `demo`). Bis 18.12. abends: Schritte 1 bis 5 gebaut (Übertragen, Freundesprofil, Konto in den Einstellungen, Live-Partie, QR-Code, Spielerauswahl mit Freunden). Live-Partie mit zwei Testkonten gegen den echten Server geprüft (Migration 004), Testkonten wieder gelöscht. Danach: „l“ für lokale Spieler, Rangliste unter Freunden, „Mitspielen“-QR und gemeinsame Serien und Turniere mit Leitung (Schritt 6). Es fehlen nur noch Teile, die Jakobs Einrichtung oder einen neuen iPhone-Build brauchen. Stand je Schritt in `docs/KONTO.md`, Abschnitt „Umsetzung“.
-- **Als Nächstes:** Anmelden mit Apple und Google einrichten (Apple-Developer-Portal, Google Cloud Console, Supabase), dann die App umbauen.
+- **Als Nächstes:** Apple-Login ist fertig (Web und nativ), Design-Durchsicht erledigt (18.12.). TestFlight-Build vom Branch mit Häkchen „Konto und Freunde einschalten“. Google ist vorbereitet, aber aus (`GOOGLE_ON`), Reste in `docs/KONTO.md`.
 - Dazu gehört **Spieler zusammenführen** (zwei „Anna“ zu einer). Feedback kommt später in die Community zurück
   (der Knopf auf der Startseite ist seit 17.12. entfernt).
 

@@ -2,7 +2,8 @@ import { useState } from 'react';
 import { plural, tr } from '../i18n';
 import { act, useApp } from '../store';
 import type { Player } from '../model/types';
-import { useCommunity, isDemo } from './useCommunity';
+import { friendFace, useCommunity, isDemo } from './useCommunity';
+import { Avatar } from '../ui/Avatar';
 
 /** „An Freund übertragen“ auf der Bearbeiten-Seite eines lokalen Spielers. Ohne Konto: nichts. */
 export function TransferRow({ p }: { p: Player }) {
@@ -48,7 +49,7 @@ function TransferSheet({ p, c, close }: { p: Player; c: ReturnType<typeof useCom
           {c.friends.length
             ? <div className="list">{c.friends.map(f => (
                 <button key={f.id} className="row person-row" aria-pressed={pick === f.id} onClick={() => setPick(f.id)}>
-                  <span className="av big" style={{ background: f.color ?? 'var(--fill-2)' }} aria-hidden="true">{f.name.charAt(0).toUpperCase()}</span>
+                  <Avatar p={friendFace(f)} big />
                   <span className="t"><b>{f.name}</b></span><span className={'pick-dot' + (pick === f.id ? ' on' : '')} />
                 </button>))}</div>
             : <div className="card empty"><p>{tr('Noch keine Freunde', 'No friends yet')}</p></div>}
