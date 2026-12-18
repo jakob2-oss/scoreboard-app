@@ -6,6 +6,7 @@ import { act, canTeam, useApp } from '../store';
 const FOLD_AT = 8;
 const TEAM_COLORS = ['#97c4e3', '#f3a98f', '#86cbb8', '#f2cf86', '#bba8e6', '#eda7bf'];
 import { IconBack } from './icons';
+import { Avatar } from './Avatar';
 
 /** Ziehen am Griff verschiebt den Spieler; die Liste ordnet sich beim Überqueren einer halben Zeile neu. */
 export function useReorder(count: number, move: (from: number, to: number) => void = (a, b) => act().moveSelected(a, b)) {
@@ -16,7 +17,9 @@ export function useReorder(count: number, move: (from: number, to: number) => vo
     // iPhone: kein Markieren von Text, solange gezogen wird
     e.preventDefault(); window.getSelection()?.removeAllRanges(); document.documentElement.classList.add('reordering');
     e.currentTarget.setPointerCapture(e.pointerId);
-    drag.current = { index, startY: e.clientY, rowH: row?.offsetHeight || 52 };
+    // Abstand zwischen den Kacheln gehört zum Weg bis zum Tausch
+    const gap = row?.parentElement ? parseFloat(getComputedStyle(row.parentElement).rowGap) || 0 : 0;
+    drag.current = { index, startY: e.clientY, rowH: (row?.offsetHeight || 52) + gap };
     setState({ index, offset: 0 });
   };
   const onMove = (e: React.PointerEvent<HTMLElement>) => {
@@ -31,7 +34,7 @@ export function useReorder(count: number, move: (from: number, to: number) => vo
 }
 
 export function PlayerSelect() {
-  const { template, players, selected, teamMode, teamOf, teamCount } = useApp();
+  const { template, players, selected, teamMode, teamOf, teamCount, history } = useApp();
   const [name, setName] = useState('');
   const [folds, setFolds] = useState<Record<string, boolean>>({});
   const chosen = selected.map(id => players.find(p => p.id === id)).filter(p => !!p);
@@ -92,28 +95,43 @@ export function PlayerSelect() {
             </div>
           )}
           {(() => {
-            // Mit Konto: Freunde und Spieler ohne Konto getrennt, sonst eine Gruppe wie bisher
-            const friends = players.filter(p => p.linkedUserId && !p.self);
-            const rest = players.filter(p => !(p.linkedUserId && !p.self));
+            // Kacheln statt Liste: ich zuerst, dann wer am häufigsten mitspielt. Mit Konto zwei Karten (Freunde, ohne Konto).
+            const played = new Map<string, number>();
+            for (const h of history) for (const r of h.results) played.set(r.playerId, (played.get(r.playerId) ?? 0) + 1);
+            const order = (l: typeof players) => [...l].sort((a, b) => Number(!!b.self) - Number(!!a.self)
+              || (played.get(b.id) ?? 0) - (played.get(a.id) ?? 0) || a.name.localeCompare(b.name));
+            const isFriend = (p: (typeof players)[number]) => !!p.linkedUserId && !p.self;
+            const friends = players.filter(isFriend);
+            const me = players.filter(p => p.self);
+            const rest = players.filter(p => !isFriend(p) && !p.self);
             const groups = friends.length
-              ? [{ id: 'pick-friends', t: tr('Freunde', 'Friends'), l: friends }, { id: 'pick-local', t: tr('Lokal', 'Local'), l: rest }]
-              : [{ id: 'pick-all', t: tr('Spieler', 'Players'), l: rest }];
-            // Viele Spieler: Gruppe aufklappbar, zugeklappt bleiben die Gewählten sichtbar
+              ? [{ id: 'pick-friends', t: tr('Freunde', 'Friends'), l: order([...me, ...friends]) }, { id: 'pick-local', t: tr('Ohne Konto', 'Without account'), l: order(rest) }]
+              : [{ id: 'pick-all', t: tr('Spieler', 'Players'), l: order([...me, ...rest]) }];
+            // Viele Spieler: die ersten Kacheln und alle Gewählten, der Rest hinter „+n“
             return groups.filter(g => g.l.length).map(g => {
               const isOpen = folds[g.id] ?? g.l.length <= FOLD_AT;
-              const shown = isOpen ? g.l : g.l.filter(p => selected.includes(p.id));
+              const first = new Set(g.l.slice(0, FOLD_AT - 1).map(p => p.id));
+              const shown = isOpen ? g.l : g.l.filter(p => first.has(p.id) || selected.includes(p.id));
+              const hidden = g.l.length - shown.length;
               const on = g.l.filter(p => selected.includes(p.id)).length;
               return (
-                <div className={'group grp' + (isOpen ? ' open' : '')} key={g.id} id={g.id}>
-                  <button className="grp-head" id={g.id + '-head'} aria-expanded={isOpen} onClick={() => setFolds({ ...folds, [g.id]: !isOpen })}>
+                <div className="pick-card" key={g.id} id={g.id}>
+                  <div className="pick-head" id={g.id + '-head'}>
                     <span className="eyebrow">{g.t}</span><span className="grp-count">{on ? tr(`${on} von ${g.l.length}`, `${on} of ${g.l.length}`) : g.l.length}</span>
-                    <svg className="grp-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10l5 5 5-5" /></svg>
-                  </button>
-                  {shown.length > 0 && <div className="chips">
-                    {shown.map(p => (
-                      <button key={p.id} className="chip" aria-pressed={selected.includes(p.id)} onClick={() => act().toggleSelect(p.id)}>{p.name}</button>
-                    ))}
-                  </div>}
+                  </div>
+                  <div className="pick-grid">
+                    {shown.map(p => {
+                      const seat = selected.indexOf(p.id);
+                      return (
+                        <button key={p.id} className="chip pick-tile" aria-pressed={seat >= 0} onClick={() => act().toggleSelect(p.id)}>
+                          <span className="pick-av"><Avatar p={p} big />{seat >= 0 && <i className="pick-seat">{seat + 1}</i>}</span>
+                          <span className="nm">{p.name}</span>
+                        </button>
+                      );
+                    })}
+                    {hidden > 0 && <button className="pick-tile pick-more" id={g.id + '-more'} aria-label={tr(`Alle ${g.l.length} zeigen`, `Show all ${g.l.length}`)}
+                      onClick={() => setFolds({ ...folds, [g.id]: true })}><span className="pick-av"><span className="av big">+{hidden}</span></span></button>}
+                  </div>
                 </div>
               );
             });

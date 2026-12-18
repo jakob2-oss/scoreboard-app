@@ -88,6 +88,14 @@ describe('Kontosicherung', () => {
     expect(await other.players.count()).toBe(0);
   });
 
+  it('mit meinem Konto verknüpfter Spieler ist „ich“', async () => {
+    const db = new PzDb('bk-g');
+    await db.players.bulkPut([P('alt', 'Jakob S', '2026-01-01', { linkedUserId: 'u-me' }), P('neu', 'Jakob', '2026-02-01', { self: true })]);
+    await mergeDuplicates(db, '2026-03-01', 'u-me');
+    const live = (await db.players.toArray()).filter(p => !p.deletedAt);
+    expect(live.map(p => [p.id, p.self])).toEqual([['alt', true]]);
+  });
+
   it('Stand und Größe', () => {
     expect(stampOf({ updatedAt: '2026-01-01', lastUsedAt: '2026-04-01' })).toBe('2026-04-01');
     const big = { id: 'x', photo: 'p', photoSrc: 'x'.repeat(1_000_000) };

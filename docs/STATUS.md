@@ -10,6 +10,10 @@ Wird am Ende jeder Arbeitseinheit aktualisiert. Stand: 18.12.2026 (Version 1.0.0
   **Offen bei Jakob:** Secret `APPLE_PRIVATE_KEY` (Inhalt der .p8-Datei) in Supabase unter Edge Functions, Secrets eintragen.
   Verantwortlichen (Name und Kontakt) in die Datenschutzseite. App-Datenschutz in App Store Connect ändern.
   Erledigt: Apple-Schlüssel in Supabase (geprüft), TestFlight-Build 1.1.0 vom `main` erfolgreich (18.12.).
+- **Widgets statt Listen (19.12.):** Spielerauswahl als Kacheln mit Platznummer, ich zuerst mit „Ich“, die häufigsten Mitspieler vorn,
+  der Rest hinter „+n“. Spielerseite als Kacheln in zwei Spalten. Keine Pfeile mehr, zugeklappte Gruppen sind Kacheln.
+  Statt des App-Store-Punkts zeigt ein kleiner Punkt am Zahnrad und neben dem Spielnamen, dass noch etwas abgeglichen wird
+  (`src/sync/syncState.ts`, `SyncDot.tsx`); der Hinweis „Update auf X“ steht weiter neben der Version.
 - **Kontosicherung (18.12. nachts):** Schalter „Alles mit meinem Konto sichern“ in den Kontoeinstellungen, ab Werk an.
   Alle Daten des Geräts gehen in `public.user_backup` (Migration 011, auf dem Server), jedes iPhone mit demselben Konto hat denselben Stand.
   Doppelte Spieler (ich, Freund mit Konto, lokaler Spieler mit gleichem Namen) werden zusammengeführt, der ältere bleibt.

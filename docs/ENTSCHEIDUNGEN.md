@@ -805,3 +805,13 @@ Im Einstellungsblatt nur Hell und Dunkel. Ohne eigene Wahl folgt die App weiter 
   einer empfangenen Partie neue Plätze.
 - Original-Fotos fallen weg, wenn ein Datensatz sonst zu groß wäre (über 900 000 Zeichen); der Ausschnitt bleibt.
 - Ausschalten löscht die Sicherung sofort vom Server; Einschalten lädt neu und sendet alles.
+
+## 19.12.2026: Widgets statt Listen, Abgleich-Punkt, eigenes Konto sichtbar
+- Jakob möchte das Gefühl von Listen vermeiden und keine Pfeile. Spielerauswahl und Spielerseite sind jetzt Kacheln,
+  aufklappbare Gruppen haben keinen Pfeil mehr: zugeklappt eine Kachel mit Zahl, in der Auswahl eine „+n“-Kachel.
+- Spielerauswahl: ich stehe bei den Freunden (nicht mehr bei „Lokal“), die Gruppe ohne Konto heißt „Ohne Konto“.
+  Reihenfolge: ich, dann nach Zahl der Partien. Gewählte zeigen ihre Platznummer am Bild.
+- Mit „Update-Hinweis“ meinte Jakob den Abgleich: Der Punkt am Zahnrad (Startseite) und neben dem Spielnamen (Partie)
+  pulsiert, solange Änderungen noch nicht gesendet sind oder gerade etwas vom Server kommt, und steht grau still ohne Netz.
+  Abholen im 15-Sekunden-Takt zeigt ihn nicht, nur ausgelöste Änderungen. Die Kontosicherung sendet jetzt 1,5 s nach jeder Änderung.
+- Kontosicherung: ein Spieler, der mit meinem eigenen Konto verknüpft ist, zählt beim Zusammenführen als „ich“.

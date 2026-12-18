@@ -91,17 +91,17 @@ export async function pushBackup(c: Client, db: PzDb, uid: string, meta: Meta, s
 }
 
 /** Derselbe Mensch zweimal (von zwei Geräten): ich, ein Freund mit Konto, ein lokaler Spieler mit gleichem Namen */
-const who = (p: Player) => (p.self ? 'ich' : p.linkedUserId ? 'u:' + p.linkedUserId : 'n:' + p.name.trim().toLowerCase());
+const who = (p: Player, uid?: string) => (p.self || (!!uid && p.linkedUserId === uid) ? 'ich' : p.linkedUserId ? 'u:' + p.linkedUserId : 'n:' + p.name.trim().toLowerCase());
 
 /** Doppelte Spieler zusammenführen: der ältere bleibt, Verweise in Partien, Ergebnissen, Serien und Strichlisten
  *  zeigen danach auf ihn, der andere ist gelöscht (mergedIntoId). Jedes Gerät kommt so zum selben Ergebnis.
  *  Liefert die Zahl geänderter Datensätze. */
-export async function mergeDuplicates(db: PzDb, now = new Date().toISOString()): Promise<number> {
+export async function mergeDuplicates(db: PzDb, now = new Date().toISOString(), uid?: string): Promise<number> {
   const all = await db.players.toArray();
   const map = new Map<string, string>();
   const changed: Player[] = [];
   const groups = new Map<string, Player[]>();
-  for (const p of all) if (!p.deletedAt) groups.set(who(p), [...(groups.get(who(p)) ?? []), p]);
+  for (const p of all) if (!p.deletedAt) groups.set(who(p, uid), [...(groups.get(who(p, uid)) ?? []), p]);
   for (const list of groups.values()) {
     if (list.length < 2) continue;
     list.sort((a, b) => a.createdAt.localeCompare(b.createdAt) || a.id.localeCompare(b.id));
@@ -113,7 +113,9 @@ export async function mergeDuplicates(db: PzDb, now = new Date().toISOString()):
       if (!photo && d.photo) photo = d.photo;
       changed.push({ ...d, self: undefined, deletedAt: now, updatedAt: now, mergedIntoId: keep.id });
     }
-    changed.push({ ...keep, aliases: [...aliases], photo, updatedAt: now });
+    // Ich: der bleibende Spieler ist „Das bin ich“, auch wenn er bisher nur mit meinem Konto verknüpft war
+    const self = list.some(p => p.self) ? true : keep.self;
+    changed.push({ ...keep, aliases: [...aliases], photo, self, updatedAt: now });
   }
   // Schon früher zusammengeführte (auch von einem anderen Gerät): Verweise ebenso umschreiben
   for (const p of all) if (p.mergedIntoId && !map.has(p.id)) map.set(p.id, p.mergedIntoId);
@@ -156,7 +158,7 @@ export async function mergeDuplicates(db: PzDb, now = new Date().toISOString()):
 /** Ein Durchgang: holen, Doppelte zusammenführen, senden. Liefert, ob sich auf dem Gerät etwas geändert hat. */
 export async function syncBackup(c: Client, db: PzDb, uid: string, meta: Meta): Promise<boolean> {
   const got = await pullBackup(c, db, uid, meta);
-  const merged = await mergeDuplicates(db);
+  const merged = await mergeDuplicates(db, undefined, uid);
   await pushBackup(c, db, uid, meta, got);
   return got.size > 0 || merged > 0;
 }

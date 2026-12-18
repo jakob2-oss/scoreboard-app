@@ -90,7 +90,6 @@ export function Awards({ list, pid, titles, onGame }: { list: HistGame[]; pid: s
           {openCount > 0 && hasAny && <>
             <button className="grp-head md-more" id="medal-more" aria-expanded={more} onClick={() => setMore(!more)}>
               <span className="eyebrow">{tr('Noch offen', 'Still to get')}</span><span className="grp-count">{openCount}</span>
-              <svg className="grp-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10l5 5 5-5" /></svg>
             </button>
             {more && groups(false)}
           </>}

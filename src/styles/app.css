@@ -519,8 +519,10 @@ td.cell.rank small { display: block; font-size: 11px; font-weight: 500; opacity:
 .grp-head { display: flex; align-items: center; gap: 8px; width: 100%; background: none; border: 0; padding: 4px 6px 8px 0; color: var(--muted); text-align: left; }
 .grp-head .eyebrow { padding-left: 6px; }
 .grp-count { font-size: 12px; font-weight: 500; color: var(--muted); background: var(--fill); border-radius: 999px; padding: 1px 8px; }
-.grp-chev { width: 20px; height: 20px; margin-left: auto; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; transform: rotate(-90deg); transition: transform .2s ease; }
-.grp.open .grp-chev { transform: none; }
+/* Ohne Pfeile: zugeklappt ist die Gruppe eine kleine Kachel mit der Zahl rechts */
+.grp-head .grp-count { margin-left: auto; }
+.grp-head[aria-expanded="false"] { padding: 14px 16px 14px 12px; margin-bottom: 10px; border-radius: var(--r); background: var(--surface); box-shadow: var(--soft); }
+.grp-head[aria-expanded="false"]:active { transform: scale(.98); }
 .grp:not(.open) { margin-bottom: 2px; }
 /* Startseite: Kacheln, die sich an Ort und Stelle aufklappen */
 .tile-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 14px; margin-bottom: 18px; }
@@ -1419,5 +1421,50 @@ body.has-friends .av.big[data-l]::before, body.has-friends .av.huge[data-l]::bef
 
 /* Neue Version im App Store: kleiner Punkt am Zahnrad, Hinweis neben der Versionsnummer */
 #open-settings { position: relative; }
-.upd-dot { position: absolute; top: 7px; right: 7px; width: 9px; height: 9px; border-radius: 50%; background: var(--i-coral, #ef7a5c); box-shadow: 0 0 0 2px var(--surface); }
+/* Abgleich: kleiner Punkt, solange etwas offen ist */
+.sync-dot { display: inline-block; width: 8px; height: 8px; margin-left: 8px; vertical-align: middle; border-radius: 50%; background: var(--primary); animation: sync-pulse 1.2s ease-in-out infinite; }
+.sync-dot.off { background: var(--muted); animation: none; }
+.sync-dot.gear-dot { position: absolute; top: 7px; right: 7px; margin: 0; width: 9px; height: 9px; box-shadow: 0 0 0 2px var(--surface); }
+@keyframes sync-pulse { 50% { opacity: .3; transform: scale(.8); } }
+@media (prefers-reduced-motion: reduce) { .sync-dot { animation: none; } }
 #store-update { color: var(--primary); font-weight: 500; text-decoration: none; margin-left: 6px; }
+
+/* Das eigene Konto: kleines „Ich“ am Bild, in Spielerauswahl, Spielerseite und Reihenfolge */
+:is(.pick-tile, .me-card, .p-tile) .av[data-me] { position: relative; overflow: visible; }
+:is(.pick-tile, .me-card, .p-tile) .av[data-me]::after { content: attr(data-me); position: absolute; left: 50%; bottom: -7px; transform: translateX(-50%);
+  font-family: var(--f-body, inherit); font-size: 11px; font-weight: 500; letter-spacing: .02em; line-height: 1; padding: 3px 7px; border-radius: 999px;
+  background: var(--primary); color: var(--on-primary, #fff); box-shadow: 0 0 0 2px var(--surface); white-space: nowrap; }
+
+/* Spielerauswahl als Kacheln: je Gruppe eine Karte, Spieler als Bild mit Namen, gewählt mit Platznummer */
+.pick-card { background: var(--surface); border-radius: var(--r-lg); box-shadow: var(--soft); padding: 14px 10px 8px; }
+/* Reihenfolge am Tisch: jeder Platz eine eigene Kachel */
+#s-players .list.order:has(.order-row) { background: none; box-shadow: none; gap: 8px; }
+#s-players .order .order-row { background: var(--surface); border-radius: var(--r); box-shadow: var(--soft); }
+#s-players .order .order-row::before { display: none; }
+.pick-head { display: flex; align-items: center; gap: 8px; padding: 0 8px 6px; }
+.pick-head .grp-count { margin-left: auto; }
+.pick-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; }
+.pick-tile.chip, .pick-tile { display: flex; flex-direction: column; align-items: center; gap: 8px; min-width: 0; height: auto; padding: 8px 2px 10px; margin: 0;
+  border: 0; border-radius: 18px; background: none; box-shadow: none; color: var(--fg); font: inherit; }
+.pick-tile .nm { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; }
+.pick-av { position: relative; display: grid; place-items: center; }
+.pick-tile .av.big { width: 54px; height: 54px; font-size: 23px; transition: transform .15s ease, box-shadow .15s ease; }
+.pick-tile[aria-pressed="true"] { background: var(--fill); }
+.pick-tile[aria-pressed="true"] .nm { font-weight: 500; }
+.pick-tile[aria-pressed="true"] .av.big { box-shadow: 0 0 0 3px var(--surface), 0 0 0 5.5px var(--primary); }
+.pick-tile:active .av.big { transform: scale(.92); }
+.pick-seat { position: absolute; top: -4px; right: -6px; min-width: 22px; height: 22px; padding: 0 5px; border-radius: 999px; display: grid; place-items: center;
+  font-style: normal; font-size: 12px; font-weight: 600; background: var(--primary); color: var(--on-primary, #fff); box-shadow: 0 0 0 2px var(--surface); z-index: 2; }
+.pick-tile[aria-pressed="true"] .av[data-l]::after, .pick-tile[aria-pressed="true"] .av[data-l]::before { box-shadow: 0 0 0 1.5px var(--fill); }
+.pick-more .av.big { background: var(--fill); color: var(--muted); font-size: 18px; }
+
+/* Spielerseite: Mitspieler als Kacheln (zwei je Reihe) statt Liste */
+.p-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.p-tile { position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 12px; min-width: 0; padding: 16px; border: 0;
+  border-radius: var(--r-lg); background: var(--surface); box-shadow: var(--soft); color: var(--fg); text-align: left; font: inherit; }
+.p-tile:active { transform: scale(.97); }
+.p-tile .av.big { width: 48px; height: 48px; font-size: 21px; }
+.p-tile .t { display: flex; flex-direction: column; min-width: 0; max-width: 100%; }
+.p-tile b { font-size: 17px; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.p-tile small { color: var(--muted); font-size: 13px; line-height: 1.3; }
+.p-tile .perf-badge { position: absolute; top: 16px; right: 16px; }

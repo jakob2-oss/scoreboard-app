@@ -93,7 +93,6 @@ export function FrontStrip({ eventId }: { eventId?: string }) {
       {eventId
         ? <button className="grp-head" id="series-fronts-head" aria-expanded={open} onClick={() => setOpen(!open)}>
           <span className="eyebrow">{tr('Titelseiten', 'Front pages')}</span><span className="grp-count">{list.length}</span>
-          <svg className="grp-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10l5 5 5-5" /></svg>
         </button>
         : <div className="eyebrow">{tr('Titelseiten', 'Front pages')}</div>}
       {open && <div className={'front-strip' + (eventId ? ' thumbs' : '')} id={eventId ? 'series-fronts' : 'front-strip'}>

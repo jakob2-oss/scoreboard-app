@@ -44,12 +44,12 @@ export function People() {
             </form>
             {!rows.length && <div className="card empty"><p>{tr('Noch keine Spieler', 'No players yet')}</p></div>}
             {rows.length > 0 && (
-              <div className="list">
+              <div className="p-grid">
                 {rows.map(({ p, s }) => (
-                  <button key={p.id} className="row person-row" onClick={() => act().openProfile(p.id)}>
+                  <button key={p.id} className="person-row p-tile" onClick={() => act().openProfile(p.id)}>
                     <Avatar p={p} big />
-                    <span className="t"><b>{p.name}</b><small>{line(s)}</small></span>
                     {s.played > 0 && <span className="perf-badge">{fmtPerf(performance(history, p.id).score)}</span>}
+                    <span className="t"><b>{p.name}</b><small>{line(s)}</small></span>
                   </button>
                 ))}
               </div>

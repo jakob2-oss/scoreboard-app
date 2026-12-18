@@ -1,3 +1,4 @@
+import { SyncDot } from '../sync/SyncDot';
 import { isEn, shown, tr, ordinal } from '../i18n';
 import { Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { unitName } from './lookup';
@@ -82,7 +83,7 @@ export function GameScreen() {
     <section className={'screen' + (s.pad ? ' pad-open' : '') + (wizBlock ? ' wz' : '') + (wizBlock && s.bidBar ? ' bidding' : '')} id="s-game" ref={screenRef} style={accentStyle(g.game.rules.key)}>
       <div className="top gutter">
         <button className="icon-btn" onClick={() => act().leaveGame()} aria-label={!g.game.matchId ? tr('Zum Start', 'Home') : s.events.some(e => e.id === g.game.eventId && e.bracket) ? tr('Zum Turnier', 'To tournament') : tr('Zur Serie', 'To series')}><IconBack /></button>
-        <div className="grow"><h2>{shown(g.game.rules.name)}</h2></div>
+        <div className="grow"><h2>{shown(g.game.rules.name)}<SyncDot /></h2></div>
         <button className="text-btn" onClick={() => act().openSheet('result')}>{tr('Beenden', 'Finish')}</button>
         <button className="icon-btn" onClick={() => act().openSheet('menu')} aria-label={tr('Menü', 'Menu')}><IconDots /></button>
       </div>

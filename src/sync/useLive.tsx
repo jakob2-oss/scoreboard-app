@@ -5,6 +5,7 @@ import { communityEnabled } from './config';
 import { DEMO_FRIENDS, isDemo, loadCommunity } from './useCommunity';
 import { onReconnect } from './offline';
 import type { Outbox } from './outbox';
+import { setSync } from './syncState';
 
 let liveMe: string | null = null; const subs = new Set<() => void>();
 const setLiveMe = (v: string | null) => { liveMe = v; subs.forEach(f => f()); };
@@ -15,10 +16,26 @@ async function backupRunner(c: Parameters<typeof import('./backup').syncBackup>[
   const [{ syncBackup, backupOn }, { PzDb }] = await Promise.all([import('./backup'), import('../db')]);
   const db = new PzDb();
   const meta = { get: async (k: string) => (await outbox.db.meta.get(k))?.value, set: async (k: string, v: string) => { await outbox.db.meta.put({ key: k, value: v }); } };
-  return async () => {
+  let running: Promise<void> | null = null, again = false;
+  const run = async (): Promise<void> => {
     if (!backupOn()) return;
-    if (await syncBackup(c, db, uid, meta)) await act().reloadFromDb();
+    if (running) { again = true; return running; }
+    running = (async () => {
+      try { if (await syncBackup(c, db, uid, meta)) await act().reloadFromDb(); }
+      finally { running = null; }
+    })();
+    await running;
+    if (again) { again = false; return run(); }
   };
+  backupNow = run;
+  return run;
+}
+/** Kontosicherung sofort anstoßen (nach Änderungen auf dem Gerät); null ohne Konto */
+let backupNow: (() => Promise<void>) | null = null;
+/** Punkt nach dem Senden: offen, solange noch etwas in der Warteschlange liegt */
+async function settle(outbox: Outbox, failed = false) {
+  const left = (await outbox.count().catch(() => 0)) > 0;
+  setSync({ pending: left || failed, offline: failed && !navigator.onLine });
 }
 
 /** Immer eingehängt (App.tsx), zeigt nichts. */
@@ -63,12 +80,13 @@ export function useLive() {
       const pull = async (): Promise<void> => {
         // Läuft schon ein Abholen: danach gleich noch einmal, sonst ginge eine Änderung vom Server verloren
         if (pulling.current) { again = true; return; }
-        if (document.hidden) return; pulling.current = true; again = false;
+        if (document.hidden) { setSync({ busy: false }); return; } pulling.current = true; again = false;
+        let failed = false;
         try {
           // Erst alles senden, was offline liegen geblieben ist, dann holen
           const { pushNow } = await import('./share');
           await pushNow(outbox).catch(() => undefined);
-          await backup().catch(() => undefined);
+          await backup().catch(() => { failed = true; });
           const { pullSeries } = await import('./seriesSync');
           const st = appState();
           const { toUuid } = await import('./map');
@@ -81,17 +99,18 @@ export function useLive() {
           if (all) remember('pulledAll:1', true);
           setTick(t => t + 1);
         }
-        catch { /* offline */ } finally { pulling.current = false; }
+        catch { failed = true; /* offline */ } finally { pulling.current = false; }
+        await settle(outbox, failed); setSync({ busy: false });
         if (again) return pull();
       };
       await pull();
       timer = setInterval(pull, 15000);
-      const offReconnect = onReconnect(() => { void pull(); });
+      const offReconnect = onReconnect(() => { setSync({ busy: true }); void pull(); });
       const ch = c.channel('oinano-live')
-        .on('postgres_changes', { event: '*', schema: 'public', table: 'entries' }, () => { void pull(); })
-        .on('postgres_changes', { event: '*', schema: 'public', table: 'games' }, () => { void pull(); })
-        .on('postgres_changes', { event: '*', schema: 'public', table: 'series' }, () => { void pull(); })
-        .on('postgres_changes', { event: '*', schema: 'public', table: 'user_backup', filter: `user_id=eq.${uid}` }, () => { void pull(); })
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'entries' }, () => { setSync({ busy: true }); void pull(); })
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'games' }, () => { setSync({ busy: true }); void pull(); })
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'series' }, () => { setSync({ busy: true }); void pull(); })
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'user_backup', filter: `user_id=eq.${uid}` }, () => { setSync({ busy: true }); void pull(); })
         .subscribe();
       off = () => { void c.removeChannel(ch); offReconnect(); };
     })().catch(() => undefined);
@@ -102,13 +121,16 @@ export function useLive() {
   const stamp = game ? game.game.updatedAt + game.entries.length : '';
   useEffect(() => {
     if (!me || !game || isDemo()) return;
+    void import('./live').then(l => { if (l.isShared(game, me) && l.isScorer(game.game.id, me)) setSync({ pending: true }); });
     const t = setTimeout(async () => {
       const live = await import('./live');
       if (!live.isShared(game, me) || !live.isScorer(game.game.id, me)) return;
       const [{ createOutbox }, { pushNow }] = await Promise.all([import('./outbox'), import('./share')]);
       const outbox = createOutbox();
       await live.queueGameState(game, me, outbox);
-      await pushNow(outbox).catch(() => undefined);
+      let failed = false;
+      await pushNow(outbox).catch(() => { failed = true; });
+      await settle(outbox, failed);
     }, 700);
     return () => clearTimeout(t);
   }, [me, stamp]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -131,6 +153,24 @@ export function useLive() {
       await pushNow(outbox).catch(() => undefined);
     })().catch(() => undefined);
   }, [me, openId]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Kontosicherung: kurz nach jeder Änderung auf dem Gerät senden (sonst erst beim nächsten Abholen)
+  const data = useApp();
+  const dataKey = [data.players, data.history, data.events, data.tallies, data.templates, game?.game.updatedAt, game?.entries.length];
+  const first = useRef(true);
+  useEffect(() => {
+    if (first.current) { first.current = false; return; }
+    if (!me || isDemo() || !backupNow) return;
+    let alive = true;
+    void import('./backup').then(b => { if (alive && b.backupOn()) setSync({ pending: true }); });
+    const t = setTimeout(async () => {
+      let failed = false;
+      await backupNow?.().catch(() => { failed = true; });
+      const { createOutbox } = await import('./outbox');
+      await settle(createOutbox(), failed);
+    }, 1500);
+    return () => { alive = false; clearTimeout(t); };
+  }, [me, ...dataKey]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Serien senden: kurz nach Änderungen, nur gemeinsame und nur als Leitung
   const { events, players, history } = useApp();

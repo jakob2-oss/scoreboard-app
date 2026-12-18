@@ -1,3 +1,4 @@
+import { SyncDot } from '../sync/SyncDot';
 import { isNative } from '../lib/native';
 import { useStoreUpdate } from '../lib/update';
 import { heroSvg } from '../components/heroSvg';
@@ -65,7 +66,7 @@ export function Home() {
                 </g>
               </svg>
               <button className="icon-btn hb-theme" id="open-settings" onClick={() => setSettings(true)} aria-label={tr('Einstellungen', 'Settings')}>
-                <IconGear />{update && <i className="upd-dot" aria-label={tr('Update verfügbar', 'Update available')} />}
+                <IconGear /><SyncDot cls="gear-dot" />
               </button>
               <button className="icon-btn hb-theme hb-find" id="open-search" aria-pressed={searching} onClick={() => { setSearching(!searching); setQ(''); }} aria-label={tr('Spiel suchen', 'Search games')}>
                 <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5" /><path d="M16 16l4 4" /></svg>
@@ -236,7 +237,6 @@ function Section({ id, title, count, open, onToggle, listId, grid, children }: {
     <div className={'group grp' + (open ? ' open' : '')}>
       <button className="grp-head" id={`grp-${id}`} aria-expanded={open} onClick={() => onToggle(id)}>
         <span className="eyebrow">{title}</span>{count > 0 && <span className="grp-count">{count}</span>}
-        <svg className="grp-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10l5 5 5-5" /></svg>
       </button>
       {open && <div className={grid ? 'fav-grid' : 'list'} id={listId}>{children}</div>}
     </div>
