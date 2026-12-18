@@ -203,6 +203,10 @@ body { margin: 0; }
 .pf-name { font: inherit; color: inherit; background: none; border: 0; padding: 0; width: 100%; border-radius: 8px; }
 .pf-name:focus { background: var(--fill); outline: none; padding: 0 6px; }
 .hist-del { margin-top: 14px; }
+.bsheet .sheet-body:has(> .hist-send) { position: relative; }
+.hist-send { position: absolute; top: 0; right: 0; width: 42px; height: 42px; border-radius: 50%; border: 0; display: grid; place-items: center;
+  background: color-mix(in srgb, var(--fg) 8%, var(--surface)); color: var(--fg); }
+.hist-send svg { width: 21px; height: 21px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 
 /* ---------- Bewegte Szenen (dezent) ---------- */
 .scene .an-float { animation: sc-float 6s ease-in-out infinite; }
@@ -1327,3 +1331,15 @@ html, body { overscroll-behavior: none; }
 :root { --raven: #3f3c56; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --raven: #6a6788; } }
 :root[data-theme="dark"] { --raven: #6a6788; }
+
+/* Empfangen: Vorschau und Spieler zuordnen */
+#incoming .in-what { margin: 2px 0 14px; color: var(--muted); }
+.in-row { display: flex; align-items: center; gap: 12px; }
+.in-row .t { flex: 1; min-width: 0; }
+.in-pick { flex: none; max-width: 48%; appearance: none; -webkit-appearance: none; border: 0; border-radius: 999px; padding: 9px 30px 9px 14px; font: inherit; font-size: 15px; color: var(--fg);
+  background: color-mix(in srgb, var(--fg) 8%, transparent) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%23888' stroke-width='1.8' stroke-linecap='round'/%3E%3C/svg%3E") no-repeat right 12px center / 11px; }
+.in-acts { margin-top: 18px; }
+.in-acts button { flex: 1; min-height: 50px; }
+/* Senden: neben dem Zahnrad der Serie, in der Partie über dem Löschen */
+.ser-top .ser-send { right: calc(max(12px, env(safe-area-inset-right, 0px)) + 52px); }
+

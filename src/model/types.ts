@@ -20,6 +20,8 @@ export interface Player extends Base {
   photo?: string | null;
   /** Das bin ich (höchstens ein Spieler) */
   self?: boolean;
+  /** IDs desselben Menschen auf anderen Geräten (aus empfangenen Partien), für die nächste Zuordnung */
+  aliases?: string[] | null;
 }
 
 export type Scoring = 'rounds' | 'bids' | 'categories' | 'rank' | 'result' | 'lives' | 'tokens';

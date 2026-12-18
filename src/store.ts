@@ -1,4 +1,4 @@
-import { shown, tr } from './i18n';
+import { plural, shown, tr } from './i18n';
 import { useSyncExternalStore } from 'react';
 import type { Category, End, GameEvent, Player, Result, Tally, Template } from './model/types';
 import { haptic } from './lib/device';
@@ -12,6 +12,7 @@ import { configOf, copyAsOwn, defaultFreeConfig, makeFreeTemplate, updateFreeTem
 import { realClock, type Clock } from './lib/id';
 import { gameDef } from './game/games';
 import { EXTRA_VERSION, resultExtras } from './game/extras';
+import { applyImport, buildPacket, isPacket, planImport, type Packet, type Plan, type Source } from './game/share';
 import { PLAYER_COLORS, pastel } from './lib/color';
 import {
   isRanks, needsPages, rankIn, setOrder, setEnd, isDoubled, forbiddenBid, restScores, enderOf, skatScores, SKAT_GAMES, dealScores, bockLeft, dealerOf, sendOut, chicLoss, blockEntry, catChoices, gebotOf, zeroWins, bidTurn, isTable, isLives, loseLife, fire, giveTokens, schockOut, returnTokens, tokenState, lifeState, moveSeat, createTeamGame, membersOf, playsIn, isTeamGame, isNoteField, setNotes, bidPhase, fieldsOf, hasFields, isSplit, fieldLabel, restOf, addRound, addCategory, isCats, phaseIn, hasPhases, removeCategory, setPhase, anyScore, ranking, createGame, isResultOnly, sheetOf, fieldOf, inputOrder, isBids, setField, defaultRef, finish, liveRounds, nextStep, restore, roundFull, roundNumber, scoreOf, seated, setScore, setWin,
@@ -120,10 +121,12 @@ export interface AppState {
   teamCount: number;
   /** Lieblingsspiele (Schlüssel), stehen oben auf der Startseite */
   favs: string[];
+  /** Empfangene Partien oder Serie: Vorschau und Zuordnung der Spieler, bis übernommen oder verworfen */
+  incoming: { packet: Packet; plan: Plan } | null;
 }
 
 const initial: AppState = {
-  tokenTo: null, fireMode: false, chicMode: null, tallies: [], tally: null, pages: false, pendingMatch: null, favs: [], bidBar: null,
+  tokenTo: null, fireMode: false, chicMode: null, incoming: null, tallies: [], tally: null, pages: false, pendingMatch: null, favs: [], bidBar: null,
   ready: false, screen: 'home', editPlayer: null, players: [], template: null, pendingSave: false, templates: [], setup: defaultFreeConfig(), selected: [], game: null, undo: [],
   page: -1, edit: null, pad: false, sheet: null, toast: null, history: [], profile: null, detail: null, front: null,
   events: [], histTab: 'games', series: null, editKey: null, setupTemplate: false, setupEditing: false, goneKeys: [], fromOverview: false, parked: [], teamMode: false, teamOf: {}, teamCount: 2, rankRef: null, formerPlayers: []
@@ -322,8 +325,35 @@ export function createStore(repo: Repo, clock: Clock = realClock, prefs: Prefs =
     },
     /** Sicherung als Text (JSON) */
     async exportData(): Promise<string> { return JSON.stringify(await repo.exportAll()); },
+    /** Paket zum Senden: eine Partie oder eine Serie mit allen beendeten Partien */
+    async packet(pick: { gameId?: string; eventId?: string }): Promise<Packet | null> {
+      const t = (await repo.exportAll()).tables as unknown as Source;
+      return buildPacket(t, pick, clock.now());
+    },
+    /** Empfangene Datei: Vorschau mit Zuordnung der Spieler öffnen */
+    async receive(text: string): Promise<boolean> {
+      let data: unknown; try { data = JSON.parse(text); } catch { return false; }
+      if (!isPacket(data)) return false;
+      const games = ((await repo.exportAll()).tables.games ?? []) as { id: string; updatedAt: string }[];
+      set({ incoming: { packet: data, plan: planImport(data, state.players, games) } });
+      return true;
+    },
+    dropIncoming() { set({ incoming: null }); },
+    /** Empfangenes übernehmen: match[fremde ID] = eigener Spieler oder null (neu anlegen) */
+    async acceptIncoming(match: Record<string, string | null>) {
+      const inc = state.incoming; if (!inc) return;
+      const rows = applyImport(inc.packet, match, state.players as never, clock.now());
+      await repo.importAll({ app: 'punktezettel', version: 1, exportedAt: clock.now(), tables: rows as never });
+      set({ incoming: null });
+      await actions.init();
+      const n = inc.plan.fresh;
+      toast(n ? plural(n, 'Partie übernommen', 'Partien übernommen', 'game added', 'games added') : tr('Nichts Neues dabei', 'Nothing new'));
+      const ev = inc.packet.eventId;
+      if (ev && state.events.some(e => e.id === ev && !e.deletedAt)) actions.openSeries(ev);
+    },
     /** Sicherung einlesen und neu laden */
     async importData(text: string) {
+      if (await actions.receive(text)) return;
       try {
         const n = await repo.importAll(JSON.parse(text));
         await actions.init();

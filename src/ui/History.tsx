@@ -4,7 +4,8 @@ import { eventsOf, type HistGame } from '../game/stats';
 import { fmt } from '../lib/color';
 import { Avatar } from './Avatar';
 import { GameIcon } from './GamePage';
-import { Crown } from './icons';
+import { Crown, IconShare } from './icons';
+import { sendPacket } from './send';
 import { TabBar } from './TabBar';
 import { useState } from 'react';
 import { dateLong, dateShort, iconFor, monthOf, playerOf } from './lookup';
@@ -79,6 +80,7 @@ export function GameDetail({ h: open, onClose }: { h: HistGame; onClose?: () => 
           <div className="sheet-body">
             <div className="eyebrow">{dateLong(open.finishedAt)}</div>
             <h3>{open.name}</h3>
+            <button id="hist-send" className="hist-send" aria-label={tr('Partie senden', 'Send game')} onClick={() => sendPacket({ gameId: open.id })}><IconShare /></button>
             <div className="field"><label>{tr('Serie', 'Series')}</label>
               <SeriesPicker value={move ?? eventsOf(open)} onChange={ids => (tn && ids[0] !== open.eventId ? setMove(ids) : (setMove(undefined), act().setGameEvent(open.id, ids[0] ?? null, ids.slice(1))))} />
             </div>

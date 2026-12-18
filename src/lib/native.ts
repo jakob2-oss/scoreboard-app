@@ -4,7 +4,8 @@
 import { Capacitor } from '@capacitor/core';
 import { Share } from '@capacitor/share';
 import { Haptics, ImpactStyle, NotificationType } from '@capacitor/haptics';
-import { Directory, Filesystem } from '@capacitor/filesystem';
+import { Directory, Encoding, Filesystem } from '@capacitor/filesystem';
+import { App } from '@capacitor/app';
 import { StatusBar, Style } from '@capacitor/status-bar';
 
 /** Läuft als installierte iPhone-App (nicht im Browser) */
@@ -47,3 +48,21 @@ export function nativeHaptic(kind: 'tap' | 'success'): boolean {
 export function nativeStatusBar(dark: boolean) {
   if (isNative()) StatusBar.setStyle({ style: dark ? Style.Dark : Style.Light }).catch(() => undefined);
 }
+
+/** iPhone-App: Datei, mit der die App geöffnet wurde (beim Start oder später); liefert eine Abmeldung */
+export function onOpenFile(cb: (text: string) => void): () => void {
+  if (!isNative()) return () => undefined;
+  let seen = '';
+  const read = async (url?: string) => {
+    if (!url || url === seen || !url.startsWith('file:')) return;
+    seen = url;
+    try {
+      const r = await Filesystem.readFile({ path: url, encoding: Encoding.UTF8 });
+      cb(typeof r.data === 'string' ? r.data : await r.data.text());
+    } catch { /* nicht lesbar: nichts tun */ }
+  };
+  App.getLaunchUrl().then(u => read(u?.url)).catch(() => undefined);
+  const handle = App.addListener('appUrlOpen', e => { read(e.url); });
+  return () => { handle.then(h => h.remove()).catch(() => undefined); };
+}
+

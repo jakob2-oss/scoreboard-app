@@ -68,7 +68,7 @@ function Backup() {
           <span className="t"><b>{tr('Sicherung einlesen', 'Restore backup')}</b></span>
         </button>
       </div>
-      <input ref={file} id="backup-file" type="file" accept="application/json,.json" hidden onChange={load} />
+      <input ref={file} id="backup-file" type="file" accept="application/json,.json,.oinano" hidden onChange={load} />
     </div>
   );
 }
