@@ -45,7 +45,7 @@ function JoinSheet({ g, me, local, close }: { g: GameState; me: string; local: G
     let live = true; setLink(null); setMsg(null);
     (async () => {
       const seat = seatIdOf(g.game.id, pick);
-      if (isDemo()) return `https://jakob2-oss.github.io/scoreboard-app/#/einladung/${seat.replace(/-/g, '')}`;
+      if (isDemo()) return `https://jakob2-oss.github.io/scoreboard-app/einladung.html#${seat.replace(/-/g, '')}`;
       // Partie erst auf den Server bringen, damit es den Platz gibt
       const [{ createOutbox }, live2, { pushNow }, { getClient }, { accountApi }] = await Promise.all([
         import('./outbox'), import('./live'), import('./share'), import('./client'), import('./account')]);

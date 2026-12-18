@@ -3,9 +3,12 @@ import { communityEnabled } from './config';
 import type { AccountApi } from './account';
 import { forgetAll } from './offline';
 
-export interface Friend { id: string; name: string; color: string | null }
+export interface Friend { id: string; name: string; color: string | null; photo?: string | null }
 /** Freund als Avatar: eigene Farbe, sonst Violett aus der Spielerpalette */
-export const friendFace = (f: Friend) => ({ name: f.name, color: f.color ?? '#9a7ad6' });
+export const friendFace = (f: Friend) => ({ name: f.name, color: f.color ?? '#9a7ad6', photo: f.photo ?? null });
+/** Profilbild eines Freundes (vom Server, im Gerät zwischengespeichert) */
+export const useFriendPhoto = (userId: string | null | undefined) =>
+  useSyncExternalStore(subscribe, () => (userId ? snap.friends.find(f => f.id === userId)?.photo ?? null : null));
 export interface Community {
   /** Schalter an und angemeldet: nur dann zeigt die App Freunde & Co. */
   userId: string | null;
@@ -24,7 +27,7 @@ export const DEMO_FRIENDS: Friend[] = [
 ];
 const demoApi: Community['api'] = {
   async createFriendInvite() {
-    return { token: 'd'.repeat(64), code: 'K7M 4QPX', link: 'https://jakob2-oss.github.io/scoreboard-app/#/einladung/' + 'd'.repeat(64),
+    return { token: 'd'.repeat(64), code: 'K7M 4QPX', link: 'https://jakob2-oss.github.io/scoreboard-app/einladung.html#' + 'd'.repeat(64),
       expiresAt: new Date(Date.now() + 7 * 864e5).toISOString() };
   },
   async acceptInvite() { return { kind: 'friend', friend: 'demo-neu', game_id: null, seat_id: null }; },
@@ -100,9 +103,9 @@ export function useCommunity(): Community {
 export function useInviteLinks(notify: (text: string) => void) {
   useEffect(() => {
     if (!communityEnabled() || isDemo()) return;
-    (async () => {
-      const { catchInviteFromUrl, acceptPendingInvite, pendingInvite } = await import('./invite');
-      catchInviteFromUrl();
+    let off: (() => void) | undefined, alive = true;
+    const run = async () => {
+      const { acceptPendingInvite, pendingInvite } = await import('./invite');
       if (!pendingInvite()) return;
       const [{ getClient }, { accountApi }] = await Promise.all([import('./client'), import('./account')]);
       const c = await getClient(); const api = accountApi(c);
@@ -110,6 +113,16 @@ export function useInviteLinks(notify: (text: string) => void) {
       const name = await acceptPendingInvite(t => api.acceptInvite(t), async id =>
         ((await c.from('profiles').select('name').eq('id', id).maybeSingle()).data as { name: string } | null)?.name ?? null);
       if (name) notify(`Mit ${name} befreundet`);
-    })().catch(() => { /* offline: bleibt gemerkt */ });
+    };
+    (async () => {
+      const inv = await import('./invite');
+      inv.catchInviteFromUrl();
+      await run().catch(() => { /* offline: bleibt gemerkt */ });
+      // iPhone-App: Einladungsseite „In der App öffnen“ (oinano://einladung/…)
+      const { onOpenLink } = await import('../lib/native');
+      if (!alive) return;
+      off = onOpenLink(url => { if (inv.rememberInvite(url)) void run().catch(() => undefined); });
+    })().catch(() => undefined);
+    return () => { alive = false; off?.(); };
   }, []);
 }

@@ -45,7 +45,7 @@ export async function pullSeries(me: string, outbox: Outbox, events: GameEvent[]
   const since = (await outbox.getCursor('series')) ?? '1970-01-01T00:00:00Z';
   const { data, error } = await c.from('series').select('*').gt('updated_at', since).order('updated_at').limit(200);
   if (error) throw new Error(error.message);
-  const out: { ev: GameEvent; created: Player[] }[] = [];
+  const out: { ev: GameEvent; created: Player[]; fresh?: boolean }[] = [];
   let newest = since;
   for (const r of (data ?? []) as RemoteSeries[]) {
     if (r.updated_at > newest) newest = r.updated_at;
@@ -54,7 +54,7 @@ export async function pullSeries(me: string, outbox: Outbox, events: GameEvent[]
     if (r.owner_id === me && old) continue; // meine eigene Serie: das Gerät ist die Quelle
     if (old && old.updatedAt >= r.updated_at) continue;
     const res = applyRemoteSeries(r, me, players, old);
-    out.push(res);
+    out.push(old ? res : { ...res, fresh: true });
     players = [...players, ...res.created];
   }
   await outbox.setCursor('series', newest);

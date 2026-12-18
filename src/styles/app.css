@@ -1377,7 +1377,7 @@ html, body { overscroll-behavior: none; }
 .pick-dot.on::after { content: ''; position: absolute; left: 9px; top: 5px; width: 6px; height: 11px; border: solid var(--on-primary, #fff); border-width: 0 2.5px 2.5px 0; transform: rotate(45deg); }
 .transfer-note { color: var(--muted); margin: 14px 4px 16px; }
 .transfer-note b { color: var(--fg); font-weight: 500; }
-.friend-profile { position: fixed; inset: 0; z-index: 40; background: var(--bg); }
+.friend-profile { position: fixed; inset: 0; z-index: 40; background: var(--bg); padding-top: var(--safe-top); padding-bottom: var(--safe-bottom); }
 .friend-duel { display: flex; align-items: center; gap: 12px; padding: 14px 16px; margin-bottom: 10px; }
 .friend-duel { flex-direction: row; justify-content: center; gap: 18px; }
 .friend-duel .score { font-size: 24px; font-weight: 500; font-variant-numeric: tabular-nums; }

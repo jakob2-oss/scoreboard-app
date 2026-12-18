@@ -752,3 +752,16 @@ Im Einstellungsblatt nur Hell und Dunkel. Ohne eigene Wahl folgt die App weiter 
 - Wird eine Serie neu geteilt, gehen ihre Partien mit Freunden einmal erneut raus, jetzt mit Serie; das Gerät des Freundes trägt die Serie nach.
 - Server setzt beim Anlegen von Partien, Plätzen und Serien die eigene Zeit (Migration 007). Übertragene Partien trugen sonst ihr altes Datum
   und wurden von Geräten übersehen, die schon weiter abgeholt hatten.
+
+## 18.12.2026: Ganze Serien, Profilbild, Einladungsseite
+- Mitglieder einer gemeinsamen Serie bekommen **alle** ihre Partien, auch die ohne sie am Tisch. Die Leitung sendet einmal je Serie
+  alle Partien (Merker `seriesAll:{id}`), neue Partien einer gemeinsamen Serie gelten als gemeinsam (`isShared`). Eine Serie, die neu
+  auf einem Gerät ankommt, holt ihre Partien ganz, egal wie alt (`pullShared` mit `series`).
+- Jedes Gerät holt einmal alle Partien neu (`pulledAll:1`). Damit kommen auch Partien ohne Serie an, die frühere Fassungen wegen alter
+  Zeitstempel übergangen haben, ohne dass auf dem Server echte Daten geändert werden müssen. Abholen geht seitenweise geordnet:
+  Bei mehr als 1000 Änderungen rückt der Merker nur bis zur letzten geholten Zeile vor.
+- Profilbild: klein (96 × 96 JPEG, etwa 2–5 KB) in `profiles.photo` (Migration 008). Freunde sehen es überall, wo der verknüpfte Spieler
+  auf ihrem Gerät kein eigenes Bild hat. Ein lokal gewähltes Bild hat Vorrang.
+- Einladungslinks und QR-Codes führen auf `einladung.html#<token>` mit „In der App öffnen“ (`oinano://einladung/<token>`) und
+  „Im Browser öffnen“. Alte Links (`#/einladung/`) gehen weiter. Direkt in die App ohne Zwischenseite ginge nur mit Universal Links,
+  die eine eigene Domain brauchen (GitHub Pages erlaubt die nötige Datei im Wurzelverzeichnis nicht).

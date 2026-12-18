@@ -15,8 +15,9 @@ import { toUuid } from './map';
 export const scorers = new Map<string, string | null>();
 export const isScorer = (gameId: string, me: string) => { const s = scorers.get(gameId); return s === undefined || s === me; };
 
-/** Partie ist gemeinsam, sobald ein Platz einem Konto gehört, das nicht meins ist. */
-export const isShared = (gs: GameState, me: string) => gs.players.some(p => !!p.linkedUserId && p.linkedUserId !== me);
+/** Partie ist gemeinsam, sobald ein Platz einem Konto gehört, das nicht meins ist, oder sie zu einer gemeinsamen Serie gehört. */
+export const isShared = (gs: GameState, me: string) => gs.players.some(p => !!p.linkedUserId && p.linkedUserId !== me)
+  || (!!gs.game.eventId && sharedSeries.has(toUuid(gs.game.eventId)));
 
 /** Eigenen Stand einer Partie vormerken (nur als Eintragende). */
 export async function queueGameState(gs: GameState, me: string, outbox: Outbox) {
@@ -82,19 +83,31 @@ export async function applyRemoteGame(r: RemoteGame, me: string, db: PzDb = new 
   return changed;
 }
 
-/** Alles holen, was sich seit dem letzten Mal geändert hat, und eintragen. Liefert geänderte Partie-IDs. */
-export async function pullShared(me: string, outbox: Outbox): Promise<string[]> {
+/** Alles holen, was sich seit dem letzten Mal geändert hat, und eintragen. Liefert geänderte Partie-IDs.
+ *  `series`: Serien, die neu auf diesem Gerät sind. Ihre Partien kommen ganz, egal wie alt sie sind.
+ *  `all`: einmal alles neu holen (Partien, die frühere Fassungen übergangen haben). */
+export async function pullShared(me: string, outbox: Outbox, opts: { series?: string[]; all?: boolean } = {}): Promise<string[]> {
   const c = await (await import('./client')).getClient();
-  const since = (await outbox.getCursor('games')) ?? '1970-01-01T00:00:00Z';
+  const since = (!opts.all && (await outbox.getCursor('games'))) || '1970-01-01T00:00:00Z';
   const ids = new Set<string>();
-  let newest = since;
-  for (const t of ['games', 'seats', 'entries'] as const) {
-    const { data, error } = await c.from(t).select(t === 'games' ? 'id, updated_at' : 'game_id, updated_at').gt('updated_at', since).limit(1000);
+  const LIMIT = 1000;
+  let newest = since, cap: string | null = null;
+  // Beim Neu-Holen reicht die Partie selbst, Plätze und Einträge kommen mit ihr
+  for (const t of opts.all ? ['games'] as const : ['games', 'seats', 'entries'] as const) {
+    const { data, error } = await c.from(t).select(t === 'games' ? 'id, updated_at' : 'game_id, updated_at').gt('updated_at', since)
+      .order('updated_at').limit(LIMIT);
     if (error) throw new Error(error.message);
-    for (const row of (data ?? []) as unknown as { id?: string; game_id?: string; updated_at: string }[]) {
-      ids.add(String(row.game_id ?? row.id)); if (row.updated_at > newest) newest = row.updated_at;
-    }
+    const rows = (data ?? []) as unknown as { id?: string; game_id?: string; updated_at: string }[];
+    for (const row of rows) { ids.add(String(row.game_id ?? row.id)); if (row.updated_at > newest) newest = row.updated_at; }
+    // Mehr als eine Seite: nur bis hierher weiterrücken, der Rest kommt beim nächsten Mal
+    if (rows.length === LIMIT) { const last = rows[rows.length - 1].updated_at; if (!cap || last < cap) cap = last; }
   }
+  for (const sid of opts.series ?? []) {
+    const { data, error } = await c.from('games').select('id').eq('series_id', sid);
+    if (error) throw new Error(error.message);
+    for (const row of (data ?? []) as { id: string }[]) ids.add(String(row.id));
+  }
+  if (cap && cap < newest) newest = cap;
   const changed: string[] = [];
   for (const id of ids) {
     const [g, s, e] = await Promise.all([

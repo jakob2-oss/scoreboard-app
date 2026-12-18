@@ -19,7 +19,7 @@ import { FrontView } from './ui/FrontPage';
 import { setupBackNav } from './lib/backnav';
 import { onOpenFile } from './lib/native';
 import { useInviteLinks } from './sync/useCommunity';
-import { useStatsUpload } from './sync/useStatsUpload';
+import { useProfilePhoto, useStatsUpload } from './sync/useStatsUpload';
 import { LiveBar, LiveSync } from './sync/useLive';
 import { JoinHost } from './sync/JoinUi';
 import { Incoming } from './ui/Incoming';
@@ -36,6 +36,7 @@ export default function App() {
   useEffect(() => (s.ready ? onOpenFile(text => act().importData(text)) : undefined), [s.ready]);
   useInviteLinks(text => act().notify(text));
   useStatsUpload();
+  useProfilePhoto();
   registerLooks(s.templates); registerFormer(s.formerPlayers);
   if (!s.ready) return <div className="screen" />;
   // Formen im Hintergrund passend zum Spiel (Kopien eigener Spiele nutzen das Original)

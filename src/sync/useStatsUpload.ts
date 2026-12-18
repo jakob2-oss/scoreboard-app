@@ -34,3 +34,30 @@ export function useStatsUpload() {
     return () => clearTimeout(t);
   }, [me, n, retry]);
 }
+
+/** Eigenes Profilbild klein ins Profil, damit Freunde es sehen. Nur wenn es sich geändert hat. */
+export function useProfilePhoto() {
+  const { players } = useApp();
+  const self = players.find(p => p.self);
+  const photo = self?.photo ?? null;
+  const [retry, setRetry] = useState(0);
+  useEffect(() => onReconnect(() => setRetry(r => r + 1)), []);
+  useEffect(() => {
+    if (!communityEnabled() || !self) return;
+    const t = setTimeout(async () => {
+      const { getClient } = await import('./client');
+      const c = await getClient();
+      const uid = (await c.auth.getSession()).data.session?.user.id;
+      if (!uid) return;
+      const mark = `${uid}:${photo ? photo.length + photo.slice(-32) : '-'}`;
+      if (recall<string>('photoSent') === mark) return;
+      const small = photo ? await (await import('../lib/photo')).smallPhoto(photo).catch(() => null) : null;
+      if (photo && !small) return;
+      // Profil fehlt noch (erste Anmeldung): beim nächsten Mal
+      const r = await c.from('profiles').update({ photo: small }).eq('id', uid).select('id');
+      if (!r.error && r.data?.length) remember('photoSent', mark);
+    }, 2000);
+    return () => clearTimeout(t);
+  }, [photo, !!self, retry]); // eslint-disable-line react-hooks/exhaustive-deps
+}
+

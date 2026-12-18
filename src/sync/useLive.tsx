@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { tr } from '../i18n';
 import { act, appState, useApp } from '../store';
 import { communityEnabled } from './config';
-import { DEMO_FRIENDS, isDemo } from './useCommunity';
+import { DEMO_FRIENDS, isDemo, loadCommunity } from './useCommunity';
 import { onReconnect } from './offline';
 
 let liveMe: string | null = null; const subs = new Set<() => void>();
@@ -39,6 +39,8 @@ export function useLive() {
       setMe(uid); setLiveMe(uid);
       await api.ensureProfile(appState().players.find(p => p.self)?.name ?? null).catch(() => undefined);
       act().ensureFriendPlayers(await api.friends().catch(() => []));
+      // Freunde samt Profilbild in den gemeinsamen Stand, auch wenn noch keine Freundesseite offen war
+      void loadCommunity();
       // Fertige Partien, die schon früher ohne Endergebnis angekommen sind
       await act().settleRemote().catch(() => 0);
       const outbox = createOutbox();
@@ -50,8 +52,14 @@ export function useLive() {
           await pushNow(outbox).catch(() => undefined);
           const { pullSeries } = await import('./seriesSync');
           const st = appState();
-          for (const x of await pullSeries(uid, outbox, st.events, st.players)) act().applySharedEvent(x.ev, x.created);
-          for (const id of await live.pullShared(uid, outbox)) await act().applyShared(id);
+          const { toUuid } = await import('./map');
+          const fresh: string[] = [];
+          for (const x of await pullSeries(uid, outbox, st.events, st.players)) { act().applySharedEvent(x.ev, x.created); if (x.fresh) fresh.push(toUuid(x.ev.id)); }
+          // Einmal alles neu holen: frühere Fassungen haben übertragene Partien mit altem Datum übergangen
+          const { recall, remember } = await import('./offline');
+          const all = !recall('pulledAll:1');
+          for (const id of await live.pullShared(uid, outbox, { series: fresh, all })) await act().applyShared(id);
+          if (all) remember('pulledAll:1', true);
           setTick(t => t + 1);
         }
         catch { /* offline */ } finally { pulling.current = false; }
@@ -101,21 +109,18 @@ export function useLive() {
       if (!(await ss.queueSeries(events, players, me, outbox, history))) return;
       try {
         await pushNow(outbox);
-        const before = new Set(ss.sharedSeries.keys());
         ss.markSent(events, me); await ss.syncMembers(events, players, me, history);
-        // Serie neu auf dem Server: ihre Partien noch einmal senden, jetzt mit Serie, damit sie bei den Mitgliedern dazugehören
-        // Nur einmal je Serie (gemerkt im Gerät), sonst holten alle Mitglieder nach jedem App-Start alles neu
+        // Serie gemeinsam: alle ihre Partien senden, mit Serie, damit die Mitglieder sie ganz sehen
+        // Nur einmal je Serie (gemerkt im Gerät), neue Partien gehen danach ohnehin mit
         const { recall, remember } = await import('./offline');
-        const fresh = new Set([...ss.sharedSeries.keys()].filter(id => !before.has(id) && ss.sharedSeries.get(id) === me && !recall(`seriesGames:${id}`)));
+        const fresh = new Set([...ss.sharedSeries.keys()].filter(id => ss.sharedSeries.get(id) === me && !recall(`seriesAll:${id}`)));
         if (fresh.size) {
           const { queueGames } = await import('./share');
           const userOf = (p: { self?: boolean; linkedUserId?: string | null }) => (p.self ? me : p.linkedUserId ?? null);
-          const byId = new Map(players.map(p => [p.id, p]));
           const box = createOutbox();
-          await queueGames(g => !!g.eventId && fresh.has(toUuid(g.eventId)) && g.seats.some(x => { const p = byId.get(x.playerId); return !!p && !p.self && !!p.linkedUserId; }),
-            players, userOf, box);
+          await queueGames(g => !!g.eventId && fresh.has(toUuid(g.eventId)), players, userOf, box);
           await pushNow(box);
-          for (const id of fresh) remember(`seriesGames:${id}`, true);
+          for (const id of fresh) remember(`seriesAll:${id}`, true);
         }
       } catch { /* offline: bleibt in der Warteschlange */ }
     }, 1000);

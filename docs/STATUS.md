@@ -10,6 +10,10 @@ Wird am Ende jeder Arbeitseinheit aktualisiert. Stand: 18.12.2026 (Version 1.0.0
   **Offen bei Jakob:** Secret `APPLE_PRIVATE_KEY` (Inhalt der .p8-Datei) in Supabase unter Edge Functions, Secrets eintragen.
   Verantwortlichen (Name und Kontakt) in die Datenschutzseite. App-Datenschutz in App Store Connect ändern.
   Erledigt: Apple-Schlüssel in Supabase (geprüft), TestFlight-Build 1.1.0 vom `main` erfolgreich (18.12.).
+- **Freund bekommt alles (18.12. abends):** alle Partien gemeinsamer Serien, einmal alles neu holen, Profilbild für Freunde
+  (Migration 008 auf dem Server), Einladungsseite `einladung.html` mit „In der App öffnen“ (`oinano://`, braucht neuen iPhone-Build).
+  Mit zwei Geräten geprüft: 8 von 8 Partien, Serie mit 7 Partien, Profilbild sichtbar. Details in `docs/ENTSCHEIDUNGEN.md`.
+  **Offen bei Jakob:** App-Datenschutz zusätzlich „Fotos oder Videos“ (Profilbild) angeben.
 - **Nach TestFlight 11 (18.12.):** Knöpfe auf dem Serien-Titelbild sitzen direkt unter der Statusleiste (Abstand war doppelt).
   Hier gelöschte Partien und Serien kommen beim erneuten Einlesen zurück (`applyImport` mit `gone`), vorher hieß es „Nichts Neues dabei“.
   Pechvogel: wenigste Siege, dann meiste Partien, ab Mindestzahl; Zahl und Zusatz brechen in der Karte um.

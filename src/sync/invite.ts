@@ -10,6 +10,12 @@ export function catchInviteFromUrl(loc: { href: string; hash: string } = locatio
   hist.replaceState(null, '', loc.href.replace(/#\/einladung\/[0-9a-f]{64}.*/, ''));
   return token;
 }
+/** iPhone-App über oinano://einladung/<token> geöffnet: Token merken */
+export function rememberInvite(url: string): boolean {
+  const token = tokenFromLink(url); if (!token) return false;
+  try { localStorage.setItem(KEY, token); } catch { /* privater Modus */ }
+  return true;
+}
 export const pendingInvite = (): string | null => { try { return localStorage.getItem(KEY); } catch { return null; } };
 export const clearPendingInvite = () => { try { localStorage.removeItem(KEY); } catch { /* egal */ } };
 

@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { acceptPendingInvite, catchInviteFromUrl, pendingInvite } from './invite';
+import { acceptPendingInvite, catchInviteFromUrl, pendingInvite, rememberInvite } from './invite';
+import { inviteLink, tokenFromLink } from './account';
 
 const store = new Map<string, string>();
 beforeEach(() => {
@@ -31,5 +32,18 @@ describe('Einladungslink', () => {
     store.set('oinano.invite', tok);
     await acceptPendingInvite(async () => { throw new Error('Einladung ungültig'); }, async () => null);
     expect(pendingInvite()).toBeNull();
+  });
+  it('Einladungsseite, Web-Version und App-Link liefern denselben Token', () => {
+    expect(inviteLink(tok)).toBe(`https://jakob2-oss.github.io/scoreboard-app/einladung.html#${tok}`);
+    expect(tokenFromLink(inviteLink(tok))).toBe(tok);
+    expect(tokenFromLink(`https://jakob2-oss.github.io/scoreboard-app/#/einladung/${tok}`)).toBe(tok);
+    expect(tokenFromLink(`oinano://einladung/${tok}`)).toBe(tok);
+    expect(tokenFromLink('oinano://einladung/kurz')).toBeNull();
+  });
+  it('App über oinano:// geöffnet: Token gemerkt', () => {
+    expect(rememberInvite('oinano://andere/sache')).toBe(false);
+    expect(pendingInvite()).toBeNull();
+    expect(rememberInvite(`oinano://einladung/${tok}`)).toBe(true);
+    expect(pendingInvite()).toBe(tok);
   });
 });
