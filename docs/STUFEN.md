@@ -25,20 +25,23 @@ Im Profil unter dem Namen: Nummer im Punkte-Ring (zeigt den Weg zur nächsten Kl
 Je Partie bewertet, die erste Partie, die eine Stufe erreicht, bleibt gespeichert. Im Profil drei Münzen übereinander,
 nicht erreichte blass. Antippen zeigt alle Stufen mit Bedingung und Datum; das Datum öffnet die Partie.
 
+**Einheitliche Regel:** Jede Stufe verlangt einen Sieg (Schocken und Chic: nicht verloren). Wo Runden zählen, erst ab
+8 Runden (Wizard ab 10). Bronze ist eine starke Partie, Silber eine Ausnahmepartie, Gold eine Partie fürs Leben.
+
 | Spiel | Bronze, Silber, Gold |
 |---|---|
-| Wizard | Wahrsager 70 %, Hellseher 80 %, Orakel 90 % getroffene Ansagen, ab 10 Runden |
-| Kniffel | Glückswürfel 250, Würfelkönig 280, Kniffel-Gott 320 Punkte; mit Zusatz-Kniffel 270, 310, 360 |
-| Rommé | Ausleger, Kartenhai, Kartenkönig: 50, 60, 80 % gewonnene Runden; Sieg, ab 6 Runden |
+| Wizard | Wahrsager 75 %, Hellseher 85 %, Orakel 95 % getroffene Ansagen |
+| Kniffel | Glückswürfel 270, Würfelkönig 300, Kniffel-Gott 340 Punkte; mit Zusatz-Kniffel 300, 340, 400 |
+| Rommé | Ausleger, Kartenhai, Kartenkönig: 50, 65, 80 % gewonnene Runden |
 | Skyjo | Tiefstapler, Tiefflieger, Absoluter Nullpunkt: wie Rommé |
 | Uno | Schnellableger, Farbwechsler, Kartenkaiser: wie Rommé |
-| Phase 10 | Phasenläufer (höchstens 3 Fehlversuche), Phasenjäger (höchstens 1), Durchmarsch (keiner); immer mit Sieg |
-| Binokel | Standhaft (Sieg, nie abgegangen), Reizkönig (+35 % der Runden als Spielmacher), Binokel-Baron (+50 %); ab 6 Runden, nur mit erfassten Rollen |
-| Arschloch | Hofstaat (Sieg, nie Arschloch), Staatschef (+40 % Präsident), Alleinherrscher (+60 %); ab 6 Runden |
-| Qwixx | Kreuzritter 90, Reihenschließer 115, Kreuzkönig 140 Punkte |
-| Schocken | Glücksbecher (höchstens 3 Deckel), Deckelscheu (höchstens 1), Weiße Weste (keiner); nicht Verlierer, ab 3 Leuten und 6 Deckeln |
+| Phase 10 | Phasenläufer (höchstens 2 Fehlversuche), Phasenjäger (höchstens 1), Durchmarsch (keiner) |
+| Binokel | Standhaft (nie abgegangen), Reizkönig (+40 % der Runden als Spielmacher), Binokel-Baron (+60 %); nur mit erfassten Rollen |
+| Arschloch | Hofstaat (nie Arschloch), Staatschef (+50 % Präsident), Alleinherrscher (+70 %) |
+| Qwixx | Kreuzritter 110, Reihenschließer 130, Kreuzkönig 150 Punkte |
+| Schocken | Glücksbecher (höchstens 2 Deckel), Deckelscheu (höchstens 1), Weiße Weste (keiner); ab 3 Leuten und 6 Deckeln |
 | Chic | Stilsicher, Feiner Pinkel, Ganz schön chic: wie Schocken |
-| Scrabble | Wortfinder, Wortakrobat, Wandelndes Lexikon: 3, 5, 7 Siege in Folge |
+| Scrabble | Wortfinder, Wortakrobat, Wandelndes Lexikon: 3, 5, 8 Siege in Folge |
 | Siedler | Landnehmer, Baumeister, Inselherrscher: wie Scrabble |
 | Monopoly | Hausbesitzer, Hotelier, Monopolist: wie Scrabble |
 | Skat | Stichsicher, Skatbruder, Grand Hand: wie Scrabble |
@@ -49,7 +52,7 @@ Rundensieg: Rommé mit 0 Punkten, Skyjo mit den wenigsten, Uno mit den meisten P
 
 **Besonders:** Chic „Eiskalt“: im letzten Duell (nur noch zwei im Spiel) rausgeschickt, der andere verliert.
 
-**Pech (zwei Stufen, alle Spiele):** Pechsträhne 3-mal, Unglücksrabe 5-mal in Folge Letzter in diesem Spiel. Bild: Pechsträhne als runde dunkelgraue Wolke mit hellem Zeichen mit dem Spielzeichen, Unglücksrabe als Rabe im Flug von unten (bei allen Spielen gleich).
+**Pech (zwei Stufen, alle Spiele):** Pechsträhne 3-mal, Unglücksrabe 5-mal in Folge Letzter in diesem Spiel. Bild: Pechsträhne als runde dunkelgraue Wolke mit hellem Spielzeichen, Unglücksrabe als Rabe im Flug von unten (bei allen Spielen gleich).
 
 **Zurückgestellt:** Schafkopf und Doppelkopf.
 

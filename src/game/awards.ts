@@ -24,6 +24,8 @@ export function playerClass(list: HistGame[], pid: string): PlayerClass {
 }
 
 // ---------------------------------------------------------------- Spiel-Auszeichnungen
+// Einheitlich: jede Stufe verlangt einen Sieg (Schocken und Chic: nicht verloren), Runden zählen erst ab 8 Runden
+// (Wizard ab 10). Bronze ist eine starke Partie, Silber eine Ausnahmepartie, Gold eine Partie fürs Leben.
 
 /** Eine erreichte Stufe: die erste Partie, die sie gebracht hat */
 export interface Hit { gameId: string; at: string; value: string }
@@ -47,67 +49,68 @@ function ladder(key: string, sample: HistResult[]): Ladder | null {
     case 'wizard':
       return {
         names: [tr('Wahrsager', 'Fortune Teller'), tr('Hellseher', 'Mind Reader'), tr('Orakel', 'Oracle')],
-        rules: ['70', '80', '90'].map(v => tr(`${v} % der Ansagen getroffen, ab 10 Runden`, `${v}% of bids made, 10 rounds or more`)),
-        rate: (_, r) => { const n = num(r, 'rounds'); if (n < 10) return null; const p = pct(num(r, 'hits'), n); return { tier: tierOf(p, [70, 80, 90]), value: `${p} %` }; }
+        rules: ['75', '85', '95'].map(v => tr(`Sieg mit ${v} % getroffenen Ansagen, ab 10 Runden`, `Win with ${v}% of bids made, 10 rounds or more`)),
+        rate: (_, r) => { const n = num(r, 'rounds'); if (r.place !== 1 || n < 10) return null; const p = pct(num(r, 'hits'), n); return { tier: tierOf(p, [75, 85, 95]), value: `${p} %` }; }
       };
     case 'kniffel': {
-      const xk = sample.some(r => num(r, 'xk') > 0), th = xk ? [270, 310, 360] : [250, 280, 320];
+      const XK = [300, 340, 400], PLAIN = [270, 300, 340];
+      const xk = sample.some(r => num(r, 'xk') > 0), th = xk ? XK : PLAIN;
       return {
         names: [tr('Glückswürfel', 'Lucky Dice'), tr('Würfelkönig', 'Dice King'), tr('Kniffel-Gott', 'Yahtzee God')],
-        rules: th.map(v => tr(`${v} Punkte in einer Partie`, `${v} points in one game`)),
-        rate: (g, r) => ({ tier: tierOf(r.total, xk || g.results.some(x => num(x, 'xk') > 0) ? [270, 310, 360] : [250, 280, 320]), value: tr(`${r.total} Punkte`, `${r.total} points`) })
+        rules: th.map(v => tr(`Sieg mit ${v} Punkten`, `Win with ${v} points`)),
+        rate: (g, r) => r.place !== 1 ? null : ({ tier: tierOf(r.total, xk || g.results.some(x => num(x, 'xk') > 0) ? XK : PLAIN), value: tr(`${r.total} Punkte`, `${r.total} points`) })
       };
     }
     case 'romme': case 'skyjo': case 'uno':
       return {
         names: [tr('Abräumer', 'Sweeper'), tr('Kartenhai', 'Card Shark'), tr('Unantastbar', 'Untouchable')],
-        rules: ['50', '60', '80'].map(v => tr(`Sieg und ${v} % der Runden gewonnen, ab 6 Runden`, `Win and ${v}% of rounds won, 6 rounds or more`)),
+        rules: ['50', '65', '80'].map(v => tr(`Sieg mit ${v} % gewonnenen Runden, ab 8 Runden`, `Win with ${v}% of rounds won, 8 rounds or more`)),
         rate: (_, r) => {
           const n = num(r, 'rn'), w = has(r, 'rw') ? num(r, 'rw') : num(r, 'wins');
-          if (r.place !== 1 || n < 6 || !(has(r, 'rw') || has(r, 'wins'))) return null;
-          const p = pct(w, n); return { tier: tierOf(p, [50, 60, 80]), value: tr(`${w} von ${n} Runden`, `${w} of ${n} rounds`) };
+          if (r.place !== 1 || n < 8 || !(has(r, 'rw') || has(r, 'wins'))) return null;
+          const p = pct(w, n); return { tier: tierOf(p, [50, 65, 80]), value: tr(`${w} von ${n} Runden`, `${w} of ${n} rounds`) };
         }
       };
     case 'phase10':
       return {
         names: [tr('Phasenläufer', 'Phase Runner'), tr('Phasenjäger', 'Phase Hunter'), tr('Durchmarsch', 'Clean Sweep')],
-        rules: [tr('Sieg mit höchstens drei Fehlversuchen', 'Win with three misses at most'), tr('Sieg mit höchstens einem Fehlversuch', 'Win with one miss at most'), tr('Alle zehn Phasen auf Anhieb', 'All ten phases at the first attempt')],
+        rules: [tr('Sieg mit höchstens zwei Fehlversuchen', 'Win with two misses at most'), tr('Sieg mit höchstens einem Fehlversuch', 'Win with one miss at most'), tr('Sieg mit allen zehn Phasen auf Anhieb', 'Win with all ten phases at the first attempt')],
         rate: (_, r) => {
           if (r.place !== 1 || !has(r, 'ph') || num(r, 'ph') < 10) return null;
-          const f = num(r, 'fail'); return { tier: tierOf(f, [3, 1, 0], true), value: f ? tr(`${f} ${f === 1 ? 'Fehlversuch' : 'Fehlversuche'}`, `${f} ${f === 1 ? 'miss' : 'misses'}`) : tr('ohne Fehlversuch', 'no misses') };
+          const f = num(r, 'fail'); return { tier: tierOf(f, [2, 1, 0], true), value: f ? tr(`${f} ${f === 1 ? 'Fehlversuch' : 'Fehlversuche'}`, `${f} ${f === 1 ? 'miss' : 'misses'}`) : tr('ohne Fehlversuch', 'no misses') };
         }
       };
     case 'binokel':
       return {
         names: [tr('Standhaft', 'Steadfast'), tr('Reizkönig', 'Bidding King'), tr('Binokel-Baron', 'Binokel Baron')],
-        rules: [tr('Sieg, nie abgegangen, ab 6 Runden', 'Win, never conceded, 6 rounds or more'), tr('Dazu 35 % der Runden als Spielmacher gewonnen', 'Plus 35% of rounds won as declarer'), tr('Dazu 50 % der Runden als Spielmacher gewonnen', 'Plus 50% of rounds won as declarer')],
+        rules: [tr('Sieg, nie abgegangen, ab 8 Runden', 'Win, never conceded, 8 rounds or more'), tr('Dazu 40 % der Runden als Spielmacher gewonnen', 'Plus 40% of rounds won as declarer'), tr('Dazu 60 % der Runden als Spielmacher gewonnen', 'Plus 60% of rounds won as declarer')],
         rate: (_, r) => {
-          const n = num(r, 'roles'); if (r.place !== 1 || n < 6 || num(r, 'ab') > 0) return null;
-          const p = pct(num(r, 'sp'), n); return { tier: 1 + tierOf(p, [35, 50]), value: tr(`${num(r, 'sp')} von ${n} Runden`, `${num(r, 'sp')} of ${n} rounds`) };
+          const n = num(r, 'roles'); if (r.place !== 1 || n < 8 || num(r, 'ab') > 0) return null;
+          const p = pct(num(r, 'sp'), n); return { tier: 1 + tierOf(p, [40, 60]), value: tr(`${num(r, 'sp')} von ${n} Runden`, `${num(r, 'sp')} of ${n} rounds`) };
         }
       };
     case 'arschloch':
       return {
         names: [tr('Hofstaat', 'Courtier'), tr('Staatschef', 'Head of State'), tr('Alleinherrscher', 'Sole Ruler')],
-        rules: [tr('Sieg, nie Arschloch, ab 6 Runden', 'Win, never the scum, 6 rounds or more'), tr('Dazu 40 % der Runden Präsident', 'Plus president in 40% of rounds'), tr('Dazu 60 % der Runden Präsident', 'Plus president in 60% of rounds')],
+        rules: [tr('Sieg, nie Arschloch, ab 8 Runden', 'Win, never the scum, 8 rounds or more'), tr('Dazu 50 % der Runden Präsident', 'Plus president in 50% of rounds'), tr('Dazu 70 % der Runden Präsident', 'Plus president in 70% of rounds')],
         rate: (_, r) => {
-          const n = num(r, 'rn'); if (r.place !== 1 || n < 6 || num(r, 'arsch') > 0 || !has(r, 'praes')) return null;
-          const p = pct(num(r, 'praes'), n); return { tier: 1 + tierOf(p, [40, 60]), value: tr(`${num(r, 'praes')} von ${n} Runden Präsident`, `president in ${num(r, 'praes')} of ${n} rounds`) };
+          const n = num(r, 'rn'); if (r.place !== 1 || n < 8 || num(r, 'arsch') > 0 || !has(r, 'praes')) return null;
+          const p = pct(num(r, 'praes'), n); return { tier: 1 + tierOf(p, [50, 70]), value: tr(`${num(r, 'praes')} von ${n} Runden Präsident`, `president in ${num(r, 'praes')} of ${n} rounds`) };
         }
       };
     case 'qwixx':
       return {
         names: [tr('Kreuzritter', 'Cross Knight'), tr('Reihenschließer', 'Row Closer'), tr('Kreuzkönig', 'Cross King')],
-        rules: [90, 115, 140].map(v => tr(`${v} Punkte in einer Partie`, `${v} points in one game`)),
-        rate: (_, r) => ({ tier: tierOf(r.total, [90, 115, 140]), value: tr(`${r.total} Punkte`, `${r.total} points`) })
+        rules: [110, 130, 150].map(v => tr(`Sieg mit ${v} Punkten`, `Win with ${v} points`)),
+        rate: (_, r) => r.place !== 1 ? null : ({ tier: tierOf(r.total, [110, 130, 150]), value: tr(`${r.total} Punkte`, `${r.total} points`) })
       };
     case 'schocken': case 'chic':
       return {
         names: [tr('Sauber', 'Clean'), tr('Fast blank', 'Nearly Spotless'), tr('Weiße Weste', 'Spotless')],
-        rules: [tr('Höchstens drei Deckel kassiert', 'Three lids taken at most'), tr('Höchstens ein Deckel kassiert', 'One lid taken at most'), tr('Keinen einzigen Deckel kassiert', 'Not a single lid taken')].map(x => x + tr(', ab drei Leuten und 6 Deckeln', ', three players and 6 lids or more')),
+        rules: [tr('Höchstens zwei Deckel kassiert', 'Two lids taken at most'), tr('Höchstens ein Deckel kassiert', 'One lid taken at most'), tr('Keinen einzigen Deckel kassiert', 'Not a single lid taken')].map(x => x + tr(', ab drei Leuten und 6 Deckeln', ', three players and 6 lids or more')),
         rate: (g, r) => {
           if (!has(r, 'taken') || num(r, 'tot') < 6 || g.results.length < 3 || isLast(g, r)) return null;
-          const t = num(r, 'taken'); return { tier: tierOf(t, [3, 1, 0], true), value: t ? tr(`${t} Deckel`, `${t} ${t === 1 ? 'lid' : 'lids'}`) : tr('kein Deckel', 'no lids') };
+          const t = num(r, 'taken'); return { tier: tierOf(t, [2, 1, 0], true), value: t ? tr(`${t} Deckel`, `${t} ${t === 1 ? 'lid' : 'lids'}`) : tr('kein Deckel', 'no lids') };
         }
       };
     default: return null;
@@ -162,7 +165,7 @@ export function gameMedals(list: HistGame[], pid: string): GameMedals[] {
       steps = names.map((n, i) => ({ name: n, rule: lad.rules[i], hit: hits[i] }));
     } else {
       // Spiele ohne eigene Kennzahl: Siege in Folge
-      steps = streakSteps(games, pid, (_, r) => r.place === 1, [3, 5, 7], ownNames(key) ?? [tr('Hattrick', 'Hat Trick'), tr('Siegeszug', 'Winning Run'), tr('Unbesiegbar', 'Unbeatable')],
+      steps = streakSteps(games, pid, (_, r) => r.place === 1, [3, 5, 8], ownNames(key) ?? [tr('Hattrick', 'Hat Trick'), tr('Siegeszug', 'Winning Run'), tr('Unbesiegbar', 'Unbeatable')],
         n => tr(`${n} Siege in Folge`, `${n} wins in a row`));
     }
     const bad = streakSteps(games, pid, isLast, [3, 5], [tr('Pechsträhne', 'Bad Run'), tr('Unglücksrabe', 'Jinxed')], n => tr(`${n}-mal in Folge Letzter`, `Last ${n} times in a row`));
