@@ -681,3 +681,6 @@ Mit Zusatz-Kniffel bleibt 280, 360, 440.
   Anteile der Spiele ohne Anzahl, abschaltbar. Sonst müssten alle, die bei jemandem mitspielen, einverstanden sein.
 - **Turniere leitet eine Person** (Aufbau, Paarungen), abgebbar. Einzelne Partien darf jedes Mitglied eintragen.
 - **Kommt mit 1.2**, nicht in 1.1: 1.1 ist fertig, Anmeldung macht Apples Prüfung strenger und braucht neue Datenschutzangaben.
+
+## Darstellung ohne „Automatisch“ (18.12.2026)
+Im Einstellungsblatt nur Hell und Dunkel. Ohne eigene Wahl folgt die App weiter dem iPhone, markiert ist das gerade gezeigte Design. Jakob: „Automatisch“ ergibt dort keinen Sinn.

@@ -2,13 +2,13 @@ import { useRef, useState } from 'react';
 import { LANG, setLang, tr } from '../i18n';
 import { act } from '../store';
 import { shareFile } from '../lib/native';
-import { setTheme, useThemeChoice } from '../useTheme';
+import { setTheme, useTheme } from '../useTheme';
 import { dateLong } from './lookup';
 import { AccountSection } from '../sync/AccountUi';
 
 /** Einstellungen von der Startseite: Darstellung, Sprache und Datensicherung */
 export function SettingsSheet({ onClose }: { onClose: () => void }) {
-  const theme = useThemeChoice();
+  const theme = useTheme();
   return (
     <>
       <div className="scrim" onClick={onClose} />
@@ -19,7 +19,6 @@ export function SettingsSheet({ onClose }: { onClose: () => void }) {
           <div className="group">
             <div className="eyebrow">{tr('Darstellung', 'Appearance')}</div>
             <div className="seg" id="theme-seg">
-              <button id="theme-auto" aria-pressed={theme === null} onClick={() => setTheme(null)}>{tr('Automatisch', 'Automatic')}</button>
               <button id="theme-light" aria-pressed={theme === 'light'} onClick={() => setTheme('light')}>{tr('Hell', 'Light')}</button>
               <button id="theme-dark" aria-pressed={theme === 'dark'} onClick={() => setTheme('dark')}>{tr('Dunkel', 'Dark')}</button>
             </div>
