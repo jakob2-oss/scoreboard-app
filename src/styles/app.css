@@ -1362,3 +1362,10 @@ html, body { overscroll-behavior: none; }
 .page-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .page-add { flex: none; width: 42px; height: 42px; margin-top: 6px; border-radius: 50%; border: 0; display: grid; place-items: center; background: var(--surface); color: var(--fg); box-shadow: var(--soft); }
 .page-add svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; }
+
+/* Community (nur mit Konto sichtbar, docs/KONTO.md) */
+.people-title { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.people-title .round-add { width: 40px; height: 40px; border-radius: 50%; background: var(--surface); box-shadow: var(--shadow-soft, var(--soft)); color: var(--primary); font-size: 26px; line-height: 1; }
+.people-seg { margin: 18px 0 12px; }
+.invite-code { text-align: center; font-size: 34px; font-weight: 500; letter-spacing: .14em; margin: 18px 0 16px; font-variant-numeric: tabular-nums; }
+.invite-msg { color: var(--muted); text-align: center; margin-top: 10px; }

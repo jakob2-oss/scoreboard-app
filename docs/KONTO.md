@@ -105,7 +105,11 @@ nur minimal anfassen, vor jedem Schritt `git fetch origin main` und mergen.
 - [ ] **2** Anmelden (wartet auf Jakob: Apple-Login und Google-Login einrichten), Profil, Konto löschen.
   Vorgearbeitet: `src/sync/account.ts` (Anmelden per ID-Token, Profil, Konto löschen, Einladungen, Freunde, Weiter eintragen, Leitung).
   Offen: natives Plugin für Apple- und Google-Login prüfen, Oberfläche, Öffnen des Einladungslinks (`#/einladung/…`) in App und Web
-- [ ] **3** Freunde, Spieler-Tab mit Umschalter, Übertragen. Nächster Schritt: Oberfläche hinter `communityEnabled()` (Umschalter nur mit Konto), Blatt „Freund hinzufügen“, Menü „An Freund übertragen“ (setzt `linkedUserId`, Partien in die Warteschlange)
+- [ ] **3** Freunde, Spieler-Tab mit Umschalter, Übertragen.
+  Gebaut (18.12.): Umschalter Freunde und Lokal, „+“ und Blatt „Freund hinzufügen“ (Code, Link teilen, Code eingeben) in `src/sync/useCommunity.ts`,
+  `src/sync/FriendsUi.tsx`, kleine Änderung in `src/ui/People.tsx`. Nur mit Konto sichtbar. Vorschau ohne Server: localStorage
+  `oinano.community` = `demo` (Bilder in `docs/konto/umsetzung/`). Offen: QR-Code (Paket prüfen), Freundesprofil, „An Freund übertragen“,
+  Einladungslink öffnen, Supabase-Teil aus dem Vorab-Speicher der PWA nehmen (sonst lädt jeder 61 kB mehr)
 - [ ] **4** Kennzahlen fürs Freundesprofil. Vorgearbeitet: Berechnung `src/sync/stats.ts` (Leistung, Ø Platz, Anteile der drei häufigsten Spiele und „Andere“, Form der letzten 5, je Zeitraum) mit Tests. Offen: Hochladen nach jeder Partie, Anzeige
 - [ ] **5** Live-Partie
 - [ ] **6** Serien und Turniere
