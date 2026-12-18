@@ -20,6 +20,7 @@ import { setupBackNav } from './lib/backnav';
 import { onOpenFile } from './lib/native';
 import { useInviteLinks } from './sync/useCommunity';
 import { useStatsUpload } from './sync/useStatsUpload';
+import { LiveBar, LiveSync } from './sync/useLive';
 import { Incoming } from './ui/Incoming';
 
 export default function App() {
@@ -48,6 +49,8 @@ export default function App() {
       {s.screen === 'history' && <History />}
       {s.screen === 'events' && <Events />}
       {s.screen === 'people' && <People />}
+      {s.screen === 'game' && <LiveBar />}
+      <LiveSync />
       {s.screen === 'profile' && <Profile />}
       {s.screen === 'playerEdit' && <PlayerEdit />}
       {s.screen === 'series' && <Series />}

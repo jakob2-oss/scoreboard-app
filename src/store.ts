@@ -1479,6 +1479,25 @@ export function createStore(repo: Repo, clock: Clock = realClock, prefs: Prefs =
       repo.savePlayer(np).catch(() => toast(tr('Speichern auf dem Gerät nicht möglich', 'Could not save on this device')));
     },
     openPlayerEdit(id: string) { set({ screen: 'playerEdit', editPlayer: id }); },
+    /** Community: Freunde ohne lokalen Spieler bekommen einen, damit man sie wie alle anderen auswählen kann */
+    ensureFriendPlayers(friends: { id: string; name: string; color: string | null }[]) {
+      const t = clock.now();
+      const add = friends.filter(f => !state.players.some(p => p.linkedUserId === f.id)).map((f, i): Player => ({
+        id: clock.uid(), name: f.name.slice(0, 18), color: f.color ?? PLAYER_COLORS[(state.players.length + i) % PLAYER_COLORS.length], linkedUserId: f.id, createdAt: t, updatedAt: t }));
+      if (!add.length) return;
+      set({ players: [...state.players, ...add] });
+      add.forEach(p => repo.savePlayer(p).catch(() => undefined));
+    },
+    /** Community: neuen Stand einer gemeinsamen Partie aus der Spieldatenbank übernehmen (src/sync/live.ts) */
+    async applyShared(gameId: string) {
+      const [running, players] = await Promise.all([repo.loadRunningGames(), repo.loadPlayers()]);
+      const gs = running.find(x => x.game.id === gameId);
+      if (!gs) { set({ players, history: named(await repo.loadHistory(), state.templates) }); return; }
+      if (state.game?.game.id === gameId) set({ players, game: gs });
+      else if (state.parked.some(x => x.game.id === gameId)) set({ players, parked: state.parked.map(x => (x.game.id === gameId ? gs : x)) });
+      else if (!state.game) set({ players, game: gs });
+      else set({ players, parked: [...state.parked, gs] });
+    },
     /** Lokalen Spieler mit dem Konto eines Freundes verbinden (Community, docs/KONTO.md) */
     linkPlayer(id: string, userId: string | null) {
       const p = state.players.find(x => x.id === id); if (!p) return;

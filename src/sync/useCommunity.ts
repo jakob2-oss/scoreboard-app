@@ -14,7 +14,7 @@ const OFF: Community = { userId: null, friends: [], api: null, refresh: () => {}
 
 /** Vorschau ohne Server (Screenshots, Klicktest): localStorage 'oinano.community' = 'demo'. */
 export const isDemo = () => { try { return globalThis.localStorage?.getItem('oinano.community') === 'demo'; } catch { return false; } };
-const DEMO_FRIENDS: Friend[] = [
+export const DEMO_FRIENDS: Friend[] = [
   { id: 'demo-lena', name: 'Lena', color: '#e2709a' },
   { id: 'demo-tom', name: 'Tom', color: '#3fb39b' },
   { id: 'demo-mia', name: 'Mia', color: '#9a7ad6' }

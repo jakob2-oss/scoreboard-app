@@ -119,7 +119,11 @@ nur minimal anfassen, vor jedem Schritt `git fetch origin main` und mergen.
   Offen: QR-Code (Paket prüfen); in der iPhone-App öffnet der Link bisher die Web-Version
   (eigenes Link-Schema `oinano://` braucht einen neuen Build)
 - [x] **4** Kennzahlen fürs Freundesprofil. Vorgearbeitet: Berechnung `src/sync/stats.ts` (Leistung, Ø Platz, Anteile der drei häufigsten Spiele und „Andere“, Form der letzten 5, je Zeitraum) mit Tests. Anzeige, Hochladen und Schalter gebaut
-- [ ] **5** Live-Partie
+- [x] **5** Live-Partie (`src/sync/live.ts`, `src/sync/useLive.tsx`, Store `applyShared`, `ensureFriendPlayers`).
+  Freunde stehen als Spieler zur Auswahl. Eine Partie mit Freunden ist gemeinsam: die Eintragende sendet kurz nach jeder Änderung,
+  alle holen alle 15 s und sofort bei Änderungen (Realtime). Bei den anderen Leiste „Lena trägt ein“ mit „Weiter eintragen“,
+  Eingaben sind dann gesperrt. Abgelehnte Änderungen fallen nach 5 Versuchen weg, der Server-Stand gilt.
+  Offen: echter Test mit zwei Konten (braucht Anmeldung), Abschnitte Freunde und Ohne Konto in der Spielerauswahl, „Mitspielen“-QR für Plätze
 - [ ] **6** Serien und Turniere
 
 Offen bei Jakob: zweites Supabase-Projekt „Oinano Test“ für Klicktests, Apple- und Google-Login.

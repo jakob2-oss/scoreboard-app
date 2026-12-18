@@ -66,7 +66,9 @@ export function createOutbox(db = new SyncDb()) {
       await db.transaction('rw', db.outbox, async () => {
         for (const it of items) {
           const cur = await db.outbox.get(it.key);
-          if (cur && cur.updatedAt === it.updatedAt) await db.outbox.update(it.key, { tries: cur.tries + 1 });
+          if (!cur || cur.updatedAt !== it.updatedAt) continue;
+          // Abgelehnt (z. B. jemand anderes trägt ein): nach 5 Versuchen verwerfen, der Server-Stand gilt
+          if (cur.tries + 1 >= 5) await db.outbox.delete(it.key); else await db.outbox.update(it.key, { tries: cur.tries + 1 });
         }
       });
     },
