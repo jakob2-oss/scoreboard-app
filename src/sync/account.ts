@@ -1,0 +1,70 @@
+import type { SupabaseClient } from '@supabase/supabase-js';
+
+/** Konto und Freunde (docs/KONTO.md). Nur Aufrufe, keine Oberfläche. Alles hinter communityEnabled(). */
+
+/** Kurzer Code: 7 Zeichen ohne 0 O 1 I L, angezeigt als „K7M 4QPX“. */
+export const CODE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+export const formatCode = (c: string) => c.length === 7 ? `${c.slice(0, 3)} ${c.slice(3)}` : c;
+export function normalizeCode(input: string): string | null {
+  const c = input.toUpperCase().replace(/[^A-Z0-9]/g, '');
+  return c.length === 7 && [...c].every(ch => CODE_ALPHABET.includes(ch)) ? c : null;
+}
+/** Link zum Teilen (WhatsApp usw.). Die Web-Version und die App öffnen ihn. */
+export const inviteLink = (token: string) => `https://jakob2-oss.github.io/scoreboard-app/#/einladung/${token}`;
+export function tokenFromLink(url: string): string | null {
+  const m = /#\/einladung\/([0-9a-f]{64})\b/.exec(url);
+  return m ? m[1] : null;
+}
+
+type Fail = { message: string } | null;
+const check = <T>(r: { data: T; error: Fail }): T => { if (r.error) throw new Error(r.error.message); return r.data; };
+
+export function accountApi(c: SupabaseClient) {
+  return {
+    /** Anmelden mit dem ID-Token aus „Mit Apple anmelden“ oder Google (natives Plugin liefert ihn). */
+    async signInWithIdToken(provider: 'apple' | 'google', token: string, nonce?: string) {
+      const r = await c.auth.signInWithIdToken({ provider, token, nonce });
+      if (r.error) throw new Error(r.error.message);
+      return r.data;
+    },
+    async signOut() { await c.auth.signOut(); },
+    async userId(): Promise<string | null> { return (await c.auth.getUser()).data.user?.id ?? null; },
+    async saveProfile(p: { id: string; name: string; color: string | null; share_stats?: boolean }) {
+      check(await c.from('profiles').upsert(p));
+    },
+    /** Konto mit allem Eigenen löschen (Apple-Pflicht), danach abmelden. Lokale Daten bleiben. */
+    async deleteAccount() { check(await c.rpc('delete_account')); await c.auth.signOut(); },
+
+    async createFriendInvite(): Promise<{ token: string; code: string; link: string; expiresAt: string }> {
+      const row = check(await c.from('invites').insert({ kind: 'friend' }).select('token, short_code, expires_at').single()) as
+        { token: string; short_code: string; expires_at: string };
+      return { token: row.token, code: formatCode(row.short_code), link: inviteLink(row.token), expiresAt: row.expires_at };
+    },
+    async createSeatInvite(seatId: string) {
+      const row = check(await c.from('invites').insert({ kind: 'seat', seat_id: seatId }).select('token, short_code').single()) as
+        { token: string; short_code: string };
+      return { token: row.token, code: formatCode(row.short_code), link: inviteLink(row.token) };
+    },
+    /** Link-Code oder kurzer Code. Liefert den neuen Freund und gegebenenfalls Partie und Platz. */
+    async acceptInvite(codeOrToken: string) {
+      return check(await c.rpc('accept_invite', { p_token: codeOrToken })) as
+        { kind: 'friend' | 'seat'; friend: string; game_id: string | null; seat_id: string | null };
+    },
+    async friends(): Promise<{ id: string; name: string; color: string | null }[]> {
+      const me = (await c.auth.getUser()).data.user?.id;
+      const pairs = check(await c.from('friends').select('user_a, user_b')) as { user_a: string; user_b: string }[];
+      const ids = pairs.map(p => p.user_a === me ? p.user_b : p.user_a);
+      if (!ids.length) return [];
+      return check(await c.from('profiles').select('id, name, color').in('id', ids)) as { id: string; name: string; color: string | null }[];
+    },
+    async unfriend(friendId: string) {
+      const me = (await c.auth.getUser()).data.user?.id ?? '';
+      const [a, b] = me < friendId ? [me, friendId] : [friendId, me];
+      check(await c.from('friends').delete().eq('user_a', a).eq('user_b', b));
+    },
+    async takeOver(gameId: string) { check(await c.rpc('take_over', { p_game: gameId })); },
+    async handOverSeries(seriesId: string, userId: string) { check(await c.rpc('hand_over_series', { p_series: seriesId, p_user: userId })); },
+    async takeOverSeries(seriesId: string) { check(await c.rpc('take_over_series', { p_series: seriesId })); }
+  };
+}
+export type AccountApi = ReturnType<typeof accountApi>;
