@@ -91,3 +91,21 @@ Keine Schlüssel im Repo.
 2. Live-Partie mit Warteschlange
 3. Gemeinsame Serien und Turniere
 4. Später: Mitteilungen aufs Handy, Feedback in der Community
+
+## Umsetzung (Arbeitsstand, hier weiterlesen)
+Regeln: Die Offline-Version bleibt der Kern. Ohne Anmeldung läuft kein neuer Codepfad, `src/db.ts` und `engine.ts`
+bleiben unberührt, die Community steckt in `src/sync/` mit eigener Datenbank `oinano-sync`. Schalter `communityEnabled()`
+(`src/sync/config.ts`), im App Store aus. Ein anderer Chat arbeitet parallel an 1.1: Dateien außerhalb von `src/sync/`
+nur minimal anfassen, vor jedem Schritt `git fetch origin main` und mergen.
+
+- [x] **1a** Konfiguration (Projekt-Adresse, öffentlicher Schlüssel, Schalter) und Warteschlange mit Tests (`src/sync/outbox.ts`)
+- [ ] **1b** Paket `@supabase/supabase-js` prüfen (Größe, Lizenz, Abhängigkeiten) und einbinden, nur in `src/sync/` laden (dynamischer Import, damit die App ohne Community nicht größer wird)
+- [ ] **1c** Senden und Holen (`src/sync/engine.ts`): Warteschlange abarbeiten, Änderungen seit Merker holen, neuere gewinnt; Tests mit nachgebautem Server
+- [ ] **1d** Umrechnung lokale Partie in `games`, `seats`, `entries` und zurück (`src/sync/map.ts`) mit Tests
+- [ ] **2** Anmelden (wartet auf Jakob: Apple-Login und Google-Login einrichten), Profil, Konto löschen
+- [ ] **3** Freunde, Spieler-Tab mit Umschalter, Übertragen
+- [ ] **4** Kennzahlen fürs Freundesprofil
+- [ ] **5** Live-Partie
+- [ ] **6** Serien und Turniere
+
+Offen bei Jakob: zweites Supabase-Projekt „Oinano Test“ für Klicktests, Apple- und Google-Login.
