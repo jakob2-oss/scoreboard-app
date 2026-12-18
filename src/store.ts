@@ -334,8 +334,9 @@ export function createStore(repo: Repo, clock: Clock = realClock, prefs: Prefs =
     async receive(text: string): Promise<boolean> {
       let data: unknown; try { data = JSON.parse(text); } catch { return false; }
       if (!isPacket(data)) return false;
-      const games = ((await repo.exportAll()).tables.games ?? []) as { id: string; updatedAt: string }[];
-      set({ incoming: { packet: data, plan: planImport(data, state.players, games) } });
+      const all = (await repo.exportAll()).tables;
+      const games = (all.games ?? []) as { id: string; updatedAt: string }[], events = (all.events ?? []) as { id: string; updatedAt: string }[];
+      set({ incoming: { packet: data, plan: planImport(data, state.players, games, events) } });
       return true;
     },
     dropIncoming() { set({ incoming: null }); },
@@ -347,7 +348,8 @@ export function createStore(repo: Repo, clock: Clock = realClock, prefs: Prefs =
       set({ incoming: null });
       await actions.init();
       const n = inc.plan.fresh;
-      toast(n ? plural(n, 'Partie übernommen', 'Partien übernommen', 'game added', 'games added') : tr('Nichts Neues dabei', 'Nothing new'));
+      if (inc.plan.eventNew) toast(n ? tr(`Serie mit ${plural(n, 'neuen Partie', 'neuen Partien', 'new game', 'new games')} übernommen`, `Series added with ${plural(n, 'new game', 'new games', 'new game', 'new games')}`) : tr('Serie übernommen', 'Series added'));
+      else toast(n ? plural(n, 'Partie übernommen', 'Partien übernommen', 'game added', 'games added') : tr('Nichts Neues dabei', 'Nothing new'));
       const ev = inc.packet.eventId;
       if (ev && state.events.some(e => e.id === ev && !e.deletedAt)) actions.openSeries(ev);
     },

@@ -5,6 +5,7 @@ export const IconUndo = () => <svg {...P}><path d="M9 14L4 9l5-5" /><path d="M4 
 export const IconBackspace = () => <svg {...P}><path d="M21 5H9l-6 7 6 7h12z" /><path d="M17 9l-5 6M12 9l5 6" /></svg>;
 export const IconExpand = () => <svg {...P}><path d="M14 4h6v6M10 20H4v-6M20 4l-6 6M4 20l6-6" /></svg>;
 /** Teilen wie auf dem iPhone: Kasten mit Pfeil nach oben */
+export const IconPlus = () => <svg {...P}><path d="M12 5v14M5 12h14" /></svg>;
 export const IconShare = () => <svg {...P}><path d="M12 3v12M7.5 7.5 12 3l4.5 4.5M8 10.5H6v10h12v-10h-2" /></svg>;
 export const IconClose = () => <svg {...P}><path d="M6 6l12 12M18 6L6 18" /></svg>;
 export const IconMoon = () => <svg {...P}><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z" /></svg>;

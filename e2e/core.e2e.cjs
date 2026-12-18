@@ -823,6 +823,18 @@ const check = (name, ok, detail = '') => { console.log((ok ? '✓ ' : '✗ ') + 
   const [serFile] = await Promise.all([p.waitForEvent('download'), p.click('#series-send')]);
   const serPk = JSON.parse(require('fs').readFileSync(await serFile.path(), 'utf8'));
   check('Serie senden mit allen Partien', serPk.eventId && serPk.tables.events.length === 1 && serPk.tables.games.length >= nGames && !serPk.tables.events[0].bannerPhoto, `${serPk.tables.games.length} ${nGames}`);
+  // Serie auf einem anderen Gerät empfangen (frischer Speicher): Serie samt Partien kommt an
+  {
+    const c2 = await b.newContext({ ...dev, locale: 'de-DE' }), q = await c2.newPage();
+    await q.goto(URL); await q.waitForSelector('.wordmark'); await q.click('#open-settings'); await q.waitForTimeout(200);
+    await q.setInputFiles('#backup-file', { name: 'serie.oinano', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(serPk)) }); await q.waitForTimeout(400);
+    await q.click('#in-take'); await q.waitForTimeout(900);
+    const shown = await q.isVisible('#s-series') ? (await q.textContent('#s-series h1, #s-series .ser-hero h1, #s-series h2')) || '' : '';
+    await q.click('#tab-events').catch(() => undefined); await q.waitForTimeout(300);
+    const listed = await q.locator(`text=${serPk.title}`).count();
+    check('Serie empfangen: Serie selbst kommt an und öffnet sich', listed > 0 && shown.includes(serPk.title), `${listed} ${shown}`);
+    await c2.close();
+  }
   await p.click('#series-settings-open'); await p.waitForTimeout(250);
   for (let k = 0; k <= nGames; k++) await p.click('[aria-label="Mindestens Partien weniger"]');
   await p.click('[aria-label="Beste Partien mehr"]'); await p.waitForTimeout(100);
@@ -888,8 +900,16 @@ const check = (name, ok, detail = '') => { console.log((ok ? '✓ ' : '✗ ') + 
   check('Profil: Klasse unter dem Namen', (await raw('#pf-class b')).length > 0 && /^\d+ Punkte?$/.test(await raw('#pf-class small')));
   check('Profil: Auszeichnungen nur oben rechts', await p.isVisible('#pf-awards') && !(await p.isVisible('#pf-medals')));
   await p.click('#pf-awards'); await p.waitForTimeout(250);
-  check('Auszeichnungen antippen zeigt Stufen und Pech je Spiel', (await p.locator('#medal-sheet .md-step').count()) >= 5 && (await p.locator('#medal-sheet .md-gh').count()) >= 1);
-  await shot('45d-medal-sheet-light');
+  {
+    const got = await p.locator('#medal-sheet .md-step:not(.off)').count() + await p.locator('#medal-sheet .md-coin.special').count();
+    if (got) {
+      check('Auszeichnungen: oben nur erreichte, offene zugeklappt', (await p.locator('#medal-sheet .md-step.off').count()) === 0 && (await p.getAttribute('#medal-more', 'aria-expanded')) === 'false');
+      await shot('45d-medal-sheet-light');
+      await p.click('#medal-more'); await p.waitForTimeout(200);
+    } else check('Auszeichnungen: ohne erreichte gleich alle offenen, Satz nur oben', !(await p.isVisible('#medal-more')) && !(await p.locator('#medal-sheet >> text=Noch keine Auszeichnung').count()));
+    check('Auszeichnungen: offene mit Stufen und Pech', (await p.locator('#medal-sheet .md-step.off').count()) >= 5 && (await p.locator('#medal-sheet .md-gh').count()) >= 1);
+    await shot('45e-medal-sheet-open-light');
+  }
   const gotStep = p.locator('#medal-sheet .md-game');
   if (await gotStep.count()) { await gotStep.first().click(); await p.waitForTimeout(250); check('Stufe öffnet die Partie', await p.isVisible('.bsheet') && !(await p.isVisible('#medal-sheet'))); await p.mouse.click(30, 40); await p.waitForTimeout(150); }
   else await p.mouse.click(30, 40);
@@ -1079,6 +1099,13 @@ const check = (name, ok, detail = '') => { console.log((ok ? '✓ ' : '✗ ') + 
   check('Nachschicken: nichts doppelt, Zuordnung gemerkt', (await raw('#in-what')) === 'Nichts Neues dabei' && (await pick('Zora')) !== '' && (await pick(nameFirst)) !== '', await raw('#in-what'));
   await p.click('#in-drop'); await p.waitForTimeout(200);
   await p.click('.scrim', { position: { x: 20, y: 20 } }); await p.waitForTimeout(200);
+  // Plus im Verlauf liest dieselbe Datei ein
+  await p.click('#tab-history'); await p.waitForTimeout(200);
+  check('Verlauf: Plus zum Einlesen', await p.isVisible('#hist-import'));
+  await p.setInputFiles('#hist-file', { name: 'x.oinano', mimeType: 'application/json', buffer: buf }); await p.waitForTimeout(400);
+  check('Verlauf: Plus öffnet die Vorschau', await p.isVisible('#incoming') && (await raw('#in-what')) === 'Nichts Neues dabei');
+  await shot('30b-history-import');
+  await p.click('#in-drop'); await p.waitForTimeout(200);
   // Empfangen auf Englisch: dieselbe Datei mit einer weiteren Partie
   const en = JSON.parse(JSON.stringify(fresh).split('"fremd-partie-1"').join('"fremd-partie-2"'));
   const q = await c.newPage(); await q.addInitScript(() => localStorage.setItem('pz:lang', 'en'));

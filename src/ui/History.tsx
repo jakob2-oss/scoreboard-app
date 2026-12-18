@@ -4,10 +4,10 @@ import { eventsOf, type HistGame } from '../game/stats';
 import { fmt } from '../lib/color';
 import { Avatar } from './Avatar';
 import { GameIcon } from './GamePage';
-import { Crown, IconShare } from './icons';
+import { Crown, IconPlus, IconShare } from './icons';
 import { sendPacket } from './send';
 import { TabBar } from './TabBar';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { dateLong, dateShort, iconFor, monthOf, playerOf } from './lookup';
 import { SeriesPicker } from './SeriesPicker';
 import { FrontStrip } from './FrontPage';
@@ -35,11 +35,24 @@ export function History() {
     if (last && last.month === m) last.items.push(h); else groups.push({ month: m, items: [h] });
   }
   const open = history.find(h => h.id === detail);
+  const file = useRef<HTMLInputElement>(null);
+  // Geteilte Partien und Serien (oder eine Sicherung) einlesen
+  const load = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const f = e.target.files?.[0]; if (!f) return;
+    let text = '';
+    try { text = await f.text(); } catch { /* nicht lesbar, gilt als leer */ }
+    e.target.value = '';
+    await act().importData(text);
+  };
   return (
     <section className="screen" id="s-history">
       <div className="scroll">
         <div className="gutter page-body">
-          <h1 className="page-title">{tr('Verlauf', 'History')}</h1>
+          <div className="page-head">
+            <h1 className="page-title">{tr('Verlauf', 'History')}</h1>
+            <button className="page-add" id="hist-import" aria-label={tr('Partien einlesen', 'Import games')} onClick={() => file.current?.click()}><IconPlus /></button>
+            <input ref={file} id="hist-file" type="file" accept="application/json,.json,.oinano" hidden onChange={load} />
+          </div>
           {!history.length && <div className="card empty"><p>{tr('Noch keine Partien', 'No games yet')}</p></div>}
           <FrontStrip />
           {groups.map(gr => (

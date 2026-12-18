@@ -71,6 +71,13 @@ describe('Empfangen', () => {
     const plan = planImport(p, [], [{ id: 'g1', updatedAt: T }, { id: 'g2', updatedAt: '2026-01-01T00:00:00Z' }]);
     expect(plan.fresh).toBe(1);
   });
+  it('Serie zählt als neu, auch wenn alle Partien schon da sind', () => {
+    const local = [{ id: 'g1', updatedAt: T }, { id: 'g2', updatedAt: T }];
+    const plan = planImport(p, [], local);
+    expect(plan.fresh).toBe(0); expect(plan.eventNew).toBe(true);
+    expect(planImport(p, [], local, [{ id: 'e1', updatedAt: T }]).eventNew).toBe(false);
+    expect(p.tables.events![0].active).toBe(true);
+  });
   it('Keine Sicherung und kein Fremdformat als Paket', () => {
     expect(isPacket({ app: 'punktezettel', tables: {} })).toBe(false);
   });
