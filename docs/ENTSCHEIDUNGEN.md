@@ -646,3 +646,7 @@ Wo die Zahl der Leute die Chancen verschiebt, hängt die Schwelle davon ab (Ante
 - In App Store Connect als **„Kein Händler“** (DSA) angegeben: kostenlose Hobby-App ohne Einnahmen, keine Umsatzsteuer.
 - Ohne Angabe ist die App in allen EU-Ländern gesperrt.
 - Sobald Geld verdient wird (Plus-Kauf, Trinkgeld, Abo), auf „Händler“ umstellen. Dann werden Adresse, Telefon und E-Mail im App Store angezeigt.
+
+## Nächstes Update ist 1.1.0 (18.12.2026)
+App Store Connect nimmt für eine freigegebene Version keine neuen Builds an. Jedes Update nach einer Freigabe bekommt daher
+eine neue Versionsnummer in `package.json` (der TestFlight-Workflow liest sie von dort). 1.1.0 bringt das Teilen.
