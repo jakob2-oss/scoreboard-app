@@ -11,7 +11,11 @@ export default defineConfig(({ mode }) => {
   const app = mode === 'app', base = app ? './' : '/scoreboard-app/';
   return {
   base,
-  build: { outDir: app ? 'dist-app' : 'dist' },
+  build: {
+      outDir: app ? 'dist-app' : 'dist',
+      // Supabase (Community) als eigener Teil, nur bei Bedarf geladen
+      rollupOptions: { output: { manualChunks: (id: string) => id.includes('/node_modules/@supabase/') || id.includes('/node_modules/iceberg-js/') ? 'supabase' : undefined } }
+    },
   define: { __APP_VERSION__: JSON.stringify(pkg.version) },
   plugins: [
     react(),
@@ -38,6 +42,8 @@ export default defineConfig(({ mode }) => {
       },
       workbox: {
         globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
+        // Community-Teil nicht vorab laden: wer kein Konto hat, braucht ihn nie
+        globIgnores: ['**/supabase-*.js'],
         // Datenschutzseiten nie durch die App ersetzen, auch nicht aus einem alten Zwischenspeicher
         navigateFallbackDenylist: [/datenschutz\.html$/, /privacy\.html$/]
       }
