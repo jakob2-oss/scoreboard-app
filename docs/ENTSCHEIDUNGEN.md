@@ -829,3 +829,5 @@ Im Einstellungsblatt nur Hell und Dunkel. Ohne eigene Wahl folgt die App weiter 
 - Freundesprofil = normale Spielerseite (19.12., Jakob): Rang, Auszeichnungen, Filter nach Zeitraum, Serie und Spiel,
   gerechnet aus den Partien auf dem Gerät. Die Kennzahlen vom Server (profile_stats) zeigt das Profil nicht mehr.
   Der Vergleich steht als Rivale „ich“ zugeklappt da, wie bei jedem Spieler.
+- Nachtrag (19.12., Jakob): Rang und Auszeichnungen oben im Freundesprofil zählen alle Partien des Freundes (vom Server, offline der letzte Stand);
+  ohne Serverstand wie bei jedem Spieler aus den Partien hier.

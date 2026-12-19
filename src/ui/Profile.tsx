@@ -14,7 +14,8 @@ import { Crown, IconBack } from './icons';
 import { dateShort, fmtPerf, iconFor, playerOf } from './lookup';
 import { GameDetail } from './History';
 import { Fold, GamesByMonth } from './GameList';
-import { Awards, ClassBadge } from './Medals';
+import { Awards, ClassBadge, RemoteAwards } from './Medals';
+import { useFriendStats } from '../sync/useFriendStats';
 
 const css = (v: Record<string, string>) => v as React.CSSProperties;
 const same = (a: TimeFilter, b: TimeFilter) => JSON.stringify(a) === JSON.stringify(b);
@@ -27,7 +28,11 @@ export function Profile() {
   const [cmp, setCmp] = useState(false);
   // Geöffnete Partie, gemerkt mit dem Spieler: Wechsel zu einem anderen Profil schließt sie
   const [shown, setShown] = useState<{ pid: string; id: string } | null>(null);
+  // Freund mit Konto: Rang und Auszeichnungen aus allen seinen Partien (vom Server), alles andere aus den Partien hier
+  const pl = profile ? players.find(p => p.id === profile.id) : undefined;
+  const remote = useFriendStats(pl && isFriendP(pl) ? pl.linkedUserId ?? null : null);
   if (!profile) return null;
+  const rAll = remote.rows?.find(r => r.period === 'all');
   const me = playerOf(players, profile.id), a = act();
   const mine = filterGames(history, profile.id, 'all', null);
   const list = filterGames(history, profile.id, profile.time, profile.key);
@@ -66,8 +71,8 @@ export function Profile() {
         <div className="gutter pf-body">
           <div className="pf-hero">
             <Avatar p={me} big />
-            <div className="pf-id"><h1 id="pf-name">{me.name}</h1>{mine.length ? <ClassBadge list={mine} pid={profile.id} /> : <small>{tr('Noch keine Partie', 'No games yet')}</small>}</div>
-            <Awards list={mine} pid={profile.id} titles={titles} onGame={id => setShown({ pid: profile.id, id })} />
+            <div className="pf-id"><h1 id="pf-name">{me.name}</h1>{rAll?.klass ? <ClassBadge klass={rAll.klass} /> : mine.length ? <ClassBadge list={mine} pid={profile.id} /> : <small>{tr('Noch keine Partie', 'No games yet')}</small>}</div>
+            {rAll ? <RemoteAwards earned={rAll.awards ?? []} /> : <Awards list={mine} pid={profile.id} titles={titles} onGame={id => setShown({ pid: profile.id, id })} />}
           </div>
           {mine.length > 0 && <>
             <div className="fchips">
