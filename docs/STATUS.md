@@ -3,6 +3,11 @@
 Wird am Ende jeder Arbeitseinheit aktualisiert. Stand: 19.12.2026 (Version 1.0.0 im App Store, Deutsch und Englisch)
 
 ## Für das nächste Update: Version 1.1.0 (nach 1.0.0)
+- **Nachschlag (19.12. nachts):** Startseite: Spielkarten fliegen beim Aufklappen einzeln vom Stapel an ihren Platz
+  (Web Animations in `TilePanel`, aus bei reduzierter Bewegung), Favoriten tragen ein Herz in der Ecke.
+  Serie: Auszeichnung antippen zeigt die ersten fünf (`seriesAwardTop`). Wizard: Rekord „Beste Ansagen“ (Quote einer Partie).
+  Großes Verlaufsdiagramm liegt im Hochformat quer (`.race-big.turned`).
+  Spieler der Serie als Kartenfächer (Jakob), fächert sich beim Öffnen auf; ab 9 Leuten zwei Fächer übereinander.
 - **Große Rückmeldeliste (19.12. abends):**
   Turnier ohne Rote Laterne, „Fortsetzen“ als Zeile unten. Spielerseite mit „Serien und Turniere“ (Platz je Serie, Spielplan, Turnier)
   und „Lieblingsspiele“ nach Partien. Spieleseite: Beispiele ohne Punkte, keine „Längste Partie“ bei fester Rundenzahl.
@@ -13,9 +18,10 @@ Wird am Ende jeder Arbeitseinheit aktualisiert. Stand: 19.12.2026 (Version 1.0.0
   weiche Verlaufskurven, Abschlussbild zum Teilen (`seriesArt.ts`). Englisch: „By game“ statt doppeltem „Games“.
 - **Abmelde-Fehler behoben (19.12.):** Ohne Netz und mit abgelaufenem Zugang galt man als abgemeldet (`getSession` liefert dann
   keine Sitzung). Jetzt zählt die gespeicherte Sitzung (`sessionUser` in `account.ts`). Server zeigte Jakobs Sitzungen alle gültig.
-- **Offen, Jakob entscheidet:** Varianten (Bilder im Chat): Titelbild mit oder ohne Übergang (Standard ohne),
-  Listen der Startseite (Standard Kärtchen `lists-b`), Spieler in der Serie (Standard runder Tisch bis 8, sonst Kärtchen),
-  Auszeichnungen (Standard Liste). Nicht gewählte Varianten danach aus `app.css` entfernen.
+- **Varianten entschieden (19.12., Jakob):** Startseiten-Listen als Kärtchen, Spieler in der Serie als Spielkarten
+  (runder Tisch war zu groß; als Alternativen gezeigt: Kartenfächer, schmaler Tisch), Auszeichnungen als Leiste zum Wischen.
+  Titelseiten stehen in der Serie jetzt unten. Teilen-Symbol oben: bei beendeter Serie Auswahl „Abschlussbild“ oder „Datei exportieren“.
+  Profilkopf: Name über die volle Breite, Rang und Auszeichnungen darunter. Titelbild der Übersicht: ohne Übergang (noch nicht bestätigt).
   Lokale Spieler mit anderem Namen auf zwei Geräten: Vorschlag „Zusammenführen“ mit gemerktem Zweitnamen.
 - **Freundesprofil wie jede Spielerseite (19.12.):** `FriendBody`, `useFriendStats` und der offene Vergleich sind weg;
   Rivale ist bei Freunden zuerst „ich“. Plus oben auf der Spielerseite wie im Verlauf (`page-add`, weiß im Dunkeln).

@@ -306,10 +306,29 @@ export function seriesAwards(list: HistGame[], minGames = 0): Award[] {
   return out;
 }
 
+/** Rangliste zu einer Auszeichnung: die ersten fünf mit ihrem Wert (Pechvogel: die wenigsten Siege zuerst) */
+export interface AwardRank { who: string; n: number; played?: number }
+export function seriesAwardTop(list: HistGame[], minGames = 0, size = 5): Partial<Record<Award['key'], AwardRank[]>> {
+  const games = [...list].sort((a, b) => a.finishedAt.localeCompare(b.finishedAt)).filter(g => g.results.length > 1);
+  const ids = [...new Set(games.flatMap(g => g.results.map(r => r.playerId)))];
+  const played = (id: string) => games.filter(g => !!resultOf(g, id)).length;
+  const won = (id: string) => games.filter(g => isWin(g, id)).length;
+  const streak = (id: string) => { let c = 0, m = 0; for (const g of games) { const r = resultOf(g, id); c = r?.place === 1 ? c + 1 : 0; m = Math.max(m, c); } return m; };
+  const kinds = (id: string) => new Set(games.filter(g => isWin(g, id)).map(g => g.key)).size;
+  const top = (score: (id: string) => number, pool = ids, low = false) => pool.map(who => ({ who, n: score(who), played: played(who) }))
+    .filter(r => low || r.n > 0)
+    .sort((a, b) => (low ? a.n - b.n || b.played - a.played : b.n - a.n || a.played - b.played))
+    .slice(0, size);
+  const out: Partial<Record<Award['key'], AwardRank[]>> = { siege: top(won), serie: top(streak), allround: top(kinds) };
+  const pool = ids.filter(id => played(id) >= Math.max(2, minGames));
+  if (pool.length > 1) out.pech = top(won, pool, true);
+  return out;
+}
+
 // ---------------------------------------------------------------- Rekorde je Spiel
 
 export interface GameRecord {
-  key: 'best' | 'margin' | 'long' | 'short' | 'avg' | 'rate' | 'target';
+  key: 'best' | 'margin' | 'long' | 'short' | 'avg' | 'rate' | 'target' | 'bidRate';
   label: string; n: number; unit: string;
   who: string[];
   /** Partie, in der der Rekord fiel */
@@ -367,6 +386,9 @@ export function gameRecords(list: HistGame[], opts: RecordOpts): GameRecord[] {
     const rate = pickResult((r, rn) => (r.extra?.wins === undefined ? null : Math.round((Number(r.extra.wins) / rn) * 100)), (a, b) => a > b);
     if (rate && rate.n > 0) out.push({ key: 'rate', label: tr('Höchste Siegquote', 'Best win rate'), n: rate.n, unit: '%', who: rate.who, gameId: rate.g.id });
   }
+  // Ansagen-Spiele (Wizard): beste Trefferquote einer Partie
+  const bids = pickResult((r, rn) => (r.extra?.hits === undefined ? null : Math.round((Number(r.extra.hits) / (Number(r.extra.rounds) || rn)) * 100)), (a, b) => a > b);
+  if (bids && bids.n > 0) out.push({ key: 'bidRate', label: tr('Beste Ansagen', 'Best bidding'), n: bids.n, unit: '%', who: bids.who, gameId: bids.g.id });
   // Spiele mit Ziel (Uno 500, Binokel 1000 …): wer es in den wenigsten Runden schafft, je Zielwert der letzten Partie
   const tgt = (g: HistGame) => Number(g.results[0]?.extra?.tgt || 0);
   const lastTgt = [...games].reverse().map(tgt).find(v => v > 0);
