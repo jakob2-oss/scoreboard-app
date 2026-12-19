@@ -46,7 +46,7 @@ export function AccountSection() {
     let alive = true;
     (async () => {
       const c = await (await import('./client')).getClient();
-      const user = (await c.auth.getSession()).data.session?.user, uid = user?.id ?? null;
+      const user = await (await import('./account')).sessionUser(c), uid = user?.id ?? null;
       if (!alive) return;
       setSt(x => ({ userId: uid, share: x?.share ?? true, email: user?.email ?? null }));
       if (!uid) return;

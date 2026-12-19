@@ -65,7 +65,8 @@ export interface Repo {
   loadTemplates(): Promise<Template[]>;
   saveResults(r: Result[]): Promise<void>;
   /** Abgeschlossene Partien mit Ergebnissen, neueste zuerst */
-  loadHistory(): Promise<HistGame[]>;
+  /** Abgeschlossene Partien; mit deleted: nur die gelöschten (Papierkorb), zuletzt gelöschte zuerst */
+  loadHistory(deleted?: boolean): Promise<HistGame[]>;
   saveTemplate(t: Template): Promise<void>;
   /** Schlüssel gelöschter eigener Vorlagen (damit sie beim Beenden nicht neu entstehen) */
   loadDeletedTemplateKeys(): Promise<string[]>;
@@ -76,6 +77,8 @@ export interface Repo {
   setGameEvent(gameId: string, eventId: string | null, at: string, alsoIn?: string[]): Promise<void>;
   /** Abgeschlossene Partie löschen (als gelöscht markiert, samt Ergebnissen) */
   deleteGame(gameId: string, at: string): Promise<void>;
+  /** Gelöschte Partie zurückholen, samt der mit ihr gelöschten Ergebnisse */
+  restoreGame?(gameId: string, at: string): Promise<void>;
   /** Strichlisten (ohne gelöschte) */
   loadTallies?(): Promise<Tally[]>;
   /** Kennzahlen älterer Ergebnisse nachberechnen (fehlt die aktuelle Version). Liefert die Zahl geänderter Partien. */
@@ -132,8 +135,8 @@ export function createRepo(db: PzDb): Repo {
     async saveTemplate(t) { await db.templates.put(t); },
     async loadDeletedTemplateKeys() { return (await db.templates.toArray()).filter(t => t.deletedAt).map(t => t.key); },
     async saveResults(r) { await db.results.bulkPut(r); },
-    async loadHistory() {
-      const games = (await db.games.where('status').equals('finished').toArray()).filter(g => !g.deletedAt);
+    async loadHistory(deleted = false) {
+      const games = (await db.games.where('status').equals('finished').toArray()).filter(g => !!g.deletedAt === deleted);
       const [results, events] = await Promise.all([db.results.toArray(), db.events.toArray()]);
       const live = new Map(events.filter(e => !e.deletedAt).map(e => [e.id, e.name]));
       return games.map(g => {
@@ -145,10 +148,11 @@ export function createRepo(db: PzDb): Repo {
         ...(evs.length > 1 ? { alsoIn: evs.slice(1) } : {}),
         ...(g.matchId ? { matchId: g.matchId } : {}),
         occasion: (evs[0] && live.get(evs[0])) || g.place || null,
-        results: results.filter(r => r.gameId === g.id && !r.deletedAt).sort((a, b) => a.place - b.place)
+        ...(deleted ? { deletedAt: g.deletedAt } : {}),
+        results: results.filter(r => r.gameId === g.id && (deleted ? r.deletedAt === g.deletedAt : !r.deletedAt)).sort((a, b) => a.place - b.place)
           .map(r => ({ playerId: r.playerId, total: r.total, place: r.place, extra: r.extra }))
         };
-      }).filter(h => h.results.length).sort((a, b) => b.finishedAt.localeCompare(a.finishedAt));
+      }).filter(h => h.results.length).sort((a, b) => deleted ? String(b.deletedAt).localeCompare(String(a.deletedAt)) : b.finishedAt.localeCompare(a.finishedAt));
     },
     async loadEvents() { return (await db.events.toArray()).filter(e => !e.deletedAt); },
     async loadTallies() { return (await db.tallies.toArray()).filter(t => !t.deletedAt).sort((x, y) => y.updatedAt.localeCompare(x.updatedAt)); },
@@ -158,6 +162,13 @@ export function createRepo(db: PzDb): Repo {
       await db.transaction('rw', db.games, db.results, async () => {
         await db.games.update(gameId, { deletedAt: at, updatedAt: at });
         await db.results.where('gameId').equals(gameId).modify({ deletedAt: at, updatedAt: at });
+      });
+    },
+    async restoreGame(gameId, at) {
+      await db.transaction('rw', db.games, db.results, async () => {
+        const g = await db.games.get(gameId); if (!g?.deletedAt) return;
+        await db.results.where('gameId').equals(gameId).filter(r => r.deletedAt === g.deletedAt).modify({ deletedAt: null, updatedAt: at });
+        await db.games.update(gameId, { deletedAt: null, updatedAt: at });
       });
     },
     async setGameEvent(gameId, eventId, at, alsoIn = []) { await db.games.update(gameId, { eventId, alsoIn: eventId ? alsoIn.filter(x => x !== eventId) : [], updatedAt: at }); },

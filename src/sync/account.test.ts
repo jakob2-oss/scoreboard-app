@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatCode, inviteLink, normalizeCode, tokenFromLink } from './account';
+import { AUTH_KEY, formatCode, inviteLink, normalizeCode, sessionUser, tokenFromLink } from './account';
 
 describe('Einladungscodes', () => {
   it('nimmt Kleinschreibung und Leerzeichen hin, lehnt Verwechselbares ab', () => {
@@ -27,5 +27,20 @@ describe('Community per Adresse einschalten', () => {
     expect(url).toBe('https://x.de/scoreboard-app/#/spieler');
     communityFromUrl({ search: '?community=0', href: 'https://x.de/?community=0' }, store, () => {});
     expect(m.has('oinano.community')).toBe(false);
+  });
+});
+
+describe('Sitzung ohne Netz', () => {
+  const fake = (r: unknown) => ({ auth: { getSession: async () => r } }) as unknown as Parameters<typeof sessionUser>[0];
+  const store = (v: unknown) => ({ getItem: (k: string) => (k === AUTH_KEY ? JSON.stringify(v) : null) });
+  it('abgelaufener Zugang offline: gespeicherte Person bleibt angemeldet', async () => {
+    const u = await sessionUser(fake({ data: { session: null }, error: { name: 'AuthRetryableFetchError' } }), store({ user: { id: 'u1' } }));
+    expect(u?.id).toBe('u1');
+  });
+  it('ohne Fehler und ohne Sitzung: abgemeldet', async () => {
+    expect(await sessionUser(fake({ data: { session: null }, error: null }), store({ user: { id: 'u1' } }))).toBeNull();
+  });
+  it('mit Sitzung: die Person der Sitzung', async () => {
+    expect((await sessionUser(fake({ data: { session: { user: { id: 'u2' } } }, error: null }), store(null)))?.id).toBe('u2');
   });
 });

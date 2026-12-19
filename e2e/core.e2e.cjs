@@ -1055,6 +1055,23 @@ const check = (name, ok, detail = '') => { console.log((ok ? '✓ ' : '✗ ') + 
   check('Partie aus dem Verlauf gelöscht', (await p.locator('.hist-row').count()) === nHist - 1);
   await p.reload(); await p.waitForSelector('.wordmark'); await p.click('#tab-history');
   check('bleibt nach Neuladen gelöscht', (await p.locator('.hist-row').count()) === nHist - 1);
+  // Papierkorb: zurückholen; Auswahl: mehrere auf einmal löschen
+  check('Papierkorb mit der gelöschten Partie', await p.isVisible('#hist-trash'));
+  await p.click('#hist-trash'); await p.click('#trash-list .restore >> nth=0'); await p.waitForTimeout(400);
+  check('Partie zurückgeholt', (await p.locator('#s-history .hist-row:not(.gone)').count()) === nHist);
+  await p.click('#hist-select'); await p.click('.hist-row >> nth=0'); await p.click('.hist-row >> nth=1');
+  check('Auswahl zählt mit', (await text('#hist-del-sel')).includes('2'));
+  await p.click('#hist-del-sel'); await p.waitForTimeout(400);
+  check('zwei Partien auf einmal gelöscht', (await p.locator('#s-history .hist-row:not(.gone)').count()) === nHist - 2);
+  await p.click('#hist-trash'); await p.click('#trash-list .restore >> nth=0'); await p.waitForTimeout(300); await p.click('#trash-list .restore >> nth=0'); await p.waitForTimeout(400);
+  check('beide zurückgeholt', (await p.locator('#s-history .hist-row:not(.gone)').count()) === nHist);
+  if (await p.isVisible('#hist-filter')) {
+    const k = await p.getAttribute('#hist-filter .fchip[data-key] >> nth=0', 'data-key');
+    await p.click(`#hist-filter .fchip[data-key="${k}"]`); await p.waitForTimeout(150);
+    const rows = await p.locator('#s-history .hist-row:not(.gone)').count();
+    check('Filter nach Spiel', rows > 0 && rows <= nHist);
+    await p.click(`#hist-filter .fchip[data-key="${k}"]`);
+  }
   await p.click('#tab-home');
 
   // Titelseite des Abends: aus dem Verlauf, drei Seiten

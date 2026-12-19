@@ -1495,3 +1495,18 @@ body.has-friends .av.big[data-l]::before, body.has-friends .av.huge[data-l]::bef
 .pf-played { display: flex; flex-direction: column; align-items: flex-end; flex: none; }
 .pf-played b { font-family: var(--f-num); font-weight: 500; font-size: 20px; font-variant-numeric: tabular-nums; line-height: 1.1; }
 .pf-played small { color: var(--muted); font-size: 12px; }
+/* Verlauf: Werkzeuge oben, Filter, Auswahl, Papierkorb */
+.page-tools { display: flex; align-items: center; gap: 4px; }
+.page-tools .text-btn { color: var(--primary); font-weight: 500; font-size: 15px; padding: 10px 8px; }
+.hist-filter { display: grid; gap: 8px; margin: 4px 0 14px; }
+.hist-filter .fchips { margin-top: 0; }
+.fchip.pchip { padding-left: 5px; }
+.fchip.pchip .av { width: 26px; height: 26px; font-size: 12px; }
+.sel-dot { flex: none; width: 26px; height: 26px; border-radius: 50%; box-shadow: inset 0 0 0 2px var(--sep); display: grid; place-items: center; }
+.sel-dot.on { background: var(--primary); box-shadow: none; color: #fff; }
+.sel-dot svg { width: 16px; height: 16px; stroke: #fff; stroke-width: 3; }
+.hist-row.picked { background: var(--fill); }
+.hist-row.gone .gi, .hist-row.gone .t { opacity: .6; }
+.hist-row .restore { flex: none; color: var(--primary); font-weight: 500; font-size: 15px; padding: 8px 4px; }
+.dock .warn-fill { flex: 1; background: var(--danger); color: #fff; }
+.dock .warn-fill:disabled { opacity: .4; }
