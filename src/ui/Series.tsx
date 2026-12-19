@@ -2,7 +2,7 @@ import { SeriesLead, useMemberOnly } from '../sync/SeriesLead';
 import { LOCALE, ordinal, plural, tr } from '../i18n';
 import { act, useApp } from '../store';
 import { RaceLines } from './RaceChart';
-import { DEFAULT_POINTS, inEvent, matchdays, seriesAwards, seriesGames, seriesRace, seriesPlaces, seriesOpts, seriesTable, type HistGame, type SeriesRow, type SeriesSort } from '../game/stats';
+import { DEFAULT_POINTS, inEvent, matchdays, seriesAwards, seriesAwardTop, seriesGames, seriesRace, seriesPlaces, seriesOpts, seriesTable, type HistGame, type SeriesRow, type SeriesSort } from '../game/stats';
 import { fmt } from '../lib/color';
 import { BANNERS, bannerHtml, bannerOf, seriesChampScene } from './banners';
 import { CROP_CENTER, sourceFromFile, type Crop } from '../lib/photo';
@@ -38,6 +38,7 @@ export function Series() {
   const { series, events, history, players } = useApp();
   const [open, setOpen] = useState<string | null>(null);
   const [kindOpen, setKindOpen] = useState<string | null>(null);
+  const [awardOpen, setAwardOpen] = useState<string | null>(null);
   const [settings, setSettings] = useState(false);
   const [crop, setCrop] = useState<{ src: string; crop: Crop } | null>(null);
   const file = useRef<HTMLInputElement>(null);
@@ -61,7 +62,7 @@ export function Series() {
     a.updateEvent(ev.id, { points: next });
   };
   const isDefault = JSON.stringify(pts) === JSON.stringify(DEFAULT_POINTS);
-  const awards = tournamentAwards(ev, games), names = (ids: string[]) => nameList(ids.map(id => playerOf(players, id).name));
+  const awards = tournamentAwards(ev, games), awardTop = !ev.bracket || (playedInApp(ev.bracket) && games.length) ? seriesAwardTop(games, ev.minGames ?? 0) : {}, names = (ids: string[]) => nameList(ids.map(id => playerOf(players, id).name));
   // Beendet: Abschlussseite mit Otter, Sieger und Auszeichnungen. Bild: das meistgespielte Spiel
   // Spielplan jeder gegen jeden: angelegt (lg) oder noch einzurichten (planSetup)
   const lg = kind0(ev) === 'serie' && ev.league?.players.length ? leagueEnds(ev) : null, planSetup = kind0(ev) === 'serie' && !!ev.league && !ev.league.players.length;
@@ -111,15 +112,26 @@ export function Series() {
   </>;
   const awardsView = awards.length > 0 && <div className="group"><div className="eyebrow">{tr('Auszeichnungen', 'Awards')}</div>
             <div className="ser-awards">
-              {awards.map(x => (
-                <div key={x.key} className={'award a-' + x.key}>
+              {awards.map(x => { const top = awardTop[x.key], on = awardOpen === x.key; return (
+                <button key={x.key} className={'award a-' + x.key + (on ? ' on' : '')} data-award={x.key} disabled={!top?.length} aria-expanded={top?.length ? on : undefined}
+                  onClick={() => setAwardOpen(on ? null : x.key)}>
                   <span className="award-ill" dangerouslySetInnerHTML={{ __html: AWARD_ART[x.key] }} />
                   <small>{x.label}</small>
                   <b>{x.key === 'laterne' ? tr(x.n + '.', ordinal(x.n)) : x.n}<em>{x.unit}</em></b>
                   <span className="award-who">{names(x.who)}</span>
-                </div>
-              ))}
+                </button>
+              ); })}
             </div>
+            {awardOpen && awardTop[awardOpen as keyof typeof awardTop]?.length && <div className="list award-top" id="award-top" key={awardOpen}>
+              {awardTop[awardOpen as keyof typeof awardTop]!.map((r, _i, all) => { const p = playerOf(players, r.who), place = all.findIndex(o => o.n === r.n) + 1; return (
+                <div key={r.who} className="row award-rank">
+                  <span className="award-place">{place}.</span>
+                  <Avatar p={p} />
+                  <span className="t"><b>{p.name}</b></span>
+                  <span className="award-n">{r.n}{awardOpen === 'pech' && <em>{tr(` von ${r.played}`, ` of ${r.played}`)}</em>}</span>
+                </div>
+              ); })}
+            </div>}
           </div>;
   // Turnier: unter dem Namen die laufende Runde, am Ende das Datum
   const tnTotal = ev.bracket ? ev.bracket.rounds[0].matches.reduce((n, m) => n + m.players.length, 0) : 0;

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { eventsOf, inEvent, suggestEvent, matchdays, tableMoves, dayStar, bidHits, byGame, filterGames, headToHead, eventIds, seriesGames, duel, performance, seriesTable, seriesPlaces, DEFAULT_POINTS, summary, seriesAwards, seriesRace, gameRecords, newRecords, playerTitles, type HistGame } from './stats';
+import { eventsOf, inEvent, suggestEvent, matchdays, tableMoves, dayStar, bidHits, byGame, filterGames, headToHead, eventIds, seriesGames, duel, performance, seriesTable, seriesPlaces, DEFAULT_POINTS, summary, seriesAwards, seriesAwardTop, seriesRace, gameRecords, newRecords, playerTitles, type HistGame } from './stats';
 
 const now = Date.UTC(2026, 10, 12);
 const day = 864e5;
@@ -160,6 +160,19 @@ describe('Auszeichnungen einer Serie', () => {
     expect(seriesAwards(list, 5).find(x => x.key === 'pech')).toBeUndefined();
   });
   it('ohne Partien keine Auszeichnungen', () => { expect(seriesAwards([])).toEqual([]); });
+  it('Rangliste je Auszeichnung', () => {
+    const list = [
+      g('1', 'uno', '2026-11-01T20:00', [['a', 1], ['b', 2], ['c', 3], ['d', 4]]),
+      g('2', 'uno', '2026-11-01T21:00', [['a', 1], ['b', 2], ['c', 3]]),
+      g('3', 'kniffel', '2026-11-01T22:00', [['c', 1], ['b', 2]]),
+      g('4', 'uno', '2026-11-01T23:00', [['a', 1], ['b', 2], ['d', 3]])
+    ];
+    const t = seriesAwardTop(list);
+    expect(t.siege?.map(r => [r.who, r.n])).toEqual([['a', 3], ['c', 1]]);
+    expect(t.serie?.map(r => r.who)).toEqual(['a', 'c']);
+    expect(t.pech?.map(r => [r.who, r.n])).toEqual([['b', 0], ['d', 0], ['c', 1], ['a', 3]]);
+    expect(seriesAwardTop(list, 0, 1).siege).toHaveLength(1);
+  });
   it('Siege in Folge reißen ab, wenn jemand aussetzt', () => {
     const list = [
       g('1', 'uno', '2026-11-01T20:00', [['a', 1], ['b', 2]]),
@@ -294,5 +307,14 @@ describe('Partie in mehreren Serien', () => {
     expect(inEvent(h, 'A')).toBe(true); expect(inEvent(h, 'B')).toBe(true); expect(inEvent(h, 'C')).toBe(false);
     expect(eventsOf(h)).toEqual(['A', 'B']);
     expect(eventsOf({ eventId: null })).toEqual([]);
+  });
+});
+
+describe('Wizard-Rekord', () => {
+  it('beste Trefferquote der Ansagen in einer Partie', () => {
+    const w = (id: string, at: string, rs: [string, number, number, number][]) => ({ id, key: 'wizard', name: 'Wizard', finishedAt: at,
+      results: rs.map(([playerId, place, total, hits]) => ({ playerId, place, total, extra: { rn: 10, rounds: 10, hits } })) });
+    const list = [w('1', '2026-11-01T20:00', [['a', 1, 200, 7], ['b', 2, 150, 5]]), w('2', '2026-11-02T20:00', [['b', 1, 260, 9], ['a', 2, 100, 4]])];
+    expect(gameRecords(list, { win: 'high', points: true, fixedRounds: true }).find(r => r.key === 'bidRate')).toMatchObject({ n: 90, unit: '%', who: ['b'], gameId: '2' });
   });
 });

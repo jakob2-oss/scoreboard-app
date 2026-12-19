@@ -3,6 +3,10 @@
 Wird am Ende jeder Arbeitseinheit aktualisiert. Stand: 19.12.2026 (Version 1.0.0 im App Store, Deutsch und Englisch)
 
 ## Für das nächste Update: Version 1.1.0 (nach 1.0.0)
+- **Nachschlag (19.12. nachts):** Startseite: Spielkarten fliegen beim Aufklappen einzeln vom Stapel an ihren Platz
+  (Web Animations in `TilePanel`, aus bei reduzierter Bewegung), Favoriten tragen ein Herz in der Ecke.
+  Serie: Auszeichnung antippen zeigt die ersten fünf (`seriesAwardTop`). Wizard: Rekord „Beste Ansagen“ (Quote einer Partie).
+  Großes Verlaufsdiagramm liegt im Hochformat quer (`.race-big.turned`).
 - **Große Rückmeldeliste (19.12. abends):**
   Turnier ohne Rote Laterne, „Fortsetzen“ als Zeile unten. Spielerseite mit „Serien und Turniere“ (Platz je Serie, Spielplan, Turnier)
   und „Lieblingsspiele“ nach Partien. Spieleseite: Beispiele ohne Punkte, keine „Längste Partie“ bei fester Rundenzahl.

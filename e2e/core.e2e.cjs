@@ -904,6 +904,10 @@ const check = (name, ok, detail = '') => { console.log((ok ? '✓ ' : '✗ ') + 
     await p.click('.scrim'); await p.waitForTimeout(150);
   }
   await shot('42c-series-done'); await p.evaluate(() => document.querySelector('.ser-awards').scrollIntoView({ block: 'center' })); await shot('42d-series-awards');
+  await p.click('.ser-awards .award[data-award="siege"]'); await p.waitForTimeout(150);
+  check('Serie: Auszeichnung zeigt die ersten fünf', (await p.locator('#award-top .award-rank').count()) >= 2 && (await p.locator('#award-top .award-rank').count()) <= 5);
+  await p.click('.ser-awards .award[data-award="siege"]'); await p.waitForTimeout(100);
+  check('Serie: Rangliste klappt wieder zu', !(await p.isVisible('#award-top')));
   check('Serie: Punkteverlauf mit allen Teilnehmern', (await p.locator('#series-race path.ln').count()) === (await p.locator('#series-people .ser-person').count()));
   await p.evaluate(() => document.querySelector('#series-race').scrollIntoView({ block: 'center' })); await shot('42e-series-race');
   await p.evaluate(() => { document.documentElement.dataset.theme = 'light'; }); await shot('42e-series-race-light'); await p.evaluate(() => { document.documentElement.dataset.theme = 'dark'; });

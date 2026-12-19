@@ -5,7 +5,7 @@ import { heroSvg } from '../components/heroSvg';
 import { LiveSeries } from './Events';
 import { bannerHtml } from './banners';
 import { TallyMarks, TallyRows } from './Tally';
-import { Fragment, useState } from 'react';
+import { Fragment, useLayoutEffect, useRef, useState } from 'react';
 import { act, useApp } from '../store';
 import { describeTemplate } from '../game/templates';
 import type { Template } from '../model/types';
@@ -179,10 +179,18 @@ function AppStoreRow() {
 }
 
 
+/** kleines Herz in der Ecke einer Spielkarte, wenn das Spiel bei den Favoriten ist */
+function FavHeart({ k }: { k: string }) {
+  const { favs } = useApp();
+  if (!favs.includes(k)) return null;
+  return <svg className="fav-heart" viewBox="0 0 24 24" aria-label={tr('Favorit', 'Favorite')}><path d="M12 21C4 15 1.5 11.2 1.5 7.6 1.5 4.6 3.9 2.5 6.6 2.5c2.2 0 4 1.3 5.4 3.4 1.4-2.1 3.2-3.4 5.4-3.4 2.7 0 5.1 2.1 5.1 5.1 0 3.6-2.5 7.4-10.5 13.4z" /></svg>;
+}
+
 function OwnRow({ t }: { t: Template }) {
   const ic = ownArt(t.key, t.name, t.params);
   return (
     <button className="row tpl" data-own={t.key} onClick={() => act().editTemplate(t)}>
+      <FavHeart k={t.key} />
       <GameIcon icon={ic.icon} tint={ic.tint} />
       <span className="t"><b>{t.name}</b><small>{t.params?.resultOnly ? (t.params.unit === 'Platz' ? tr('Platz am Ende', 'Place at the end') : tr('Punkte am Ende', 'Points at the end')) : describeTemplate(t)}</small></span>
     </button>
@@ -195,6 +203,7 @@ const familyOf = (t: Template) => t.params?.family ?? (t.params?.base ? gameDef(
 function GameRow({ d }: { d: GameDef }) {
   return (
     <button className="row tpl" data-game={d.template.key} onClick={() => act().openGame(d.template)}>
+      <FavHeart k={d.template.key} />
       <GameIcon icon={GAME_ART[d.template.key].icon} tint={d.tint} />
       <span className="t"><b>{d.template.name}</b></span>
     </button>
@@ -224,11 +233,32 @@ function TileGrid({ id, side, tiles, isOpen, onToggle }: { id: string; side?: bo
             </button>
           </div>
         ))}
-        {row.filter(t => isOpen(t.id)).map(t => <div key={t.id} className={'list tile-panel' + (RED.has(t.suit ?? '') ? ' red' : '')} id={t.listId} data-panel={t.id}
-          data-side={row.indexOf(t) === 0 ? 'l' : 'r'} style={{ '--suit': `'${t.suit ?? '♦'}'` } as React.CSSProperties}>{t.body}</div>)}
+        {row.filter(t => isOpen(t.id)).map(t => <TilePanel key={t.id} t={t} deal={!side} left={row.indexOf(t) === 0} />)}
       </Fragment>)}
     </div>
   );
+}
+/** Offene Liste einer Kachel. Bei den Spielen fliegen die Karten einzeln vom Stapel an ihren Platz. */
+function TilePanel({ t, deal, left }: { t: TileDef; deal: boolean; left: boolean }) {
+  const ref = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const el = ref.current, head = document.getElementById(`grp-${t.id}`);
+    if (!deal || !el || !head || !el.animate || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const h = head.getBoundingClientRect(), hx = h.left + h.width / 2, hy = h.top + h.height / 2;
+    const cards = Array.from(el.children) as HTMLElement[];
+    cards.forEach((c, i) => {
+      const r = c.getBoundingClientRect(), end = getComputedStyle(c).transform;
+      const dx = hx - (r.left + r.width / 2), dy = hy - (r.top + r.height / 2);
+      const spin = (i % 2 ? 1 : -1) * (6 + (i * 7) % 9);
+      c.animate([
+        { transform: `translate(${dx}px, ${dy}px) rotate(${spin}deg) scale(.55)`, opacity: 0 },
+        { opacity: 1, offset: .25 },
+        { transform: end === 'none' ? 'none' : end, opacity: 1 },
+      ], { duration: 420, delay: i * 55, easing: 'cubic-bezier(.2, .85, .3, 1.08)', fill: 'backwards' });
+    });
+  }, [deal, t.id]);
+  return <div ref={ref} className={'list tile-panel' + (RED.has(t.suit ?? '') ? ' red' : '') + (deal ? ' dealt' : '')} id={t.listId} data-panel={t.id}
+    data-side={left ? 'l' : 'r'} style={{ '--suit': `'${t.suit ?? '♦'}'` } as React.CSSProperties}>{t.body}</div>;
 }
 function TrophyMark() {
   return <svg className="tile-trophy" viewBox="0 0 64 64" aria-hidden="true"><path d="M20 14h24v12a12 12 0 0 1-24 0z" fill="#f2cf86" /><rect x="29" y="37" width="6" height="8" fill="#e0b45e" /><rect x="22" y="45" width="20" height="6" rx="3" fill="#e0b45e" /></svg>;

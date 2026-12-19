@@ -67,19 +67,28 @@ export function RaceLines(props: Props) {
       <Plot {...props} players={shown} H={176} names={7} />
       {chips}
       {big && createPortal(
-        <div className="race-big" id={id + '-big'} role="dialog" aria-label={title}>
+        <div className={'race-big' + (turned() ? ' turned' : '')} id={id + '-big'} role="dialog" aria-label={title}>
           <div className="race-head">
             <h3>{title}</h3>
             <button className="race-open" aria-label={tr('Schließen', 'Close')} onClick={() => setBig(false)}><IconClose /></button>
           </div>
-          <Plot {...props} id={id + '-big-plot'} players={shown} H={Math.max(300, Math.min(520, Math.round(window.innerHeight * 0.6)))} names={12} />
+          <Plot {...props} id={id + '-big-plot'} players={shown} {...bigSize()} names={12} rot={turned()} />
           {chips}
         </div>, document.body)}
     </div>
   );
 }
 
-function Plot({ lines, kind, players, winners, title, first, last, step, id = 'race-chart', fmtV, free, tipFrom = 1, guides, H, names }: Props & { H: number; names: number }) {
+/** Groß im Hochformat: quer gedreht, damit die Linien die lange Seite bekommen */
+const turned = () => typeof window !== 'undefined' && window.innerHeight > window.innerWidth;
+function bigSize(): { W: number; H: number } {
+  const long = turned() ? window.innerHeight : window.innerWidth, short = turned() ? window.innerWidth : window.innerHeight;
+  // Platz für Kopf und Namen-Chips abziehen; Bild so breit wie die lange Seite
+  const W = 640, H = Math.max(200, Math.round(W * Math.max(.3, (short - 150) / Math.max(1, long - 40))));
+  return { W, H };
+}
+
+function Plot({ lines, kind, players, winners, title, first, last, step, id = 'race-chart', fmtV, free, tipFrom = 1, guides, H, names, W = 340, rot }: Props & { H: number; names: number; W?: number; rot?: boolean }) {
   const [hover, setHover] = useState<number | null>(null);
   const n = Math.max(...Object.values(lines).map(a => a.length)) - 1;
   // Achse nur aus den sichtbaren Personen: Ausblenden zieht das Bild auseinander
@@ -87,7 +96,7 @@ function Plot({ lines, kind, players, winners, title, first, last, step, id = 'r
   const vMin = Math.min(...vals), vMax = Math.max(...vals), pad = (vMax - vMin) * 0.08 || 0.1;
   const lo = guides ? Math.min(...guides, vMin) : kind === 'phases' ? 0 : free ? vMin - pad : Math.min(0, ...vals);
   const hi = guides ? Math.max(...guides, vMax) : kind === 'phases' ? Math.max(1, ...vals) : free ? vMax + pad : Math.max(1, ...vals);
-  const W = 340, padL = guides ? 24 : 8, padR = names > 7 ? 104 : 74, padT = 24, padB = 22;
+  const padL = guides ? 24 : 8, padR = names > 7 ? 104 : 74, padT = 24, padB = 22;
   const x = (k: number) => padL + (k / n) * (W - padL - padR);
   const y = (v: number) => padT + (1 - (v - lo) / (hi - lo || 1)) * (H - padT - padB);
   // Phasen als Treppe, Punkte als Linie
@@ -105,7 +114,7 @@ function Plot({ lines, kind, players, winners, title, first, last, step, id = 'r
   const zero = lo < 0 ? y(0) : null;
   const k0 = hover ?? n;
   const pick = (e: React.PointerEvent<SVGSVGElement>) => {
-    const b = e.currentTarget.getBoundingClientRect(), px = ((e.clientX - b.left) / b.width) * W;
+    const b = e.currentTarget.getBoundingClientRect(), px = (rot ? (e.clientY - b.top) / b.height : (e.clientX - b.left) / b.width) * W;
     setHover(Math.max(0, Math.min(n, Math.round(((px - padL) / (W - padL - padR)) * n))));
   };
   const summary = players.map(p => `${p.name} ${lines[p.id].slice(tipFrom).filter(Number.isFinite).map(lab).join(', ')}`).join('; ');
