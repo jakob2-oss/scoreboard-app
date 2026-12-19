@@ -1433,12 +1433,26 @@ export function createStore(repo: Repo, clock: Clock = realClock, prefs: Prefs =
       repo.setGameEvent(gameId, ev?.id ?? null, clock.now(), more).catch(() => toast(tr('Speichern auf dem Gerät nicht möglich', 'Could not save on this device')));
     },
     /** Partie aus dem Verlauf löschen; Statistik rechnet ohne sie */
-    deleteHistoryGame(id: string) {
-      const h = state.history.find(x => x.id === id); if (!h) return;
-      actions.leaveBracket(id);
-      set({ history: state.history.filter(x => x.id !== id), detail: null });
-      repo.deleteGame(id, clock.now()).catch(() => toast(tr('Speichern auf dem Gerät nicht möglich', 'Could not save on this device')));
-      toast(tr(`${h.name} gelöscht`, `${h.name} deleted`));
+    deleteHistoryGame(id: string) { actions.deleteHistoryGames([id]); },
+    /** Mehrere Partien löschen (Auswahl im Verlauf); sie landen im Papierkorb */
+    deleteHistoryGames(ids: string[]) {
+      const gone = state.history.filter(x => ids.includes(x.id)); if (!gone.length) return;
+      for (const h of gone) actions.leaveBracket(h.id);
+      set({ history: state.history.filter(x => !ids.includes(x.id)), detail: null });
+      const t = clock.now();
+      // Nach dem Speichern den Verlauf neu setzen: der Papierkorb lädt dann die frisch gelöschten mit
+      Promise.all(gone.map(h => repo.deleteGame(h.id, t))).then(() => set({ history: state.history.slice() })).catch(() => toast(tr('Speichern auf dem Gerät nicht möglich', 'Could not save on this device')));
+      toast(gone.length === 1 ? tr(`${gone[0].name} gelöscht`, `${gone[0].name} deleted`) : tr(`${gone.length} Partien gelöscht`, `${gone.length} games deleted`));
+    },
+    /** Gelöschte Partien (Papierkorb) */
+    loadTrash(): Promise<HistGame[]> { return repo.loadHistory(true).then(l => named(l, state.templates)).catch(() => []); },
+    /** Partien aus dem Papierkorb zurückholen */
+    async restoreHistoryGames(ids: string[]) {
+      if (!repo.restoreGame || !ids.length) return;
+      const t = clock.now();
+      try { for (const id of ids) await repo.restoreGame(id, t); set({ history: named(await repo.loadHistory(), state.templates) }); }
+      catch { toast(tr('Speichern auf dem Gerät nicht möglich', 'Could not save on this device')); return; }
+      toast(ids.length === 1 ? tr('Partie zurückgeholt', 'Game restored') : tr(`${ids.length} Partien zurückgeholt`, `${ids.length} games restored`));
     },
     openSeries(id: string) { set({ screen: 'series', series: { id, sort: 'perf' }, detail: null }); },
     setSeriesSort(sort: SeriesSort) { if (state.series) set({ series: { ...state.series, sort } }); },

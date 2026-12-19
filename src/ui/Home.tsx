@@ -37,9 +37,11 @@ export function Home() {
   const [open, setOpen] = useState<string[] | 'all'>(() => { try { return JSON.parse(localStorage.getItem('pz:tiles') || '[]'); } catch { return []; } });
   const allIds = [...FAMILIES.map(f => f.id), 'own', 'series', 'tallies'];
   const isOpen = (id: string) => open === 'all' || open.includes(id);
+  // Immer nur eine Kachel offen; „all“ (alle offen) bleibt für die Klicktests mehrfach aufklappbar
+  const [multi] = useState(() => { try { if (open === 'all') localStorage.setItem('pz:tiles-multi', '1'); return localStorage.getItem('pz:tiles-multi') === '1'; } catch { return open === 'all'; } });
   const toggle = (id: string) => {
     const cur = open === 'all' ? allIds : open;
-    const next = cur.includes(id) ? cur.filter(x => x !== id) : [...cur, id];
+    const next = cur.includes(id) ? cur.filter(x => x !== id) : multi ? [...cur, id] : [id];
     setOpen(next); try { localStorage.setItem('pz:tiles', JSON.stringify(next)); } catch { /* privater Modus */ }
   };
   // Favoriten bleiben ein eigener Block oben
@@ -49,7 +51,7 @@ export function Home() {
   const [settings, setSettings] = useState(false);
   const update = useStoreUpdate();
   return (
-    <section className="screen" id="s-home">
+    <section className="screen lists-b" id="s-home">
       <div className="scroll">
         <div className="gutter">
           {/* Kopf: Name und Bild auf einer Fläche, die Suche sitzt an ihrer Unterkante */}
@@ -222,7 +224,8 @@ function TileGrid({ id, side, tiles, isOpen, onToggle }: { id: string; side?: bo
             </button>
           </div>
         ))}
-        {row.filter(t => isOpen(t.id)).map(t => <div key={t.id} className="list tile-panel" id={t.listId} data-panel={t.id}>{t.body}</div>)}
+        {row.filter(t => isOpen(t.id)).map(t => <div key={t.id} className={'list tile-panel' + (RED.has(t.suit ?? '') ? ' red' : '')} id={t.listId} data-panel={t.id}
+          data-side={row.indexOf(t) === 0 ? 'l' : 'r'} style={{ '--suit': `'${t.suit ?? '♦'}'` } as React.CSSProperties}>{t.body}</div>)}
       </Fragment>)}
     </div>
   );

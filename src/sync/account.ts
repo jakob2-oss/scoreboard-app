@@ -1,4 +1,4 @@
-import type { SupabaseClient } from '@supabase/supabase-js';
+import type { SupabaseClient, User } from '@supabase/supabase-js';
 
 /** Konto und Freunde (docs/KONTO.md). Nur Aufrufe, keine Oberfläche. Alles hinter communityEnabled(). */
 
@@ -20,6 +20,18 @@ export function tokenFromLink(url: string): string | null {
 type Fail = { message: string } | null;
 const check = <T>(r: { data: T; error: Fail }): T => { if (r.error) throw new Error(r.error.message); return r.data; };
 
+/** Angemeldete Person aus der gespeicherten Sitzung. Ohne Netz und mit abgelaufenem Zugang liefert Supabase
+ *  „keine Sitzung“ samt Fehler, obwohl die Sitzung gespeichert bleibt: dann zählt der gespeicherte Stand,
+ *  sonst wirkte man nach jeder Fahrt ohne Netz abgemeldet. */
+export async function sessionUser(c: SupabaseClient, storage: Pick<Storage, 'getItem'> | undefined = globalThis.localStorage): Promise<User | null> {
+  const { data, error } = await c.auth.getSession();
+  if (data.session) return data.session.user;
+  if (!error) return null;
+  try { const v = JSON.parse(storage?.getItem(AUTH_KEY) ?? 'null') as { user?: User } | null; return v?.user?.id ? v.user : null; }
+  catch { return null; }
+}
+export const AUTH_KEY = 'oinano.auth';
+
 export function accountApi(c: SupabaseClient) {
   return {
     /** Anmelden mit dem ID-Token aus „Mit Apple anmelden“ oder Google (natives Plugin liefert ihn). */
@@ -30,7 +42,7 @@ export function accountApi(c: SupabaseClient) {
     },
     async signOut() { await c.auth.signOut(); },
     /** Aus der gespeicherten Sitzung, ohne Netz: offline bleibt man angemeldet */
-    async userId(): Promise<string | null> { return (await c.auth.getSession()).data.session?.user.id ?? null; },
+    async userId(): Promise<string | null> { return (await sessionUser(c))?.id ?? null; },
     /** Nach der ersten Anmeldung: Profil anlegen, falls es fehlt. Name aus „Das bin ich“, sonst von Apple oder Google. */
     async ensureProfile(fallbackName: string | null): Promise<void> {
       const u = (await c.auth.getUser()).data.user; if (!u) return;
@@ -53,7 +65,7 @@ export function accountApi(c: SupabaseClient) {
       await c.auth.signOut();
     },
     /** Mit Apple angemeldet? Dann muss beim Löschen widerrufen werden. */
-    async isApple() { return (await c.auth.getSession()).data.session?.user.app_metadata?.provider === 'apple'; },
+    async isApple() { return (await sessionUser(c))?.app_metadata?.provider === 'apple'; },
 
     async createFriendInvite(): Promise<{ token: string; code: string; link: string; expiresAt: string }> {
       const row = check(await c.from('invites').insert({ kind: 'friend' }).select('token, short_code, expires_at').single()) as

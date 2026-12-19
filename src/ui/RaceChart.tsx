@@ -91,9 +91,11 @@ function Plot({ lines, kind, players, winners, title, first, last, step, id = 'r
   const x = (k: number) => padL + (k / n) * (W - padL - padR);
   const y = (v: number) => padT + (1 - (v - lo) / (hi - lo || 1)) * (H - padT - padB);
   // Phasen als Treppe, Punkte als Linie
-  const path = (a: number[]) => { const k1 = a.findIndex(Number.isFinite); return a.map((v, k) => !Number.isFinite(v) ? '' : kind === 'phases' && k > k1
-    ? `H${x(k).toFixed(1)}V${y(v).toFixed(1)}`
-    : `${k > k1 ? 'L' : 'M'}${x(k).toFixed(1)} ${y(v).toFixed(1)}`).join(''); };
+  const path = (a: number[]) => {
+    const k1 = a.findIndex(Number.isFinite);
+    if (kind === 'phases') return a.map((v, k) => !Number.isFinite(v) ? '' : k > k1 ? `H${x(k).toFixed(1)}V${y(v).toFixed(1)}` : `M${x(k).toFixed(1)} ${y(v).toFixed(1)}`).join('');
+    return smoothPath(a.map((v, k) => (Number.isFinite(v) ? [x(k), y(v)] as const : null)));
+  };
   const lab = (v: number) => (fmtV ? fmtV(v) : kind === 'phases' ? `${v}` : fmt(v));
   // Namen am Linienende, ohne Überlappung
   const ends = players.filter(p => Number.isFinite(lines[p.id][n])).map(p => ({ p, v: lines[p.id][n], ly: y(lines[p.id][n]) })).sort((a, b) => a.ly - b.ly);
@@ -137,4 +139,34 @@ function Plot({ lines, kind, players, winners, title, first, last, step, id = 'r
       )}
     </>
   );
+}
+
+/** Weiche Linie durch die Punkte (monoton kubisch nach Fritsch und Carlson): ohne Überschwingen,
+ *  Spitzen bleiben, wo sie sind. Lücken (null) beginnen eine neue Linie. */
+export function smoothPath(pts: (readonly [number, number] | null)[]): string {
+  let out = '';
+  const run: (readonly [number, number])[] = [];
+  const flush = () => {
+    const n = run.length; if (!n) return;
+    const f = (v: number) => v.toFixed(1);
+    out += `M${f(run[0][0])} ${f(run[0][1])}`;
+    if (n === 2) out += `L${f(run[1][0])} ${f(run[1][1])}`;
+    if (n > 2) {
+      const d = run.slice(1).map((p, i) => (p[1] - run[i][1]) / (p[0] - run[i][0] || 1));
+      const m = run.map((_, i) => (i === 0 ? d[0] : i === n - 1 ? d[n - 2] : d[i - 1] * d[i] <= 0 ? 0 : (d[i - 1] + d[i]) / 2));
+      for (let i = 0; i < n - 1; i++) {
+        if (d[i] === 0) { m[i] = 0; m[i + 1] = 0; continue; }
+        const a = m[i] / d[i], b = m[i + 1] / d[i], h = a * a + b * b;
+        if (h > 9) { const t = 3 / Math.sqrt(h); m[i] = t * a * d[i]; m[i + 1] = t * b * d[i]; }
+      }
+      for (let i = 0; i < n - 1; i++) {
+        const [x0, y0] = run[i], [x1, y1] = run[i + 1], dx = (x1 - x0) / 3;
+        out += `C${f(x0 + dx)} ${f(y0 + m[i] * dx)} ${f(x1 - dx)} ${f(y1 - m[i + 1] * dx)} ${f(x1)} ${f(y1)}`;
+      }
+    }
+    run.length = 0;
+  };
+  for (const p of pts) { if (p) run.push(p); else flush(); }
+  flush();
+  return out;
 }

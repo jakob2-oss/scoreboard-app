@@ -183,6 +183,10 @@ describe('Punkteverlauf einer Serie', () => {
     const r = seriesRace([g('1', '2026-01-01', [['a', 1], ['b', 2]]), g('2', '2026-01-02', [['a', 2], ['c', 1]])], DEFAULT_POINTS, 'perf')!;
     expect(r.a).toHaveLength(2); expect(r.c[0]).toBeNaN(); expect(Number.isFinite(r.c[1])).toBe(true);
   });
+  it('mit mehreren Partien erst ab der zweiten', () => {
+    const r = seriesRace([g('1', '2026-01-01', [['a', 1], ['b', 2]]), g('2', '2026-01-02', [['a', 2], ['b', 1]])], DEFAULT_POINTS, 'perf')!;
+    expect(r.a[0]).toBeNaN(); expect(Number.isFinite(r.a[1])).toBe(true);
+  });
 });
 
 describe('Passende Serie', () => {
@@ -258,6 +262,9 @@ describe('Rekorde und Titel', () => {
       { key: 'margin', label: 'Größter Vorsprung', n: 130, unit: 'Punkte', who: ['b'], gameId: '2' },
       { key: 'long', label: 'Längste Partie', n: 15, unit: 'Runden', who: ['b'], gameId: '2' }
     ]);
+  });
+  it('feste Rundenzahl (Wizard): keine längste Partie', () => {
+    expect(gameRecords(list, { win: 'high', points: true, fixedRounds: true }).map(r => r.key)).toEqual(['best', 'margin']);
   });
   it('neuer Rekord nur, wenn er die alten schlägt', () => {
     const cur = g('4', '2026-11-04T20:00', 13, [['a', 1, 320], ['b', 2, 300]]);

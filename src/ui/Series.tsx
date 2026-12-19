@@ -11,7 +11,10 @@ import { GameDetail } from './History';
 import { Fold } from './GameList';
 import { FrontStrip } from './FrontPage';
 import { DefaultGamePicker, FormatEditor, TournamentSetup, TournamentStandings, TournamentView } from './Tournament';
-import { champion, roundName } from '../game/bracket';
+import { champion, roundName, standings } from '../game/bracket';
+import { seriesEndSvg } from './seriesArt';
+import { frontPng } from './frontArt';
+import { shareFile } from '../lib/native';
 import { LeagueView, PlanSettings, PlanSetup, leagueEnds, leagueStatus } from './League';
 import { useRef, useState } from 'react';
 import type { GameEvent } from '../model/types';
@@ -73,10 +76,6 @@ export function Series() {
   // Liga: Spieltage, Bewegung seit dem letzten Spieltag, Spieler des Spieltags, Rote Laterne für den Letzten (ab drei)
   const kind = ev.kind ?? 'serie';
   const days = matchdays(games);
-  // Rote Laterne für den Letzten einer beendeten Serie (ab drei, nur wenn er allein hinten steht)
-  const lastPl = Math.max(...places, 0), lows = rows.filter((_, i) => places[i] === lastPl);
-  const lantern = !done || kind === 'turnier' ? null : lg ? lg.lantern : rows.length >= 3 && lows.length === 1 && lastPl > 1 ? lows[0].playerId : null;
-  if (lantern) awards.push({ key: 'laterne', label: tr('Rote Laterne', 'Lanterne rouge'), n: lg ? lg.rows.length : lastPl, unit: tr('Platz', 'place'), who: [lantern] });
   // Teilnehmer: alle, die in einer Partie der Serie mitgespielt haben (Reihenfolge wie die Tabelle), dann die beim Anlegen gewählten
   const people = [...rows.map(r => r.playerId), ...(ev.members ?? []).filter(id => !rows.some(r => r.playerId === id) && players.some(p => p.id === id))]
     .map(id => ({ ...playerOf(players, id), id }));
@@ -126,8 +125,23 @@ export function Series() {
   const tnStatus = kind !== 'turnier' || !ev.bracket ? null : tnChamp
     ? (games.length ? `${plural(games.length, 'Partie', 'Partien', 'game', 'games')}, ${spanOf(games.map(g => g.finishedAt))}` : dateShort(ev.endedAt ?? ev.updatedAt))
     : roundName(ev.bracket, Math.max(0, ev.bracket.rounds.findIndex(r => r.matches.some(m => !m.winners && !m.bye))), tnTotal);
+  // Abschlussbild: Siegerbild, Endstand und Auszeichnungen als PNG zum Teilen
+  const shareEnd = async () => {
+    const VAL: Record<SeriesSort, (r: SeriesRow) => string> = { perf: r => fmtPerf(r.perf), points: r => String(r.points), avg: r => dec(r.avg), rate: r => r.rate + ' %' };
+    const final = kind === 'turnier' && ev.bracket ? standings(ev.bracket).map(x => ({ id: x.playerId, place: x.place, value: '' }))
+      : lg ? lg.rows.map((r, i) => ({ id: r.playerId, place: lg.places[i], value: String(r.points) }))
+      : rows.map((r, i) => ({ id: r.playerId, place: places[i], value: VAL[series.sort](r) })).filter(x => x.place > 0);
+    const svg = seriesEndSvg({
+      scene: kind === 'turnier' ? seriesChampScene(crowned, tr('TURNIERSIEG', 'CHAMPION')) : seriesChampScene(crowned),
+      name: ev.name, sub: games.length ? `${plural(games.length, 'Partie', 'Partien', 'game', 'games')}, ${spanOf(games.map(g => g.finishedAt))}` : tnStatus ?? '',
+      rows: final.map(x => ({ name: playerOf(players, x.id).name, color: playerOf(players, x.id).color, place: x.place, value: x.value })),
+      awards: awards.map(x => ({ label: x.label, value: String(x.n), who: names(x.who) }))
+    });
+    try { await shareFile(await frontPng(svg), `${ev.name.normalize('NFD').replace(/ß/g, 'ss').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'serie'}.png`, ev.name); }
+    catch { /* abgebrochen */ }
+  };
   return (
-    <section className="screen" id="s-series">
+    <section className={'screen awards-list ' + (people.length <= 8 ? 'people-table' : 'people-cards')} id="s-series">
       <div className="scroll">
         {/* Titelbild über die volle Breite wie auf der Spielseite; abgeschlossen: das Siegerbild */}
         <div className="ser-top">
@@ -145,22 +159,22 @@ export function Series() {
             <h1>{ev.name}</h1>
             <small>{tnStatus ?? (lg && !done ? leagueStatus(ev) : games.length ? `${plural(games.length, 'Partie', 'Partien', 'game', 'games')}, ${spanOf(games.map(g => g.finishedAt))}` : tr('Noch keine Partien', 'No games yet'))}</small>
             {people.length > 0 && !(kind === 'turnier' && ev.bracket) && <div className="ser-people" id="series-people">
-              {people.map(p => <button key={p.id} className="ser-person" onClick={() => a.openProfile(p.id)}><Avatar p={p} /><span>{p.name}</span></button>)}
+              {people.map((p, i) => <button key={p.id} className="ser-person" style={{ '--i': i, '--n': people.length } as React.CSSProperties} onClick={() => a.openProfile(p.id)}><Avatar p={p} /><span>{p.name}</span></button>)}
             </div>}
           </div>
           {done && kind !== 'turnier' && champ.length > 0 && <div className="ser-champ-card">
             <div className="ser-champ">{names(champ)} {champ.length > 1 ? tr('gewinnen die Serie', 'win the series') : tr('gewinnt die Serie', 'wins the series')}</div>
           </div>}
+          {champTop && <button className="secondary ser-share-img" id="series-share-img" onClick={shareEnd}><IconShare />{tr('Abschlussbild teilen', 'Share the finale')}</button>}
           {planSetup && <PlanSetup ev={ev} start={(ev.members ?? []).filter(id => players.some(p => p.id === id))} />}
-          {!planSetup && !ev.active && !tnChamp && <>
-              <button className="secondary ser-end" id="series-resume" onClick={() => a.resumeEvent(ev.id)}>{ev.endedAt ? tr('Fortsetzen', 'Continue') : tr('Starten', 'Start')}</button></>}
+          {!planSetup && !ev.active && !ev.endedAt && <button className="secondary ser-end" id="series-resume" onClick={() => a.resumeEvent(ev.id)}>{tr('Starten', 'Start')}</button>}
           <FrontStrip eventId={ev.id} />
           {kind !== 'turnier' && awardsView}
           {kind === 'turnier' && <TournamentStandings ev={ev} />}
           {kind === 'turnier' && tnChamp && awardsView}
           {kind === 'turnier' && (ev.bracket ? <TournamentView ev={ev} /> : <TournamentSetup ev={ev} />)}
           {kind === 'turnier' && raceView}
-          {kind === 'turnier' && ev.bracket && champion(ev.bracket) && games.length > 0 && <div className="group"><div className="eyebrow">{tr('Spiele', 'Games')}</div>
+          {kind === 'turnier' && ev.bracket && champion(ev.bracket) && games.length > 0 && <div className="group"><div className="eyebrow">{tr('Spiele', 'By game')}</div>
             <div className="list">
               {seriesGames(games).map(x => {
                 const ic = iconFor(x.key, x.name);
@@ -192,7 +206,7 @@ export function Series() {
             </div>
             </div>
             {raceView}
-            <div className="group"><div className="eyebrow">{tr('Spiele', 'Games')}</div>
+            <div className="group"><div className="eyebrow">{tr('Spiele', 'By game')}</div>
               <div className="list">
                 {seriesGames(games).map(x => {
                   const ic = iconFor(x.key, x.name);
@@ -210,6 +224,10 @@ export function Series() {
           {/* Spielplan jeder gegen jeden: Duelle zusätzlich zur offenen Serie */}
           {lg && <LeagueView ev={ev} />}
           {kind !== 'turnier' && rows.length > 0 && <Fold id="series-games" label={tr('Partien', 'Games')} count={games.length}>{dayList}</Fold>}
+          {/* Beendet: weiterspielen als stille Möglichkeit ganz unten */}
+          {!planSetup && !ev.active && !!ev.endedAt && !tnChamp && <div className="menu-list ser-resume-row">
+            <button className="row" id="series-resume" onClick={() => a.resumeEvent(ev.id)}><span className="t"><b>{kind === 'turnier' ? tr('Turnier fortsetzen', 'Continue tournament') : tr('Serie fortsetzen', 'Continue series')}</b></span></button>
+          </div>}
         </div>
       </div>
       {crop && <PhotoCrop src={crop.src} crop={crop.crop} format="banner" onClose={() => setCrop(null)}

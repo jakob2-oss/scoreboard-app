@@ -6,7 +6,9 @@ export interface HistResult { playerId: string; total: number; place: number; ex
 /** occasion: Name der Serie (zur Anzeige), eventId: Verweis auf die Serie, alsoIn: weitere Serien */
 export interface HistGame { id: string; key: string; name: string; finishedAt: string; occasion?: string | null; eventId?: string | null; alsoIn?: string[];
   /** Tisch im Turnier oder Begegnung in der Liga, zu der die Partie gehört */
-  matchId?: string | null; results: HistResult[] }
+  matchId?: string | null; results: HistResult[];
+  /** Nur im Papierkorb: wann gelöscht */
+  deletedAt?: string | null }
 
 /** Gehört die Partie zu dieser Serie (als erste oder weitere)? */
 export const inEvent = (g: { eventId?: string | null; alsoIn?: string[] | null }, id: string) => g.eventId === id || !!g.alsoIn?.includes(id);
@@ -141,9 +143,11 @@ export function seriesRace(list: HistGame[], pts: number[], sort: SeriesSort = '
   const ids = [...new Set(sorted.flatMap(g => g.results.map(r => r.playerId)))];
   const start = sort === 'points';
   const lines: Record<string, number[]> = Object.fromEntries(ids.map(id => [id, start ? [0] : []]));
+  const total = new Map(ids.map(id => [id, sorted.filter(g => resultOf(g, id)).length]));
   for (let k = 1; k <= sorted.length; k++) {
     const rows = new Map(seriesTable(sorted.slice(0, k), pts, sort, o).map(r => [r.playerId, r]));
-    for (const id of ids) { const r = rows.get(id); lines[id].push(r ? r[sort] : start ? 0 : NaN); }
+    // Schnitt und Leistung erst ab der zweiten Partie (wer nur eine hat: ab dieser): eine einzelne Partie ergibt nur Ausschläge
+    for (const id of ids) { const r = rows.get(id); lines[id].push(r && (start || r.played >= Math.min(2, total.get(id)!)) ? r[sort] : start ? 0 : NaN); }
   }
   return lines;
 }
@@ -317,7 +321,8 @@ export interface GameRecord {
  * größter Vorsprung, längste Partie. Ohne Punkte (Tisch-Spiele) längste und kürzeste Partie.
  * Bei Gleichstand gilt der ältere Rekord.
  */
-export interface RecordOpts { win: 'high' | 'low'; points: boolean; zeroWins?: boolean }
+/** fixedRounds: Rundenzahl steht vorher fest (Wizard), die längste Partie sagt dann nichts */
+export interface RecordOpts { win: 'high' | 'low'; points: boolean; zeroWins?: boolean; fixedRounds?: boolean }
 /** Schnitt und Siegquote zählen erst ab so vielen Runden in einer Partie */
 export const RATE_MIN_ROUNDS = 7;
 
@@ -356,7 +361,7 @@ export function gameRecords(list: HistGame[], opts: RecordOpts): GameRecord[] {
     if (gap && gap.n > 0) out.push({ key: 'margin', label: tr('Größter Vorsprung', 'Biggest margin'), n: gap.n, unit: tr('Punkte', 'points'), who: winners(gap.g), gameId: gap.g.id });
   }
   const rn = (g: HistGame) => { const v = Number(g.results[0]?.extra?.rn || 0); return v > 0 ? v : null; };
-  const long = pick(rn, (a, b) => a > b);
+  const long = opts.fixedRounds ? null : pick(rn, (a, b) => a > b);
   if (long) out.push({ key: 'long', label: tr('Längste Partie', 'Longest game'), n: long.n, unit: long.n === 1 ? tr('Runde', 'round') : tr('Runden', 'rounds'), who: winners(long.g), gameId: long.g.id });
   if (opts.zeroWins) {
     const rate = pickResult((r, rn) => (r.extra?.wins === undefined ? null : Math.round((Number(r.extra.wins) / rn) * 100)), (a, b) => a > b);

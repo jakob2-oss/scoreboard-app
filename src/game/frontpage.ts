@@ -43,6 +43,8 @@ const NUM_EN = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', '
 const ORD_EN = ['', 'first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'eighth', 'ninth', 'tenth', 'eleventh', 'twelfth'];
 const numE = (n: number) => (n < NUM_EN.length ? NUM_EN[n] : String(n));
 const ordE = (n: number) => (n < ORD_EN.length ? ORD_EN[n] : ordinal(n));
+/** Punkte mit echtem Minuszeichen */
+const fmtPts = (n: number) => (n < 0 ? '−' + Math.abs(n) : String(n));
 const genE = (name: string) => (/s$/i.test(name) ? name + '’' : name + '’s');
 const pluralE = (n: number, one: string, many: string) => `${numE(n)} ${n === 1 ? one : many}`;
 const E = <A,>(de: A, en: A): A => (isEn ? en : de);
@@ -50,7 +52,8 @@ const E = <A,>(de: A, en: A): A => (isEn ? en : de);
 // ---------------------------------------------------------------- Geschichten
 
 export type StoryKind = RivalNews['kind'] | SeriesNewsKind | 'sweep' | 'lastStreak' | 'drought' | 'nightStreak' | 'star'
-  | 'premiere' | 'debut' | 'firstWin' | 'hattrick' | 'everyone' | 'close' | 'blowout' | 'marathon' | 'variety' | 'night' | 'redLamp' | 'tie' | 'double';
+  | 'premiere' | 'debut' | 'firstWin' | 'hattrick' | 'everyone' | 'close' | 'blowout' | 'marathon' | 'variety' | 'night' | 'redLamp' | 'tie' | 'double'
+  | 'gameRecord' | 'personalBest' | 'gameResult';
 export interface Story {
   kind: StoryKind; weight: number;
   /** Rubrik über der Schlagzeile */
@@ -406,6 +409,46 @@ export function frontPage(all: HistGame[], day: string, o: FrontOpts): FrontPage
     }, {
       brav: [`A shared win at ${g.name}`], frech: [`${g.name} ends in a *tie*. Nobody backs down.`], atzig: [`${g.name}. *Tie.*`]
     }), E('Geteilt', 'Shared'), E(`${g.name} endet mit geteiltem ersten Platz.`, `${g.name} ends with a shared first place.`), E(['PATT.'], ['TIE.']));
+  }
+
+  // Die Spiele selbst: Rekord im Spiel, persönlicher Bestwert, sonst das Ergebnis. Tragen ruhige Abende
+  for (const g of tonight) {
+    const r = [...g.results].sort((x, y) => x.place - y.place), [r1, r2] = r;
+    if (!r1 || g.results.every(x => x.total === x.place)) continue;
+    const W = nm(r1.playerId), pts = fmtPts(r1.total), high = !r2 || r1.total >= r2.total;
+    const better = (a: number, b: number) => (high ? a > b : a < b);
+    const prevWins = before.filter(x => x.key === g.key).map(x => x.results.find(y => y.place === 1)?.total).filter((v): v is number => v !== undefined);
+    const prevOwn = before.filter(x => x.key === g.key).map(x => resultOf(x, r1.playerId)?.total).filter((v): v is number => v !== undefined);
+    if (r1.place === 1 && prevWins.length >= 3 && prevWins.every(v => better(r1.total, v))) add('gameRecord', 6, r1.playerId, E('Rekord', 'Record'), E({
+      brav: [`${W} stellt mit *${pts}* einen ${g.name}-Rekord auf`, `Neuer ${g.name}-Rekord: *${pts}* Punkte von ${W}`],
+      frech: [`${pts} Punkte beim ${g.name}. ${W} schreibt *Geschichte*`, `So viel hatte beim ${g.name} *noch keiner*: ${W}`],
+      atzig: [`${g.name}. ${W}. *${pts}.* Rekord.`]
+    }, {
+      brav: [`${W} sets a ${g.name} record with *${pts}*`, `New ${g.name} record: *${pts}* points by ${W}`],
+      frech: [`${pts} points at ${g.name}. ${W} makes *history*`, `Nobody ever did *this well* at ${g.name}: ${W}`],
+      atzig: [`${g.name}. ${W}. *${pts}.* Record.`]
+    }), E('Rekord', 'Record'), E(`${W} spielt beim ${g.name} ${pts} Punkte, so gut wie noch keiner hier.`, `${W} scores ${pts} at ${g.name}, the best ever here.`), E(['REKORD.', W], ['RECORD.', W]));
+    else if (prevOwn.length >= 3 && prevOwn.every(v => better(r1.total, v))) add('personalBest', 4, r1.playerId, E('Bestwert', 'Personal best'), E({
+      brav: [`Bisher bestes ${g.name} von ${W}`, `Bestwert für ${W}: *${pts}* beim ${g.name}`],
+      frech: [`${W} übertrifft sich beim ${g.name} *selbst*`, `${pts} Punkte. ${W} hat beim ${g.name} *geübt*`],
+      atzig: [`${W}. ${g.name}. *Bestwert.*`]
+    }, {
+      brav: [`${genE(W)} best ${g.name} yet`, `Personal best for ${W}: *${pts}* at ${g.name}`],
+      frech: [`${W} *outdoes* themselves at ${g.name}`, `${pts} points. ${W} has been *practicing* ${g.name}`],
+      atzig: [`${W}. ${g.name}. *Personal best.*`]
+    }), E('Bestwert', 'Personal best'), E(`${W} holt beim ${g.name} ${pts} Punkte, so viele wie noch nie.`, `${W} scores ${pts} at ${g.name}, a personal best.`), E(['BESTWERT.', W], ['BEST.', W]));
+    if (r1.place !== 1) continue;
+    // Ergebnis der Partie: bei einer einzigen Partie die Schlagzeile, sonst Füllstoff für die Kurzmeldungen
+    const O = r2 && r2.place > 1 ? nm(r2.playerId) : null;
+    add('gameResult', G === 1 ? 2.5 : 1, r1.playerId, g.name, E({
+      brav: [O ? `${W} gewinnt ${g.name} vor ${O}` : `${W} gewinnt ${g.name}`, `${g.name} geht an ${W}, *${pts}* Punkte`],
+      frech: [O ? `${W} schlägt ${O} beim ${g.name}` : `${W} holt sich ${g.name}`, `${pts} Punkte beim ${g.name}: ${W} *zufrieden*`],
+      atzig: [`${g.name}. *${W}.*`, `${W}. ${g.name}. *${pts}.*`]
+    }, {
+      brav: [O ? `${W} wins ${g.name} ahead of ${O}` : `${W} wins ${g.name}`, `${g.name} goes to ${W}, *${pts}* points`],
+      frech: [O ? `${W} beats ${O} at ${g.name}` : `${W} takes ${g.name}`, `${pts} points at ${g.name}: ${W} is *pleased*`],
+      atzig: [`${g.name}. *${W}.*`, `${W}. ${g.name}. *${pts}.*`]
+    }), g.name, E(O ? `${W} gewinnt mit ${pts} Punkten vor ${O}.` : `${W} gewinnt mit ${pts} Punkten.`, O ? `${W} wins with ${pts} points ahead of ${O}.` : `${W} wins with ${pts} points.`), E([g.name.toUpperCase() + '.', W], [g.name.toUpperCase() + '.', W]));
   }
 
   if (G >= 6) add('marathon', 3 + G / 4, star.id, 'Marathon', E({

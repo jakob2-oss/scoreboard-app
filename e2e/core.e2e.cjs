@@ -759,7 +759,7 @@ const check = (name, ok, detail = '') => { console.log((ok ? '✓ ' : '✗ ') + 
 
   // Serien: Statistikseite
   await p.click('#tab-events'); await p.waitForTimeout(200);
-  check('Serie in der Liste mit Banner und Teilnehmern', (await p.locator('.series-row').count()) === 1 && (await text('.series-row .t b')) === 'Südamerika 2026' && await p.isVisible('.series-row .ser-bicon svg') && (await p.locator('.series-row .ser-stack .av').count()) === 3);
+  check('Serie in der Liste mit Banner und Teilnehmern', (await p.locator('.series-row').count()) === 1 && (await text('.series-row .t b')) === 'Südamerika 2026' && await p.isVisible('.series-row .ser-cimg svg') && (await p.locator('.series-row .ser-stack .av').count()) === 3);
   await shot('40-series-list');
   await p.click('.series-row'); await p.waitForTimeout(200);
   const nSer = Number((await text('.ser-hero small')).split(' ')[0]);
@@ -886,7 +886,7 @@ const check = (name, ok, detail = '') => { console.log((ok ? '✓ ' : '✗ ') + 
   await p.click('#series-resume'); await p.waitForTimeout(150);
   check('Serie läuft, Beenden steckt in den Einstellungen', (await raw('.ser-badge')) === 'Läuft' && !(await p.isVisible('#series-end')));
   await p.click('[aria-label="Zurück"]'); await p.waitForTimeout(100);
-  check('Serien: laufende Serie als Karte', (await raw('#series-live .t b')) === 'Südamerika 2026' && (await raw('#series-live')).includes('führt'));
+  check('Serien: laufende Serie als Karte', (await raw('#series-live .t b')) === 'Südamerika 2026' && (await p.locator('#series-live .ser-stack .av').count()) > 0);
   await shot('42b-series-live');
   await p.click('#tab-home'); await p.waitForTimeout(150);
   check('Startseite zeigt die laufende Serie', await p.isVisible('#series-live'));
@@ -895,6 +895,11 @@ const check = (name, ok, detail = '') => { console.log((ok ? '✓ ' : '✗ ') + 
   await p.click('#series-settings-open'); await p.waitForTimeout(250); await p.evaluate(() => document.querySelector('#series-end').scrollIntoView());
   await p.click('#series-end'); await p.waitForTimeout(250);
   check('Serie beendet: Siegerbild oben statt Banner, Sieger und Auszeichnungen', await p.isVisible('#series-champ-top svg') && !(await p.isVisible('.ser-champ-card .ser-trophy')) && (await raw('.ser-champ')).endsWith('die Serie') && (await raw('.ser-awards')).includes('Meiste Siege'));
+  {
+    const [dl] = await Promise.all([p.waitForEvent('download', { timeout: 8000 }).catch(() => null), p.click('#series-share-img')]);
+    const f = dl && await dl.path(), size = f ? require('fs').statSync(f).size : 0;
+    check('Abschlussbild als PNG', !!dl && /\.png$/.test(dl.suggestedFilename()) && size > 20000, (dl ? dl.suggestedFilename() : '-') + ' ' + size);
+  }
   await shot('42c-series-done'); await p.evaluate(() => document.querySelector('.ser-awards').scrollIntoView({ block: 'center' })); await shot('42d-series-awards');
   check('Serie: Punkteverlauf mit allen Teilnehmern', (await p.locator('#series-race path.ln').count()) === (await p.locator('#series-people .ser-person').count()));
   await p.evaluate(() => document.querySelector('#series-race').scrollIntoView({ block: 'center' })); await shot('42e-series-race');
@@ -1055,6 +1060,23 @@ const check = (name, ok, detail = '') => { console.log((ok ? '✓ ' : '✗ ') + 
   check('Partie aus dem Verlauf gelöscht', (await p.locator('.hist-row').count()) === nHist - 1);
   await p.reload(); await p.waitForSelector('.wordmark'); await p.click('#tab-history');
   check('bleibt nach Neuladen gelöscht', (await p.locator('.hist-row').count()) === nHist - 1);
+  // Papierkorb: zurückholen; Auswahl: mehrere auf einmal löschen
+  check('Papierkorb mit der gelöschten Partie', await p.isVisible('#hist-trash'));
+  await p.click('#hist-trash'); await p.click('#trash-list .restore >> nth=0'); await p.waitForTimeout(400);
+  check('Partie zurückgeholt', (await p.locator('#s-history .hist-row:not(.gone)').count()) === nHist);
+  await p.click('#hist-select'); await p.click('.hist-row >> nth=0'); await p.click('.hist-row >> nth=1');
+  check('Auswahl zählt mit', (await text('#hist-del-sel')).includes('2'));
+  await p.click('#hist-del-sel'); await p.waitForTimeout(400);
+  check('zwei Partien auf einmal gelöscht', (await p.locator('#s-history .hist-row:not(.gone)').count()) === nHist - 2);
+  await p.click('#hist-trash'); await p.click('#trash-list .restore >> nth=0'); await p.waitForTimeout(300); await p.click('#trash-list .restore >> nth=0'); await p.waitForTimeout(400);
+  check('beide zurückgeholt', (await p.locator('#s-history .hist-row:not(.gone)').count()) === nHist);
+  if (await p.isVisible('#hist-filter')) {
+    const k = await p.getAttribute('#hist-filter .fchip[data-key] >> nth=0', 'data-key');
+    await p.click(`#hist-filter .fchip[data-key="${k}"]`); await p.waitForTimeout(150);
+    const rows = await p.locator('#s-history .hist-row:not(.gone)').count();
+    check('Filter nach Spiel', rows > 0 && rows <= nHist);
+    await p.click(`#hist-filter .fchip[data-key="${k}"]`);
+  }
   await p.click('#tab-home');
 
   // Titelseite des Abends: aus dem Verlauf, drei Seiten
