@@ -1541,3 +1541,5 @@ body.has-friends .av.big[data-l]::before, body.has-friends .av.huge[data-l]::bef
 #s-events.plain .ser-cbody .t small { color: var(--muted); }
 #s-events.plain .ser-cbody .ser-more { color: var(--muted); }
 #s-events.plain .ser-cbody .ser-stack .av { box-shadow: none; }
+.ser-share-img { width: 100%; display: flex; align-items: center; justify-content: center; gap: 8px; margin: 4px 0 18px; }
+.ser-share-img svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }

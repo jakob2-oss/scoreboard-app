@@ -11,7 +11,10 @@ import { GameDetail } from './History';
 import { Fold } from './GameList';
 import { FrontStrip } from './FrontPage';
 import { DefaultGamePicker, FormatEditor, TournamentSetup, TournamentStandings, TournamentView } from './Tournament';
-import { champion, roundName } from '../game/bracket';
+import { champion, roundName, standings } from '../game/bracket';
+import { seriesEndSvg } from './seriesArt';
+import { frontPng } from './frontArt';
+import { shareFile } from '../lib/native';
 import { LeagueView, PlanSettings, PlanSetup, leagueEnds, leagueStatus } from './League';
 import { useRef, useState } from 'react';
 import type { GameEvent } from '../model/types';
@@ -122,6 +125,21 @@ export function Series() {
   const tnStatus = kind !== 'turnier' || !ev.bracket ? null : tnChamp
     ? (games.length ? `${plural(games.length, 'Partie', 'Partien', 'game', 'games')}, ${spanOf(games.map(g => g.finishedAt))}` : dateShort(ev.endedAt ?? ev.updatedAt))
     : roundName(ev.bracket, Math.max(0, ev.bracket.rounds.findIndex(r => r.matches.some(m => !m.winners && !m.bye))), tnTotal);
+  // Abschlussbild: Siegerbild, Endstand und Auszeichnungen als PNG zum Teilen
+  const shareEnd = async () => {
+    const VAL: Record<SeriesSort, (r: SeriesRow) => string> = { perf: r => fmtPerf(r.perf), points: r => String(r.points), avg: r => dec(r.avg), rate: r => r.rate + ' %' };
+    const final = kind === 'turnier' && ev.bracket ? standings(ev.bracket).map(x => ({ id: x.playerId, place: x.place, value: '' }))
+      : lg ? lg.rows.map((r, i) => ({ id: r.playerId, place: lg.places[i], value: String(r.points) }))
+      : rows.map((r, i) => ({ id: r.playerId, place: places[i], value: VAL[series.sort](r) })).filter(x => x.place > 0);
+    const svg = seriesEndSvg({
+      scene: kind === 'turnier' ? seriesChampScene(crowned, tr('TURNIERSIEG', 'CHAMPION')) : seriesChampScene(crowned),
+      name: ev.name, sub: games.length ? `${plural(games.length, 'Partie', 'Partien', 'game', 'games')}, ${spanOf(games.map(g => g.finishedAt))}` : tnStatus ?? '',
+      rows: final.map(x => ({ name: playerOf(players, x.id).name, color: playerOf(players, x.id).color, place: x.place, value: x.value })),
+      awards: awards.map(x => ({ label: x.label, value: String(x.n), who: names(x.who) }))
+    });
+    try { await shareFile(await frontPng(svg), `${ev.name.replace(/[^\p{L}\p{N}]+/gu, '-').toLowerCase() || 'serie'}.png`, ev.name); }
+    catch { /* abgebrochen */ }
+  };
   return (
     <section className="screen" id="s-series">
       <div className="scroll">
@@ -147,6 +165,7 @@ export function Series() {
           {done && kind !== 'turnier' && champ.length > 0 && <div className="ser-champ-card">
             <div className="ser-champ">{names(champ)} {champ.length > 1 ? tr('gewinnen die Serie', 'win the series') : tr('gewinnt die Serie', 'wins the series')}</div>
           </div>}
+          {champTop && <button className="secondary ser-share-img" id="series-share-img" onClick={shareEnd}><IconShare />{tr('Abschlussbild teilen', 'Share the finale')}</button>}
           {planSetup && <PlanSetup ev={ev} start={(ev.members ?? []).filter(id => players.some(p => p.id === id))} />}
           {!planSetup && !ev.active && !ev.endedAt && <button className="secondary ser-end" id="series-resume" onClick={() => a.resumeEvent(ev.id)}>{tr('Starten', 'Start')}</button>}
           <FrontStrip eventId={ev.id} />
