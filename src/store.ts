@@ -1490,6 +1490,24 @@ export function createStore(repo: Repo, clock: Clock = realClock, prefs: Prefs =
       repo.savePlayer(gone).catch(() => toast(tr('Speichern auf dem Gerät nicht möglich', 'Could not save on this device')));
       toast(tr(`${p.name} gelöscht`, `${p.name} deleted`));
     },
+    /** Zwei Spieler zu einem (doppelt angelegt): die Partien von drop zählen danach für keep, drop verschwindet.
+     *  Nicht, wenn beide in derselben Partie saßen oder drop gerade mitspielt. */
+    async mergePlayer(dropId: string, keepId: string) {
+      const drop = state.players.find(x => x.id === dropId), keep = state.players.find(x => x.id === keepId);
+      if (!drop || !keep || dropId === keepId || isFriendP(drop) || isFriendP(keep) || drop.self || !repo.mergePlayers) return;
+      if ([state.game, ...state.parked].some(x => x && playsIn(x, dropId))) { toast(tr(`${drop.name} spielt gerade mit`, `${drop.name} is in a running game`)); return; }
+      if (state.history.some(g => g.results.some(r => r.playerId === dropId) && g.results.some(r => r.playerId === keepId))) {
+        toast(tr(`${drop.name} und ${keep.name} haben schon zusammen gespielt`, `${drop.name} and ${keep.name} have played together`)); return;
+      }
+      writeLast(readLast().filter(x => x !== dropId));
+      // Über die Spielerliste ins Profil des Bleibenden: Zurück führt nicht zum verschwundenen Spieler
+      set({ selected: state.selected.filter(x => x !== dropId), screen: 'people', profile: null, editPlayer: null, detail: null, front: null });
+      set({ screen: 'profile', profile: { id: keepId, time: 'all', key: null, vs: [] } });
+      try { await repo.mergePlayers(dropId, keepId, clock.now()); }
+      catch { toast(tr('Speichern auf dem Gerät nicht möglich', 'Could not save on this device')); return; }
+      await actions.reloadFromDb();
+      toast(tr(`${drop.name} gehört jetzt zu ${keep.name}`, `${drop.name} is now part of ${keep.name}`));
+    },
     /** Spieler umbenennen (Name bleibt eindeutig) */
     renamePlayer(id: string, raw: string) {
       const name = raw.trim().slice(0, 18), p = state.players.find(x => x.id === id);

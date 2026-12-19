@@ -1603,3 +1603,4 @@ button.award.on { box-shadow: inset 0 0 0 2px var(--primary); transform: transla
 /* Viele Leute: zwei Fächer übereinander, der zweite etwas versetzt */
 #s-series .ser-fans .ser-people + .ser-people { margin-top: -4px; padding-left: 24px; }
 #s-series .ser-person { animation-delay: calc(var(--d, 0) * 25ms); }
+.merge-list { max-height: 46vh; overflow-y: auto; }

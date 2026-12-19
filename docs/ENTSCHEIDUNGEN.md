@@ -839,3 +839,6 @@ Im Einstellungsblatt nur Hell und Dunkel. Ohne eigene Wahl folgt die App weiter 
 - Auszeichnungen der Serie aufklappbar (19.12., Jakob): je Auszeichnung die ersten fünf, beim Pechvogel die wenigsten Siege zuerst, mit Zahl der Partien.
 - Spieler in der Serie als Kartenfächer statt ausgelegter Spielkarten (19.12., Jakob).
 - Ab 9 Leuten in der Serie zwei Fächer übereinander statt eines engen (19.12., Jakob).
+- Zusammenführen von Hand (19.12., Jakob): nur lokale Spieler, nur wenn beide nie zusammen gespielt haben; der gewählte bleibt.
+  Läuft über `mergedIntoId` wie das automatische Zusammenführen, damit alle Geräte zum selben Ergebnis kommen.
+- Titelbild der Serienübersicht ohne Übergang (19.12., Jakob bestätigt).

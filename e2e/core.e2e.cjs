@@ -1211,6 +1211,28 @@ const check = (name, ok, detail = '') => { console.log((ok ? '✓ ' : '✗ ') + 
   await p.click('#tab-history'); await p.click('.hist-row >> nth=0'); await p.waitForTimeout(200);
   check('Name bleibt im Verlauf', (await text('.bsheet .podium')).includes('Clara M'));
   await p.mouse.click(30, 40); await p.click('#tab-people');
+  // Zusammenführen: der erste Spieler, für den es geht, geht in einem anderen auf
+  {
+    const before = await p.locator('.person-row').count(); let merged = false;
+    for (let i = 0; i < before && !merged; i++) {
+      await p.click(`#s-people .person-row >> nth=${i}`); await p.click('#pf-edit'); await p.waitForTimeout(150);
+      if (await p.isVisible('#pe-merge')) {
+        const name = await p.inputValue('#pe-name');
+        await p.click('#pe-merge'); await p.waitForTimeout(150);
+        check('Zusammenführen: Auswahl ohne den Spieler selbst', await p.isVisible('#merge') && !(await text('#merge .merge-list')).includes(name) && await p.isDisabled('#merge-go'));
+        await p.click('#merge .person-row >> nth=0'); await p.waitForTimeout(100);
+        check('Zusammenführen: Hinweis, wohin die Partien gehen', (await text('#merge .transfer-note')).includes('zählen dann für'));
+        await shot('51b-merge');
+        await p.click('#merge-go'); await p.waitForTimeout(500);
+        check('Zusammenführen: Profil des Bleibenden, Toast', await p.isVisible('#s-profile') && ((await p.textContent('.toast')) || '').includes('gehört jetzt zu'), await p.textContent('.toast'));
+        await p.click('[aria-label="Zurück"]'); await p.waitForTimeout(150);
+        if (!(await p.isVisible('#s-people'))) { await p.click('#tab-people'); await p.waitForTimeout(150); }
+        check('Zusammenführen: einer weniger in der Liste', (await p.locator('.person-row').count()) === before - 1 && !(await text('#s-people')).includes(name));
+        merged = true;
+      } else { await p.click('[aria-label="Zurück"]'); await p.waitForTimeout(100); await p.click('[aria-label="Zurück"]'); await p.waitForTimeout(100); }
+    }
+    check('Zusammenführen: ausprobiert', merged);
+  }
   await p.click('#tab-home');
 
   await p.click('#my-games .row[data-own] >> nth=0'); await p.click('#quick-start');
