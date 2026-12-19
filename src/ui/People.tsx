@@ -5,6 +5,7 @@ import { summary, filterGames, performance } from '../game/stats';
 import { fmtPerf } from './lookup';
 import { Avatar } from './Avatar';
 import { TabBar } from './TabBar';
+import { IconPlus } from './icons';
 import { useCommunity } from '../sync/useCommunity';
 import { AddFriendSheet } from '../sync/FriendsUi';
 
@@ -32,7 +33,7 @@ export function People() {
         <div className="gutter page-body">
           {c.userId
             ? <div className="people-title"><h1 className="page-title">{tr('Spieler', 'Players')}</h1>
-                <button className="round-add" id="friend-add" aria-label={tr('Freund hinzufügen', 'Add friend')} onClick={() => setAdding(true)}>+</button></div>
+                <button className="page-add" id="friend-add" aria-label={tr('Freund hinzufügen', 'Add friend')} onClick={() => setAdding(true)}><IconPlus /></button></div>
             : <h1 className="page-title">{tr('Spieler', 'Players')}</h1>}
           {me
             ? <button className="me-card" id="me-card" onClick={() => act().openProfile(me.id)}>

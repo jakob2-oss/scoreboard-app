@@ -16,7 +16,6 @@ import { GameDetail } from './History';
 import { Fold, GamesByMonth } from './GameList';
 import { Awards, ClassBadge, RemoteAwards } from './Medals';
 import { useFriendStats } from '../sync/useFriendStats';
-import type { FriendStatsRow } from '../sync/stats';
 
 const css = (v: Record<string, string>) => v as React.CSSProperties;
 const same = (a: TimeFilter, b: TimeFilter) => JSON.stringify(a) === JSON.stringify(b);
@@ -29,11 +28,11 @@ export function Profile() {
   const [cmp, setCmp] = useState(false);
   // Geöffnete Partie, gemerkt mit dem Spieler: Wechsel zu einem anderen Profil schließt sie
   const [shown, setShown] = useState<{ pid: string; id: string } | null>(null);
-  // Freund mit Konto: Kennzahlen aus allen seinen Partien vom Server, hier nur die gemeinsamen
+  // Freund mit Konto: Rang und Auszeichnungen aus allen seinen Partien (vom Server), alles andere aus den Partien hier
   const pl = profile ? players.find(p => p.id === profile.id) : undefined;
-  const friendId = pl && !pl.self ? pl.linkedUserId ?? null : null;
-  const remote = useFriendStats(friendId);
+  const remote = useFriendStats(pl && isFriendP(pl) ? pl.linkedUserId ?? null : null);
   if (!profile) return null;
+  const rAll = remote.rows?.find(r => r.period === 'all');
   const me = playerOf(players, profile.id), a = act();
   const mine = filterGames(history, profile.id, 'all', null);
   const list = filterGames(history, profile.id, profile.time, profile.key);
@@ -43,9 +42,12 @@ export function Profile() {
   const chip = (label: string, pressed: boolean, on: () => void, icon?: string) => (
     <button className="fchip" aria-pressed={pressed} onClick={on}>{icon && <span className="gi xs" style={css({ '--tc': iconFor(icon, label).tint })} dangerouslySetInnerHTML={{ __html: iconFor(icon, label).icon }} />}{label}</button>
   );
-  // Rivale: viele gemeinsame Partien, möglichst ausgeglichen; lässt sich durch einen anderen ersetzen
+  // Rivale: viele gemeinsame Partien, möglichst ausgeglichen; lässt sich durch einen anderen ersetzen.
+  // Bei einem Freund mit Konto bin das zuerst ich
+  const self = players.find(p => p.self) ?? null;
+  const meFirst = !!self && self.id !== profile.id && isFriendP(me) && list.some(g => resultOf(g, self.id));
   const rival = mainRival(list, profile.id);
-  const vsIds = profile.vs.length ? profile.vs : rival ? [rival.b] : [];
+  const vsIds = profile.vs.length ? profile.vs : meFirst ? [self!.id] : rival ? [rival.b] : [];
   const oneId = vsIds.length === 1 ? vsIds[0] : null, one = oneId ? playerOf(players, oneId) : null;
   const oneDuel = oneId ? rivalry(list, profile.id, oneId) : null;
   const vs = vsIds.length > 1 ? headToHead(list, [profile.id, ...vsIds]) : null;
@@ -54,10 +56,6 @@ export function Profile() {
   const best = list.length ? list.map(g => resultOf(g, profile.id)!.total) : [];
   const titles = playerTitles(history, profile.id, Object.fromEntries(history.map(h => [h.key, h.name])));
   const top = profile.key === null ? byGame(list, profile.id).map(x => ({ ...x, pf: performance(list.filter(g => g.key === x.key), profile.id).score })).sort((x, y) => y.pf - x.pf) : [];
-  const self = players.find(p => p.self) ?? null;
-  const together = friendId && self ? mine.filter(g => resultOf(g, self.id)) : [];
-  const rAll = remote.rows?.find(r => r.period === 'all');
-  const fromServer = !!friendId && !!rAll && rAll.performance !== null;
   const choose = (id: string) => {
     const next = vsIds.includes(id) ? vsIds.filter(x => x !== id) : profile.vs.length ? [...profile.vs, id] : [id];
     a.setProfile({ vs: next }); setCmp(true);
@@ -73,15 +71,10 @@ export function Profile() {
         <div className="gutter pf-body">
           <div className="pf-hero">
             <Avatar p={me} big />
-            {fromServer
-              ? <><div className="pf-id"><h1 id="pf-name">{me.name}</h1>{rAll!.klass && <ClassBadge klass={rAll!.klass} />}</div>
-                <RemoteAwards earned={rAll!.awards ?? []} /></>
-              : <><div className="pf-id"><h1 id="pf-name">{me.name}</h1>{mine.length ? <ClassBadge list={mine} pid={profile.id} /> : <small>{tr('Noch keine Partie', 'No games yet')}</small>}</div>
-                <Awards list={mine} pid={profile.id} titles={titles} onGame={id => setShown({ pid: profile.id, id })} /></>}
+            <div className="pf-id"><h1 id="pf-name">{me.name}</h1>{rAll?.klass ? <ClassBadge klass={rAll.klass} /> : mine.length ? <ClassBadge list={mine} pid={profile.id} /> : <small>{tr('Noch keine Partie', 'No games yet')}</small>}</div>
+            {rAll ? <RemoteAwards earned={rAll.awards ?? []} /> : <Awards list={mine} pid={profile.id} titles={titles} onGame={id => setShown({ pid: profile.id, id })} />}
           </div>
-          {fromServer && <FriendBody rows={remote.rows!} friend={me as Player} self={self} together={together} names={Object.fromEntries(history.map(h => [h.key, h.name]))}
-            onGame={id => setShown({ pid: profile.id, id })} />}
-          {!fromServer && mine.length > 0 && <>
+          {mine.length > 0 && <>
             <div className="fchips">
               {chip(tr('Immer', 'All time'), same(profile.time, 'all'), () => a.setProfile({ time: 'all' }))}
               {chip(tr('30 Tage', '30 days'), same(profile.time, '30'), () => a.setProfile({ time: '30' }))}
@@ -127,8 +120,7 @@ export function Profile() {
                 </div>
               </div>
             )}
-            {friendId && <Together friend={me as Player} self={self} together={together} />}
-            {!friendId && others.length > 0 && (
+            {others.length > 0 && (
               <div className="group" id="pf-rival"><div className="eyebrow">{vsIds.length > 1 ? tr('Rivalen', 'Rivals') : tr('Rivale', 'Rival')}</div>
                 <div className="card">
                   {one && oneDuel && (
@@ -183,87 +175,13 @@ export function Profile() {
             </div>
             <Fold key={profile.id + profile.time + profile.key} id="pf-older" label={tr('Ältere Partien', 'Older games')} count={Math.max(0, list.length - 8)}><GamesByMonth games={list.slice(8)} pid={profile.id} /></Fold>
           </>}
-          {!fromServer && !mine.length && <TournamentRecord pid={profile.id} />}
-          {!fromServer && !mine.length && <TallyBalance pid={profile.id} />}
-          {friendId && !fromServer && !mine.length && remote.offline && !remote.rows && <div className="card empty"><p>{tr('Gerade keine Verbindung', 'No connection right now')}</p></div>}
+          {!mine.length && <TournamentRecord pid={profile.id} />}
+          {!mine.length && <TallyBalance pid={profile.id} />}
         </div>
       </div>
       {shown?.pid === profile.id && (() => { const g = history.find(h => h.id === shown.id); return g ? <GameDetail h={g} onClose={() => setShown(null)} /> : null; })()}
     </section>
   );
-}
-
-/** Vergleich eines Freundes mit mir: gemeinsame Partien wie unter „Vergleichen“ */
-function Together({ friend, self, together }: { friend: Player; self: Player | null; together: HistGame[] }) {
-  if (!self) return null;
-  return (
-    <div className="group" id="pf-vs-me"><div className="eyebrow">{tr('Vergleich', 'Comparison')}</div>
-      {together.length ? <div className="card"><DuelView list={together} me={self} other={friend} low={false} games={false} /></div>
-        : <div className="card empty"><p>{tr('Noch keine gemeinsame Partie', 'No games together yet')}</p></div>}
-    </div>
-  );
-}
-
-/** Freundesprofil aus den Kennzahlen vom Server: Zeitraum, Leistung, Spiele, Form, beste Spiele;
- *  darunter der Vergleich mit mir und die gemeinsamen Partien von diesem Gerät */
-function FriendBody({ rows, friend, self, together, names, onGame }: { rows: FriendStatsRow[]; friend: Player; self: Player | null; together: HistGame[];
-  names: Record<string, string>; onGame: (id: string) => void }) {
-  const [period, setPeriod] = useState<FriendStatsRow['period']>('all');
-  const [allTop, setAllTop] = useState(false);
-  const st = rows.find(r => r.period === period);
-  const has = !!st && st.performance !== null;
-  const chip = (p: FriendStatsRow['period'], label: string) => <button className="fchip" aria-pressed={period === p} onClick={() => setPeriod(p)}>{label}</button>;
-  const nameOf = (k: string) => st?.game_shares.find(s => s.game === k)?.name || names[k] || gameDef(k)?.template.name || '';
-  const top = has ? Object.entries(st!.game_perf ?? {}).map(([key, pf]) => ({ key, pf: Number(pf), name: nameOf(key) })).filter(x => x.name).sort((a, b) => b.pf - a.pf) : [];
-  return <>
-    <div className="fchips">{chip('all', tr('Immer', 'All time'))}{chip('30d', tr('30 Tage', '30 days'))}{chip('year', tr('Dieses Jahr', 'This year'))}</div>
-    {has ? <>
-      <div className="tiles two">
-        <div className="tile accent" id="perf-tile" style={css({ '--c': friend.color, '--on': onColor(friend.color) })}><small>{tr('Leistung', 'Performance')}</small><b>{fmtPerf(Number(st!.performance))}</b><span>{tr('vom Schnitt', 'of average')}</span></div>
-        <div className="tile"><small>{tr('Ø Platz', 'Avg. place')}</small><b>{st!.avg_place === null ? '–' : Number(st!.avg_place).toLocaleString(LOCALE, { maximumFractionDigits: 1 })}</b><span>&nbsp;</span></div>
-      </div>
-      <div className="pf-charts">
-        <SharePie shares={st!.game_shares} />
-        <FormOnly vals={st!.form.map(Number)} color={friend.color} />
-      </div>
-      {top.length > 0 && (
-        <div className="group"><div className="eyebrow">{tr('Beste Spiele', 'Top games')}</div>
-          <div className="list" id="pf-top">
-            {(allTop ? top : top.slice(0, 3)).map(x => {
-              const ic = iconFor(x.key, x.name);
-              return (
-                <div key={x.key} className="row">
-                  <GameIcon icon={ic.icon} tint={ic.tint} />
-                  <span className="t"><b>{x.name}</b></span>
-                  <span className="mini-bar"><i style={{ width: Math.min(x.pf / 2, 1) * 100 + '%', background: friend.color }} /></span><span className="mini-pct">{fmtPerf(x.pf)}</span>
-                </div>
-              );
-            })}
-            {top.length > 3 && <button className="row more" id="pf-top-more" onClick={() => setAllTop(!allTop)}><span className="t"><b>{allTop ? tr('Weniger', 'Less') : tr(`Alle ${top.length} Spiele`, `All ${top.length} games`)}</b></span></button>}
-          </div>
-        </div>
-      )}
-    </> : <div className="card empty"><p>{tr('Keine Partien in diesem Zeitraum', 'No games in this period')}</p></div>}
-    <Together friend={friend} self={self} together={together} />
-    {together.length > 0 && <>
-      <div className="group"><div className="eyebrow">{tr('Gemeinsame Partien', 'Games together')}</div>
-        <div className="list">
-          {together.slice(0, 8).map(g => {
-            const r = resultOf(g, friend.id)!, ic = iconFor(g.key, g.name);
-            return (
-              <button key={g.id} className="row pf-game" onClick={() => onGame(g.id)}>
-                <GameIcon icon={ic.icon} tint={ic.tint} />
-                <span className="t"><b>{g.name}</b><small>{dateShort(g.finishedAt)}{g.occasion ? `, ${g.occasion}` : ''}</small></span>
-                <span className={'place-badge' + (r.place === 1 ? ' win' : '')} style={css({ '--c': friend.color, '--on': onColor(friend.color) })}>{r.place === 1 && <Crown />}{r.place}.</span>
-                <span className="pts-sm">{fmt(r.total)}</span>
-              </button>
-            );
-          })}
-        </div>
-      </div>
-      <Fold id="pf-older" label={tr('Ältere Partien', 'Older games')} count={Math.max(0, together.length - 8)}><GamesByMonth games={together.slice(8)} pid={friend.id} /></Fold>
-    </>}
-  </>;
 }
 
 /** Feste Reihenfolge der Farben für die Spiele im Kreis; der Rest ist grau */
@@ -421,35 +339,4 @@ function TournamentRecord({ pid }: { pid: string }) {
   );
 }
 
-/** Anteile der Spiele (Freund, vom Server, ohne Anzahl) */
-function SharePie({ shares }: { shares: FriendStatsRow['game_shares'] }) {
-  const R = 42, C = 2 * Math.PI * R; let at = 0;
-  return (
-    <div className="pf-chart fp-pie">
-      <div className="eyebrow">{tr('Gespielt', 'Played')}</div>
-      <svg viewBox="0 0 100 100" role="img" aria-label={shares.map(s => s.name || tr('Andere', 'Other')).join(', ')}>
-        {shares.map((s, i) => { const len = s.share * C; const el = <circle key={s.game} cx="50" cy="50" r={R} className="slice"
-          style={{ stroke: s.game === 'andere' ? 'var(--pie-rest)' : PIE[i] }} strokeDasharray={`${Math.max(0.1, len - 1.5)} ${C}`}
-          strokeDashoffset={-at} transform="rotate(-90 50 50)" />; at += len; return el; })}
-      </svg>
-      <div className="pie-legend">{shares.map((s, i) => <span key={s.game}><i style={{ background: s.game === 'andere' ? 'var(--pie-rest)' : PIE[i] }} /><em>{s.name || tr('Andere', 'Other')}</em></span>)}</div>
-    </div>
-  );
-}
 
-function FormOnly({ vals, color }: { vals: number[]; color: string }) {
-  if (vals.length < 2) return null;
-  const W = 160, H = 170, padX = 8, padL = 22, padT = 10, padB = 10, hi = Math.max(2, ...vals);
-  const x = (k: number) => padL + (k / (vals.length - 1)) * (W - padL - padX);
-  const y = (v: number) => padT + (1 - v / hi) * (H - padT - padB);
-  return (
-    <div className="pf-chart fp-form">
-      <div className="eyebrow">{tr(`Letzte ${vals.length}`, `Last ${vals.length}`)}</div>
-      <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={vals.map(fmtPerf).join(', ')}>
-        {[0, 1, 2].map(v => <g key={v}><line className={v === 1 ? 'avg' : 'guide'} x1={padL} x2={W - padX} y1={y(v)} y2={y(v)} /><text className="avg-t" x={0} y={y(v) + 3}>{v}×</text></g>)}
-        <path className="ln" d={vals.map((v, k) => `${k ? 'L' : 'M'}${x(k).toFixed(1)} ${y(v).toFixed(1)}`).join('')} style={{ stroke: color }} />
-        {vals.map((v, k) => <circle key={k} cx={x(k)} cy={y(v)} r="3.5" className="pt" style={{ fill: color }} />)}
-      </svg>
-    </div>
-  );
-}

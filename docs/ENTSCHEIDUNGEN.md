@@ -826,3 +826,8 @@ Im Einstellungsblatt nur Hell und Dunkel. Ohne eigene Wahl folgt die App weiter 
   wer mitspielt, kommt mit der Partie dazu. Sie enden nie von selbst und bekommen keinen Turnier-Abschluss; enden nur von Hand.
 - Beispiel mit Freunden (19.12., Jakob will die Online-Funktionen offline zeigen können): eigener Modus mit eigener Datenbank
   statt Beispieldaten in den echten Daten. Erzeugt mit der Spiel-Logik selbst, damit alles stimmig rechnet. Hilft auch der App-Prüfung.
+- Freundesprofil = normale Spielerseite (19.12., Jakob): Rang, Auszeichnungen, Filter nach Zeitraum, Serie und Spiel,
+  gerechnet aus den Partien auf dem Gerät. Die Kennzahlen vom Server (profile_stats) zeigt das Profil nicht mehr.
+  Der Vergleich steht als Rivale „ich“ zugeklappt da, wie bei jedem Spieler.
+- Nachtrag (19.12., Jakob): Rang und Auszeichnungen oben im Freundesprofil zählen alle Partien des Freundes (vom Server, offline der letzte Stand);
+  ohne Serverstand wie bei jedem Spieler aus den Partien hier.
