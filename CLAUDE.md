@@ -33,6 +33,8 @@ Spielseiten folgen `docs/SPIELSEITEN.md`. App-Icon: Würfel mit einem Auge auf M
 - React + TypeScript + Vite, PWA. Daten lokal in IndexedDB (Dexie), Modell in `docs/DATENMODELL.md`.
 - `src/game/engine.ts`: reine Spiel-Logik, keine Oberfläche. Neue Regeln immer hier und mit Tests.
 - `src/store.ts`: App-Zustand und Abläufe. `src/ui/*`: Oberfläche.
+- Aufbau von Gerät, Server und Abgleich in `docs/ARCHITEKTUR.md`. Bei jeder Änderung an `src/store.ts`, `src/db.ts`,
+  `src/sync/` oder `supabase/` diese Datei im selben Commit anpassen.
 - Der Klick-Prototyp `prototype/punktezettel.html` ist Referenz für UI und Abläufe noch nicht
   übertragener Teile (Spiele, Statistik). Er wird nicht mehr weiterentwickelt.
 - Keine Secrets im Code, keine Spieldaten im Repo.

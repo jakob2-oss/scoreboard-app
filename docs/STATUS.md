@@ -3,6 +3,14 @@
 Wird am Ende jeder Arbeitseinheit aktualisiert. Stand: 19.12.2026 (Version 1.0.0 im App Store, Deutsch und Englisch)
 
 ## Für das nächste Update: Version 1.1.0 (nach 1.0.0)
+- **Live-Partien echt getestet (19.12. nachts, Jakob):** Drei Testkonten, drei Browser gegen Supabase: 36 Prüfungen bestanden
+  (Grundablauf, Sonderfälle, Mitspielen per QR). Gefunden und behoben: eigener Platz ging ohne Konto raus (Freunde bekamen
+  den Gastgeber als lokalen Spieler), doppelte Runden und Felder beim Gastgeber, offline Eingetragenes blieb nach Übernahme
+  abweichend, „Beenden“ nach Übernahme kam nicht an, Verwerfen blieb auf dem Server, Eintragende nach Neuladen unbekannt.
+  Neue Doku `docs/ARCHITEKTUR.md` (Gerät, Server, Abgleich, Live-Partie, Spieler zuordnen), wird bei jeder Änderung angepasst.
+- **Kniffel-Auszeichnungen (19.12., Jakob):** Extra-Kniffel zählen je Partie nur, wenn das Feld auch genutzt wurde
+  (`EXTRA_VERSION` 3 rechnet alles neu). Freundesprofil: Server-Kennzahlen nur, wenn sie nicht weniger Klassenpunkte ergeben als
+  die Partien im Gerät (Simons Serverstand kam von einer älteren App ohne Auszeichnungen).
 - **Rekorde aufklappbar (19.12., Jakob):** Auf der Spielseite zeigt ein Rekord beim Antippen die ersten fünf mit Datum (`gameRecordTop`); eine Zeile öffnet die Partie. Kachel „Eigene Spiele“ / „Own games“.
 - **Zusammenführen (19.12., Jakob):** Bearbeiten-Seite eines lokalen Spielers: „Mit anderem Spieler zusammenführen“.
   Zur Wahl stehen lokale Spieler, die nie mit ihm in einer Partie saßen (auch „Das bin ich“). Partien, Eingaben, Ergebnisse,
