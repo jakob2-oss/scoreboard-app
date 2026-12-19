@@ -1209,6 +1209,12 @@ const check = (name, ok, detail = '') => { console.log((ok ? '✓ ' : '✗ ') + 
   await p.click('#s-game [aria-label="Menü"]'); await p.click('.menu-list .warn'); await p.click('.confirm-row .yes'); await p.waitForTimeout(300);
   await p.evaluate(() => localStorage.setItem('pz:pages', '1'));
 
+  // Spiel aus der kurzen Liste, sonst erst „Alle Spiele“
+  const pickGame = async (scope, name) => {
+    const g = p.locator(`${scope} .tn-game`, { hasText: name });
+    if (!(await g.first().isVisible())) await p.click(`${scope} .tn-all`);
+    await g.first().click();
+  };
   // Neue Serie anlegen: Name, Spieler (fehlende werden angelegt), Art
   const newSeries = async (name, kind, names, snap) => {
     await p.click('#series-create'); await p.waitForTimeout(150);
@@ -1228,7 +1234,7 @@ const check = (name, ok, detail = '') => { console.log((ok ? '✓ ' : '✗ ') + 
   check('Anlegen: Schaubild zur Serienart, Start erst mit Name', await p.isVisible('#kind-diagram svg') && await p.isDisabled('#series-start'));
   await p.click('#s-new-series .tpl-back'); await p.waitForTimeout(150);
   await newSeries('Gruppenturnier', 'turnier', ['Ana', 'Ben', 'Cem', 'Dora', 'Eli', 'Finn', 'Gil', 'Hanna'], '52a-kind-diagram');
-  check('Turnier: Spieler aus dem Anlegen gewählt', (await p.locator('#tn-setup .pick-tile[aria-pressed=true]').count()) === 8);
+  check('Turnier: Spielweise gleich nach dem Anlegen, ohne zweite Spielerwahl', await p.isVisible('#tn-plan') && !(await p.isVisible('#tn-plan .pick-tile')));
   await p.click('#tn-groups'); await p.waitForTimeout(150);
   await p.click('#tn-gduels'); await p.waitForTimeout(100);
   check('Gruppen: jeder gegen jeden ohne Partienzahl', !(await p.isVisible('#tn-ggames')));
@@ -1286,7 +1292,7 @@ const check = (name, ok, detail = '') => { console.log((ok ? '✓ ' : '✗ ') + 
   // Gruppen jeder gegen jeden mit Arschloch als Spiel: das passt nicht zu zweit, also Spielauswahl; Duelle auch von Hand
   await newSeries('Duellgruppen', 'turnier', ['Ana', 'Ben', 'Cem', 'Dora', 'Eli', 'Finn']);
   await p.click('#tn-groups'); await p.waitForTimeout(100); await p.click('#tn-gduels'); await p.waitForTimeout(100);
-  await p.click('#tn-one-games .tn-game >> text=Arschloch'); await p.click('#tn-start'); await p.waitForTimeout(300);
+  await pickGame('#tn-one-games', 'Arschloch'); await p.click('#tn-start'); await p.waitForTimeout(300);
   await p.click('.tn-match.grp >> nth=0'); await p.waitForTimeout(150);
   await p.click('#tn-pairs .tn-pair >> nth=0'); await p.waitForTimeout(100);
   check('Duellgruppe: Arschloch passt nicht zu zweit, andere Spiele zur Wahl', !(await p.isVisible('#tn-play-default')) && (await p.locator('#tn-match .tn-game').count()) > 0);
@@ -1296,7 +1302,7 @@ const check = (name, ok, detail = '') => { console.log((ok ? '✓ ' : '✗ ') + 
   check('Duellgruppe: Duell eingetragen', (await p.locator('#tn-pairs .tn-pair.done').count()) === 1 && /partie 2 von 3/i.test(await text('#tn-match .eyebrow')), await text('#tn-match .eyebrow'));
   await p.click('#tn-pairs .tn-pair >> nth=1'); await p.click('#tn-pair-chips .chip >> text=Unentschieden'); await p.click('#tn-pair-set'); await p.waitForTimeout(200);
   check('Duellgruppe: Unentschieden eingetragen', (await text('#tn-pairs')).includes('Unentschieden'));
-  await p.click('#tn-pairs .tn-pair >> nth=2'); await p.click('#tn-match .tn-game >> text=Monopoly'); await p.waitForTimeout(300);
+  await p.click('#tn-pairs .tn-pair >> nth=2'); await pickGame('#tn-match', 'Monopoly'); await p.waitForTimeout(300);
   check('Duellgruppe: Partie aus der Gruppe startet', await p.isVisible('#s-game'));
   await p.click('.res-row >> nth=0'); await p.waitForTimeout(300); await p.click('#evaluate'); await p.waitForTimeout(200);
   await p.click('.bsheet .primary'); await p.waitForTimeout(400);
@@ -1333,7 +1339,7 @@ const check = (name, ok, detail = '') => { console.log((ok ? '✓ ' : '✗ ') + 
   const mono = async (winner, after) => { await p.locator('.res-row', { hasText: winner }).click(); await p.waitForTimeout(250); await p.click('#evaluate'); await p.waitForTimeout(250); await p.click(after); await p.waitForTimeout(400); };
   await p.click(bo); await p.waitForTimeout(150);
   check('Best of: ohne Partie alle Spiele zur Wahl', !(await p.isVisible('#tn-play-default')) && (await p.locator('#tn-match .tn-game').count()) > 0);
-  await p.click('#tn-match .tn-game >> text=Monopoly'); await p.waitForTimeout(300);
+  await pickGame('#tn-match', 'Monopoly'); await p.waitForTimeout(300);
   await mono('Ana', '.bsheet .pad-actions .primary');
   await p.click(bo); await p.waitForTimeout(150);
   check('Best of: zuletzt gespieltes Spiel als Knopf', /^monopoly spielen$/i.test(await text('#tn-play-default')) && !(await p.isVisible('#tn-match .tn-game')));

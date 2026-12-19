@@ -820,3 +820,5 @@ Im Einstellungsblatt nur Hell und Dunkel. Ohne eigene Wahl folgt die App weiter 
   Name, Farbe und Foto kommen aus seinem Profil. Übertragen an einen Freund geht nur online.
 - Neue Serie fragt einmal alles ab (18.12., Jakob): Name, Bild, Spieler, Art auf einer Seite statt einer leeren Hülle.
   Die Spieler werden als `members` der Serie gespeichert und über die Personenliste mit geteilt.
+- Turnier (19.12., Jakob: „intuitive einfache Erstellung, flexible Bedienung, schöner Abschluss“): Spieler werden nur einmal gewählt,
+  die Spielweise folgt direkt beim Anlegen. Abschluss mit Podest statt Siegerkarte; der Baum bleibt darunter zum Nachsehen und Korrigieren.

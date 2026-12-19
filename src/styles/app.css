@@ -1468,3 +1468,25 @@ body.has-friends .av.big[data-l]::before, body.has-friends .av.huge[data-l]::bef
 .ns-players .pick-card { margin-bottom: 12px; }
 .ns-body .ser-banners { grid-template-columns: repeat(6, 1fr); gap: 6px; }
 .ns-kinds button { font-size: 15px; line-height: 1.15; }
+/* Turnier: Spielweise beim Anlegen, Sieger als Kacheln, Podest am Ende */
+.tn-plan { display: flex; flex-direction: column; gap: 14px; margin-bottom: 18px; }
+.tn-plan > .eyebrow { margin-bottom: -4px; }
+.ns-plan { padding-top: 6px; padding-bottom: 24px; }
+.tn-all .tn-any { font-size: 13px; }
+.tn-win { margin-bottom: 4px; }
+.tn-win .pick-seat svg { width: 13px; height: 13px; fill: currentColor; stroke: none; }
+.tn-podium { display: flex; align-items: flex-end; justify-content: center; gap: 8px; margin: 6px 0 14px; }
+.tn-step.prow { flex: 1 1 0; max-width: 120px; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 0; background: none; box-shadow: none; min-height: 0; border-radius: 0; }
+.tn-step.s1 { order: 2; } .tn-step.s2 { order: 1; } .tn-step.s3 { order: 3; }
+.tn-step-av { position: relative; display: grid; place-items: center; }
+.tn-step-av svg { position: absolute; top: -20px; width: 28px; height: 28px; color: #e9b949; fill: currentColor; }
+.tn-step .nm { font-weight: 600; font-size: 15px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tn-block { width: 100%; display: grid; place-items: start center; padding-top: 10px; border-radius: 18px 18px 6px 6px; background: var(--surface); box-shadow: var(--soft); }
+.tn-block .place { font-size: 26px; font-weight: 600; color: var(--muted); }
+.tn-step.s1 .tn-block { height: 96px; background: color-mix(in srgb, var(--sun) 40%, var(--surface)); }
+.tn-step.s1 .tn-block .place { color: var(--fg); }
+.tn-step.s2 .tn-block { height: 70px; }
+.tn-step.s3 .tn-block { height: 50px; }
+.tn-step.prow, .tn-step.prow + .tn-step.prow { border-top: 0; }
+.tn-step .place { width: auto; }
+.tn-step .nm { flex: none; font-family: inherit; }

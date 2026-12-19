@@ -7,6 +7,8 @@ import { PhotoCrop } from './PhotoCrop';
 import { Diagram } from './Diagrams';
 import { IconBack } from './icons';
 import { PickCards } from './PlayerSelect';
+import { TournamentPlan } from './Tournament';
+import type { BracketOpts } from '../game/bracket';
 
 type Kind = 'serie' | 'plan' | 'turnier';
 
@@ -20,6 +22,7 @@ export function NewSeries({ onClose }: { onClose: () => void }) {
   const [photo, setPhoto] = useState<{ photo: string; src: string; crop: Crop } | null>(null);
   const [crop, setCrop] = useState<{ src: string; crop: Crop } | null>(null);
   const [newName, setNewName] = useState('');
+  const [step, setStep] = useState(1);
   const file = useRef<HTMLInputElement>(null);
   const tap = (id: string) => setSel(s => (s.includes(id) ? s.filter(x => x !== id) : [...s, id]));
   const pickPhoto = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -34,17 +37,33 @@ export function NewSeries({ onClose }: { onClose: () => void }) {
     if (id) setSel(s => (s.includes(id) ? s : [...s, id]));
     setNewName('');
   };
+  const create = () => act().startEvent(name, kind === 'turnier' ? 'turnier' : 'serie', kind === 'plan', {
+    members: sel, banner: photo ? null : banner,
+    ...(photo ? { bannerPhoto: photo.photo, bannerSrc: photo.src, bannerCrop: photo.crop } : {})
+  });
   const go = () => {
-    const ev = act().startEvent(name, kind === 'turnier' ? 'turnier' : 'serie', kind === 'plan', {
-      members: sel, banner: photo ? null : banner,
-      ...(photo ? { bannerPhoto: photo.photo, bannerSrc: photo.src, bannerCrop: photo.crop } : {})
-    });
+    if (kind === 'turnier') { setStep(2); return; }
+    const ev = create();
     if (ev) { onClose(); act().openSeries(ev.id); }
   };
+  // Turnier: Spielweise und Auslosung, dann steht der Baum
+  const startTn = (order: string[], o: BracketOpts) => {
+    const ev = create(); if (!ev) return;
+    act().bracketCreate(ev.id, order, o); onClose(); act().openSeries(ev.id);
+  };
+  if (step === 2) return (
+    <section className="screen" id="s-new-series">
+      <div className="top gutter">
+        <button className="icon-btn" onClick={() => setStep(1)} aria-label={tr('Zurück', 'Back')}><IconBack /></button>
+        <div className="grow"><h2>{name.trim()}</h2></div>
+      </div>
+      <div className="scroll"><div className="gutter ns-body ns-plan"><TournamentPlan sel={sel} onStart={startTn} /></div></div>
+    </section>
+  );
   const need = kind === 'serie' ? 1 : 2;
   const label = !name.trim() ? tr('Name fehlt', 'Name missing')
     : sel.length < need ? tr(`Mindestens ${need} Spieler`, `At least ${need} players`)
-      : kind === 'turnier' ? tr('Turnier anlegen', 'Create tournament') : tr('Serie starten', 'Start series');
+      : kind === 'turnier' ? tr('Weiter', 'Next') : tr('Serie starten', 'Start series');
   const KINDS: { k: Kind; t: string }[] = [
     { k: 'serie', t: tr('Serie', 'Series') }, { k: 'plan', t: tr('Jeder gegen jeden', 'Round robin') }, { k: 'turnier', t: tr('Turnier', 'Tournament') }
   ];
