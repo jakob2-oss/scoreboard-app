@@ -137,11 +137,11 @@ export function Series() {
       rows: final.map(x => ({ name: playerOf(players, x.id).name, color: playerOf(players, x.id).color, place: x.place, value: x.value })),
       awards: awards.map(x => ({ label: x.label, value: String(x.n), who: names(x.who) }))
     });
-    try { await shareFile(await frontPng(svg), `${ev.name.replace(/[^\p{L}\p{N}]+/gu, '-').toLowerCase() || 'serie'}.png`, ev.name); }
+    try { await shareFile(await frontPng(svg), `${ev.name.normalize('NFD').replace(/ß/g, 'ss').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'serie'}.png`, ev.name); }
     catch { /* abgebrochen */ }
   };
   return (
-    <section className="screen" id="s-series">
+    <section className={'screen awards-list ' + (people.length <= 8 ? 'people-table' : 'people-cards')} id="s-series">
       <div className="scroll">
         {/* Titelbild über die volle Breite wie auf der Spielseite; abgeschlossen: das Siegerbild */}
         <div className="ser-top">
@@ -159,7 +159,7 @@ export function Series() {
             <h1>{ev.name}</h1>
             <small>{tnStatus ?? (lg && !done ? leagueStatus(ev) : games.length ? `${plural(games.length, 'Partie', 'Partien', 'game', 'games')}, ${spanOf(games.map(g => g.finishedAt))}` : tr('Noch keine Partien', 'No games yet'))}</small>
             {people.length > 0 && !(kind === 'turnier' && ev.bracket) && <div className="ser-people" id="series-people">
-              {people.map(p => <button key={p.id} className="ser-person" onClick={() => a.openProfile(p.id)}><Avatar p={p} /><span>{p.name}</span></button>)}
+              {people.map((p, i) => <button key={p.id} className="ser-person" style={{ '--i': i, '--n': people.length } as React.CSSProperties} onClick={() => a.openProfile(p.id)}><Avatar p={p} /><span>{p.name}</span></button>)}
             </div>}
           </div>
           {done && kind !== 'turnier' && champ.length > 0 && <div className="ser-champ-card">

@@ -831,3 +831,7 @@ Im Einstellungsblatt nur Hell und Dunkel. Ohne eigene Wahl folgt die App weiter 
   Der Vergleich steht als Rivale „ich“ zugeklappt da, wie bei jedem Spieler.
 - Nachtrag (19.12., Jakob): Rang und Auszeichnungen oben im Freundesprofil zählen alle Partien des Freundes (vom Server, offline der letzte Stand);
   ohne Serverstand wie bei jedem Spieler aus den Partien hier.
+- Gelöschte Partien kommen in einen Papierkorb im Verlauf und lassen sich zurückholen (19.12., Jakob). Sie bleiben dafür als gelöscht markiert in der Datenbank.
+- Auf der Startseite ist immer nur eine Kachel offen (19.12., Jakob).
+- Offline angemeldet bleiben (19.12.): Eine gespeicherte Sitzung gilt, bis der Server sie wirklich ablehnt; ein fehlgeschlagenes Erneuern ohne Netz meldet nicht ab.
+- Lieblingsspiele statt beste Spiele (19.12., Jakob): sortiert nach Zahl der Partien, Leistung klein darunter.

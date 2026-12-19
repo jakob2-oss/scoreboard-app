@@ -1543,3 +1543,52 @@ body.has-friends .av.big[data-l]::before, body.has-friends .av.huge[data-l]::bef
 #s-events.plain .ser-cbody .ser-stack .av { box-shadow: none; }
 .ser-share-img { width: 100%; display: flex; align-items: center; justify-content: center; gap: 8px; margin: 4px 0 18px; }
 .ser-share-img svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+/* Aufgeklappte Listen der Startseite: aus der Karte heraus, im Papier der Karte, mit Zunge zur Karte */
+.lists-a .tile-grid:not(.side) .tile-panel { position: relative; margin-top: 4px; background: var(--card); color: var(--card-ink); border-radius: 18px; overflow: visible;
+  box-shadow: 0 1px 2px rgba(46, 43, 79, .08), 0 12px 24px -14px rgba(46, 43, 79, .35); }
+.lists-a .tile-grid:not(.side) .tile-panel::before { content: ''; position: absolute; top: -7px; left: calc(25% - 8px); width: 16px; height: 16px; background: var(--card); transform: rotate(45deg); border-radius: 3px; }
+.lists-a .tile-grid:not(.side) .tile-panel[data-side="r"]::before { left: calc(75% - 8px); }
+.lists-a .tile-grid:not(.side) .tile-panel .row { background: transparent; position: relative; }
+.lists-a .tile-grid:not(.side) .tile-panel .row + .row { border-top: 0; }
+.lists-a .tile-grid:not(.side) .tile-panel .row + .row::before { content: ''; position: absolute; top: 0; left: 70px; right: 16px; border-top: 1.5px dashed var(--card-2); }
+/* Standard (B): Spiele als kleine Karten zu dritt, leicht gegeneinander gedreht wie ausgelegt */
+.lists-b .tile-grid:not(.side) .tile-panel { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; background: none; box-shadow: none; overflow: visible; margin-top: 4px; }
+.lists-b .tile-grid:not(.side) .tile-panel .row { flex-direction: column; justify-content: center; text-align: center; gap: 6px; min-height: 104px; padding: 12px 6px; border-radius: 14px; background: var(--card);
+  box-shadow: 0 1px 2px rgba(46, 43, 79, .08), 0 8px 18px -12px rgba(46, 43, 79, .35); }
+.lists-b .tile-grid:not(.side) .tile-panel .row:nth-child(odd) { transform: rotate(-1deg); }
+.lists-b .tile-grid:not(.side) .tile-panel .row:nth-child(even) { transform: rotate(1deg); }
+.lists-b .tile-grid:not(.side) .tile-panel .row + .row { border-top: 0; }
+.lists-b .tile-grid:not(.side) .tile-panel .row .t { align-items: center; }
+.lists-b .tile-grid:not(.side) .tile-panel .row .t b { font-size: 14px; }
+.lists-b .tile-grid:not(.side) .tile-panel .row .t small { display: none; }
+/* Serie: wer dabei ist. Standard: kleine Spielkarten, leicht gedreht wie auf dem Tisch ausgelegt */
+#s-series.people-cards .ser-people { gap: 12px 10px; margin-top: 16px; }
+#s-series.people-cards .ser-person { flex-direction: column; gap: 6px; width: 74px; padding: 12px 4px 9px; border-radius: 12px; background: var(--card); color: var(--card-ink);
+  box-shadow: 0 1px 2px rgba(46, 43, 79, .08), 0 8px 16px -10px rgba(46, 43, 79, .35); transform: rotate(-2deg); font-size: 13px; }
+#s-series.people-cards .ser-person:nth-child(even) { transform: rotate(2deg); }
+#s-series.people-cards .ser-person:nth-child(3n) { transform: rotate(-1deg) translateY(2px); }
+#s-series.people-cards .ser-person .av { width: 40px; height: 40px; font-size: 16px; }
+#s-series.people-cards .ser-person span:last-child { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* Variante: alle um einen runden Tisch */
+#s-series.people-table .ser-people { position: relative; display: block; height: 236px; max-width: 340px; margin: 18px auto 6px; }
+#s-series.people-table .ser-people::before { content: ''; position: absolute; left: 50%; top: 50%; width: 58%; height: 44%; transform: translate(-50%, -50%); border-radius: 50%;
+  background: #5b9a7e; box-shadow: inset 0 0 0 8px #4a8469; }
+#s-series.people-table .ser-person { --a: calc(var(--i) / var(--n) * 360deg - 90deg); position: absolute; left: calc(50% + cos(var(--a)) * 132px); top: calc(50% + sin(var(--a)) * 90px);
+  transform: translate(-50%, -50%); flex-direction: column; gap: 3px; padding: 0; background: none; box-shadow: none; font-size: 12px; }
+#s-series.people-table .ser-person .av { width: 40px; height: 40px; font-size: 16px; box-shadow: 0 0 0 3px var(--bg); }
+/* Auszeichnungen in der Serie. Standard: eine Karte mit Zeilen wie die Tabelle */
+#s-series.awards-list .ser-awards { display: block; background: var(--surface); border-radius: var(--r); box-shadow: var(--soft); overflow: hidden; }
+#s-series.awards-list .award { grid-template-columns: 44px minmax(0, 1fr) auto; grid-template-rows: auto auto; justify-items: start; align-items: center; text-align: left;
+  gap: 0 12px; padding: 10px 16px 10px 12px; min-height: 0; border-radius: 0; box-shadow: none; background: none; }
+#s-series.awards-list .award + .award { border-top: 1px solid var(--sep); }
+#s-series.awards-list .award-ill { grid-row: 1 / 3; width: 44px; height: 44px; }
+#s-series.awards-list .award-ill svg { width: 32px; height: 32px; }
+#s-series.awards-list .award small { grid-column: 2; margin: 0; }
+#s-series.awards-list .award-who { grid-column: 2; grid-row: 2; }
+#s-series.awards-list .award b { grid-column: 3; grid-row: 1 / 3; justify-self: end; font-size: 24px; justify-content: flex-end; }
+/* Variante: Leiste zum Wischen */
+#s-series.awards-strip .ser-awards { display: flex; overflow-x: auto; scrollbar-width: none; gap: 10px; margin: 0 -16px; padding: 2px 16px 10px; overscroll-behavior-x: contain; }
+#s-series.awards-strip .award { flex: none; width: 136px; min-height: 0; padding: 12px 8px; grid-template-rows: 44px auto auto auto; }
+#s-series.awards-strip .award-ill { width: 44px; height: 44px; }
+#s-series.awards-strip .award-ill svg { width: 32px; height: 32px; }
+#s-series.awards-strip .award b { font-size: 24px; }

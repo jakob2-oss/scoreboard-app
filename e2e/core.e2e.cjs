@@ -898,7 +898,7 @@ const check = (name, ok, detail = '') => { console.log((ok ? '✓ ' : '✗ ') + 
   {
     const [dl] = await Promise.all([p.waitForEvent('download', { timeout: 8000 }).catch(() => null), p.click('#series-share-img')]);
     const f = dl && await dl.path(), size = f ? require('fs').statSync(f).size : 0;
-    check('Abschlussbild als PNG', !!dl && dl.suggestedFilename().endsWith('.png') && size > 20000, String(size));
+    check('Abschlussbild als PNG', !!dl && /\.png$/.test(dl.suggestedFilename()) && size > 20000, (dl ? dl.suggestedFilename() : '-') + ' ' + size);
   }
   await shot('42c-series-done'); await p.evaluate(() => document.querySelector('.ser-awards').scrollIntoView({ block: 'center' })); await shot('42d-series-awards');
   check('Serie: Punkteverlauf mit allen Teilnehmern', (await p.locator('#series-race path.ln').count()) === (await p.locator('#series-people .ser-person').count()));
