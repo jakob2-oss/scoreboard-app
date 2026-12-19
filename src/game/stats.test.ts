@@ -259,6 +259,9 @@ describe('Rekorde und Titel', () => {
       { key: 'long', label: 'Längste Partie', n: 15, unit: 'Runden', who: ['b'], gameId: '2' }
     ]);
   });
+  it('feste Rundenzahl (Wizard): keine längste Partie', () => {
+    expect(gameRecords(list, { win: 'high', points: true, fixedRounds: true }).map(r => r.key)).toEqual(['best', 'margin']);
+  });
   it('neuer Rekord nur, wenn er die alten schlägt', () => {
     const cur = g('4', '2026-11-04T20:00', 13, [['a', 1, 320], ['b', 2, 300]]);
     expect(newRecords(list, cur, { win: 'high', points: true }).map(r => r.key)).toEqual(['best']);

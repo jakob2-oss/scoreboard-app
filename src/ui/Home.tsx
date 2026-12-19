@@ -37,9 +37,11 @@ export function Home() {
   const [open, setOpen] = useState<string[] | 'all'>(() => { try { return JSON.parse(localStorage.getItem('pz:tiles') || '[]'); } catch { return []; } });
   const allIds = [...FAMILIES.map(f => f.id), 'own', 'series', 'tallies'];
   const isOpen = (id: string) => open === 'all' || open.includes(id);
+  // Immer nur eine Kachel offen; „all“ (alle offen) bleibt für die Klicktests mehrfach aufklappbar
+  const [multi] = useState(() => open === 'all');
   const toggle = (id: string) => {
     const cur = open === 'all' ? allIds : open;
-    const next = cur.includes(id) ? cur.filter(x => x !== id) : [...cur, id];
+    const next = cur.includes(id) ? cur.filter(x => x !== id) : multi ? [...cur, id] : [id];
     setOpen(next); try { localStorage.setItem('pz:tiles', JSON.stringify(next)); } catch { /* privater Modus */ }
   };
   // Favoriten bleiben ein eigener Block oben

@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react';
-import { tr } from '../i18n';
+import { LOCALE, tr } from '../i18n';
+import { useSyncState } from './syncState';
+import { dateShort } from '../ui/lookup';
 import { communityEnabled } from './config';
 import { communitySnap, isDemo, setSnap, useCommunity } from './useCommunity';
 import { isNativeIos } from './nativeApple';
@@ -13,7 +15,17 @@ const GOOGLE_ON = false;
 
 const NO_NET = () => tr('Gerade keine Verbindung', 'No connection right now');
 
-type State = { userId: string | null; share: boolean } | null;
+type State = { userId: string | null; share: boolean; email?: string | null } | null;
+
+/** Zeitpunkt des letzten Abgleichs: heute, gestern oder Datum, jeweils mit Uhrzeit */
+export function syncWhen(iso: string, now = new Date()): string {
+  const d = new Date(iso), time = d.toLocaleTimeString(LOCALE, { hour: '2-digit', minute: '2-digit' });
+  const day = (x: Date) => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
+  const diff = Math.round((day(now) - day(d)) / 864e5);
+  if (diff === 0) return tr(`heute um ${time}`, `today at ${time}`);
+  if (diff === 1) return tr(`gestern um ${time}`, `yesterday at ${time}`);
+  return tr(`${dateShort(iso)} um ${time}`, `${dateShort(iso)} at ${time}`);
+}
 
 /** Konto in den Einstellungen. Ohne Schalter: nichts. */
 export function AccountSection() {
@@ -25,20 +37,21 @@ export function AccountSection() {
   const [who, setWho] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
   const hasSelf = useApp().players.some(p => p.self);
+  const synced = useSyncState().lastAt, lastAt = isDemo() ? new Date().toISOString() : synced;
   // Vor jedem frühen return: React verlangt immer dieselben Hooks
   const [backup, setBackup] = useState(backupOn);
   useEffect(() => {
     if (!on) return;
-    if (isDemo()) { setSt({ userId: 'demo-ich', share: true }); return; }
+    if (isDemo()) { setSt({ userId: 'demo-ich', share: true, email: 'alex@example.com' }); return; }
     let alive = true;
     (async () => {
       const c = await (await import('./client')).getClient();
-      const uid = (await c.auth.getSession()).data.session?.user.id ?? null;
+      const user = (await c.auth.getSession()).data.session?.user, uid = user?.id ?? null;
       if (!alive) return;
-      setSt(x => ({ userId: uid, share: x?.share ?? true }));
+      setSt(x => ({ userId: uid, share: x?.share ?? true, email: user?.email ?? null }));
       if (!uid) return;
       const row = (await c.from('profiles').select('share_stats').eq('id', uid).maybeSingle()).data as { share_stats: boolean } | null;
-      if (row && alive) { setSt({ userId: uid, share: row.share_stats }); setSnap({ ...communitySnap(), share: row.share_stats }); }
+      if (row && alive) { setSt(x => ({ userId: uid, share: row.share_stats, email: x?.email })); setSnap({ ...communitySnap(), share: row.share_stats }); }
     })().catch(() => { /* offline: Stand bleibt */ });
     return () => { alive = false; };
   }, [on]);
@@ -116,6 +129,10 @@ export function AccountSection() {
             {msg && <p className="invite-msg" role="status">{msg}</p>}
           </div>
         : <>
+            <div className="list" id="account-info">
+              <div className="row"><span className="t"><b>{st.email || tr('Mit Apple angemeldet', 'Signed in with Apple')}</b>
+                <small id="account-synced">{lastAt ? tr(`Abgeglichen ${syncWhen(lastAt)}`, `Synced ${syncWhen(lastAt)}`) : tr('Noch nicht abgeglichen', 'Not synced yet')}</small></span></div>
+            </div>
             {!hasSelf && <div className="menu-list">
               <button className="row" id="account-whoami" onClick={() => setWho(true)}><span className="t"><b>{tr('Wer bist du?', 'Who are you?')}</b></span></button>
             </div>}

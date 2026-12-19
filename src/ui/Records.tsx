@@ -6,8 +6,8 @@ import { AWARD_ART } from './awardArt';
 import { nameList, playerOf } from './lookup';
 
 /** Wie Rekorde für ein Spiel gezählt werden: Punkte nur, wenn es Punkte gibt (nicht Leben, Deckel oder Platz) */
-export const recordOpts = (t: Pick<Template, 'win' | 'scoring' | 'params'>) => ({
-  win: t.win, points: t.scoring !== 'lives' && t.scoring !== 'tokens' && t.params?.unit !== 'Platz', zeroWins: !!t.params?.zeroWins
+export const recordOpts = (t: Pick<Template, 'win' | 'scoring' | 'params' | 'end'>) => ({
+  win: t.win, points: t.scoring !== 'lives' && t.scoring !== 'tokens' && t.params?.unit !== 'Platz', zeroWins: !!t.params?.zeroWins, fixedRounds: t.end?.type === 'rounds'
 });
 
 /** Karten mit Abbildung, Titel, Zahl und Name (wie die Auszeichnungen der Serien) */

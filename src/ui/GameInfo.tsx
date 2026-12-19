@@ -1,5 +1,4 @@
 import { tr } from '../i18n';
-import { Fragment } from 'react';
 import { act, useApp } from '../store';
 import { gameDef } from '../game/games';
 import { GamePage } from './GamePage';
@@ -35,12 +34,7 @@ export function GameInfo() {
           ? <ul className="rule-points">{def.points.map(([k, t]) => <li key={k}><b>{k}</b><span>{t}</span></li>)}</ul>
           : <p dangerouslySetInnerHTML={{ __html: def.text }} />}
         {def.example && <div className="rule-ex">
-          {def.example.map(([v, l], i) => (
-            <Fragment key={l}>
-              {i > 0 && <span className="ex-op" aria-hidden="true" />}
-              <div className="ex-t"><b>{v}</b><small>{l}</small></div>
-            </Fragment>
-          ))}
+          {def.example.map(([v, l]) => <div key={l} className="ex-t"><b>{v}</b><small>{l}</small></div>)}
         </div>}
       </div>
       <PlayOptions t={template} onEnd={e => a.setTemplateEnd(e)} onParam={(k, v) => a.setTemplateParam(k, v)}

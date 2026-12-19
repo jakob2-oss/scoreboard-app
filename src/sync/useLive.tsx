@@ -35,7 +35,7 @@ let backupNow: (() => Promise<void>) | null = null;
 /** Punkt nach dem Senden: offen, solange noch etwas in der Warteschlange liegt */
 async function settle(outbox: Outbox, failed = false) {
   const left = (await outbox.count().catch(() => 0)) > 0;
-  setSync({ pending: left || failed, offline: failed && !navigator.onLine });
+  setSync({ pending: left || failed, offline: failed && !navigator.onLine, ...(failed ? {} : { lastAt: new Date().toISOString() }) });
 }
 
 /** Immer eingehängt (App.tsx), zeigt nichts. */

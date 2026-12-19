@@ -67,7 +67,6 @@ body { margin: 0; }
 .ex-t:last-child small { color: rgba(46, 43, 79, .75); }
 
 /* Rechenbeispiel: schlichter Punkt statt Pfeil zwischen den Kacheln */
-.ex-op { width: 5px; height: 5px; border-radius: 50%; background: var(--faint); flex: none; }
 
 /* Ruhige Hervorhebung statt Farbring */
 .pp-entry, .pp-entry.wz { box-shadow: var(--soft) !important; border: 0 !important; }
@@ -1490,3 +1489,9 @@ body.has-friends .av.big[data-l]::before, body.has-friends .av.huge[data-l]::bef
 .tn-step.prow, .tn-step.prow + .tn-step.prow { border-top: 0; }
 .tn-step .place { width: auto; }
 .tn-step .nm { flex: none; font-family: inherit; }
+.ser-resume-row { margin-top: 8px; }
+.row .t small.pf-perf { display: flex; align-items: center; gap: 8px; }
+.pf-perf .mini-bar { display: block; width: 40px; height: 6px; }
+.pf-played { display: flex; flex-direction: column; align-items: flex-end; flex: none; }
+.pf-played b { font-family: var(--f-num); font-weight: 500; font-size: 20px; font-variant-numeric: tabular-nums; line-height: 1.1; }
+.pf-played small { color: var(--muted); font-size: 12px; }

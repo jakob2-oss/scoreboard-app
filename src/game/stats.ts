@@ -317,7 +317,8 @@ export interface GameRecord {
  * größter Vorsprung, längste Partie. Ohne Punkte (Tisch-Spiele) längste und kürzeste Partie.
  * Bei Gleichstand gilt der ältere Rekord.
  */
-export interface RecordOpts { win: 'high' | 'low'; points: boolean; zeroWins?: boolean }
+/** fixedRounds: Rundenzahl steht vorher fest (Wizard), die längste Partie sagt dann nichts */
+export interface RecordOpts { win: 'high' | 'low'; points: boolean; zeroWins?: boolean; fixedRounds?: boolean }
 /** Schnitt und Siegquote zählen erst ab so vielen Runden in einer Partie */
 export const RATE_MIN_ROUNDS = 7;
 
@@ -356,7 +357,7 @@ export function gameRecords(list: HistGame[], opts: RecordOpts): GameRecord[] {
     if (gap && gap.n > 0) out.push({ key: 'margin', label: tr('Größter Vorsprung', 'Biggest margin'), n: gap.n, unit: tr('Punkte', 'points'), who: winners(gap.g), gameId: gap.g.id });
   }
   const rn = (g: HistGame) => { const v = Number(g.results[0]?.extra?.rn || 0); return v > 0 ? v : null; };
-  const long = pick(rn, (a, b) => a > b);
+  const long = opts.fixedRounds ? null : pick(rn, (a, b) => a > b);
   if (long) out.push({ key: 'long', label: tr('Längste Partie', 'Longest game'), n: long.n, unit: long.n === 1 ? tr('Runde', 'round') : tr('Runden', 'rounds'), who: winners(long.g), gameId: long.g.id });
   if (opts.zeroWins) {
     const rate = pickResult((r, rn) => (r.extra?.wins === undefined ? null : Math.round((Number(r.extra.wins) / rn) * 100)), (a, b) => a > b);

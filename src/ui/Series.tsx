@@ -73,10 +73,6 @@ export function Series() {
   // Liga: Spieltage, Bewegung seit dem letzten Spieltag, Spieler des Spieltags, Rote Laterne für den Letzten (ab drei)
   const kind = ev.kind ?? 'serie';
   const days = matchdays(games);
-  // Rote Laterne für den Letzten einer beendeten Serie (ab drei, nur wenn er allein hinten steht)
-  const lastPl = Math.max(...places, 0), lows = rows.filter((_, i) => places[i] === lastPl);
-  const lantern = !done || kind === 'turnier' ? null : lg ? lg.lantern : rows.length >= 3 && lows.length === 1 && lastPl > 1 ? lows[0].playerId : null;
-  if (lantern) awards.push({ key: 'laterne', label: tr('Rote Laterne', 'Lanterne rouge'), n: lg ? lg.rows.length : lastPl, unit: tr('Platz', 'place'), who: [lantern] });
   // Teilnehmer: alle, die in einer Partie der Serie mitgespielt haben (Reihenfolge wie die Tabelle), dann die beim Anlegen gewählten
   const people = [...rows.map(r => r.playerId), ...(ev.members ?? []).filter(id => !rows.some(r => r.playerId === id) && players.some(p => p.id === id))]
     .map(id => ({ ...playerOf(players, id), id }));
@@ -152,15 +148,14 @@ export function Series() {
             <div className="ser-champ">{names(champ)} {champ.length > 1 ? tr('gewinnen die Serie', 'win the series') : tr('gewinnt die Serie', 'wins the series')}</div>
           </div>}
           {planSetup && <PlanSetup ev={ev} start={(ev.members ?? []).filter(id => players.some(p => p.id === id))} />}
-          {!planSetup && !ev.active && !tnChamp && <>
-              <button className="secondary ser-end" id="series-resume" onClick={() => a.resumeEvent(ev.id)}>{ev.endedAt ? tr('Fortsetzen', 'Continue') : tr('Starten', 'Start')}</button></>}
+          {!planSetup && !ev.active && !ev.endedAt && <button className="secondary ser-end" id="series-resume" onClick={() => a.resumeEvent(ev.id)}>{tr('Starten', 'Start')}</button>}
           <FrontStrip eventId={ev.id} />
           {kind !== 'turnier' && awardsView}
           {kind === 'turnier' && <TournamentStandings ev={ev} />}
           {kind === 'turnier' && tnChamp && awardsView}
           {kind === 'turnier' && (ev.bracket ? <TournamentView ev={ev} /> : <TournamentSetup ev={ev} />)}
           {kind === 'turnier' && raceView}
-          {kind === 'turnier' && ev.bracket && champion(ev.bracket) && games.length > 0 && <div className="group"><div className="eyebrow">{tr('Spiele', 'Games')}</div>
+          {kind === 'turnier' && ev.bracket && champion(ev.bracket) && games.length > 0 && <div className="group"><div className="eyebrow">{tr('Spiele', 'By game')}</div>
             <div className="list">
               {seriesGames(games).map(x => {
                 const ic = iconFor(x.key, x.name);
@@ -192,7 +187,7 @@ export function Series() {
             </div>
             </div>
             {raceView}
-            <div className="group"><div className="eyebrow">{tr('Spiele', 'Games')}</div>
+            <div className="group"><div className="eyebrow">{tr('Spiele', 'By game')}</div>
               <div className="list">
                 {seriesGames(games).map(x => {
                   const ic = iconFor(x.key, x.name);
@@ -210,6 +205,10 @@ export function Series() {
           {/* Spielplan jeder gegen jeden: Duelle zusätzlich zur offenen Serie */}
           {lg && <LeagueView ev={ev} />}
           {kind !== 'turnier' && rows.length > 0 && <Fold id="series-games" label={tr('Partien', 'Games')} count={games.length}>{dayList}</Fold>}
+          {/* Beendet: weiterspielen als stille Möglichkeit ganz unten */}
+          {!planSetup && !ev.active && !!ev.endedAt && !tnChamp && <div className="menu-list ser-resume-row">
+            <button className="row" id="series-resume" onClick={() => a.resumeEvent(ev.id)}><span className="t"><b>{kind === 'turnier' ? tr('Turnier fortsetzen', 'Continue tournament') : tr('Serie fortsetzen', 'Continue series')}</b></span></button>
+          </div>}
         </div>
       </div>
       {crop && <PhotoCrop src={crop.src} crop={crop.crop} format="banner" onClose={() => setCrop(null)}
