@@ -137,6 +137,9 @@ export interface Game extends Base {
   matchId?: string | null;
   place?: string | null;
   groupId?: string | null;
+  /** Gemeinsame Partie: Platz-ID auf dem Server je Spieler, wenn sie nicht aus dessen ID folgt
+   *  (empfangen oder nach dem Zusammenführen doppelter Spieler) */
+  seatIds?: Record<string, string> | null;
 }
 
 /** Kategorie eines Zettels (z. B. Kniffel): oben zählt für den Bonus */
@@ -201,6 +204,8 @@ export interface GameEvent extends Base {
   cuts?: ISODate[];
   /** Liga: feste Teilnehmer, Saisonlänge, Streichergebnisse oder Spielplan jeder gegen jeden; fehlt bei älteren Ligen */
   league?: import('../game/league').League | null;
+  /** Beim Anlegen gewählte Spieler; erscheinen in der Serie schon vor der ersten Partie */
+  members?: string[] | null;
 }
 
 /** Ein Strich auf einer Strichliste: für Seite 0 (a) oder 1 (b), optional mit Notiz beim Anlegen und beim Streichen */

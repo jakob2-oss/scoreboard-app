@@ -1,0 +1,43 @@
+import { describe, expect, it } from 'vitest';
+import { friendStats } from './stats';
+import type { HistGame } from '../game/stats';
+
+const g = (id: string, key: string, day: string, places: Record<string, number>): HistGame => ({
+  id, key, name: key, finishedAt: `2026-12-${day}T20:00:00.000Z`,
+  results: Object.entries(places).map(([playerId, place]) => ({ playerId, place, total: 0 })) as HistGame['results']
+});
+
+describe('Kennzahlen fürs Freundesprofil', () => {
+  const list = [
+    g('1', 'kniffel', '01', { me: 1, a: 2 }),
+    g('2', 'kniffel', '05', { me: 2, a: 1 }),
+    g('3', 'wizard', '10', { me: 1, a: 2, b: 3 }),
+    g('4', 'romme', '12', { me: 3, a: 1, b: 2 }),
+    g('5', 'uno', '15', { me: 1, b: 2 }),
+    g('6', 'skat', '01', { a: 1, b: 2 }) // ohne mich
+  ];
+  const now = Date.parse('2026-12-18T12:00:00Z');
+
+  it('rechnet Leistung, Platz, Anteile und Form ohne Anzahl', () => {
+    const all = friendStats(list, 'me', now).find(r => r.period === 'all')!;
+    expect(all.avg_place).toBe(1.6);
+    expect(all.game_shares[0]).toMatchObject({ game: 'kniffel', share: 0.4 });
+    expect(all.game_shares[all.game_shares.length - 1]).toMatchObject({ game: 'andere', share: 0.2 });
+    expect(all.game_shares.reduce((s, x) => s + x.share, 0)).toBeCloseTo(1);
+    expect(all.form).toEqual([2, 0, 2, 0, 2]);
+    expect(JSON.stringify(all)).not.toMatch(/"(a|b)"/); // keine Mitspieler
+  });
+
+  it('rechnet die Leistung je Spiel, nur für Spiele mit mir', () => {
+    const all = friendStats(list, 'me', now).find(r => r.period === 'all')!;
+    expect(Object.keys(all.game_perf).sort()).toEqual(['kniffel', 'romme', 'uno', 'wizard']);
+    expect(all.game_perf.uno).toBe(2);
+    expect(all.game_perf.romme).toBe(0);
+  });
+
+  it('ohne Partien bleibt alles leer', () => {
+    const r = friendStats([], 'me', now);
+    expect(r.map(x => x.period)).toEqual(['all', '30d', 'year']);
+    expect(r[0]).toMatchObject({ performance: null, avg_place: null, game_shares: [], form: [], game_perf: {} });
+  });
+});

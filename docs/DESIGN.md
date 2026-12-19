@@ -53,7 +53,10 @@ künstlich und sind zu vermeiden. Die Tabelle unten beschreibt die Motive, nicht
   Avatare, Aufzählungen.
 - **Kacheln** mit großem Radius (16–22 px) statt Tabellenlinien; leere Felder als Punkt.
 - **Pillen** für Tasten und Knöpfe, Hauptknöpfe in Versalien.
-- **Avatare**: runder Kreis in Spielerfarbe mit Initiale.
+- **Avatare**: runder Kreis in Spielerfarbe mit Initiale. Das eigene Konto trägt ein kleines „Ich“ am Bild
+  (Spielerauswahl, Spielerseite), lokale Spieler ein kleines Handy.
+- **Widgets statt Listen** (Jakob, 18.12.): Spielerauswahl als Kacheln (Bild mit Namen), Gruppen als Karten mit Zahl rechts. Die Spielerseite bleibt eine Liste mit Filter.
+  Keine Pfeile und Chevrons. Zugeklappte Gruppen sind kleine Kacheln mit Zahl, Weiteres zeigt eine „+n“-Kachel.
 - **Schatten** weich und flach (`--soft`), keine Konturen, keine harten Sticker-Schatten.
 - **Hervorhebung im Fließtext** wie mit Textmarker in der jeweiligen Akzentfarbe.
 

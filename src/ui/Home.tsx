@@ -1,4 +1,6 @@
+import { SyncDot } from '../sync/SyncDot';
 import { isNative } from '../lib/native';
+import { useStoreUpdate } from '../lib/update';
 import { heroSvg } from '../components/heroSvg';
 import { LiveSeries } from './Events';
 import { bannerHtml } from './banners';
@@ -35,9 +37,11 @@ export function Home() {
   const [open, setOpen] = useState<string[] | 'all'>(() => { try { return JSON.parse(localStorage.getItem('pz:tiles') || '[]'); } catch { return []; } });
   const allIds = [...FAMILIES.map(f => f.id), 'own', 'series', 'tallies'];
   const isOpen = (id: string) => open === 'all' || open.includes(id);
+  // Immer nur eine Kachel offen; „all“ (alle offen) bleibt für die Klicktests mehrfach aufklappbar
+  const [multi] = useState(() => { try { if (open === 'all') localStorage.setItem('pz:tiles-multi', '1'); return localStorage.getItem('pz:tiles-multi') === '1'; } catch { return open === 'all'; } });
   const toggle = (id: string) => {
     const cur = open === 'all' ? allIds : open;
-    const next = cur.includes(id) ? cur.filter(x => x !== id) : [...cur, id];
+    const next = cur.includes(id) ? cur.filter(x => x !== id) : multi ? [...cur, id] : [id];
     setOpen(next); try { localStorage.setItem('pz:tiles', JSON.stringify(next)); } catch { /* privater Modus */ }
   };
   // Favoriten bleiben ein eigener Block oben
@@ -45,8 +49,9 @@ export function Home() {
   const toggleFavs = () => { const n = !favOpen; setFavOpen(n); try { localStorage.setItem('pz:favs-closed', n ? '0' : '1'); } catch { /* privater Modus */ } };
   const [searching, setSearching] = useState(false);
   const [settings, setSettings] = useState(false);
+  const update = useStoreUpdate();
   return (
-    <section className="screen" id="s-home">
+    <section className="screen lists-b" id="s-home">
       <div className="scroll">
         <div className="gutter">
           {/* Kopf: Name und Bild auf einer Fläche, die Suche sitzt an ihrer Unterkante */}
@@ -63,7 +68,7 @@ export function Home() {
                 </g>
               </svg>
               <button className="icon-btn hb-theme" id="open-settings" onClick={() => setSettings(true)} aria-label={tr('Einstellungen', 'Settings')}>
-                <IconGear />
+                <IconGear /><SyncDot cls="gear-dot" />
               </button>
               <button className="icon-btn hb-theme hb-find" id="open-search" aria-pressed={searching} onClick={() => { setSearching(!searching); setQ(''); }} aria-label={tr('Spiel suchen', 'Search games')}>
                 <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5" /><path d="M16 16l4 4" /></svg>
@@ -151,7 +156,7 @@ export function Home() {
             ]} />
             </>}
             <AppStoreRow />
-            <p className="version">Version {__APP_VERSION__}</p>
+            <p className="version">Version {__APP_VERSION__}{update && <> <a id="store-update" href={APP_STORE_URL} target="_blank" rel="noopener">{tr(`Update auf ${update}`, `Update to ${update}`)}</a></>}</p>
           </div>
         </div>
       </div>
@@ -219,7 +224,8 @@ function TileGrid({ id, side, tiles, isOpen, onToggle }: { id: string; side?: bo
             </button>
           </div>
         ))}
-        {row.filter(t => isOpen(t.id)).map(t => <div key={t.id} className="list tile-panel" id={t.listId} data-panel={t.id}>{t.body}</div>)}
+        {row.filter(t => isOpen(t.id)).map(t => <div key={t.id} className={'list tile-panel' + (RED.has(t.suit ?? '') ? ' red' : '')} id={t.listId} data-panel={t.id}
+          data-side={row.indexOf(t) === 0 ? 'l' : 'r'} style={{ '--suit': `'${t.suit ?? '♦'}'` } as React.CSSProperties}>{t.body}</div>)}
       </Fragment>)}
     </div>
   );
@@ -234,7 +240,6 @@ function Section({ id, title, count, open, onToggle, listId, grid, children }: {
     <div className={'group grp' + (open ? ' open' : '')}>
       <button className="grp-head" id={`grp-${id}`} aria-expanded={open} onClick={() => onToggle(id)}>
         <span className="eyebrow">{title}</span>{count > 0 && <span className="grp-count">{count}</span>}
-        <svg className="grp-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10l5 5 5-5" /></svg>
       </button>
       {open && <div className={grid ? 'fav-grid' : 'list'} id={listId}>{children}</div>}
     </div>

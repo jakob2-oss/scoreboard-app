@@ -4,7 +4,7 @@ import type { Clock } from '../lib/id';
 import { TPL } from '../test/fixtures';
 import { GAMES } from '../game/games';
 import { createGame, seated, setPhase, setScore, type GameState } from '../game/engine';
-import { raceSeries } from './RaceChart';
+import { raceSeries, smoothPath } from './RaceChart';
 
 function testClock(): Clock {
   let n = 0; let t = Date.UTC(2026, 0, 1);
@@ -40,5 +40,15 @@ describe('Verlauf am Spielende', () => {
   it('Kniffel hat keinen Verlauf', () => {
     const c = testClock();
     expect(raceSeries(createGame(tpl('kniffel'), ps('A', 'B'), c))).toBeNull();
+  });
+});
+
+describe('Weiche Linien', () => {
+  it('Kurven durch alle Punkte, Lücken trennen, gerade Strecken bleiben flach', () => {
+    const d = smoothPath([[0, 10], [10, 20], [20, 20], null, [40, 5], [50, 6]]);
+    expect(d.match(/M/g)).toHaveLength(2);
+    expect(d).toContain('C');
+    expect(d).toContain('20.0 20.0');
+    expect(d.endsWith('L50.0 6.0')).toBe(true);
   });
 });

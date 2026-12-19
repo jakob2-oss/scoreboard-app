@@ -70,7 +70,7 @@ function ladder(key: string, sample: HistResult[]): Ladder | null {
         rate: (_, r) => { const n = num(r, 'rounds'); if (r.place !== 1 || n < 10) return null; const p = pct(num(r, 'hits'), n); return { tier: tierOf(p, [80, 90, 95]), value: `${p} %` }; }
       };
     case 'kniffel': {
-      const XK = [280, 360, 440], PLAIN = [260, 290, 320];
+      const XK = [280, 360, 440], PLAIN = [270, 300, 340];
       const xk = sample.some(r => num(r, 'xk') > 0), th = xk ? XK : PLAIN;
       return {
         names: [tr('Glückswürfel', 'Lucky Dice'), tr('Würfelkönig', 'Dice King'), tr('Kniffel-Gott', 'Yahtzee God')],
@@ -212,3 +212,18 @@ export function gameMedals(list: HistGame[], pid: string): GameMedals[] {
 
 /** Zahl erreichter Stufen (ohne Pech) für eine kurze Übersicht */
 export const medalCount = (m: GameMedals[]) => m.reduce((n, x) => n + [...x.steps, ...x.special].filter(s => s.hit).length, 0);
+
+/** Erreichte Auszeichnungen als einfache Liste (für Freunde auf dem Server): Stufe, Name, Regel, wann und womit */
+export interface EarnedAward { name: string; cls: string; game?: string; gname?: string; rank: number; rule: string; at?: string; value?: string }
+const TIER_CLS = ['bronze', 'silber', 'gold'];
+export function earnedAwards(list: HistGame[], pid: string, titles: { title: string; reason: string }[]): EarnedAward[] {
+  const got: EarnedAward[] = [];
+  for (const m of gameMedals(list, pid)) {
+    const i = m.steps.reduce((x, s, j) => (s.hit ? j : x), -1);
+    if (i >= 0) { const s = m.steps[i]; got.push({ name: s.name, cls: TIER_CLS[i], game: m.key, gname: m.name, rank: i === 2 ? 4 : i + 1, rule: s.rule, at: s.hit!.at, value: s.hit!.value }); }
+    m.special.filter(s => s.hit).forEach(s => got.push({ name: s.name, cls: 'special', game: m.key, gname: m.name, rank: 3, rule: s.rule, at: s.hit!.at, value: s.hit!.value }));
+    m.bad.forEach((s, j) => { if (s.hit) got.push({ name: s.name, cls: 'pech' + (j ? ' two' : ''), game: m.key, gname: m.name, rank: 0.5 + j * 0.1, rule: s.rule, at: s.hit.at, value: s.hit.value }); });
+  }
+  titles.forEach(t => got.push({ name: t.title, cls: 'special', rank: 3, rule: t.reason }));
+  return got.sort((a, b) => b.rank - a.rank);
+}

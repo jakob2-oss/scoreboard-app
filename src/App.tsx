@@ -18,6 +18,10 @@ import { Events } from './ui/Events';
 import { FrontView } from './ui/FrontPage';
 import { setupBackNav } from './lib/backnav';
 import { onOpenFile } from './lib/native';
+import { useInviteLinks } from './sync/useCommunity';
+import { useProfilePhoto, useStatsUpload } from './sync/useStatsUpload';
+import { LiveBar, LiveSync } from './sync/useLive';
+import { JoinHost } from './sync/JoinUi';
 import { Incoming } from './ui/Incoming';
 
 export default function App() {
@@ -30,6 +34,9 @@ export default function App() {
   useEffect(() => setupBackNav(), []);
   // iPhone-App: eine geöffnete .oinano-Datei (WhatsApp, AirDrop, Mail) landet in der Vorschau
   useEffect(() => (s.ready ? onOpenFile(text => act().importData(text)) : undefined), [s.ready]);
+  useInviteLinks(text => act().notify(text));
+  useStatsUpload();
+  useProfilePhoto();
   registerLooks(s.templates); registerFormer(s.formerPlayers);
   if (!s.ready) return <div className="screen" />;
   // Formen im Hintergrund passend zum Spiel (Kopien eigener Spiele nutzen das Original)
@@ -44,6 +51,8 @@ export default function App() {
       {s.screen === 'history' && <History />}
       {s.screen === 'events' && <Events />}
       {s.screen === 'people' && <People />}
+      {s.screen === 'game' && <><LiveBar /><JoinHost /></>}
+      <LiveSync />
       {s.screen === 'profile' && <Profile />}
       {s.screen === 'playerEdit' && <PlayerEdit />}
       {s.screen === 'series' && <Series />}

@@ -2,12 +2,14 @@ import { useRef, useState } from 'react';
 import { LANG, setLang, tr } from '../i18n';
 import { act } from '../store';
 import { shareFile } from '../lib/native';
-import { setTheme, useThemeChoice } from '../useTheme';
+import { setTheme, useTheme } from '../useTheme';
 import { dateLong } from './lookup';
+import { AccountSection } from '../sync/AccountUi';
+import { demoDb } from '../db';
 
 /** Einstellungen von der Startseite: Darstellung, Sprache und Datensicherung */
 export function SettingsSheet({ onClose }: { onClose: () => void }) {
-  const theme = useThemeChoice();
+  const theme = useTheme();
   return (
     <>
       <div className="scrim" onClick={onClose} />
@@ -18,7 +20,6 @@ export function SettingsSheet({ onClose }: { onClose: () => void }) {
           <div className="group">
             <div className="eyebrow">{tr('Darstellung', 'Appearance')}</div>
             <div className="seg" id="theme-seg">
-              <button id="theme-auto" aria-pressed={theme === null} onClick={() => setTheme(null)}>{tr('Automatisch', 'Automatic')}</button>
               <button id="theme-light" aria-pressed={theme === 'light'} onClick={() => setTheme('light')}>{tr('Hell', 'Light')}</button>
               <button id="theme-dark" aria-pressed={theme === 'dark'} onClick={() => setTheme('dark')}>{tr('Dunkel', 'Dark')}</button>
             </div>
@@ -30,10 +31,30 @@ export function SettingsSheet({ onClose }: { onClose: () => void }) {
               <button aria-pressed={LANG === 'en'} onClick={() => LANG !== 'en' && setLang('en')}>English</button>
             </div>
           </div>
+          <AccountSection />
           <Backup />
+          <Preview />
         </div>
       </div>
     </>
+  );
+}
+
+/** Beispiel-Welt mit Freunden, Serien und Turnier, ganz ohne Server. Eigene Datenbank: die echten Daten bleiben, wie sie sind. */
+function Preview() {
+  const on = demoDb();
+  const toggle = (v: boolean) => {
+    try { if (v) localStorage.setItem('oinano.community', 'demo'); else localStorage.removeItem('oinano.community'); } catch { return; }
+    location.reload();
+  };
+  return (
+    <div className="group" id="preview">
+      <div className="eyebrow">{tr('Vorschau', 'Preview')}</div>
+      <label className="switch-row">
+        <input type="checkbox" id="demo-mode" checked={on} onChange={e => toggle(e.target.checked)} />
+        <span className="t"><b>{tr('Beispiel mit Freunden', 'Example with friends')}</b></span>
+      </label>
+    </div>
   );
 }
 

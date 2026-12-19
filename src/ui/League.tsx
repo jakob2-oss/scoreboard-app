@@ -9,6 +9,7 @@ import { GameIcon } from './GamePage';
 import { iconFor, nameList, playerOf } from './lookup';
 import { gamesFor, lastGameOf } from './Tournament';
 import { GameDetail } from './History';
+import { PickCards } from './PlayerSelect';
 
 /** Teilnehmer wählen; neue Namen werden gleich angelegt */
 function PlayerPick({ sel, setSel }: { sel: string[]; setSel: (f: (s: string[]) => string[]) => void }) {
@@ -24,7 +25,7 @@ function PlayerPick({ sel, setSel }: { sel: string[]; setSel: (f: (s: string[]) 
     setName('');
   };
   return <>
-    {players.length > 0 && <div className="chips">{players.map(p => <button key={p.id} className="chip" aria-pressed={sel.includes(p.id)} onClick={() => tap(p.id)}>{p.name}</button>)}</div>}
+    <PickCards selected={sel} onToggle={tap} />
     <form className="add-row" onSubmit={add}>
       <input id="lg-add-name" value={name} onChange={e => setName(e.target.value)} placeholder={tr('Neuer Spieler', 'New player')} autoComplete="off" maxLength={18} aria-label={tr('Neuer Spielername', 'New player name')} />
       <button type="submit" disabled={!name.trim()}>{tr('Hinzufügen', 'Add')}</button>

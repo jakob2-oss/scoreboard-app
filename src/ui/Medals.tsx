@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { createPortal } from 'react-dom';
 import { emblem, pechEmblem } from './emblems';
 import { plural, tr } from '../i18n';
-import { gameMedals, playerClass, type GameMedals, type Step } from '../game/awards';
+import { gameMedals, playerClass, type EarnedAward, type GameMedals, type PlayerClass, type Step } from '../game/awards';
 import type { HistGame, PlayerTitle } from '../game/stats';
 import { GameIcon } from './GamePage';
 import { dateShort, iconFor } from './lookup';
@@ -10,8 +10,8 @@ import { dateShort, iconFor } from './lookup';
 const TIERS = ['bronze', 'silber', 'gold'];
 
 /** Klasse unter dem Namen: Nummer im Punkte-Ring, Name und Weg zur nächsten Klasse */
-export function ClassBadge({ list, pid }: { list: HistGame[]; pid: string }) {
-  const c = playerClass(list, pid);
+export function ClassBadge({ list, pid, klass }: { list?: HistGame[]; pid?: string; klass?: PlayerClass }) {
+  const c = klass ?? playerClass(list ?? [], pid ?? '');
   const share = c.next === null ? 1 : (c.points - c.from) / (c.next - c.from);
   const R = 15, C = 2 * Math.PI * R;
   return (
@@ -90,11 +90,50 @@ export function Awards({ list, pid, titles, onGame }: { list: HistGame[]; pid: s
           {openCount > 0 && hasAny && <>
             <button className="grp-head md-more" id="medal-more" aria-expanded={more} onClick={() => setMore(!more)}>
               <span className="eyebrow">{tr('Noch offen', 'Still to get')}</span><span className="grp-count">{openCount}</span>
-              <svg className="grp-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10l5 5 5-5" /></svg>
             </button>
             {more && groups(false)}
           </>}
           {!hasAny && groups(false)}
+        </div>
+      </div>
+    </>, document.body)}
+  </>;
+}
+
+/** Auszeichnungen eines Freundes (vom Server): oben die drei besten, Antippen zeigt alle erreichten je Spiel */
+export function RemoteAwards({ earned }: { earned: EarnedAward[] }) {
+  const [open, setOpen] = useState(false);
+  if (!earned.length) return null;
+  const top = earned.slice(0, 3);
+  const titles = earned.filter(x => !x.game);
+  const byGame = [...earned.filter(x => x.game).reduce((m, x) => m.set(x.game!, [...(m.get(x.game!) ?? []), x]), new Map<string, EarnedAward[]>()).entries()];
+  return <>
+    <button className="pf-awards" id="pf-awards" onClick={() => setOpen(true)}>
+      {top.map(x => <span key={x.name + x.game}><Coin cls={x.cls} game={x.game} />{x.name}</span>)}
+    </button>
+    {open && createPortal(<>
+      <div className="scrim" onClick={() => setOpen(false)} />
+      <div className="bsheet" id="medal-sheet" role="dialog" aria-label={tr('Auszeichnungen', 'Awards')}>
+        <div className="grab" />
+        <div className="sheet-body">
+          <h3>{tr('Auszeichnungen', 'Awards')}</h3>
+          {titles.length > 0 && <div className="md-steps">{titles.map(t => (
+            <div key={t.name} className="md-step"><i className="md-coin special" /><span className="t"><b>{t.name}</b><small>{t.rule}</small></span></div>
+          ))}</div>}
+          {byGame.map(([key, list]) => {
+            const name = list[0].gname ?? '', ic = iconFor(key, name);
+            return (
+              <div key={key} className="md-game-group">
+                <div className="md-gh"><GameIcon icon={ic.icon} tint={ic.tint} /><b>{name}</b></div>
+                <div className="md-steps">{list.map(x => (
+                  <div key={x.cls + x.name} className="md-step"><Coin cls={x.cls} game={x.game} />
+                    <span className="t"><b>{x.name}</b><small>{x.rule}</small></span>
+                    {x.at && <span className="md-game">{dateShort(x.at)}<small>{x.value}</small></span>}
+                  </div>
+                ))}</div>
+              </div>
+            );
+          })}
         </div>
       </div>
     </>, document.body)}

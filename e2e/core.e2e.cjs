@@ -17,6 +17,8 @@ const check = (name, ok, detail = '') => { console.log((ok ? '✓ ' : '✗ ') + 
   // Kacheln der Startseite für die Prüfung aufgeklappt
   await c.addInitScript(() => { try { if (!localStorage.getItem('pz:tiles')) localStorage.setItem('pz:tiles', '"all"'); } catch {} });
   const p = await c.newPage();
+  // Fehlt ein Element, lieber schnell scheitern als 30 Sekunden warten
+  p.setDefaultTimeout(8000);
   const errors = [];
   p.on('pageerror', e => errors.push(e.message));
   p.on('console', m => { if (m.type() === 'error' && !/fonts\.g/.test(m.text())) errors.push(m.text()); });
@@ -331,7 +333,7 @@ const check = (name, ok, detail = '') => { console.log((ok ? '✓ ' : '✗ ') + 
   await p.click('[data-game="wizard"]'); await shot('11-wizard');
   // Wizard zu zweit startbar; zu wenige: der Knopf nennt die Mindestzahl
   await p.click('#s-gamepage button.secondary >> text="Spieler"'); await p.waitForTimeout(200);
-  const was = (await p.locator('#s-players .chip[aria-pressed="true"]').allTextContents());
+  const was = (await p.locator('#s-players .chip[aria-pressed="true"] .nm').allTextContents());
   for (const n of was) await p.click(`#s-players .chip >> text="${n}"`);
   await p.click('#s-players .chip >> text="Anna"');
   check('Wizard: allein gesperrt, Knopf nennt Mindestzahl', await p.isDisabled('#start-btn') && (await raw('#start-btn')) === 'Mindestens 2 Spieler', await raw('#start-btn'));
@@ -564,7 +566,7 @@ const check = (name, ok, detail = '') => { console.log((ok ? '✓ ' : '✗ ') + 
     if (n) { await p.click('#past-games'); await p.waitForTimeout(150); }
     const rows = await p.locator('#s-gamepage .game-row').count();
     check('Spielseite: frühere Partien aufklappbar', n === 1 && rows > 0, `${n} ${rows}`);
-    if (rows) { await p.evaluate(() => document.querySelector('#s-gamepage .game-row').scrollIntoView({ block: 'center' })); await shot('36i2-skat-past'); await p.click('#s-gamepage .game-row >> nth=0'); await p.waitForTimeout(250); check('Spielseite: Partie öffnet die Einzelheiten', await p.isVisible('.bsheet[aria-label="Partie"] .podium')); await p.mouse.click(195, 100); await p.waitForTimeout(300); }
+    if (rows) { await p.evaluate(() => document.querySelector('#s-gamepage .game-row').scrollIntoView({ block: 'center' })); await shot('36i2-skat-past'); await p.click('#s-gamepage .game-row >> nth=0'); await p.waitForTimeout(250); check('Spielseite: Partie öffnet die Einzelheiten', await p.isVisible('.bsheet[aria-label="Partie"] .podium')); await p.evaluate(() => document.querySelector('.bsheet[aria-label="Partie"] .prow:last-child').scrollIntoView({ block: 'end' })); await p.waitForTimeout(150); await shot('36i3-skat-past-detail'); check('Spielseite: Leiste unten verdeckt die Partie nicht', await p.evaluate(() => { const r = document.querySelector('.bsheet[aria-label="Partie"] .prow:last-child'), b = r.getBoundingClientRect(), hit = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2); return !!hit && r.contains(hit); })); await p.mouse.click(195, 100); await p.waitForTimeout(300); }
   }
   await p.click('#quick-start'); await p.waitForTimeout(300);
   await p.click('#round-go'); await p.click('#skat .deal-p >> nth=0'); await p.click('#skat [aria-label="Spitzen mehr"]'); await p.click('#skat-won');
@@ -757,7 +759,7 @@ const check = (name, ok, detail = '') => { console.log((ok ? '✓ ' : '✗ ') + 
 
   // Serien: Statistikseite
   await p.click('#tab-events'); await p.waitForTimeout(200);
-  check('Serie in der Liste mit Banner und Teilnehmern', (await p.locator('.series-row').count()) === 1 && (await text('.series-row .t b')) === 'Südamerika 2026' && await p.isVisible('.series-row .ser-bicon svg') && (await p.locator('.series-row .ser-stack .av').count()) === 3);
+  check('Serie in der Liste mit Banner und Teilnehmern', (await p.locator('.series-row').count()) === 1 && (await text('.series-row .t b')) === 'Südamerika 2026' && await p.isVisible('.series-row .ser-cimg svg') && (await p.locator('.series-row .ser-stack .av').count()) === 3);
   await shot('40-series-list');
   await p.click('.series-row'); await p.waitForTimeout(200);
   const nSer = Number((await text('.ser-hero small')).split(' ')[0]);
@@ -840,7 +842,6 @@ const check = (name, ok, detail = '') => { console.log((ok ? '✓ ' : '✗ ') + 
     await q.setInputFiles('#backup-file', { name: 'serie.oinano', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(serPk)) }); await q.waitForTimeout(400);
     await q.click('#in-take'); await q.waitForTimeout(900);
     const shown = await q.isVisible('#s-series') ? (await q.textContent('#s-series h1, #s-series .ser-hero h1, #s-series h2')) || '' : '';
-    await q.click('#tab-events').catch(() => undefined); await q.waitForTimeout(300);
     const listed = await q.locator(`text=${serPk.title}`).count();
     check('Serie empfangen: Serie selbst kommt an und öffnet sich', listed > 0 && shown.includes(serPk.title), `${listed} ${shown}`);
     while (await q.isVisible('.tpl-back')) { await q.click('.tpl-back'); await q.waitForTimeout(250); }
@@ -885,7 +886,7 @@ const check = (name, ok, detail = '') => { console.log((ok ? '✓ ' : '✗ ') + 
   await p.click('#series-resume'); await p.waitForTimeout(150);
   check('Serie läuft, Beenden steckt in den Einstellungen', (await raw('.ser-badge')) === 'Läuft' && !(await p.isVisible('#series-end')));
   await p.click('[aria-label="Zurück"]'); await p.waitForTimeout(100);
-  check('Serien: laufende Serie als Karte', (await raw('#series-live .t b')) === 'Südamerika 2026' && (await raw('#series-live')).includes('führt'));
+  check('Serien: laufende Serie als Karte', (await raw('#series-live .t b')) === 'Südamerika 2026' && (await p.locator('#series-live .ser-stack .av').count()) > 0);
   await shot('42b-series-live');
   await p.click('#tab-home'); await p.waitForTimeout(150);
   check('Startseite zeigt die laufende Serie', await p.isVisible('#series-live'));
@@ -894,6 +895,11 @@ const check = (name, ok, detail = '') => { console.log((ok ? '✓ ' : '✗ ') + 
   await p.click('#series-settings-open'); await p.waitForTimeout(250); await p.evaluate(() => document.querySelector('#series-end').scrollIntoView());
   await p.click('#series-end'); await p.waitForTimeout(250);
   check('Serie beendet: Siegerbild oben statt Banner, Sieger und Auszeichnungen', await p.isVisible('#series-champ-top svg') && !(await p.isVisible('.ser-champ-card .ser-trophy')) && (await raw('.ser-champ')).endsWith('die Serie') && (await raw('.ser-awards')).includes('Meiste Siege'));
+  {
+    const [dl] = await Promise.all([p.waitForEvent('download', { timeout: 8000 }).catch(() => null), p.click('#series-share-img')]);
+    const f = dl && await dl.path(), size = f ? require('fs').statSync(f).size : 0;
+    check('Abschlussbild als PNG', !!dl && /\.png$/.test(dl.suggestedFilename()) && size > 20000, (dl ? dl.suggestedFilename() : '-') + ' ' + size);
+  }
   await shot('42c-series-done'); await p.evaluate(() => document.querySelector('.ser-awards').scrollIntoView({ block: 'center' })); await shot('42d-series-awards');
   check('Serie: Punkteverlauf mit allen Teilnehmern', (await p.locator('#series-race path.ln').count()) === (await p.locator('#series-people .ser-person').count()));
   await p.evaluate(() => document.querySelector('#series-race').scrollIntoView({ block: 'center' })); await shot('42e-series-race');
@@ -951,7 +957,7 @@ const check = (name, ok, detail = '') => { console.log((ok ? '✓ ' : '✗ ') + 
   await p.evaluate(() => document.querySelector('.duel').scrollIntoView()); await shot('47-duel-rate');
   await p.click('.rematch >> nth=0'); await p.waitForTimeout(200);
   check('Revanche öffnet die Spielerauswahl mit denselben Spielern', await p.isVisible('#start-btn') && (await raw('#start-btn')).includes('3'));
-  await p.click('#tab-home').catch(() => undefined); await p.goto(URL); await p.waitForSelector('.wordmark');
+  await p.goto(URL); await p.waitForSelector('.wordmark');
 
   // Eigenes Spiel bearbeiten und löschen
   const accOf = () => p.evaluate(() => document.querySelector('#s-setup .rule-card').style.getPropertyValue('--acc'));
@@ -1054,6 +1060,23 @@ const check = (name, ok, detail = '') => { console.log((ok ? '✓ ' : '✗ ') + 
   check('Partie aus dem Verlauf gelöscht', (await p.locator('.hist-row').count()) === nHist - 1);
   await p.reload(); await p.waitForSelector('.wordmark'); await p.click('#tab-history');
   check('bleibt nach Neuladen gelöscht', (await p.locator('.hist-row').count()) === nHist - 1);
+  // Papierkorb: zurückholen; Auswahl: mehrere auf einmal löschen
+  check('Papierkorb mit der gelöschten Partie', await p.isVisible('#hist-trash'));
+  await p.click('#hist-trash'); await p.click('#trash-list .restore >> nth=0'); await p.waitForTimeout(400);
+  check('Partie zurückgeholt', (await p.locator('#s-history .hist-row:not(.gone)').count()) === nHist);
+  await p.click('#hist-select'); await p.click('.hist-row >> nth=0'); await p.click('.hist-row >> nth=1');
+  check('Auswahl zählt mit', (await text('#hist-del-sel')).includes('2'));
+  await p.click('#hist-del-sel'); await p.waitForTimeout(400);
+  check('zwei Partien auf einmal gelöscht', (await p.locator('#s-history .hist-row:not(.gone)').count()) === nHist - 2);
+  await p.click('#hist-trash'); await p.click('#trash-list .restore >> nth=0'); await p.waitForTimeout(300); await p.click('#trash-list .restore >> nth=0'); await p.waitForTimeout(400);
+  check('beide zurückgeholt', (await p.locator('#s-history .hist-row:not(.gone)').count()) === nHist);
+  if (await p.isVisible('#hist-filter')) {
+    const k = await p.getAttribute('#hist-filter .fchip[data-key] >> nth=0', 'data-key');
+    await p.click(`#hist-filter .fchip[data-key="${k}"]`); await p.waitForTimeout(150);
+    const rows = await p.locator('#s-history .hist-row:not(.gone)').count();
+    check('Filter nach Spiel', rows > 0 && rows <= nHist);
+    await p.click(`#hist-filter .fchip[data-key="${k}"]`);
+  }
   await p.click('#tab-home');
 
   // Titelseite des Abends: aus dem Verlauf, drei Seiten
@@ -1208,15 +1231,32 @@ const check = (name, ok, detail = '') => { console.log((ok ? '✓ ' : '✗ ') + 
   await p.click('#s-game [aria-label="Menü"]'); await p.click('.menu-list .warn'); await p.click('.confirm-row .yes'); await p.waitForTimeout(300);
   await p.evaluate(() => localStorage.setItem('pz:pages', '1'));
 
+  // Spiel aus der kurzen Liste, sonst erst „Alle Spiele“
+  const pickGame = async (scope, name) => {
+    const g = p.locator(`${scope} .tn-game`, { hasText: name });
+    if (!(await g.first().isVisible())) await p.click(`${scope} .tn-all`);
+    await g.first().click();
+  };
+  // Neue Serie anlegen: Name, Spieler (fehlende werden angelegt), Art
+  const newSeries = async (name, kind, names, snap) => {
+    await p.click('#series-create'); await p.waitForTimeout(150);
+    await p.fill('#series-name', name); await p.click(`#kind-${kind}`);
+    for (const n of names) {
+      const tile = p.locator('#s-new-series .pick-tile', { has: p.locator(`.nm:text-is("${n}")`) });
+      if (await tile.count()) await tile.first().click();
+      else { await p.fill('#ns-add-name', n); await p.click('#s-new-series .add-row button[type=submit]'); await p.waitForTimeout(80); }
+    }
+    if (snap) await shot(snap);
+    await p.click('#series-start'); await p.waitForTimeout(300);
+  };
   // Turnier mit Gruppenphase, danach löschen
-  await p.click('#s-game [aria-label="Zurück"]').catch(() => undefined); await p.goto(URL); await p.waitForSelector('.wordmark');
+  await p.goto(URL); await p.waitForSelector('.wordmark');
   await p.click('#tab-events'); await p.waitForTimeout(200);
-  if (await p.isVisible('#series-create')) await p.click('#series-create');
-  check('Schaubild zur Serienart', await p.isVisible('#kind-diagram svg'));
-  await p.click('#kind-turnier'); await p.fill('#series-name', 'Gruppenturnier'); await shot('52a-kind-diagram'); await p.click('#series-start'); await p.waitForTimeout(300);
-  for (const n of ['Ana', 'Ben', 'Cem', 'Dora', 'Eli', 'Finn', 'Gil', 'Hanna']) {
-    await p.fill('#tn-add-name', n); await p.click('.add-row button[type=submit]'); await p.waitForTimeout(80);
-  }
+  await p.click('#series-create'); await p.waitForTimeout(150);
+  check('Anlegen: Schaubild zur Serienart, Start erst mit Name', await p.isVisible('#kind-diagram svg') && await p.isDisabled('#series-start'));
+  await p.click('#s-new-series .tpl-back'); await p.waitForTimeout(150);
+  await newSeries('Gruppenturnier', 'turnier', ['Ana', 'Ben', 'Cem', 'Dora', 'Eli', 'Finn', 'Gil', 'Hanna'], '52a-kind-diagram');
+  check('Turnier: Spielweise gleich nach dem Anlegen, ohne zweite Spielerwahl', await p.isVisible('#tn-plan') && !(await p.isVisible('#tn-plan .pick-tile')));
   await p.click('#tn-groups'); await p.waitForTimeout(150);
   await p.click('#tn-gduels'); await p.waitForTimeout(100);
   check('Gruppen: jeder gegen jeden ohne Partienzahl', !(await p.isVisible('#tn-ggames')));
@@ -1272,11 +1312,9 @@ const check = (name, ok, detail = '') => { console.log((ok ? '✓ ' : '✗ ') + 
 
   const lastSel = await p.evaluate(k => localStorage.getItem(k), 'pz:lastPlayers');
   // Gruppen jeder gegen jeden mit Arschloch als Spiel: das passt nicht zu zweit, also Spielauswahl; Duelle auch von Hand
-  if (await p.isVisible('#series-create')) await p.click('#series-create');
-  await p.click('#kind-turnier'); await p.fill('#series-name', 'Duellgruppen'); await p.click('#series-start'); await p.waitForTimeout(300);
-  for (const n of ['Ana', 'Ben', 'Cem', 'Dora', 'Eli', 'Finn']) await p.click(`#tn-setup .chip >> text="${n}"`);
+  await newSeries('Duellgruppen', 'turnier', ['Ana', 'Ben', 'Cem', 'Dora', 'Eli', 'Finn']);
   await p.click('#tn-groups'); await p.waitForTimeout(100); await p.click('#tn-gduels'); await p.waitForTimeout(100);
-  await p.click('#tn-one-games .tn-game >> text=Arschloch'); await p.click('#tn-start'); await p.waitForTimeout(300);
+  await pickGame('#tn-one-games', 'Arschloch'); await p.click('#tn-start'); await p.waitForTimeout(300);
   await p.click('.tn-match.grp >> nth=0'); await p.waitForTimeout(150);
   await p.click('#tn-pairs .tn-pair >> nth=0'); await p.waitForTimeout(100);
   check('Duellgruppe: Arschloch passt nicht zu zweit, andere Spiele zur Wahl', !(await p.isVisible('#tn-play-default')) && (await p.locator('#tn-match .tn-game').count()) > 0);
@@ -1286,7 +1324,7 @@ const check = (name, ok, detail = '') => { console.log((ok ? '✓ ' : '✗ ') + 
   check('Duellgruppe: Duell eingetragen', (await p.locator('#tn-pairs .tn-pair.done').count()) === 1 && /partie 2 von 3/i.test(await text('#tn-match .eyebrow')), await text('#tn-match .eyebrow'));
   await p.click('#tn-pairs .tn-pair >> nth=1'); await p.click('#tn-pair-chips .chip >> text=Unentschieden'); await p.click('#tn-pair-set'); await p.waitForTimeout(200);
   check('Duellgruppe: Unentschieden eingetragen', (await text('#tn-pairs')).includes('Unentschieden'));
-  await p.click('#tn-pairs .tn-pair >> nth=2'); await p.click('#tn-match .tn-game >> text=Monopoly'); await p.waitForTimeout(300);
+  await p.click('#tn-pairs .tn-pair >> nth=2'); await pickGame('#tn-match', 'Monopoly'); await p.waitForTimeout(300);
   check('Duellgruppe: Partie aus der Gruppe startet', await p.isVisible('#s-game'));
   await p.click('.res-row >> nth=0'); await p.waitForTimeout(300); await p.click('#evaluate'); await p.waitForTimeout(200);
   await p.click('.bsheet .primary'); await p.waitForTimeout(400);
@@ -1317,15 +1355,13 @@ const check = (name, ok, detail = '') => { console.log((ok ? '✓ ' : '✗ ') + 
   await p.click('#series-settings-open'); await p.waitForTimeout(250); await p.evaluate(() => document.querySelector('#series-delete').scrollIntoView());
   await p.click('#series-delete'); await p.click('#series-delete-yes'); await p.waitForTimeout(300);
   // Best of 3 ohne festes Spiel: erst Spielauswahl, dann das zuletzt gespielte als Knopf; Oina no am offenen Tisch zählt weiter
-  if (await p.isVisible('#series-create')) await p.click('#series-create');
-  await p.click('#kind-turnier'); await p.fill('#series-name', 'Bestof'); await p.click('#series-start'); await p.waitForTimeout(300);
-  for (const n of ['Ana', 'Ben']) await p.click(`#tn-setup .chip >> text="${n}"`);
+  await newSeries('Bestof', 'turnier', ['Ana', 'Ben']);
   await p.click('#tn-duel'); await p.click('#tn-bo-3'); await p.click('#tn-free'); await p.click('#tn-start'); await p.waitForTimeout(300);
   const bo = '.tn-round >> nth=0 >> .tn-match >> nth=0';
   const mono = async (winner, after) => { await p.locator('.res-row', { hasText: winner }).click(); await p.waitForTimeout(250); await p.click('#evaluate'); await p.waitForTimeout(250); await p.click(after); await p.waitForTimeout(400); };
   await p.click(bo); await p.waitForTimeout(150);
   check('Best of: ohne Partie alle Spiele zur Wahl', !(await p.isVisible('#tn-play-default')) && (await p.locator('#tn-match .tn-game').count()) > 0);
-  await p.click('#tn-match .tn-game >> text=Monopoly'); await p.waitForTimeout(300);
+  await pickGame('#tn-match', 'Monopoly'); await p.waitForTimeout(300);
   await mono('Ana', '.bsheet .pad-actions .primary');
   await p.click(bo); await p.waitForTimeout(150);
   check('Best of: zuletzt gespieltes Spiel als Knopf', /^monopoly spielen$/i.test(await text('#tn-play-default')) && !(await p.isVisible('#tn-match .tn-game')));
@@ -1340,9 +1376,7 @@ const check = (name, ok, detail = '') => { console.log((ok ? '✓ ' : '✗ ') + 
   await p.evaluate(([k, v]) => { if (v) localStorage.setItem(k, v); }, ['pz:lastPlayers', lastSel]);   // zuletzt Gewählte wie vorher
 
   // Duelle mit allen Plätzen: Spiel um Platz 3
-  if (await p.isVisible('#series-create')) await p.click('#series-create');
-  await p.click('#kind-turnier'); await p.fill('#series-name', 'Platzturnier'); await p.click('#series-start'); await p.waitForTimeout(300);
-  for (const n of ['Ana', 'Ben', 'Cem', 'Dora']) await p.click(`#tn-setup .chip >> text="${n}"`);
+  await newSeries('Platzturnier', 'turnier', ['Ana', 'Ben', 'Cem', 'Dora']);
   await p.click('#tn-duel'); await p.click('#tn-places'); await p.waitForTimeout(100);
   await p.click('#tn-arrange'); await p.waitForTimeout(150); await p.click('#tn-arrange-done'); await p.waitForTimeout(150);
   check('Plätze: Schaubild mit Spiel um Platz 3', (await p.getAttribute('#tn-diagram svg', 'viewBox')) === '0 0 240 106');
@@ -1404,15 +1438,8 @@ const check = (name, ok, detail = '') => { console.log((ok ? '✓ ' : '✗ ') + 
 
   // Serie jeder gegen jeden: Spielplan anlegen, verlegen, Gegner tauschen, löschen, dazunehmen, Ergebnisse, Ende
   await p.goto(URL); await p.waitForSelector('.wordmark'); await p.click('#tab-events'); await p.waitForTimeout(200);
-  if (await p.isVisible('#series-create')) await p.click('#series-create');
-  check('Anlegen: nur Serie und Turnier', !(await p.isVisible('#kind-liga')) && await p.isVisible('#kind-rr'));
-  await p.click('#kind-rr'); await p.fill('#series-name', 'Schachrunde'); await shot('54a-plan-create'); await p.click('#series-start'); await p.waitForTimeout(300);
-  check('Spielplan: Einrichtung auf der Seite', await p.isVisible('#lg-setup') && await p.isDisabled('#lg-start'));
-  for (const n of ['Ana', 'Ben', 'Cem', 'Dora']) await p.click(`#lg-setup .chip >> text="${n}"`);
-  check('Spielplan: Vorschau', (await text('#lg-plan')).toLowerCase() === '3 spieltage mit je 2 duellen');
-  await p.click('#lg-twice'); check('Spielplan: Rückrunde verdoppelt', (await text('#lg-plan')).toLowerCase().startsWith('6 spieltage'));
-  await p.click('#lg-once'); await p.evaluate(() => document.querySelector('#lg-setup').scrollIntoView({ block: 'start' })); await shot('54b-plan-setup');
-  await p.click('#lg-start'); await p.waitForTimeout(300);
+  check('Anlegen: Serie, jeder gegen jeden, Turnier', !(await p.isVisible('#kind-liga')) && await p.isVisible('#series-create'));
+  await newSeries('Schachrunde', 'plan', ['Ana', 'Ben', 'Cem', 'Dora'], '54a-plan-create');
   check('Spielplan: Spieltag 1 mit zwei Duellen, Tabelle mit allen', (await p.locator('#lg-schedule .lg-fix').count()) === 2 && (await text('.ser-hero small')) === 'Spieltag 1 von 3' && (await p.locator('#lg-table .prow').count()) === 4);
   await shot('54c-plan-start');
   // Gegner tauschen: heute andere Duelle, der Plan bleibt vollständig

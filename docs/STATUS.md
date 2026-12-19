@@ -1,8 +1,66 @@
 # Status
 
-Wird am Ende jeder Arbeitseinheit aktualisiert. Stand: 18.12.2026 (Version 1.0.0 im App Store, Deutsch und Englisch)
+Wird am Ende jeder Arbeitseinheit aktualisiert. Stand: 19.12.2026 (Version 1.0.0 im App Store, Deutsch und Englisch)
 
 ## Für das nächste Update: Version 1.1.0 (nach 1.0.0)
+- **Große Rückmeldeliste (19.12. abends):**
+  Turnier ohne Rote Laterne, „Fortsetzen“ als Zeile unten. Spielerseite mit „Serien und Turniere“ (Platz je Serie, Spielplan, Turnier)
+  und „Lieblingsspiele“ nach Partien. Spieleseite: Beispiele ohne Punkte, keine „Längste Partie“ bei fester Rundenzahl.
+  Startseite: immer nur eine Kachel offen (Klicktests mit `pz:tiles="all"` bleiben mehrfach offen, Merker `pz:tiles-multi`).
+  Verlauf mit Filter (Spiel, Person), Auswählen und Löschen, Papierkorb „Gelöscht“ zum Zurückholen (`restoreGame`).
+  Einstellungen: E-Mail des Kontos und „Abgeglichen heute um …“ (`oinano.lastSync`).
+  Serien: Plus oben, Bildkarten, Titelbild bis unter die Statusleiste, Titelseiten mit Spiel-Geschichten (Rekord, Bestwert, Ergebnis),
+  weiche Verlaufskurven, Abschlussbild zum Teilen (`seriesArt.ts`). Englisch: „By game“ statt doppeltem „Games“.
+- **Abmelde-Fehler behoben (19.12.):** Ohne Netz und mit abgelaufenem Zugang galt man als abgemeldet (`getSession` liefert dann
+  keine Sitzung). Jetzt zählt die gespeicherte Sitzung (`sessionUser` in `account.ts`). Server zeigte Jakobs Sitzungen alle gültig.
+- **Offen, Jakob entscheidet:** Varianten (Bilder im Chat): Titelbild mit oder ohne Übergang (Standard ohne),
+  Listen der Startseite (Standard Kärtchen `lists-b`), Spieler in der Serie (Standard runder Tisch bis 8, sonst Kärtchen),
+  Auszeichnungen (Standard Liste). Nicht gewählte Varianten danach aus `app.css` entfernen.
+  Lokale Spieler mit anderem Namen auf zwei Geräten: Vorschlag „Zusammenführen“ mit gemerktem Zweitnamen.
+- **Freundesprofil wie jede Spielerseite (19.12.):** `FriendBody`, `useFriendStats` und der offene Vergleich sind weg;
+  Rivale ist bei Freunden zuerst „ich“. Plus oben auf der Spielerseite wie im Verlauf (`page-add`, weiß im Dunkeln).
+- **Beispiel mit Freunden (19.12.):** Schalter in den Einstellungen unter „Vorschau“. Eigene Datenbank `oinano-beispiel`,
+  die echten Daten bleiben unberührt; nichts geht an den Server (auch keine Statistik). Inhalt aus `src/demo/beispiel.json`,
+  erzeugt mit der echten Spiel-Logik: `npx vite-node scripts/beispiel.ts` (Alex mit Lena, Tom, Mia als Freunde,
+  vier lokale Spieler, 67 Partien, offener Spieleabend, beendetes Hüttenwochenende, fertiges Turnier mit Podest,
+  Uno-Spielplan, laufendes Rommé, das Lena einträgt, Strichliste). Beim Laden rücken alle Daten auf heute vor.
+- **Turniere von vorne bis hinten (19.12.):** Anlegen in einem Zug: Neue Serie mit Art Turnier, „Weiter“ führt zu
+  Spielweise und Auslosung (`TournamentPlan`), „Turnier starten“ legt Serie und Baum zusammen an.
+  Spielwahl kurz (`GameChoice`: die fünf meistgespielten, Rest hinter „Alle Spiele“), auch im Tisch-Blatt.
+  Sieger von Hand als Kacheln mit Avatar. Laufend: unter dem Namen die aktuelle Runde, der Baum springt dorthin,
+  Auszeichnungen erst am Ende. Abschluss: Banner „TURNIERSIEG“, Podest für die ersten drei (`#tn-champ`), darunter Endstand,
+  Auszeichnungen und Turnierbaum; kein „Fortsetzen“ und kein doppelter Siegertext mehr.
+- **Rückmeldung zur TestFlight-Version (18.12.), umgesetzt:** Zahnrad und Suche wieder oben rechts im Banner
+  (CSS `#open-settings{position:relative}` entfernt). Spielerauswahl zählt nur noch „n“ statt „x von n“.
+  Neue Serie: eigener Bildschirm `NewSeries.tsx` mit Name, Bild (Motiv oder Foto), Spielern als Kacheln (`PickCards`)
+  und Art (Serie, Jeder gegen jeden, Turnier). Gewählte Spieler stehen in `GameEvent.members` und gleich auf der Serienseite;
+  bei Jeder gegen jeden steht der Spielplan sofort, beim Turnier sind sie im Setup vorausgewählt.
+  Turnier- und Spielplan-Auswahl nutzen jetzt auch die Kacheln.
+  Freunde (Spieler mit Konto) lassen sich nicht mehr umbenennen, färben, mit Foto versehen, löschen, verknüpfen oder übertragen;
+  Name, Farbe und Foto kommen aus ihrem eigenen Profil. Übertragen geht nur mit Netz.
+- **Konto und Freunde kommen schon in 1.1 (18.12., Jakobs Entscheidung):** PR #72 ist gemergt, Version zurück auf 1.1.0.
+  Community ist in den echten Builds an (`VITE_COMMUNITY=1` in `deploy.yml`, Häkchen in `ios.yml` steht jetzt auf an).
+  Konto löschen widerruft in der iPhone-App die Apple-Anmeldung (Edge Function `supabase/functions/delete-account`, auf dem Server aktiv).
+  Datenschutzseiten Deutsch und Englisch neu, Angaben für „App-Datenschutz“ und Hinweise für die Prüfung in `docs/APPSTORE.md`.
+  **Offen bei Jakob:** Secret `APPLE_PRIVATE_KEY` (Inhalt der .p8-Datei) in Supabase unter Edge Functions, Secrets eintragen.
+  Verantwortlichen (Name und Kontakt) in die Datenschutzseite. App-Datenschutz in App Store Connect ändern.
+  Erledigt: Apple-Schlüssel in Supabase (geprüft), TestFlight-Build 1.1.0 vom `main` erfolgreich (18.12.).
+- **Widgets statt Listen (19.12.):** Spielerauswahl als Kacheln mit Platznummer, ich zuerst mit „Ich“, die häufigsten Mitspieler vorn,
+  der Rest hinter „+n“. Spielerseite bleibt eine Liste, oben Filter Alle, Freunde, Lokal. Keine Pfeile mehr, zugeklappte Gruppen sind Kacheln.
+  Statt des App-Store-Punkts zeigt ein kleiner Punkt am Zahnrad und neben dem Spielnamen, dass noch etwas abgeglichen wird
+  (`src/sync/syncState.ts`, `SyncDot.tsx`); der Hinweis „Update auf X“ steht weiter neben der Version.
+- **Kontosicherung (18.12. nachts):** Schalter „Alles mit meinem Konto sichern“ in den Kontoeinstellungen, ab Werk an.
+  Alle Daten des Geräts gehen in `public.user_backup` (Migration 011, auf dem Server), jedes iPhone mit demselben Konto hat denselben Stand.
+  Doppelte Spieler (ich, Freund mit Konto, lokaler Spieler mit gleichem Namen) werden zusammengeführt, der ältere bleibt.
+  Ausschalten löscht die Sicherung vom Server. Code in `src/sync/backup.ts`, mit zwei Geräten geprüft. Datenschutzseiten angepasst.
+- **Nachts (18.12.):** gleiche Titelseiten auf beiden Geräten, Update-Hinweis in der iPhone-App, aufklappbare Spielerauswahl.
+- **Freundesseite und sofortiges Beenden (18.12. spät):** Freundesseite ist das Spielerprofil mit Statistik vom Server und „Vergleich“ mit mir,
+  Spieler-Tab als eine Liste mit Handy-Zeichen für lokale Spieler. Beenden geht sofort an alle (vorher nie), Sofort-Änderungen
+  funktionieren wieder (Migration 010). Migrationen 009 und 010 sind auf dem Server. Mit zwei Geräten geprüft.
+- **Freund bekommt alles (18.12. abends):** alle Partien gemeinsamer Serien, einmal alles neu holen, Profilbild für Freunde
+  (Migration 008 auf dem Server), Einladungsseite `einladung.html` mit „In der App öffnen“ (`oinano://`, braucht neuen iPhone-Build).
+  Mit zwei Geräten geprüft: 8 von 8 Partien, Serie mit 7 Partien, Profilbild sichtbar. Details in `docs/ENTSCHEIDUNGEN.md`.
+  **Offen bei Jakob:** App-Datenschutz zusätzlich „Fotos oder Videos“ (Profilbild) angeben.
 - **Nach TestFlight 11 (18.12.):** Knöpfe auf dem Serien-Titelbild sitzen direkt unter der Statusleiste (Abstand war doppelt).
   Hier gelöschte Partien und Serien kommen beim erneuten Einlesen zurück (`applyImport` mit `gone`), vorher hieß es „Nichts Neues dabei“.
   Pechvogel: wenigste Siege, dann meiste Partien, ab Mindestzahl; Zahl und Zusatz brechen in der Karte um.
@@ -47,9 +105,15 @@ Wird am Ende jeder Arbeitseinheit aktualisiert. Stand: 18.12.2026 (Version 1.0.0
 - **Auszeichnungen:** Im Blatt oben nur die erreichten, auch Pech; „Noch offen“ klappt die übrigen auf. Pech erscheint oben rechts im Profil, wenn weniger als drei andere Auszeichnungen da sind.
 - Neuerungen-Text: „Die App bleibt beim Wischen über den Rand ruhiger stehen.“ / „The app stays put when you swipe past the edge.“
 
+## Version 1.2: Konto und gemeinsam spielen (in Planung)
+- **Stand 18.12.:** Konzept und Entwürfe in `docs/KONTO.md` und `docs/konto/`. Datenbank im Supabase-Projekt „Oinano“ angelegt
+  (`supabase/migrations/`), Zugriffsregeln mit Testkonten geprüft (`supabase/tests/regeln.sql`, 28 Fälle bestanden). App noch nicht umgebaut.
+- **Code (18.12. nachts):** `src/sync/` mit Schalter, Warteschlange, Senden und Holen, Umrechnung der Partien, Konto und Einladungen, Kennzahlen; dazu Spieler-Tab mit Umschalter Freunde und Lokal und Blatt „Freund hinzufügen“ (nur mit Konto sichtbar, Vorschau mit `oinano.community` = `demo`). Bis 18.12. abends: Schritte 1 bis 5 gebaut (Übertragen, Freundesprofil, Konto in den Einstellungen, Live-Partie, QR-Code, Spielerauswahl mit Freunden). Live-Partie mit zwei Testkonten gegen den echten Server geprüft (Migration 004), Testkonten wieder gelöscht. Danach: „l“ für lokale Spieler, Rangliste unter Freunden, „Mitspielen“-QR und gemeinsame Serien und Turniere mit Leitung (Schritt 6). Es fehlen nur noch Teile, die Jakobs Einrichtung oder einen neuen iPhone-Build brauchen. Stand je Schritt in `docs/KONTO.md`, Abschnitt „Umsetzung“.
+- **Als Nächstes:** Apple-Login ist fertig (Web und nativ), Design-Durchsicht erledigt (18.12.). TestFlight-Build vom Branch mit Häkchen „Konto und Freunde einschalten“. Google ist vorbereitet, aber aus (`GOOGLE_ON`), Reste in `docs/KONTO.md`.
+- Dazu gehört **Spieler zusammenführen** (zwei „Anna“ zu einer). Feedback kommt später in die Community zurück
+  (der Knopf auf der Startseite ist seit 17.12. entfernt).
+
 ## Vorgemerkt für spätere Updates
-- **Community mit Internet und Abgleich:** Feedback kommt dorthin zurück (der Knopf auf der Startseite ist seit 17.12. entfernt).
-  Für Import und Abgleich: **Spieler zusammenführen** (zwei „Anna“ zu einer), damit nicht jede Partie einzeln umgestellt werden muss.
 - **Sportspiele:** Darts, Billard und ähnliche. Darts braucht eine eigene Eingabe (Würfe je Aufnahme, Doppel und Triple, Checkout von 501/301).
 
 ## Fertig

@@ -1,10 +1,12 @@
 import { LOCALE, plural, tr } from '../i18n';
-import { act, useApp } from '../store';
+import { act, isFriendP, useApp } from '../store';
 import { useState } from 'react';
 import { TallyBalance } from './Tally';
 import { tournamentLines } from '../game/bracket';
+import { leaguePlaces, leagueTable } from '../game/league';
+import { bannerHtml } from './banners';
 import { mainRival, rivalry } from '../game/rivals';
-import { bidHits, byGame, duel, performance, filterGames, headToHead, eventIds, playerTitles, resultOf, summary, type HistGame, type TimeFilter } from '../game/stats';
+import { DEFAULT_POINTS, inEvent, seriesOpts, seriesPlaces, seriesTable, bidHits, byGame, duel, performance, filterGames, headToHead, eventIds, playerTitles, resultOf, summary, type HistGame, type TimeFilter } from '../game/stats';
 import { gameDef } from '../game/games';
 import type { Player } from '../model/types';
 import { fmt, onColor } from '../lib/color';
@@ -14,7 +16,8 @@ import { Crown, IconBack } from './icons';
 import { dateShort, fmtPerf, iconFor, playerOf } from './lookup';
 import { GameDetail } from './History';
 import { Fold, GamesByMonth } from './GameList';
-import { Awards, ClassBadge } from './Medals';
+import { Awards, ClassBadge, RemoteAwards } from './Medals';
+import { useFriendStats } from '../sync/useFriendStats';
 
 const css = (v: Record<string, string>) => v as React.CSSProperties;
 const same = (a: TimeFilter, b: TimeFilter) => JSON.stringify(a) === JSON.stringify(b);
@@ -27,7 +30,11 @@ export function Profile() {
   const [cmp, setCmp] = useState(false);
   // Geöffnete Partie, gemerkt mit dem Spieler: Wechsel zu einem anderen Profil schließt sie
   const [shown, setShown] = useState<{ pid: string; id: string } | null>(null);
+  // Freund mit Konto: Rang und Auszeichnungen aus allen seinen Partien (vom Server), alles andere aus den Partien hier
+  const pl = profile ? players.find(p => p.id === profile.id) : undefined;
+  const remote = useFriendStats(pl && isFriendP(pl) ? pl.linkedUserId ?? null : null);
   if (!profile) return null;
+  const rAll = remote.rows?.find(r => r.period === 'all');
   const me = playerOf(players, profile.id), a = act();
   const mine = filterGames(history, profile.id, 'all', null);
   const list = filterGames(history, profile.id, profile.time, profile.key);
@@ -37,9 +44,12 @@ export function Profile() {
   const chip = (label: string, pressed: boolean, on: () => void, icon?: string) => (
     <button className="fchip" aria-pressed={pressed} onClick={on}>{icon && <span className="gi xs" style={css({ '--tc': iconFor(icon, label).tint })} dangerouslySetInnerHTML={{ __html: iconFor(icon, label).icon }} />}{label}</button>
   );
-  // Rivale: viele gemeinsame Partien, möglichst ausgeglichen; lässt sich durch einen anderen ersetzen
+  // Rivale: viele gemeinsame Partien, möglichst ausgeglichen; lässt sich durch einen anderen ersetzen.
+  // Bei einem Freund mit Konto bin das zuerst ich
+  const self = players.find(p => p.self) ?? null;
+  const meFirst = !!self && self.id !== profile.id && isFriendP(me) && list.some(g => resultOf(g, self.id));
   const rival = mainRival(list, profile.id);
-  const vsIds = profile.vs.length ? profile.vs : rival ? [rival.b] : [];
+  const vsIds = profile.vs.length ? profile.vs : meFirst ? [self!.id] : rival ? [rival.b] : [];
   const oneId = vsIds.length === 1 ? vsIds[0] : null, one = oneId ? playerOf(players, oneId) : null;
   const oneDuel = oneId ? rivalry(list, profile.id, oneId) : null;
   const vs = vsIds.length > 1 ? headToHead(list, [profile.id, ...vsIds]) : null;
@@ -47,7 +57,7 @@ export function Profile() {
   const hits = profile.key === 'wizard' ? bidHits(list, profile.id) : null;
   const best = list.length ? list.map(g => resultOf(g, profile.id)!.total) : [];
   const titles = playerTitles(history, profile.id, Object.fromEntries(history.map(h => [h.key, h.name])));
-  const top = profile.key === null ? byGame(list, profile.id).map(x => ({ ...x, pf: performance(list.filter(g => g.key === x.key), profile.id).score })).sort((x, y) => y.pf - x.pf) : [];
+  const top = profile.key === null ? byGame(list, profile.id).map(x => ({ ...x, pf: performance(list.filter(g => g.key === x.key), profile.id).score })).sort((x, y) => y.played - x.played || y.pf - x.pf) : [];
   const choose = (id: string) => {
     const next = vsIds.includes(id) ? vsIds.filter(x => x !== id) : profile.vs.length ? [...profile.vs, id] : [id];
     a.setProfile({ vs: next }); setCmp(true);
@@ -57,14 +67,14 @@ export function Profile() {
       <div className="top gutter">
         <button className="icon-btn" onClick={() => a.goBack(() => a.openTab('people'))} aria-label={tr('Zurück', 'Back')}><IconBack /></button>
         <div className="grow"><h2>{me.self ? tr('Dein Profil', 'Your profile') : tr('Profil', 'Profile')}</h2></div>
-        {players.some(p => p.id === profile.id) && <button className="text-btn" id="pf-edit" onClick={() => a.openPlayerEdit(profile.id)}>{tr('Bearbeiten', 'Edit')}</button>}
+        {players.some(p => p.id === profile.id && !isFriendP(p)) && <button className="text-btn" id="pf-edit" onClick={() => a.openPlayerEdit(profile.id)}>{tr('Bearbeiten', 'Edit')}</button>}
       </div>
       <div className="scroll">
         <div className="gutter pf-body">
           <div className="pf-hero">
             <Avatar p={me} big />
-            <div className="pf-id"><h1 id="pf-name">{me.name}</h1>{mine.length ? <ClassBadge list={mine} pid={profile.id} /> : <small>{tr('Noch keine Partie', 'No games yet')}</small>}</div>
-            <Awards list={mine} pid={profile.id} titles={titles} onGame={id => setShown({ pid: profile.id, id })} />
+            <div className="pf-id"><h1 id="pf-name">{me.name}</h1>{rAll?.klass ? <ClassBadge klass={rAll.klass} /> : mine.length ? <ClassBadge list={mine} pid={profile.id} /> : <small>{tr('Noch keine Partie', 'No games yet')}</small>}</div>
+            {rAll ? <RemoteAwards earned={rAll.awards ?? []} /> : <Awards list={mine} pid={profile.id} titles={titles} onGame={id => setShown({ pid: profile.id, id })} />}
           </div>
           {mine.length > 0 && <>
             <div className="fchips">
@@ -96,15 +106,15 @@ export function Profile() {
             )}
             {profile.key === null && <TournamentRecord pid={profile.id} />}
             {top.length > 0 && (
-              <div className="group"><div className="eyebrow">{tr('Beste Spiele', 'Top games')}</div>
+              <div className="group"><div className="eyebrow">{tr('Lieblingsspiele', 'Favourite games')}</div>
                 <div className="list" id="pf-top">
                   {(allTop ? top : top.slice(0, 3)).map(x => {
                     const ic = iconFor(x.key, x.name);
                     return (
                       <button key={x.key} className="row" onClick={() => a.setProfile({ key: x.key })}>
                         <GameIcon icon={ic.icon} tint={ic.tint} />
-                        <span className="t"><b>{x.name}</b><small>{tr(`${x.wins} von ${x.played} gewonnen`, `won ${x.wins} of ${x.played}`)}</small></span>
-                        <span className="mini-bar"><i style={{ width: Math.min(x.pf / 2, 1) * 100 + '%', background: me.color }} /></span><span className="mini-pct">{fmtPerf(x.pf)}</span>
+                        <span className="t"><b>{x.name}</b><small className="pf-perf"><span className="mini-bar"><i style={{ width: Math.min(x.pf / 2, 1) * 100 + '%', background: me.color }} /></span>{tr('Leistung', 'Performance')} {fmtPerf(x.pf)}</small></span>
+                        <span className="pf-played"><b>{x.played}</b><small>{tr(`${x.wins} gewonnen`, `${x.wins} won`)}</small></span>
                       </button>
                     );
                   })}
@@ -237,7 +247,7 @@ function FormLine({ list, pid, color }: { list: HistGame[]; pid: string; color: 
 }
 
 /** Direktvergleich zweier Spieler: gespiegelte Balken in den Spielerfarben */
-function DuelView({ list, me, other, low, head = true }: { list: HistGame[]; me: Player; other: Player; low: boolean; head?: boolean }) {
+function DuelView({ list, me, other, low, head = true, games = true }: { list: HistGame[]; me: Player; other: Player; low: boolean; head?: boolean; games?: boolean }) {
   const d = duel(list, me.id, other.id, low);
   // Spiele, die nur den Platz notieren (Monopoly): Punkte wären bloß Platzzahlen
   const placeOnly = d.games.length > 0 && d.games.every(g => gameDef(g.key)?.template.params?.unit === 'Platz');
@@ -282,7 +292,7 @@ function DuelView({ list, me, other, low, head = true }: { list: HistGame[]; me:
       {!placeOnly && d.a.best !== null && d.b.best !== null && row(tr('Bestwert', 'Best'), d.a.best, d.b.best, low ? 'low' : 'high', fmt)}
       {d.extras.map(x => row(x.label, x.a, x.b, x.lowBetter ? 'low' : 'high', n => dec(n) + (x.unit ? ' ' + x.unit : '')))}
       {d.perGame.length > 1 && <><div className="eyebrow duel-last">{tr('Siege je Spiel', 'Wins per game')}</div>{d.perGame.map(x => row(x.name + (rate ? '' : ', ' + plural(x.n, 'Partie', 'Partien', 'game', 'games')), ...cnt(x.a, x.b, x.n), 'high', unit, true))}</>}
-      <div className="eyebrow duel-last">{tr('Gemeinsame Partien', 'Games together')}</div>
+      {games && <><div className="eyebrow duel-last">{tr('Gemeinsame Partien', 'Games together')}</div>
       <div className="duel-games">
         {d.games.slice(0, 3).map(g => {
           const ra = resultOf(g, me.id)!, rb = resultOf(g, other.id)!, ic = iconFor(g.key, g.name);
@@ -298,35 +308,49 @@ function DuelView({ list, me, other, low, head = true }: { list: HistGame[]; me:
             </div>
           );
         })}
+      </div></>}
+    </div>
+  );
+}
+
+/** Serien und Turniere der Person: Titel, bester Platz, Teilnahmen und Platz je Serie */
+function TournamentRecord({ pid }: { pid: string }) {
+  const { events, history } = useApp();
+  const tl = new Map(tournamentLines(events, pid).map(l => [l.eventId, l]));
+  const lines = events.filter(e => !e.deletedAt).flatMap(ev => {
+    const t = tl.get(ev.id); if (t) return [{ ev, place: t.place, of: t.of, done: t.done, champ: t.champ }];
+    if (ev.bracket) return [];
+    const done = !!ev.endedAt && !ev.active;
+    if (ev.league?.players.length) {
+      if (!ev.league.players.includes(pid)) return [];
+      const rows = leagueTable(ev.league), pl = leaguePlaces(rows), i = rows.findIndex(r => r.playerId === pid);
+      return [{ ev, place: pl[i], of: rows.length, done, champ: done && pl[i] === 1 && rows.some(r => r.points > 0) }];
+    }
+    const games = history.filter(h => inEvent(h, ev.id));
+    const rows = seriesTable(games, ev.points ?? DEFAULT_POINTS, 'perf', seriesOpts(ev)), pl = seriesPlaces(rows, 'perf');
+    const i = rows.findIndex(r => r.playerId === pid); if (i < 0) return [];
+    return [{ ev, place: pl[i], of: rows.length, done, champ: done && pl[i] === 1 }];
+  });
+  if (!lines.length) return null;
+  const done = lines.filter(l => l.done && l.place > 0), places = done.map(l => l.place);
+  return (
+    <div className="group" id="pf-tournaments"><div className="eyebrow">{tr('Serien und Turniere', 'Series and tournaments')}</div>
+      <div className="tiles">
+        <div className="tile"><small>{tr('Titel', 'Titles')}</small><b>{done.filter(l => l.champ).length}</b><span>{tr('von', 'of')} {done.length}</span></div>
+        <div className="tile"><small>{tr('Bester Platz', 'Best place')}</small><b>{places.length ? Math.min(...places) : '–'}</b><span>&nbsp;</span></div>
+        <div className="tile"><small>{tr('Teilnahmen', 'Entries')}</small><b>{lines.length}</b><span>&nbsp;</span></div>
+      </div>
+      <div className="list">
+        {lines.map(({ ev, place, of, done, champ }) => (
+          <button key={ev.id} className="row pf-tn" onClick={() => act().openSeries(ev.id)}>
+            <span className="ser-bicon" dangerouslySetInnerHTML={{ __html: bannerHtml(ev) }} />
+            <span className="t"><b>{ev.name}</b><small>{!place ? tr('Ohne Platz', 'Unranked') : done ? tr(`Platz ${place} von ${of}`, `Place ${place} of ${of}`) : tr(`Gerade Platz ${place} von ${of}`, `Currently place ${place} of ${of}`)}</small></span>
+            {champ && <Crown />}
+          </button>
+        ))}
       </div>
     </div>
   );
 }
 
-/** Turniere der Person: Siege, gewonnene Duelle und Tische, Platz je Turnier */
-function TournamentRecord({ pid }: { pid: string }) {
-  const { events } = useApp();
-  const lines = tournamentLines(events, pid);
-  if (!lines.length) return null;
-  const done = lines.filter(l => l.done), won = lines.reduce((x, l) => x + l.won, 0), played = lines.reduce((x, l) => x + l.played, 0);
-  return (
-    <div className="group" id="pf-tournaments"><div className="eyebrow">{tr('Turniere', 'Tournaments')}</div>
-      <div className="tiles">
-        <div className="tile"><small>{tr('Turniersiege', 'Titles')}</small><b>{done.filter(l => l.champ).length}</b><span>{tr('von', 'of')} {done.length}</span></div>
-        <div className="tile"><small>{tr('Bester Platz', 'Best place')}</small><b>{done.length ? Math.min(...done.map(l => l.place)) : '–'}</b><span>&nbsp;</span></div>
-        <div className="tile"><small>{tr('Duellsiege', 'Match wins')}</small><b>{won}</b><span>{tr('von', 'of')} {played}</span></div>
-      </div>
-      <div className="list">
-        {lines.map(l => {
-          const ev = events.find(e => e.id === l.eventId)!;
-          return (
-            <button key={l.eventId} className="row pf-tn" onClick={() => act().openSeries(l.eventId)}>
-              <span className="t"><b>{ev.name}</b><small>{l.done ? tr(`Platz ${l.place} von ${l.of}`, `Place ${l.place} of ${l.of}`) : tr('Läuft noch', 'Still running')}</small></span>
-              {l.champ && <Crown />}
-            </button>
-          );
-        })}
-      </div>
-    </div>
-  );
-}
+

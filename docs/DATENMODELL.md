@@ -114,6 +114,7 @@ Vorschlag 3, 2, 1). Partien verweisen per `eventId` darauf. Damit gibt es späte
 |---|---|
 | 2–3 (intern, offline) | IndexedDB auf dem Gerät (über die Bibliothek Dexie) |
 | ab 4 (Sync) | dieselben Tabellen zusätzlich in Supabase, Region EU |
+| Kontosicherung | alle Tabellen des Geräts als JSON in `user_backup` (Migration 011), je Konto |
 
 - **Backup:** Export und Import als JSON-Datei. Das kommt früh, weil Safari Daten von
   Websites nach etwa 7 Tagen ohne Nutzung löscht. Als Home-Bildschirm-App passiert das

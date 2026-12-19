@@ -12,7 +12,8 @@
     "typecheck": "tsc -b",
     "e2e": "node e2e/core.e2e.cjs",
     "e2e:en": "node e2e/en.e2e.cjs",
-    "e2e:games": "node e2e/games.e2e.cjs"
+    "e2e:games": "node e2e/games.e2e.cjs",
+    "e2e:all": "node e2e/all.cjs"
   },
   "dependencies": {
     "@capacitor/app": "8.1.2",
@@ -23,9 +24,11 @@
     "@capacitor/share": "8.0.3",
     "@capacitor/status-bar": "8.0.4",
     "@fontsource/jost": "5.2.8",
+    "@supabase/supabase-js": "2.120.0",
     "dexie": "4.0.8",
     "react": "18.3.1",
-    "react-dom": "18.3.1"
+    "react-dom": "18.3.1",
+    "uqr": "0.1.3"
   },
   "devDependencies": {
     "@capacitor/cli": "8.6.0",

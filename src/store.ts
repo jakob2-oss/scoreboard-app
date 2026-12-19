@@ -214,6 +214,14 @@ export function createStore(repo: Repo, clock: Clock = realClock, prefs: Prefs =
   const names = (l: string[]) => (l.length < 2 ? l.join('') : l.slice(0, -1).join(', ') + tr(' und ', ' and ') + l[l.length - 1]);
   /** Turnier, zu dem eine Partie gehört (über ihren Tisch) */
   // Turnier- oder Ligapartie: die Serie, zu der ihr Tisch oder ihr Duell gehört
+  /** Endergebnis je Spieler: Platz, Punkte und Kennzahlen (Teampartie: jedes Mitglied bekommt die seines Teams) */
+  const resultsOf = (f: GameState, rk: ReturnType<typeof ranking>, t: string): Result[] => {
+    const ex = resultExtras(f);
+    return rk.flatMap(x => {
+      const extra: Result['extra'] = ex[x.player.id];
+      return membersOf(f, x.player.id).map(pid => ({ id: clock.uid(), createdAt: t, updatedAt: t, gameId: f.game.id, playerId: pid, total: x.total, place: x.place, ...(extra ? { extra: { ...extra, ...(isTeamGame(f) ? { team: 1 } : {}) } } : isTeamGame(f) ? { extra: { team: 1 } } : {}) }));
+    });
+  };
   const tournamentOf = (g: GameState | null) => (g?.game.matchId ? state.events.find(e => (e.bracket && findMatch(e.bracket, g.game.matchId!)) || e.league?.schedule?.some(f => f.id === g.game.matchId))?.id ?? null : null);
   const persist = (g: GameState) => {
     repo.saveGame(g).catch(() => toast(tr('Speichern auf dem Gerät nicht möglich', 'Could not save on this device')));
@@ -351,7 +359,7 @@ export function createStore(repo: Repo, clock: Clock = realClock, prefs: Prefs =
       await actions.init();
       const n = inc.plan.fresh;
       if (inc.plan.eventNew) toast(n ? tr(`Serie mit ${plural(n, 'neuen Partie', 'neuen Partien', 'new game', 'new games')} übernommen`, `Series added with ${plural(n, 'new game', 'new games', 'new game', 'new games')}`) : tr('Serie übernommen', 'Series added'));
-      else toast(n ? plural(n, 'Partie übernommen', 'Partien übernommen', 'game added', 'games added') : tr('Nichts Neues dabei', 'Nothing new'));
+      else toast(n ? plural(n, 'Partie übernommen', 'Partien übernommen', 'game added', 'games added') : inc.plan.changed ? plural(inc.plan.changed, 'Partie aktualisiert', 'Partien aktualisiert', 'game updated', 'games updated') : tr('Nichts Neues dabei', 'Nothing new'));
       const ev = inc.packet.eventId;
       if (ev && state.events.some(e => e.id === ev && !e.deletedAt)) actions.openSeries(ev);
     },
@@ -1220,11 +1228,7 @@ export function createStore(repo: Repo, clock: Clock = realClock, prefs: Prefs =
       const t = clock.now(), rk = ranking(f);
       if (anyScore(f)) {
         // Teampartie: jedes Mitglied bekommt Platz, Punkte und Kennzahlen seines Teams
-        const ex = resultExtras(f);
-        const results: Result[] = rk.flatMap(x => {
-          const extra: Result['extra'] = ex[x.player.id];
-          return membersOf(f, x.player.id).map(pid => ({ id: clock.uid(), createdAt: t, updatedAt: t, gameId: f.game.id, playerId: pid, total: x.total, place: x.place, ...(extra ? { extra: { ...extra, ...(isTeamGame(f) ? { team: 1 } : {}) } } : isTeamGame(f) ? { extra: { team: 1 } } : {}) }));
-        });
+        const results = resultsOf(f, rk, t);
         repo.saveResults(results).catch(() => toast(tr('Speichern auf dem Gerät nicht möglich', 'Could not save on this device')));
         const h: HistGame = { id: f.game.id, key: f.game.rules.key, name: shown(f.game.rules.name), finishedAt: t, occasion: ev?.name ?? null, eventId: ev?.id ?? null, ...(more.length ? { alsoIn: more } : {}),
           results: results.map(r => ({ playerId: r.playerId, total: r.total, place: r.place, extra: r.extra })) };
@@ -1272,11 +1276,15 @@ export function createStore(repo: Repo, clock: Clock = realClock, prefs: Prefs =
       return e;
     },
     /** Serie starten (Spieleabend, Urlaub …): läuft, bis sie beendet wird; neue Partien gehören dazu */
-    startEvent(name: string, kind: GameEvent['kind'] = 'serie', plan = false): GameEvent | null {
+    startEvent(name: string, kind: GameEvent['kind'] = 'serie', plan = false,
+      extra: Partial<Pick<GameEvent, 'members' | 'banner' | 'bannerPhoto' | 'bannerSrc' | 'bannerCrop'>> = {}): GameEvent | null {
       const e0 = actions.createEvent(name); if (!e0) return null;
-      // Mit Spielplan: Teilnehmer und Runden werden auf der Seite der Serie gewählt
-      const e = { ...e0, kind, ...(plan ? { league: { players: [], schedule: [] } } : {}) };
-      if (kind !== 'serie' || plan) actions.updateEventRaw(e);
+      const members = extra.members?.length ? extra.members : null;
+      // Mit Spielplan: mit mindestens zwei Spielern steht er gleich, sonst wird er auf der Seite der Serie gewählt
+      const league: League | null = !plan ? null : members && members.length >= 2
+        ? { players: members, schedule: roundRobin(members, false, clock.uid) } : { players: [], schedule: [] };
+      const e: GameEvent = { ...e0, ...extra, members, kind, ...(league ? { league } : {}) };
+      if (kind !== 'serie' || plan || members || extra.banner != null || extra.bannerPhoto) actions.updateEventRaw(e);
       actions.resumeEvent(e.id);
       return state.events.find(x => x.id === e.id) ?? e;
     },
@@ -1425,12 +1433,26 @@ export function createStore(repo: Repo, clock: Clock = realClock, prefs: Prefs =
       repo.setGameEvent(gameId, ev?.id ?? null, clock.now(), more).catch(() => toast(tr('Speichern auf dem Gerät nicht möglich', 'Could not save on this device')));
     },
     /** Partie aus dem Verlauf löschen; Statistik rechnet ohne sie */
-    deleteHistoryGame(id: string) {
-      const h = state.history.find(x => x.id === id); if (!h) return;
-      actions.leaveBracket(id);
-      set({ history: state.history.filter(x => x.id !== id), detail: null });
-      repo.deleteGame(id, clock.now()).catch(() => toast(tr('Speichern auf dem Gerät nicht möglich', 'Could not save on this device')));
-      toast(tr(`${h.name} gelöscht`, `${h.name} deleted`));
+    deleteHistoryGame(id: string) { actions.deleteHistoryGames([id]); },
+    /** Mehrere Partien löschen (Auswahl im Verlauf); sie landen im Papierkorb */
+    deleteHistoryGames(ids: string[]) {
+      const gone = state.history.filter(x => ids.includes(x.id)); if (!gone.length) return;
+      for (const h of gone) actions.leaveBracket(h.id);
+      set({ history: state.history.filter(x => !ids.includes(x.id)), detail: null });
+      const t = clock.now();
+      // Nach dem Speichern den Verlauf neu setzen: der Papierkorb lädt dann die frisch gelöschten mit
+      Promise.all(gone.map(h => repo.deleteGame(h.id, t))).then(() => set({ history: state.history.slice() })).catch(() => toast(tr('Speichern auf dem Gerät nicht möglich', 'Could not save on this device')));
+      toast(gone.length === 1 ? tr(`${gone[0].name} gelöscht`, `${gone[0].name} deleted`) : tr(`${gone.length} Partien gelöscht`, `${gone.length} games deleted`));
+    },
+    /** Gelöschte Partien (Papierkorb) */
+    loadTrash(): Promise<HistGame[]> { return repo.loadHistory(true).then(l => named(l, state.templates)).catch(() => []); },
+    /** Partien aus dem Papierkorb zurückholen */
+    async restoreHistoryGames(ids: string[]) {
+      if (!repo.restoreGame || !ids.length) return;
+      const t = clock.now();
+      try { for (const id of ids) await repo.restoreGame(id, t); set({ history: named(await repo.loadHistory(), state.templates) }); }
+      catch { toast(tr('Speichern auf dem Gerät nicht möglich', 'Could not save on this device')); return; }
+      toast(ids.length === 1 ? tr('Partie zurückgeholt', 'Game restored') : tr(`${ids.length} Partien zurückgeholt`, `${ids.length} games restored`));
     },
     openSeries(id: string) { set({ screen: 'series', series: { id, sort: 'perf' }, detail: null }); },
     setSeriesSort(sort: SeriesSort) { if (state.series) set({ series: { ...state.series, sort } }); },
@@ -1459,7 +1481,7 @@ export function createStore(repo: Repo, clock: Clock = realClock, prefs: Prefs =
     notify(text: string) { toast(text); },
     /** Spieler löschen: verschwindet aus Auswahl und Liste, der Name bleibt im Verlauf */
     deletePlayer(id: string) {
-      const p = state.players.find(x => x.id === id); if (!p) return;
+      const p = state.players.find(x => x.id === id); if (!p || isFriendP(p)) return;
       if ([state.game, ...state.parked].some(x => x && playsIn(x, id))) { toast(tr(`${p.name} spielt gerade mit`, `${p.name} is in a running game`)); return; }
       const t = clock.now(), gone = { ...p, updatedAt: t, deletedAt: t };
       const selected = state.selected.filter(x => x !== id);
@@ -1471,7 +1493,7 @@ export function createStore(repo: Repo, clock: Clock = realClock, prefs: Prefs =
     /** Spieler umbenennen (Name bleibt eindeutig) */
     renamePlayer(id: string, raw: string) {
       const name = raw.trim().slice(0, 18), p = state.players.find(x => x.id === id);
-      if (!p || !name || name === p.name) return;
+      if (!p || isFriendP(p) || !name || name === p.name) return;
       if (state.players.some(x => x.id !== id && x.name.toLowerCase() === name.toLowerCase())) { toast(tr(`${name} gibt es schon`, `${name} already exists`)); return; }
       const np = { ...p, name, updatedAt: clock.now() };
       const g = state.game && { ...state.game, players: state.game.players.map(x => (x.id === id ? { ...x, name } : x)) };
@@ -1479,9 +1501,95 @@ export function createStore(repo: Repo, clock: Clock = realClock, prefs: Prefs =
       repo.savePlayer(np).catch(() => toast(tr('Speichern auf dem Gerät nicht möglich', 'Could not save on this device')));
     },
     openPlayerEdit(id: string) { set({ screen: 'playerEdit', editPlayer: id }); },
+    /** Community: Freunde ohne lokalen Spieler bekommen einen, damit man sie wie alle anderen auswählen kann */
+    async ensureFriendPlayers(friends: { id: string; name: string; color: string | null }[]) {
+      const t = clock.now();
+      const add = friends.filter(f => !state.players.some(p => p.linkedUserId === f.id)).map((f, i): Player => ({
+        id: clock.uid(), name: f.name.slice(0, 18), color: f.color ?? PLAYER_COLORS[(state.players.length + i) % PLAYER_COLORS.length], linkedUserId: f.id, createdAt: t, updatedAt: t }));
+      // Name und Farbe bestimmt der Freund selbst (sein Profil), nicht dieses Gerät
+      const upd = state.players.flatMap(p => {
+        const f = isFriendP(p) ? friends.find(x => x.id === p.linkedUserId) : undefined;
+        const name = f?.name.trim().slice(0, 18), color = f?.color ?? p.color;
+        return f && name && (name !== p.name || color !== p.color) ? [{ ...p, name, color, updatedAt: t }] : [];
+      });
+      if (upd.length) {
+        set({ players: state.players.map(p => upd.find(u => u.id === p.id) ?? p) });
+        await Promise.all(upd.map(p => repo.savePlayer(p).catch(() => undefined)));
+      }
+      if (!add.length) return;
+      set({ players: [...state.players, ...add] });
+      // Erst gespeichert, dann abholen: sonst legte eine ankommende Partie denselben Freund ein zweites Mal an
+      await Promise.all(add.map(p => repo.savePlayer(p).catch(() => undefined)));
+    },
+    /** Community: neuen Stand einer gemeinsamen Partie aus der Spieldatenbank übernehmen (src/sync/live.ts) */
+    async applyShared(gameId: string) {
+      const [running, players] = await Promise.all([repo.loadRunningGames(), repo.loadPlayers()]);
+      const gs = running.find(x => x.game.id === gameId);
+      if (!gs) {
+        // Auf einem anderen Gerät beendet: hier nicht weiter eintragen können
+        const wasOpen = state.game?.game.id === gameId;
+        if (wasOpen) set({ game: null, undo: [], sheet: null, edit: null, bidBar: null, screen: 'home' });
+        if (state.parked.some(x => x.game.id === gameId)) set({ parked: state.parked.filter(x => x.game.id !== gameId) });
+        if (wasOpen) toast(tr('Partie beendet', 'Game finished'));
+        await actions.settleRemote();
+        set({ players, history: named(await repo.loadHistory(), state.templates) });
+        // Turnier- oder Ligapartie, die auf einem anderen Gerät zu Ende ging: Ergebnis hier eintragen
+        // (doppelt schadet nicht; bei der Leitung geht der neue Stand dann an alle)
+        const h = state.history.find(x => x.id === gameId), ev = h?.matchId ? state.events.find(e => e.id === h.eventId) : undefined;
+        if (h?.matchId && ev?.kind === 'turnier' && ev.bracket) actions.bracketRecord(ev.id, h.matchId, h);
+        if (h?.matchId && ev?.league?.schedule) actions.leagueRecord(ev.id, h.matchId, h);
+        return;
+      }
+      if (state.game?.game.id === gameId) set({ players, game: gs });
+      else if (state.parked.some(x => x.game.id === gameId)) set({ players, parked: state.parked.map(x => (x.game.id === gameId ? gs : x)) });
+      else if (!state.game) set({ players, game: gs });
+      else set({ players, parked: [...state.parked, gs] });
+    },
+    /** Fertige Partien von anderen Geräten bekommen hier ihr Endergebnis, damit sie im Verlauf und in der Statistik zählen */
+    async settleRemote(): Promise<number> {
+      const open = (await repo.loadUnsettled?.()) ?? [];
+      const results = open.filter(anyScore).flatMap(f => resultsOf(f, ranking(f), f.game.finishedAt || f.game.updatedAt));
+      if (!results.length) return 0;
+      await repo.saveResults(results);
+      set({ history: named(await repo.loadHistory(), state.templates) });
+      return open.length;
+    },
+    /** Community: Serie vom Server übernehmen (src/sync/seriesSync.ts), samt neu angelegter Spieler */
+    /** Kontosicherung (src/sync/backup.ts): Stand eines anderen Geräts ist in der Datenbank, alles neu laden.
+     *  Die offene Partie bleibt offen, außer sie wurde inzwischen beendet. */
+    async reloadFromDb() {
+      // Fertige Partien ohne Endergebnis (ein anderes Gerät war noch nicht so weit) hier abrechnen
+      await actions.settleRemote().catch(() => 0);
+      const [players, running, templates, hist, events, goneKeys, formerPlayers, tallies] = await Promise.all([
+        repo.loadPlayers(), repo.loadRunningGames(), repo.loadTemplates(), repo.loadHistory(), repo.loadEvents(),
+        repo.loadDeletedTemplateKeys(), repo.loadDeletedPlayers(), repo.loadTallies?.() ?? Promise.resolve([])]);
+      const history = named(hist, templates);
+      const open = state.game?.game.id;
+      const g = open ? running.find(x => x.game.id === open) ?? null : null;
+      const done = !!open && !g && history.some(h => h.id === open);
+      set({ players, templates, history, events, goneKeys, formerPlayers, tallies,
+        game: open && !done ? g ?? state.game : null,
+        parked: running.filter(x => x.game.id !== open),
+        ...(done ? { screen: 'home' as const, undo: [], sheet: null, edit: null, bidBar: null } : {}) });
+    },
+    applySharedEvent(e: GameEvent, created: Player[]) {
+      const known = state.events.some(x => x.id === e.id);
+      set({ players: created.length ? [...state.players, ...created] : state.players,
+        events: known ? state.events.map(x => (x.id === e.id ? e : x)) : [...state.events, e] });
+      created.forEach(p => repo.savePlayer(p).catch(() => undefined));
+      repo.saveEvent(e).catch(() => toast(tr('Speichern auf dem Gerät nicht möglich', 'Could not save on this device')));
+    },
+    /** Lokalen Spieler mit dem Konto eines Freundes verbinden (Community, docs/KONTO.md) */
+    linkPlayer(id: string, userId: string | null) {
+      // Ein Freund mit Konto gehört sich selbst: nicht weiter übertragen oder lösen
+      const p = state.players.find(x => x.id === id); if (!p || isFriendP(p)) return;
+      const np = { ...p, linkedUserId: userId, updatedAt: clock.now() };
+      set({ players: state.players.map(x => (x.id === id ? np : x)) });
+      repo.savePlayer(np).catch(() => toast(tr('Speichern auf dem Gerät nicht möglich', 'Could not save on this device')));
+    },
     /** Farbe ändern (auch in der laufenden Partie) */
     setPlayerColor(id: string, color: string) {
-      const p = state.players.find(x => x.id === id); if (!p || p.color === color) return;
+      const p = state.players.find(x => x.id === id); if (!p || isFriendP(p) || p.color === color) return;
       const np = { ...p, color, updatedAt: clock.now() };
       const g = state.game && { ...state.game, players: state.game.players.map(x => (x.id === id ? { ...x, color } : x)) };
       set({ players: state.players.map(x => (x.id === id ? np : x)), game: g });
@@ -1490,7 +1598,7 @@ export function createStore(repo: Repo, clock: Clock = realClock, prefs: Prefs =
     },
     /** Foto setzen oder entfernen */
     setPlayerPhoto(id: string, photo: string | null, src: string | null = null, crop: PhotoCrop | null = null) {
-      const p = state.players.find(x => x.id === id); if (!p) return;
+      const p = state.players.find(x => x.id === id); if (!p || isFriendP(p)) return;
       const np = { ...p, photo, photoSrc: photo ? src : null, photoCrop: photo ? crop : null, updatedAt: clock.now() };
       set({ players: state.players.map(x => (x.id === id ? np : x)) });
       repo.savePlayer(np).catch(() => toast(tr('Speichern auf dem Gerät nicht möglich', 'Could not save on this device')));
@@ -1528,3 +1636,14 @@ export function useApp(): AppState {
   return useSyncExternalStore(s.subscribe, s.get);
 }
 export const act = () => current!.actions;
+/** Aktueller Zustand außerhalb von React (Community-Abgleich) */
+export const appState = () => current!.get();
+
+/** Nur die ID von „Das bin ich“: rendert neu, wenn sie sich ändert, nicht bei jeder Eingabe */
+/** Freund mit eigenem Konto: nur er selbst ändert Name, Farbe und Bild */
+export const isFriendP = (p: Pick<Player, 'linkedUserId' | 'self'>) => !!p.linkedUserId && !p.self;
+
+export function useSelfId(): string | undefined {
+  const s = current!;
+  return useSyncExternalStore(s.subscribe, () => s.get().players.find(p => p.self)?.id);
+}

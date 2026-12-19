@@ -18,7 +18,7 @@ export function Incoming() {
   const what = plan.eventNew ? (plan.fresh === plan.games ? tr(`Neue Serie mit ${plural(plan.games, 'Partie', 'Partien', 'game', 'games')}`, `New series with ${plural(plan.games, 'game', 'games', 'game', 'games')}`)
       : plan.fresh === 0 ? tr(`Neue Serie, alle ${plan.games} Partien schon da`, `New series, all ${plan.games} games already here`)
         : tr(`Neue Serie mit ${plan.games} Partien, davon ${plan.fresh} neu`, `New series with ${plan.games} games, ${plan.fresh} of them new`))
-    : plan.fresh === 0 ? tr('Nichts Neues dabei', 'Nothing new')
+    : plan.fresh === 0 ? (plan.changed ? plural(plan.changed, 'Partie geändert', 'Partien geändert', 'game changed', 'games changed') : tr('Nichts Neues dabei', 'Nothing new'))
     : plan.fresh === plan.games ? plural(plan.games, 'neue Partie', 'neue Partien', 'new game', 'new games')
       : tr(`${plan.games} Partien, davon ${plan.fresh} neu`, `${plan.games} games, ${plan.fresh} of them new`);
   return (

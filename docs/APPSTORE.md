@@ -59,7 +59,7 @@ Nach dem Abend wartet die Titelseite: eine Zeitung über eure Partien, mit Schla
 
 Serien über mehrere Abende, auf Wunsch jeder gegen jeden, Turniere, Profile mit Bilanz und Direktvergleich und Strichlisten für offene Runden gehören dazu.
 
-Alles bleibt auf eurem Gerät. Kein Konto, keine Werbung, keine Datensammlung.
+Ohne Konto bleibt alles auf eurem Gerät. Mit Apple-Konto spielt ihr live zusammen, seht die Bilanz unter Freunden und führt Serien gemeinsam. Keine Werbung.
 
 **Stichwörter** (100 Zeichen):
 turnier,turnierplan,liga,kartenspiel,würfel,wizard,kniffel,schafkopf,doppelkopf,skat,schocken,rommé
@@ -68,7 +68,16 @@ turnier,turnierplan,liga,kartenspiel,würfel,wizard,kniffel,schafkopf,doppelkopf
 **Support-URL:** https://jakob2-oss.github.io/scoreboard-app/hilfe.html
 **Datenschutz-URL:** https://jakob2-oss.github.io/scoreboard-app/datenschutz.html
 
-**App-Datenschutz:** „Keine Daten erhoben“
+**App-Datenschutz:** seit 1.1 mit Konto (vorher „Keine Daten erhoben“). In App Store Connect unter „App-Datenschutz“:
+- Datenerhebung: **Ja**. Tracking: **Nein**. Alle Typen „mit der Identität verknüpft“, Zweck jeweils nur **App-Funktionalität**.
+- **Kontaktinformationen:** Name, E-Mail-Adresse (Apple gibt sie teils als Weiterleitung heraus)
+- **Identifikatoren:** Benutzer-ID
+- **Nutzerinhalte:** Spielinhalte (Partien, Punkte, Serien), Fotos oder Videos (kleines Profilbild, falls gewählt, und Fotos von Spielern, Serien und eigenen Spielen in der Kontosicherung)
+- **Andere Daten:** keine. Keine Nutzungsdaten, keine Diagnose, kein Standort.
+
+**Hinweise für die Prüfung (1.1):** „Sign in with Apple is optional (Settings, Account). All features work offline without an
+account. With an account users add friends by code or QR, play live games together and share series. Account deletion is in
+Settings, Account, Delete account; it deletes server data and revokes the Apple token.“
 
 **Altersfreigabe:** „Vulgäre Sprache oder derber Humor“ und „Alkohol, Tabak, Drogen (Hinweise)“ jeweils **selten oder schwach**
 (Spiel „Arschloch“, freche Otter-Sprüche, Trinkspiele Schocken und Chic). Alles andere „Nein“ bzw. „Keine“: kein Glücksspiel

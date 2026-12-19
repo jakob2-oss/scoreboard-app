@@ -20,6 +20,8 @@ async function run(lang, only) {
   // Kacheln der Startseite für die Prüfung aufgeklappt
   await c.addInitScript(() => { try { if (!localStorage.getItem('pz:tiles')) localStorage.setItem('pz:tiles', '"all"'); } catch {} });
   const p = await c.newPage();
+  // Fehlt ein Element, lieber schnell scheitern als 30 Sekunden warten
+  p.setDefaultTimeout(8000);
   const errors = []; p.on('pageerror', e => errors.push(e.message));
   p.on('console', m => { if (m.type() === 'error' && !/fonts\.g/.test(m.text())) errors.push(m.text()); });
   const found = new Map();
@@ -400,7 +402,8 @@ PLAYS.wizard = async ({ p, start, click, snap, check, T, totals, finish }) => {
 
 (async () => {
   const langs = process.env.LANG && /^(de|en)$/.test(process.env.LANG) ? [process.env.LANG] : ['de', 'en'];
-  for (const l of langs) await run(l, process.env.GAME || null);
+  // Deutsch und Englisch laufen gleichzeitig in zwei Browsern (jede Zeile trägt ihre Sprache)
+  await Promise.all(langs.map(l => run(l, process.env.GAME || null)));
   console.log(failed ? `${failed} Prüfungen fehlgeschlagen` : 'Alle Spiele durchgespielt');
   process.exit(failed ? 1 : 0);
 })();
