@@ -113,7 +113,7 @@ No more pen and paper. Quick notes for any game, or pick Yahtzee, Wizard, Phase 
 
 **Description:**
 Oina no? is the score sheet for your game night.
-
+Free and without ads. Works without an account.
 Start a quick game for anything you play, or pick one the app already knows: Yahtzee, Wizard, Rummy, Uno, Phase 10, Qwixx, Scrabble, President, Skat, Doppelkopf, Schafkopf and many more. The app knows the rules, does the math and always shows who is ahead.
 
 Create your own games in a minute, with points, rounds, lives or lids.
