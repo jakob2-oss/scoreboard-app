@@ -60,7 +60,8 @@ export function NewSeries({ onClose }: { onClose: () => void }) {
       <div className="scroll"><div className="gutter ns-body ns-plan"><TournamentPlan sel={sel} onStart={startTn} /></div></div>
     </section>
   );
-  const need = kind === 'serie' ? 1 : 2;
+  // Offene Serie (Spieleabende): Spieler sind nur ein Anfang, wer mitspielt, kommt mit der Partie dazu
+  const need = kind === 'serie' ? 0 : 2;
   const label = !name.trim() ? tr('Name fehlt', 'Name missing')
     : sel.length < need ? tr(`Mindestens ${need} Spieler`, `At least ${need} players`)
       : kind === 'turnier' ? tr('Weiter', 'Next') : tr('Serie starten', 'Start series');

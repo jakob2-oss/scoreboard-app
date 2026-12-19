@@ -822,3 +822,5 @@ Im Einstellungsblatt nur Hell und Dunkel. Ohne eigene Wahl folgt die App weiter 
   Die Spieler werden als `members` der Serie gespeichert und über die Personenliste mit geteilt.
 - Turnier (19.12., Jakob: „intuitive einfache Erstellung, flexible Bedienung, schöner Abschluss“): Spieler werden nur einmal gewählt,
   die Spielweise folgt direkt beim Anlegen. Abschluss mit Podest statt Siegerkarte; der Baum bleibt darunter zum Nachsehen und Korrigieren.
+- Offene Serien sind für Spieleabende und wechselnde Runden ohne Ende gedacht (19.12., Jakob): Anlegen geht ohne Spieler,
+  wer mitspielt, kommt mit der Partie dazu. Sie enden nie von selbst und bekommen keinen Turnier-Abschluss; enden nur von Hand.
