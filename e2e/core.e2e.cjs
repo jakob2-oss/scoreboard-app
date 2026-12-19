@@ -896,9 +896,12 @@ const check = (name, ok, detail = '') => { console.log((ok ? '✓ ' : '✗ ') + 
   await p.click('#series-end'); await p.waitForTimeout(250);
   check('Serie beendet: Siegerbild oben statt Banner, Sieger und Auszeichnungen', await p.isVisible('#series-champ-top svg') && !(await p.isVisible('.ser-champ-card .ser-trophy')) && (await raw('.ser-champ')).endsWith('die Serie') && (await raw('.ser-awards')).includes('Meiste Siege'));
   {
-    const [dl] = await Promise.all([p.waitForEvent('download', { timeout: 8000 }).catch(() => null), p.click('#series-share-img')]);
+    const [dl] = await Promise.all([p.waitForEvent('download', { timeout: 8000 }).catch(() => null), p.click('#series-send').then(() => p.click('#share-finale'))]);
     const f = dl && await dl.path(), size = f ? require('fs').statSync(f).size : 0;
     check('Abschlussbild als PNG', !!dl && /\.png$/.test(dl.suggestedFilename()) && size > 20000, (dl ? dl.suggestedFilename() : '-') + ' ' + size);
+    await p.click('#series-send');
+    check('Teilen: Abschlussbild und Datei', await p.isVisible('#share-finale') && await p.isVisible('#share-file'));
+    await p.click('.scrim'); await p.waitForTimeout(150);
   }
   await shot('42c-series-done'); await p.evaluate(() => document.querySelector('.ser-awards').scrollIntoView({ block: 'center' })); await shot('42d-series-awards');
   check('Serie: Punkteverlauf mit allen Teilnehmern', (await p.locator('#series-race path.ln').count()) === (await p.locator('#series-people .ser-person').count()));
@@ -1061,7 +1064,7 @@ const check = (name, ok, detail = '') => { console.log((ok ? '✓ ' : '✗ ') + 
   await p.reload(); await p.waitForSelector('.wordmark'); await p.click('#tab-history');
   check('bleibt nach Neuladen gelöscht', (await p.locator('.hist-row').count()) === nHist - 1);
   // Papierkorb: zurückholen; Auswahl: mehrere auf einmal löschen
-  check('Papierkorb mit der gelöschten Partie', await p.isVisible('#hist-trash'));
+  check('Papierkorb mit der gelöschten Partie', await p.waitForSelector('#hist-trash', { timeout: 4000 }).then(() => true, () => false));
   await p.click('#hist-trash'); await p.click('#trash-list .restore >> nth=0'); await p.waitForTimeout(400);
   check('Partie zurückgeholt', (await p.locator('#s-history .hist-row:not(.gone)').count()) === nHist);
   await p.click('#hist-select'); await p.click('.hist-row >> nth=0'); await p.click('.hist-row >> nth=1');

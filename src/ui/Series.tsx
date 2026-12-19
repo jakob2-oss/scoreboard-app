@@ -41,6 +41,7 @@ export function Series() {
   const [settings, setSettings] = useState(false);
   const [crop, setCrop] = useState<{ src: string; crop: Crop } | null>(null);
   const file = useRef<HTMLInputElement>(null);
+  const [shareMenu, setShareMenu] = useState(false);
   const ev = events.find(e => e.id === series?.id);
   const memberOnly = useMemberOnly(ev);
   if (!series || !ev) return null;
@@ -141,7 +142,7 @@ export function Series() {
     catch { /* abgebrochen */ }
   };
   return (
-    <section className={'screen awards-list ' + (people.length <= 8 ? 'people-table' : 'people-cards')} id="s-series">
+    <section className="screen" id="s-series">
       <div className="scroll">
         {/* Titelbild über die volle Breite wie auf der Spielseite; abgeschlossen: das Siegerbild */}
         <div className="ser-top">
@@ -149,7 +150,7 @@ export function Series() {
             ? <div className="ser-banner ser-banner-champ" id="series-champ-top" dangerouslySetInnerHTML={{ __html: kind === 'turnier' ? seriesChampScene(crowned, tr('TURNIERSIEG', 'CHAMPION')) : seriesChampScene(crowned) }} />
             : <button className="ser-banner" id="banner-edit" aria-label={tr('Banner ändern', 'Change banner')} onClick={() => setSettings(true)} dangerouslySetInnerHTML={{ __html: bannerHtml(ev) }} />}
           <button className="tpl-back" onClick={() => a.goBack(a.closeSeries)} aria-label={tr('Zurück', 'Back')}><IconBack /></button>
-          <button className="tpl-fav ser-gear ser-send" id="series-send" onClick={() => sendPacket({ eventId: ev.id })} aria-label={tr('Serie senden', 'Send series')}><IconShare /></button>
+          <button className="tpl-fav ser-gear ser-send" id="series-send" onClick={() => (champTop ? setShareMenu(true) : sendPacket({ eventId: ev.id }))} aria-label={tr('Serie teilen', 'Share series')}><IconShare /></button>
           <button className="tpl-fav ser-gear" id="series-settings-open" onClick={() => setSettings(true)} aria-label={tr('Einstellungen', 'Settings')}><IconGear /></button>
         </div>
         <div className="gutter pf-body">
@@ -165,10 +166,8 @@ export function Series() {
           {done && kind !== 'turnier' && champ.length > 0 && <div className="ser-champ-card">
             <div className="ser-champ">{names(champ)} {champ.length > 1 ? tr('gewinnen die Serie', 'win the series') : tr('gewinnt die Serie', 'wins the series')}</div>
           </div>}
-          {champTop && <button className="secondary ser-share-img" id="series-share-img" onClick={shareEnd}><IconShare />{tr('Abschlussbild teilen', 'Share the finale')}</button>}
           {planSetup && <PlanSetup ev={ev} start={(ev.members ?? []).filter(id => players.some(p => p.id === id))} />}
           {!planSetup && !ev.active && !ev.endedAt && <button className="secondary ser-end" id="series-resume" onClick={() => a.resumeEvent(ev.id)}>{tr('Starten', 'Start')}</button>}
-          <FrontStrip eventId={ev.id} />
           {kind !== 'turnier' && awardsView}
           {kind === 'turnier' && <TournamentStandings ev={ev} />}
           {kind === 'turnier' && tnChamp && awardsView}
@@ -224,12 +223,22 @@ export function Series() {
           {/* Spielplan jeder gegen jeden: Duelle zusätzlich zur offenen Serie */}
           {lg && <LeagueView ev={ev} />}
           {kind !== 'turnier' && rows.length > 0 && <Fold id="series-games" label={tr('Partien', 'Games')} count={games.length}>{dayList}</Fold>}
+          <FrontStrip eventId={ev.id} />
           {/* Beendet: weiterspielen als stille Möglichkeit ganz unten */}
           {!planSetup && !ev.active && !!ev.endedAt && !tnChamp && <div className="menu-list ser-resume-row">
             <button className="row" id="series-resume" onClick={() => a.resumeEvent(ev.id)}><span className="t"><b>{kind === 'turnier' ? tr('Turnier fortsetzen', 'Continue tournament') : tr('Serie fortsetzen', 'Continue series')}</b></span></button>
           </div>}
         </div>
       </div>
+      {shareMenu && <>
+        <div className="scrim" onClick={() => setShareMenu(false)} />
+        <div className="bsheet" role="dialog" aria-label={tr('Teilen', 'Share')} id="series-share-menu"><div className="grab" /><div className="sheet-body">
+          <div className="menu-list">
+            <button id="share-finale" onClick={() => { setShareMenu(false); void shareEnd(); }}>{tr('Abschlussbild', 'Finale picture')}</button>
+            <button id="share-file" onClick={() => { setShareMenu(false); void sendPacket({ eventId: ev.id }); }}>{tr('Datei exportieren', 'Export file')}</button>
+          </div>
+        </div></div>
+      </>}
       {crop && <PhotoCrop src={crop.src} crop={crop.crop} format="banner" onClose={() => setCrop(null)}
         onDone={(photo, c) => { act().updateEvent(ev.id, { bannerPhoto: photo, bannerSrc: crop.src, bannerCrop: c }); setCrop(null); }} />}
       {settings && <>

@@ -13,9 +13,10 @@ Wird am Ende jeder Arbeitseinheit aktualisiert. Stand: 19.12.2026 (Version 1.0.0
   weiche Verlaufskurven, Abschlussbild zum Teilen (`seriesArt.ts`). Englisch: „By game“ statt doppeltem „Games“.
 - **Abmelde-Fehler behoben (19.12.):** Ohne Netz und mit abgelaufenem Zugang galt man als abgemeldet (`getSession` liefert dann
   keine Sitzung). Jetzt zählt die gespeicherte Sitzung (`sessionUser` in `account.ts`). Server zeigte Jakobs Sitzungen alle gültig.
-- **Offen, Jakob entscheidet:** Varianten (Bilder im Chat): Titelbild mit oder ohne Übergang (Standard ohne),
-  Listen der Startseite (Standard Kärtchen `lists-b`), Spieler in der Serie (Standard runder Tisch bis 8, sonst Kärtchen),
-  Auszeichnungen (Standard Liste). Nicht gewählte Varianten danach aus `app.css` entfernen.
+- **Varianten entschieden (19.12., Jakob):** Startseiten-Listen als Kärtchen, Spieler in der Serie als Spielkarten
+  (runder Tisch war zu groß; als Alternativen gezeigt: Kartenfächer, schmaler Tisch), Auszeichnungen als Leiste zum Wischen.
+  Titelseiten stehen in der Serie jetzt unten. Teilen-Symbol oben: bei beendeter Serie Auswahl „Abschlussbild“ oder „Datei exportieren“.
+  Profilkopf: Name über die volle Breite, Rang und Auszeichnungen darunter. Titelbild der Übersicht: ohne Übergang (noch nicht bestätigt).
   Lokale Spieler mit anderem Namen auf zwei Geräten: Vorschlag „Zusammenführen“ mit gemerktem Zweitnamen.
 - **Freundesprofil wie jede Spielerseite (19.12.):** `FriendBody`, `useFriendStats` und der offene Vergleich sind weg;
   Rivale ist bei Freunden zuerst „ich“. Plus oben auf der Spielerseite wie im Verlauf (`page-add`, weiß im Dunkeln).
