@@ -561,6 +561,11 @@ const check = (name, ok, detail = '') => { console.log((ok ? '✓ ' : '✗ ') + 
   await p.click('[data-game="skat"]'); await p.waitForTimeout(200);
   check('Skat: Rekorde auf der Spielseite', await p.isVisible('.records') && (await raw('.records')).includes('Längste Partie'));
   await p.evaluate(() => document.querySelector('.records').scrollIntoView({ block: 'center' })); await shot('36i-skat-records');
+  if (await p.locator('.records [data-record]').count()) {
+    await p.click('.records [data-record] >> nth=0'); await p.waitForTimeout(150);
+    check('Rekord aufgeklappt: Rangliste', (await p.locator('#record-top .award-rank').count()) >= 2);
+    await p.click('.records [data-record] >> nth=0'); await p.waitForTimeout(100);
+  }
   {
     const n = await p.locator('#s-gamepage #past-games').count();
     if (n) { await p.click('#past-games'); await p.waitForTimeout(150); }

@@ -3,6 +3,7 @@
 Wird am Ende jeder Arbeitseinheit aktualisiert. Stand: 19.12.2026 (Version 1.0.0 im App Store, Deutsch und Englisch)
 
 ## Für das nächste Update: Version 1.1.0 (nach 1.0.0)
+- **Rekorde aufklappbar (19.12., Jakob):** Auf der Spielseite zeigt ein Rekord beim Antippen die ersten fünf mit Datum (`gameRecordTop`); eine Zeile öffnet die Partie. Kachel „Eigene Spiele“ / „Own games“.
 - **Zusammenführen (19.12., Jakob):** Bearbeiten-Seite eines lokalen Spielers: „Mit anderem Spieler zusammenführen“.
   Zur Wahl stehen lokale Spieler, die nie mit ihm in einer Partie saßen (auch „Das bin ich“). Partien, Eingaben, Ergebnisse,
   Serien und Strichlisten zeigen danach auf den Bleibenden (`repo.mergePlayers`, nutzt `mergeDuplicates` über `mergedIntoId`,
