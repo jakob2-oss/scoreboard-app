@@ -3,6 +3,8 @@
 Wird am Ende jeder Arbeitseinheit aktualisiert. Stand: 18.12.2026 (Version 1.0.0 im App Store, Deutsch und Englisch)
 
 ## Für das nächste Update: Version 1.1.0 (nach 1.0.0)
+- **Freundesprofil wie jede Spielerseite (19.12.):** `FriendBody`, `useFriendStats` und der offene Vergleich sind weg;
+  Rivale ist bei Freunden zuerst „ich“. Plus oben auf der Spielerseite wie im Verlauf (`page-add`, weiß im Dunkeln).
 - **Beispiel mit Freunden (19.12.):** Schalter in den Einstellungen unter „Vorschau“. Eigene Datenbank `oinano-beispiel`,
   die echten Daten bleiben unberührt; nichts geht an den Server (auch keine Statistik). Inhalt aus `src/demo/beispiel.json`,
   erzeugt mit der echten Spiel-Logik: `npx vite-node scripts/beispiel.ts` (Alex mit Lena, Tom, Mia als Freunde,
