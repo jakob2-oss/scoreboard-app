@@ -1496,7 +1496,10 @@ body.has-friends .av.big[data-l]::before, body.has-friends .av.huge[data-l]::bef
 .pf-played b { font-family: var(--f-num); font-weight: 500; font-size: 20px; font-variant-numeric: tabular-nums; line-height: 1.1; }
 .pf-played small { color: var(--muted); font-size: 12px; }
 /* Verlauf: Werkzeuge oben, Filter, Auswahl, Papierkorb */
-.page-tools { display: flex; align-items: center; gap: 4px; }
+.page-tools { display: flex; align-items: center; gap: 10px; }
+.page-pill { flex: none; height: 42px; margin-top: 6px; padding: 0 18px; border-radius: 21px; border: 0; background: var(--surface); color: var(--primary);
+  font: inherit; font-size: 15px; font-weight: 500; box-shadow: var(--soft); }
+.page-pill.on { background: var(--primary); color: var(--on-primary); }
 .page-tools .text-btn { color: var(--primary); font-weight: 500; font-size: 15px; padding: 10px 8px; }
 .hist-filter { display: grid; gap: 8px; margin: 4px 0 14px; }
 .hist-filter .fchips { margin-top: 0; }
