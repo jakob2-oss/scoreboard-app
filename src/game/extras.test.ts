@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Clock } from '../lib/id';
 import type { Player } from '../model/types';
-import { createGame, giveTokens, seated, sendOut, setScore, type GameState } from './engine';
+import { createGame, giveTokens, liveRounds, seated, sendOut, setScore, type GameState } from './engine';
 import { gameDef } from './games';
 import { resultExtras } from './extras';
 
@@ -14,12 +14,22 @@ function play(s: GameState, values: number[], c: Clock) {
 }
 
 describe('Kennzahlen für Auszeichnungen', () => {
+  it('Kniffel: Extra-Kniffel zählen nur, wenn sie eingetragen sind', () => {
+    const c = clock(), kn = gameDef('kniffel')!.template;
+    const t = { ...kn, params: { ...kn.params, categories: [...kn.params!.categories!, { label: 'Yahtzee Bonus', section: 'low' as const, quick: [100], extra: true }] } };
+    let s = createGame(t, players('A', 'B'), c);
+    const chance = liveRounds(s).find(r => r.cat?.label === 'Chance')!;
+    s = setScore(s, chance.id, 'p0', 20, c).state;
+    expect(resultExtras(s).p0.xk).toBeUndefined();
+    s = setScore(s, liveRounds(s).find(r => r.cat?.extra)!.id, 'p1', 100, c).state;
+    expect(resultExtras(s).p0.xk).toBe(1);
+  });
   it('Skyjo: Rundensieg hat die wenigsten Punkte, Gleichstand aller zählt nicht', () => {
     const c = clock();
     let s = createGame(gameDef('skyjo')!.template, players('A', 'B'), c);
     s = play(s, [3, 10], c); s = play(s, [12, 4], c); s = play(s, [5, 5], c); s = play(s, [1, 9], c);
     const ex = resultExtras(s);
-    expect(ex.p0.rw).toBe(2); expect(ex.p1.rw).toBe(1); expect(ex.p0.v).toBe(2);
+    expect(ex.p0.rw).toBe(2); expect(ex.p1.rw).toBe(1); expect(ex.p0.v).toBe(3);
   });
   it('Uno: Rundensieg hat die meisten Punkte', () => {
     const c = clock();

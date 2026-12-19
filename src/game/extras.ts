@@ -5,7 +5,7 @@ import {
 
 export type Extra = Record<string, number | boolean>;
 /** Stand der Kennzahlen: ältere Ergebnisse ohne diese Version werden beim Start nachberechnet */
-export const EXTRA_VERSION = 2;
+export const EXTRA_VERSION = 3;
 
 /** Rundensiege: wer in einer vollständigen Runde am besten abschneidet (bei Gleichstand alle) */
 function bestRounds(f: GameState, pid: string): number {
@@ -43,7 +43,8 @@ export function resultExtras(f: GameState): Record<string, Extra> {
     if (isCats(f)) {
       const k = liveRounds(f).filter(r => r.cat?.fixed === 50 && scoreOf(f, r.id, p.id) === 50).length;
       Object.assign(x, { kniffel: k, bonus: upperSum(f, p.id).bonus > 0 ? 1 : 0 });
-      if (liveRounds(f).some(isExtraCat)) x.xk = 1;
+      // Extra-Kniffel zählen nur, wenn jemand sie wirklich eingetragen hat (die Vorlage allein ändert nichts)
+      if (liveRounds(f).some(r => isExtraCat(r) && seated(f).some(o => (scoreOf(f, r.id, o.id) ?? 0) > 0))) x.xk = 1;
     }
     for (const n of notesOf(f)) x[noteKey(n)] = liveRounds(f).reduce((a, r) => a + (fieldOf(f, r.id, p.id, noteKey(n)) ?? 0), 0);
     if (isRanks(f)) {
