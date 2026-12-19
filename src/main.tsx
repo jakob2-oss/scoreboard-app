@@ -1,7 +1,7 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import App from './App';
-import { appRepo } from './db';
+import { appRepo, demoDb } from './db';
 import { createStore, setAppStore } from './store';
 import { applyStoredTheme } from './useTheme';
 import { registerSW } from 'virtual:pwa-register';
@@ -16,13 +16,16 @@ import './styles/proto.css';
 import './styles/app.css';
 
 applyStoredTheme();
-setAppStore(createStore(appRepo()));
-
-createRoot(document.getElementById('root')!).render(
-  <StrictMode>
-    <App />
-  </StrictMode>
-);
+// Beispiel-Modus: beim ersten Mal die Beispiel-Welt einspielen, dann wie sonst starten
+const repo = appRepo();
+(demoDb() ? import('./demo/seed').then(m => m.seedDemo(repo)).catch(() => undefined) : Promise.resolve()).then(() => {
+  setAppStore(createStore(repo));
+  createRoot(document.getElementById('root')!).render(
+    <StrictMode>
+      <App />
+    </StrictMode>
+  );
+});
 
 // Weicher Übergang unter der Kopfleiste: Inhalt blendet beim Hochschieben aus, statt hart abgeschnitten zu werden.
 // Die Blende wächst mit den ersten Pixeln Scrollweg, oben angekommen ist sie weg.

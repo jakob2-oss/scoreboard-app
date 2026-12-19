@@ -34,9 +34,8 @@ export function useReorder(count: number, move: (from: number, to: number) => vo
 }
 
 export function PlayerSelect() {
-  const { template, players, selected, teamMode, teamOf, teamCount, history } = useApp();
+  const { template, players, selected, teamMode, teamOf, teamCount } = useApp();
   const [name, setName] = useState('');
-  const [folds, setFolds] = useState<Record<string, boolean>>({});
   const chosen = selected.map(id => players.find(p => p.id === id)).filter(p => !!p);
   const dnd = useReorder(chosen.length);
   if (!template) return null;
@@ -94,48 +93,7 @@ export function PlayerSelect() {
               </div>}
             </div>
           )}
-          {(() => {
-            // Kacheln statt Liste: ich zuerst, dann wer am häufigsten mitspielt. Mit Konto zwei Karten (Freunde, lokal).
-            const played = new Map<string, number>();
-            for (const h of history) for (const r of h.results) played.set(r.playerId, (played.get(r.playerId) ?? 0) + 1);
-            const order = (l: typeof players) => [...l].sort((a, b) => Number(!!b.self) - Number(!!a.self)
-              || (played.get(b.id) ?? 0) - (played.get(a.id) ?? 0) || a.name.localeCompare(b.name));
-            const isFriend = (p: (typeof players)[number]) => !!p.linkedUserId && !p.self;
-            const friends = players.filter(isFriend);
-            const me = players.filter(p => p.self);
-            const rest = players.filter(p => !isFriend(p) && !p.self);
-            const groups = friends.length
-              ? [{ id: 'pick-friends', t: tr('Freunde', 'Friends'), l: order([...me, ...friends]) }, { id: 'pick-local', t: tr('Lokal', 'Local'), l: order(rest) }]
-              : [{ id: 'pick-all', t: tr('Spieler', 'Players'), l: order([...me, ...rest]) }];
-            // Viele Spieler: die ersten Kacheln und alle Gewählten, der Rest hinter „+n“
-            return groups.filter(g => g.l.length).map(g => {
-              const isOpen = folds[g.id] ?? g.l.length <= FOLD_AT;
-              const first = new Set(g.l.slice(0, FOLD_AT - 1).map(p => p.id));
-              const shown = isOpen ? g.l : g.l.filter(p => first.has(p.id) || selected.includes(p.id));
-              const hidden = g.l.length - shown.length;
-              const on = g.l.filter(p => selected.includes(p.id)).length;
-              return (
-                <div className="pick-card" key={g.id} id={g.id}>
-                  <div className="pick-head" id={g.id + '-head'}>
-                    <span className="eyebrow">{g.t}</span><span className="grp-count">{on ? tr(`${on} von ${g.l.length}`, `${on} of ${g.l.length}`) : g.l.length}</span>
-                  </div>
-                  <div className="pick-grid">
-                    {shown.map(p => {
-                      const seat = selected.indexOf(p.id);
-                      return (
-                        <button key={p.id} className="chip pick-tile" aria-pressed={seat >= 0} onClick={() => act().toggleSelect(p.id)}>
-                          <span className="pick-av"><Avatar p={p} big />{seat >= 0 && <i className="pick-seat">{seat + 1}</i>}</span>
-                          <span className="nm">{p.name}</span>
-                        </button>
-                      );
-                    })}
-                    {hidden > 0 && <button className="pick-tile pick-more" id={g.id + '-more'} aria-label={tr(`Alle ${g.l.length} zeigen`, `Show all ${g.l.length}`)}
-                      onClick={() => setFolds({ ...folds, [g.id]: true })}><span className="pick-av"><span className="av big">+{hidden}</span></span></button>}
-                  </div>
-                </div>
-              );
-            });
-          })()}
+          <PickCards selected={selected} onToggle={id => act().toggleSelect(id)} />
           <form className="add-row" onSubmit={submit}>
             <input id="add-name" value={name} onChange={e => setName(e.target.value)} placeholder={tr('Neuer Spieler', 'New player')} autoComplete="off" maxLength={18} aria-label={tr('Neuer Spielername', 'New player name')} />
             <button type="submit">{tr('Hinzufügen', 'Add')}</button>
@@ -147,4 +105,49 @@ export function PlayerSelect() {
       </div>
     </section>
   );
+}
+
+/** Spieler als Kacheln: ich zuerst, dann wer am häufigsten mitspielt. Mit Konto zwei Karten (Freunde, lokal).
+ *  Die Zahl am Avatar ist der Platz in `selected`. */
+export function PickCards({ selected, onToggle }: { selected: string[]; onToggle: (id: string) => void }) {
+  const { players, history } = useApp();
+  const [folds, setFolds] = useState<Record<string, boolean>>({});
+  const played = new Map<string, number>();
+  for (const h of history) for (const r of h.results) played.set(r.playerId, (played.get(r.playerId) ?? 0) + 1);
+  const order = (l: typeof players) => [...l].sort((a, b) => Number(!!b.self) - Number(!!a.self)
+    || (played.get(b.id) ?? 0) - (played.get(a.id) ?? 0) || a.name.localeCompare(b.name));
+  const isFriend = (p: (typeof players)[number]) => !!p.linkedUserId && !p.self;
+  const friends = players.filter(isFriend);
+  const me = players.filter(p => p.self);
+  const rest = players.filter(p => !isFriend(p) && !p.self);
+  const groups = friends.length
+    ? [{ id: 'pick-friends', t: tr('Freunde', 'Friends'), l: order([...me, ...friends]) }, { id: 'pick-local', t: tr('Lokal', 'Local'), l: order(rest) }]
+    : [{ id: 'pick-all', t: tr('Spieler', 'Players'), l: order([...me, ...rest]) }];
+  // Viele Spieler: die ersten Kacheln und alle Gewählten, der Rest hinter „+n“
+  return <>{groups.filter(g => g.l.length).map(g => {
+    const isOpen = folds[g.id] ?? g.l.length <= FOLD_AT;
+    const first = new Set(g.l.slice(0, FOLD_AT - 1).map(p => p.id));
+    const shown = isOpen ? g.l : g.l.filter(p => first.has(p.id) || selected.includes(p.id));
+    const hidden = g.l.length - shown.length;
+    return (
+      <div className="pick-card" key={g.id} id={g.id}>
+        <div className="pick-head" id={g.id + '-head'}>
+          <span className="eyebrow">{g.t}</span><span className="grp-count">{g.l.length}</span>
+        </div>
+        <div className="pick-grid">
+          {shown.map(p => {
+            const seat = selected.indexOf(p.id);
+            return (
+              <button key={p.id} type="button" className="chip pick-tile" aria-pressed={seat >= 0} onClick={() => onToggle(p.id)}>
+                <span className="pick-av"><Avatar p={p} big />{seat >= 0 && <i className="pick-seat">{seat + 1}</i>}</span>
+                <span className="nm">{p.name}</span>
+              </button>
+            );
+          })}
+          {hidden > 0 && <button type="button" className="pick-tile pick-more" id={g.id + '-more'} aria-label={tr(`Alle ${g.l.length} zeigen`, `Show all ${g.l.length}`)}
+            onClick={() => setFolds({ ...folds, [g.id]: true })}><span className="pick-av"><span className="av big">+{hidden}</span></span></button>}
+        </div>
+      </div>
+    );
+  })}</>;
 }

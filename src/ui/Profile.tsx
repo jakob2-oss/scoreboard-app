@@ -1,5 +1,5 @@
 import { LOCALE, plural, tr } from '../i18n';
-import { act, useApp } from '../store';
+import { act, isFriendP, useApp } from '../store';
 import { useState } from 'react';
 import { TallyBalance } from './Tally';
 import { tournamentLines } from '../game/bracket';
@@ -67,7 +67,7 @@ export function Profile() {
       <div className="top gutter">
         <button className="icon-btn" onClick={() => a.goBack(() => a.openTab('people'))} aria-label={tr('Zurück', 'Back')}><IconBack /></button>
         <div className="grow"><h2>{me.self ? tr('Dein Profil', 'Your profile') : tr('Profil', 'Profile')}</h2></div>
-        {players.some(p => p.id === profile.id) && <button className="text-btn" id="pf-edit" onClick={() => a.openPlayerEdit(profile.id)}>{tr('Bearbeiten', 'Edit')}</button>}
+        {players.some(p => p.id === profile.id && !isFriendP(p)) && <button className="text-btn" id="pf-edit" onClick={() => a.openPlayerEdit(profile.id)}>{tr('Bearbeiten', 'Edit')}</button>}
       </div>
       <div className="scroll">
         <div className="gutter pf-body">

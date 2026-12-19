@@ -16,8 +16,9 @@ export function Avatar({ p, big, cls }: { p: AvatarP; big?: boolean; cls?: strin
   // Das eigene Konto: „Ich“ am Bild (sichtbar in Spielerauswahl und Spielerseite, app.css)
   const me = isMe ? tr('Ich', 'Me') : undefined;
   // Verknüpfter Freund ohne eigenes Bild auf diesem Gerät: sein Profilbild
-  const friendPhoto = useFriendPhoto(!p.photo && !p.self ? p.linkedUserId : null);
-  const photo = p.photo || friendPhoto;
+  // Freund mit Konto: sein eigenes Profilbild hat Vorrang vor einem Bild, das hier einmal gesetzt wurde
+  const friendPhoto = useFriendPhoto(!isMe ? p.linkedUserId : null);
+  const photo = friendPhoto || p.photo;
   if (photo) return <span className={c + ' photo'} aria-hidden="true" data-l={local} data-me={me} style={{ backgroundImage: `url(${photo})` }} />;
   return (
     <span className={c} aria-hidden="true" data-l={local} data-me={me}

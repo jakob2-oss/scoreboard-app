@@ -5,6 +5,7 @@ import { shareFile } from '../lib/native';
 import { setTheme, useTheme } from '../useTheme';
 import { dateLong } from './lookup';
 import { AccountSection } from '../sync/AccountUi';
+import { demoDb } from '../db';
 
 /** Einstellungen von der Startseite: Darstellung, Sprache und Datensicherung */
 export function SettingsSheet({ onClose }: { onClose: () => void }) {
@@ -32,9 +33,28 @@ export function SettingsSheet({ onClose }: { onClose: () => void }) {
           </div>
           <AccountSection />
           <Backup />
+          <Preview />
         </div>
       </div>
     </>
+  );
+}
+
+/** Beispiel-Welt mit Freunden, Serien und Turnier, ganz ohne Server. Eigene Datenbank: die echten Daten bleiben, wie sie sind. */
+function Preview() {
+  const on = demoDb();
+  const toggle = (v: boolean) => {
+    try { if (v) localStorage.setItem('oinano.community', 'demo'); else localStorage.removeItem('oinano.community'); } catch { return; }
+    location.reload();
+  };
+  return (
+    <div className="group" id="preview">
+      <div className="eyebrow">{tr('Vorschau', 'Preview')}</div>
+      <label className="switch-row">
+        <input type="checkbox" id="demo-mode" checked={on} onChange={e => toggle(e.target.checked)} />
+        <span className="t"><b>{tr('Beispiel mit Freunden', 'Example with friends')}</b></span>
+      </label>
+    </div>
   );
 }
 

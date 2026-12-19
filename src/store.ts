@@ -1276,11 +1276,15 @@ export function createStore(repo: Repo, clock: Clock = realClock, prefs: Prefs =
       return e;
     },
     /** Serie starten (Spieleabend, Urlaub …): läuft, bis sie beendet wird; neue Partien gehören dazu */
-    startEvent(name: string, kind: GameEvent['kind'] = 'serie', plan = false): GameEvent | null {
+    startEvent(name: string, kind: GameEvent['kind'] = 'serie', plan = false,
+      extra: Partial<Pick<GameEvent, 'members' | 'banner' | 'bannerPhoto' | 'bannerSrc' | 'bannerCrop'>> = {}): GameEvent | null {
       const e0 = actions.createEvent(name); if (!e0) return null;
-      // Mit Spielplan: Teilnehmer und Runden werden auf der Seite der Serie gewählt
-      const e = { ...e0, kind, ...(plan ? { league: { players: [], schedule: [] } } : {}) };
-      if (kind !== 'serie' || plan) actions.updateEventRaw(e);
+      const members = extra.members?.length ? extra.members : null;
+      // Mit Spielplan: mit mindestens zwei Spielern steht er gleich, sonst wird er auf der Seite der Serie gewählt
+      const league: League | null = !plan ? null : members && members.length >= 2
+        ? { players: members, schedule: roundRobin(members, false, clock.uid) } : { players: [], schedule: [] };
+      const e: GameEvent = { ...e0, ...extra, members, kind, ...(league ? { league } : {}) };
+      if (kind !== 'serie' || plan || members || extra.banner != null || extra.bannerPhoto) actions.updateEventRaw(e);
       actions.resumeEvent(e.id);
       return state.events.find(x => x.id === e.id) ?? e;
     },
@@ -1463,7 +1467,7 @@ export function createStore(repo: Repo, clock: Clock = realClock, prefs: Prefs =
     notify(text: string) { toast(text); },
     /** Spieler löschen: verschwindet aus Auswahl und Liste, der Name bleibt im Verlauf */
     deletePlayer(id: string) {
-      const p = state.players.find(x => x.id === id); if (!p) return;
+      const p = state.players.find(x => x.id === id); if (!p || isFriendP(p)) return;
       if ([state.game, ...state.parked].some(x => x && playsIn(x, id))) { toast(tr(`${p.name} spielt gerade mit`, `${p.name} is in a running game`)); return; }
       const t = clock.now(), gone = { ...p, updatedAt: t, deletedAt: t };
       const selected = state.selected.filter(x => x !== id);
@@ -1475,7 +1479,7 @@ export function createStore(repo: Repo, clock: Clock = realClock, prefs: Prefs =
     /** Spieler umbenennen (Name bleibt eindeutig) */
     renamePlayer(id: string, raw: string) {
       const name = raw.trim().slice(0, 18), p = state.players.find(x => x.id === id);
-      if (!p || !name || name === p.name) return;
+      if (!p || isFriendP(p) || !name || name === p.name) return;
       if (state.players.some(x => x.id !== id && x.name.toLowerCase() === name.toLowerCase())) { toast(tr(`${name} gibt es schon`, `${name} already exists`)); return; }
       const np = { ...p, name, updatedAt: clock.now() };
       const g = state.game && { ...state.game, players: state.game.players.map(x => (x.id === id ? { ...x, name } : x)) };
@@ -1488,6 +1492,16 @@ export function createStore(repo: Repo, clock: Clock = realClock, prefs: Prefs =
       const t = clock.now();
       const add = friends.filter(f => !state.players.some(p => p.linkedUserId === f.id)).map((f, i): Player => ({
         id: clock.uid(), name: f.name.slice(0, 18), color: f.color ?? PLAYER_COLORS[(state.players.length + i) % PLAYER_COLORS.length], linkedUserId: f.id, createdAt: t, updatedAt: t }));
+      // Name und Farbe bestimmt der Freund selbst (sein Profil), nicht dieses Gerät
+      const upd = state.players.flatMap(p => {
+        const f = isFriendP(p) ? friends.find(x => x.id === p.linkedUserId) : undefined;
+        const name = f?.name.trim().slice(0, 18), color = f?.color ?? p.color;
+        return f && name && (name !== p.name || color !== p.color) ? [{ ...p, name, color, updatedAt: t }] : [];
+      });
+      if (upd.length) {
+        set({ players: state.players.map(p => upd.find(u => u.id === p.id) ?? p) });
+        await Promise.all(upd.map(p => repo.savePlayer(p).catch(() => undefined)));
+      }
       if (!add.length) return;
       set({ players: [...state.players, ...add] });
       // Erst gespeichert, dann abholen: sonst legte eine ankommende Partie denselben Freund ein zweites Mal an
@@ -1553,14 +1567,15 @@ export function createStore(repo: Repo, clock: Clock = realClock, prefs: Prefs =
     },
     /** Lokalen Spieler mit dem Konto eines Freundes verbinden (Community, docs/KONTO.md) */
     linkPlayer(id: string, userId: string | null) {
-      const p = state.players.find(x => x.id === id); if (!p) return;
+      // Ein Freund mit Konto gehört sich selbst: nicht weiter übertragen oder lösen
+      const p = state.players.find(x => x.id === id); if (!p || isFriendP(p)) return;
       const np = { ...p, linkedUserId: userId, updatedAt: clock.now() };
       set({ players: state.players.map(x => (x.id === id ? np : x)) });
       repo.savePlayer(np).catch(() => toast(tr('Speichern auf dem Gerät nicht möglich', 'Could not save on this device')));
     },
     /** Farbe ändern (auch in der laufenden Partie) */
     setPlayerColor(id: string, color: string) {
-      const p = state.players.find(x => x.id === id); if (!p || p.color === color) return;
+      const p = state.players.find(x => x.id === id); if (!p || isFriendP(p) || p.color === color) return;
       const np = { ...p, color, updatedAt: clock.now() };
       const g = state.game && { ...state.game, players: state.game.players.map(x => (x.id === id ? { ...x, color } : x)) };
       set({ players: state.players.map(x => (x.id === id ? np : x)), game: g });
@@ -1569,7 +1584,7 @@ export function createStore(repo: Repo, clock: Clock = realClock, prefs: Prefs =
     },
     /** Foto setzen oder entfernen */
     setPlayerPhoto(id: string, photo: string | null, src: string | null = null, crop: PhotoCrop | null = null) {
-      const p = state.players.find(x => x.id === id); if (!p) return;
+      const p = state.players.find(x => x.id === id); if (!p || isFriendP(p)) return;
       const np = { ...p, photo, photoSrc: photo ? src : null, photoCrop: photo ? crop : null, updatedAt: clock.now() };
       set({ players: state.players.map(x => (x.id === id ? np : x)) });
       repo.savePlayer(np).catch(() => toast(tr('Speichern auf dem Gerät nicht möglich', 'Could not save on this device')));
@@ -1611,6 +1626,9 @@ export const act = () => current!.actions;
 export const appState = () => current!.get();
 
 /** Nur die ID von „Das bin ich“: rendert neu, wenn sie sich ändert, nicht bei jeder Eingabe */
+/** Freund mit eigenem Konto: nur er selbst ändert Name, Farbe und Bild */
+export const isFriendP = (p: Pick<Player, 'linkedUserId' | 'self'>) => !!p.linkedUserId && !p.self;
+
 export function useSelfId(): string | undefined {
   const s = current!;
   return useSyncExternalStore(s.subscribe, () => s.get().players.find(p => p.self)?.id);

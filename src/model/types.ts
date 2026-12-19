@@ -204,6 +204,8 @@ export interface GameEvent extends Base {
   cuts?: ISODate[];
   /** Liga: feste Teilnehmer, Saisonlänge, Streichergebnisse oder Spielplan jeder gegen jeden; fehlt bei älteren Ligen */
   league?: import('../game/league').League | null;
+  /** Beim Anlegen gewählte Spieler; erscheinen in der Serie schon vor der ersten Partie */
+  members?: string[] | null;
 }
 
 /** Ein Strich auf einer Strichliste: für Seite 0 (a) oder 1 (b), optional mit Notiz beim Anlegen und beim Streichen */

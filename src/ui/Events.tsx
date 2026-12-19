@@ -1,5 +1,5 @@
 import { leagueEnds, leagueStatus } from './League';
-import { Diagram } from './Diagrams';
+import { NewSeries } from './NewSeries';
 import { plural, tr } from '../i18n';
 import { useState } from 'react';
 import { act, useApp } from '../store';
@@ -34,15 +34,8 @@ export function Events() {
   const { events, history, players } = useApp();
   const lives = events.filter(e => e.active), live = lives[0];
   const [adding, setAdding] = useState(false);
-  const [name, setName] = useState('');
-  const [kind, setKind] = useState<'serie' | 'turnier'>('serie');
-  const [rr, setRr] = useState(false), plan = kind === 'serie' && rr;
-  const start = (e: React.FormEvent) => {
-    e.preventDefault();
-    const ev = act().startEvent(name, kind, plan);
-    if (ev) { setName(''); setAdding(false); if (kind !== 'serie' || plan) act().openSeries(ev.id); }
-  };
   const others = recentEvents(events, history).filter(e => !e.active);
+  if (adding) return <NewSeries onClose={() => setAdding(false)} />;
   return (
     <section className="screen" id="s-events">
       <div className="scroll">
@@ -53,23 +46,7 @@ export function Events() {
             <div className="ser-lives">{lives.map((e, i) => <LiveSeries key={e.id} ev={e} first={i === 0} />)}</div>
           </div>}
           <div className="group">
-          <div className="eyebrow">{tr('Neu', 'New')}</div>
-          {!live || adding
-            ? <form className="ser-start-wrap" onSubmit={start}>
-              <div className="seg" role="group" aria-label={tr('Art', 'Type')}>
-                {(['serie', 'turnier'] as const).map(k => <button type="button" key={k} id={`kind-${k}`} aria-pressed={kind === k} onClick={() => setKind(k)}>{k === 'serie' ? tr('Serie', 'Series') : tr('Turnier', 'Tournament')}</button>)}
-              </div>
-              <Diagram kind={plan ? 'liga' : kind} id="kind-diagram" />
-              {kind === 'serie' && <label className="switch-row">
-                <input type="checkbox" id="kind-rr" checked={rr} onChange={e => setRr(e.target.checked)} />
-                <span className="t"><b>{tr('Jeder gegen jeden', 'Round robin')}</b></span>
-              </label>}
-              <div className="ser-start">
-                <input id="series-name" value={name} maxLength={32} autoComplete="off" placeholder={kind === 'turnier' ? tr('Name des Turniers', 'Tournament name') : tr('Name der Serie', 'Series name')} onChange={e => setName(e.target.value)} />
-                <button className="primary" id="series-start" type="submit" disabled={!name.trim()}>{tr('Starten', 'Start')}</button>
-              </div>
-            </form>
-            : <button className="secondary ser-new" id="series-create" onClick={() => setAdding(true)}>{tr('Neue Serie', 'New series')}</button>}
+          <button className={live ? 'secondary ser-new' : 'primary ser-new'} id="series-create" onClick={() => setAdding(true)}>{tr('Neue Serie', 'New series')}</button>
           </div>
           {others.length > 0 && <div className="group">
             <div className="eyebrow">{tr('Frühere', 'Earlier')}</div>

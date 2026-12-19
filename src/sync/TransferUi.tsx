@@ -9,13 +9,13 @@ import { Avatar } from '../ui/Avatar';
 export function TransferRow({ p }: { p: Player }) {
   const c = useCommunity();
   const [open, setOpen] = useState(false);
-  if (!c.userId || p.self) return null;
-  const linked = c.friends.find(f => f.id === p.linkedUserId);
+  // Schon übertragen: gehört dem Freund, nur er selbst ändert etwas
+  if (!c.userId || p.self || p.linkedUserId) return null;
   return (
     <>
       <div className="menu-list">
         <button className="row" id="pe-transfer" onClick={() => setOpen(true)}>
-          <span className="t"><b>{linked ? tr(`Übertragen an ${linked.name}`, `Transferred to ${linked.name}`) : tr('An Freund übertragen', 'Transfer to friend')}</b></span>
+          <span className="t"><b>{tr('An Freund übertragen', 'Transfer to friend')}</b></span>
         </button>
       </div>
       {open && <TransferSheet p={p} c={c} close={() => setOpen(false)} />}
@@ -30,6 +30,8 @@ function TransferSheet({ p, c, close }: { p: Player; c: ReturnType<typeof useCom
   const friend = c.friends.find(f => f.id === pick);
   const go = async () => {
     if (!friend) return;
+    // Übertragen geht nur mit Verbindung: der Freund bekommt die Partien sofort
+    if (!isDemo() && !navigator.onLine) { act().notify(tr('Gerade keine Verbindung', 'No connection right now')); return; }
     act().linkPlayer(p.id, friend.id);
     close();
     if (isDemo()) return;
