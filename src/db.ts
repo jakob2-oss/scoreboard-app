@@ -209,8 +209,10 @@ export function createRepo(db: PzDb): Repo {
 }
 
 let repo: Repo | null = null;
+/** Beispiel-Modus (localStorage 'oinano.community' = 'demo'): eigene Datenbank, die echten Daten bleiben unberührt */
+export const demoDb = () => { try { return globalThis.localStorage?.getItem('oinano.community') === 'demo'; } catch { return false; } };
 /** Gemeinsame Instanz für die App. Fehler (z. B. gesperrter Speicher) meldet der Store als Hinweis. */
 export function appRepo(): Repo {
-  if (!repo) repo = createRepo(new PzDb());
+  if (!repo) repo = createRepo(new PzDb(demoDb() ? 'oinano-beispiel' : 'punktezettel'));
   return repo;
 }

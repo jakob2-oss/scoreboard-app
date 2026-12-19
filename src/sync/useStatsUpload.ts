@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { onReconnect, recall, remember } from './offline';
 import { useApp } from '../store';
 import { communityEnabled } from './config';
+import { isDemo } from './useCommunity';
 import { friendStats } from './stats';
 
 /** Eigene Kennzahlen hochladen, wenn sich der Verlauf ändert (nach jeder Partie).
@@ -14,7 +15,7 @@ export function useStatsUpload() {
   const [retry, setRetry] = useState(0);
   useEffect(() => onReconnect(() => setRetry(r => r + 1)), []);
   useEffect(() => {
-    if (!communityEnabled() || !me) return;
+    if (!communityEnabled() || isDemo() || !me) return;
     const t = setTimeout(async () => {
       const [{ getClient }] = await Promise.all([import('./client')]);
       const c = await getClient();
@@ -43,7 +44,7 @@ export function useProfilePhoto() {
   const [retry, setRetry] = useState(0);
   useEffect(() => onReconnect(() => setRetry(r => r + 1)), []);
   useEffect(() => {
-    if (!communityEnabled() || !self) return;
+    if (!communityEnabled() || isDemo() || !self) return;
     const t = setTimeout(async () => {
       const { getClient } = await import('./client');
       const c = await getClient();

@@ -3,6 +3,11 @@
 Wird am Ende jeder Arbeitseinheit aktualisiert. Stand: 18.12.2026 (Version 1.0.0 im App Store, Deutsch und Englisch)
 
 ## Für das nächste Update: Version 1.1.0 (nach 1.0.0)
+- **Beispiel mit Freunden (19.12.):** Schalter in den Einstellungen unter „Vorschau“. Eigene Datenbank `oinano-beispiel`,
+  die echten Daten bleiben unberührt; nichts geht an den Server (auch keine Statistik). Inhalt aus `src/demo/beispiel.json`,
+  erzeugt mit der echten Spiel-Logik: `npx vite-node scripts/beispiel.ts` (Alex mit Lena, Tom, Mia als Freunde,
+  vier lokale Spieler, 67 Partien, offener Spieleabend, beendetes Hüttenwochenende, fertiges Turnier mit Podest,
+  Uno-Spielplan, laufendes Rommé, das Lena einträgt, Strichliste). Beim Laden rücken alle Daten auf heute vor.
 - **Turniere von vorne bis hinten (19.12.):** Anlegen in einem Zug: Neue Serie mit Art Turnier, „Weiter“ führt zu
   Spielweise und Auslosung (`TournamentPlan`), „Turnier starten“ legt Serie und Baum zusammen an.
   Spielwahl kurz (`GameChoice`: die fünf meistgespielten, Rest hinter „Alle Spiele“), auch im Tisch-Blatt.

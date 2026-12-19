@@ -824,3 +824,5 @@ Im Einstellungsblatt nur Hell und Dunkel. Ohne eigene Wahl folgt die App weiter 
   die Spielweise folgt direkt beim Anlegen. Abschluss mit Podest statt Siegerkarte; der Baum bleibt darunter zum Nachsehen und Korrigieren.
 - Offene Serien sind für Spieleabende und wechselnde Runden ohne Ende gedacht (19.12., Jakob): Anlegen geht ohne Spieler,
   wer mitspielt, kommt mit der Partie dazu. Sie enden nie von selbst und bekommen keinen Turnier-Abschluss; enden nur von Hand.
+- Beispiel mit Freunden (19.12., Jakob will die Online-Funktionen offline zeigen können): eigener Modus mit eigener Datenbank
+  statt Beispieldaten in den echten Daten. Erzeugt mit der Spiel-Logik selbst, damit alles stimmig rechnet. Hilft auch der App-Prüfung.
