@@ -171,8 +171,10 @@ export function Series() {
             {ev.kind === 'turnier' && <span className="eyebrow ser-kind-h">{ev.bracket?.groups ? tr('Turnier mit Gruppenphase', 'Tournament with group stage') : tr('Turnier', 'Tournament')}</span>}
             <h1>{ev.name}</h1>
             <small>{tnStatus ?? (lg && !done ? leagueStatus(ev) : games.length ? `${plural(games.length, 'Partie', 'Partien', 'game', 'games')}, ${spanOf(games.map(g => g.finishedAt))}` : tr('Noch keine Partien', 'No games yet'))}</small>
-            {people.length > 0 && !(kind === 'turnier' && ev.bracket) && <div className={"ser-people" + (people.length > 8 ? " tight" : "")} id="series-people">
-              {people.map((p, i) => <button key={p.id} className="ser-person" style={{ '--i': i, '--n': people.length } as React.CSSProperties} onClick={() => a.openProfile(p.id)}><Avatar p={p} /><span>{p.name}</span></button>)}
+            {people.length > 0 && !(kind === 'turnier' && ev.bracket) && <div className="ser-fans" id="series-people">
+              {fans(people).map((hand, h) => <div key={h} className="ser-people">
+                {hand.map((p, i) => <button key={p.id} className="ser-person" style={{ '--i': i, '--n': hand.length, '--d': h * hand.length + i } as React.CSSProperties} onClick={() => a.openProfile(p.id)}><Avatar p={p} /><span>{p.name}</span></button>)}
+              </div>)}
             </div>}
           </div>
           {done && kind !== 'turnier' && champ.length > 0 && <div className="ser-champ-card">
@@ -372,6 +374,9 @@ function KindSheet({ games, onClose }: { games: HistGame[]; onClose: () => void 
     </>
   );
 }
+
+/** Bis acht Leute ein Fächer, darüber zwei gleich große */
+const fans = <T,>(list: T[]): T[][] => list.length > 8 ? [list.slice(0, Math.ceil(list.length / 2)), list.slice(Math.ceil(list.length / 2))] : [list];
 
 /** Auszeichnungen: im Turnier ohne Spielstände nur, was der Baum hergibt (Siege, Außenseiter, Freilose) */
 function tournamentAwards(ev: GameEvent, games: HistGame[]) {

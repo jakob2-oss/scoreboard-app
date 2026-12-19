@@ -838,3 +838,4 @@ Im Einstellungsblatt nur Hell und Dunkel. Ohne eigene Wahl folgt die App weiter 
 - Großes Verlaufsdiagramm quer (19.12., Jakob: „seitlich aufklappen, mehr Platz“): Im Hochformat ist die Ansicht um 90 Grad gedreht, man dreht das Handy.
 - Auszeichnungen der Serie aufklappbar (19.12., Jakob): je Auszeichnung die ersten fünf, beim Pechvogel die wenigsten Siege zuerst, mit Zahl der Partien.
 - Spieler in der Serie als Kartenfächer statt ausgelegter Spielkarten (19.12., Jakob).
+- Ab 9 Leuten in der Serie zwei Fächer übereinander statt eines engen (19.12., Jakob).

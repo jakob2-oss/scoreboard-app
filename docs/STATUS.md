@@ -7,7 +7,7 @@ Wird am Ende jeder Arbeitseinheit aktualisiert. Stand: 19.12.2026 (Version 1.0.0
   (Web Animations in `TilePanel`, aus bei reduzierter Bewegung), Favoriten tragen ein Herz in der Ecke.
   Serie: Auszeichnung antippen zeigt die ersten fünf (`seriesAwardTop`). Wizard: Rekord „Beste Ansagen“ (Quote einer Partie).
   Großes Verlaufsdiagramm liegt im Hochformat quer (`.race-big.turned`).
-  Spieler der Serie als Kartenfächer (Jakob), fächert sich beim Öffnen auf; ab 9 Leuten nur Bilder, Name auf der obersten Karte.
+  Spieler der Serie als Kartenfächer (Jakob), fächert sich beim Öffnen auf; ab 9 Leuten zwei Fächer übereinander.
 - **Große Rückmeldeliste (19.12. abends):**
   Turnier ohne Rote Laterne, „Fortsetzen“ als Zeile unten. Spielerseite mit „Serien und Turniere“ (Platz je Serie, Spielplan, Turnier)
   und „Lieblingsspiele“ nach Partien. Spieleseite: Beispiele ohne Punkte, keine „Längste Partie“ bei fester Rundenzahl.
