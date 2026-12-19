@@ -1000,7 +1000,7 @@ const check = (name, ok, detail = '') => { console.log((ok ? '✓ ' : '✗ ') + 
   check('zurück zur Seite des Originals', await p.isVisible('#s-gamepage'));
   await p.click('#s-gamepage [aria-label="Zurück"]'); await p.waitForTimeout(150);
   check('Kopie steht bei den Kartenspielen, Original unverändert', (await raw('[data-panel="karten"]')).includes('Rommé Hausregel') && (await raw('[data-game="romme"]')).includes('Rommé'));
-  check('Kopie steht auch unter Eigenes Spiel', (await raw('#my-games')).includes('Rommé Hausregel'));
+  check('Kopie steht auch unter Eigene Spiele', (await raw('#my-games')).includes('Rommé Hausregel'));
   await p.click('.row[data-own] >> text=Rommé Hausregel'); await p.click('#tpl-delete'); await p.click('#tpl-delete-yes'); await p.waitForTimeout(200);
 
   // Kniffel anpassen: Kategorien, Punkte und Bonus im eigenen Zettel
