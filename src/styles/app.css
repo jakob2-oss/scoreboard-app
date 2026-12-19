@@ -1551,13 +1551,20 @@ body.has-friends .av.big[data-l]::before, body.has-friends .av.huge[data-l]::bef
 .lists-b .tile-grid:not(.side) .tile-panel .row .t { align-items: center; }
 .lists-b .tile-grid:not(.side) .tile-panel .row .t b { font-size: 14px; }
 .lists-b .tile-grid:not(.side) .tile-panel .row .t small { display: none; }
-/* Serie: wer dabei ist, als kleine Spielkarten, leicht gedreht wie auf dem Tisch ausgelegt */
-#s-series .ser-people { gap: 12px 10px; margin-top: 16px; }
-#s-series .ser-person { flex-direction: column; gap: 6px; width: 74px; padding: 12px 4px 9px; border-radius: 12px; background: var(--card); color: var(--card-ink);
-  box-shadow: 0 1px 2px rgba(46, 43, 79, .08), 0 8px 16px -10px rgba(46, 43, 79, .35); transform: rotate(-2deg); font-size: 13px; }
-#s-series .ser-person:nth-child(even) { transform: rotate(2deg); }
-#s-series .ser-person:nth-child(3n) { transform: rotate(-1deg) translateY(2px); }
-#s-series .ser-person .av { width: 40px; height: 40px; font-size: 16px; }
+/* Serie: wer dabei ist, als Kartenfächer in der Hand; je mehr Leute, desto enger. Beim Öffnen fächert er sich auf */
+#s-series .ser-people { flex-wrap: nowrap; justify-content: center; gap: 0; margin-top: 22px; padding: 6px 0 12px; }
+#s-series .ser-person { --vis: clamp(30px, (100vw - 48px - 74px) / max(var(--n) - 1, 1) - 4px, 64px); }
+#s-series .ser-person { --o: calc(var(--i) - (var(--n) - 1) / 2); flex-direction: column; align-items: flex-start; gap: 6px; flex: none; width: 74px; padding: 10px 6px 9px 7px; border-radius: 12px;
+  margin-right: calc(var(--vis) - 74px); background: var(--card); color: var(--card-ink);
+  box-shadow: 0 1px 2px rgba(46, 43, 79, .08), 0 8px 16px -10px rgba(46, 43, 79, .35); font-size: 13px; transform-origin: 50% 120%;
+  transform: rotate(calc(var(--o) * min(7deg, 42deg / var(--n)))) translateY(calc(max(var(--o), var(--o) * -1) * 3px));
+  animation: fan-open .5s cubic-bezier(.2, .85, .3, 1.1) backwards; transition: translate .15s ease; }
+#s-series .ser-person:last-child { margin-right: 0; align-items: center; }
+#s-series .ser-person:active { translate: 0 -10px; z-index: 1; }
+@keyframes fan-open { from { transform: rotate(0deg); } }
+@media (prefers-reduced-motion: reduce) { #s-series .ser-person { animation: none; } }
+#s-series .ser-person .av { width: 36px; height: 36px; font-size: 15px; }
+#s-series .ser-person:not(:last-child) span:last-child { max-width: calc(var(--vis) - 10px); }
 #s-series .ser-person span:last-child { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* Auszeichnungen in der Serie: Leiste zum Wischen */
 #s-series .ser-awards { display: flex; overflow-x: auto; scrollbar-width: none; gap: 10px; margin: 0 -16px; padding: 2px 16px 10px; overscroll-behavior-x: contain; }
@@ -1593,3 +1600,5 @@ button.award.on { box-shadow: inset 0 0 0 2px var(--primary); transform: transla
 .award-n { margin-left: auto; font-family: var(--f-num); font-size: 20px; font-weight: 500; }
 .award-n em { font-style: normal; font-size: 13px; font-weight: 400; color: var(--muted); }
 @media (prefers-reduced-motion: reduce) { .award-top { animation: none; } button.award { transition: none; } }
+/* Großer Fächer: nur auf der obersten Karte der Name, die übrigen zeigen das Bild */
+#s-series .ser-people.tight .ser-person:not(:last-child) span:last-child { display: none; }

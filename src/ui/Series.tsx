@@ -171,7 +171,7 @@ export function Series() {
             {ev.kind === 'turnier' && <span className="eyebrow ser-kind-h">{ev.bracket?.groups ? tr('Turnier mit Gruppenphase', 'Tournament with group stage') : tr('Turnier', 'Tournament')}</span>}
             <h1>{ev.name}</h1>
             <small>{tnStatus ?? (lg && !done ? leagueStatus(ev) : games.length ? `${plural(games.length, 'Partie', 'Partien', 'game', 'games')}, ${spanOf(games.map(g => g.finishedAt))}` : tr('Noch keine Partien', 'No games yet'))}</small>
-            {people.length > 0 && !(kind === 'turnier' && ev.bracket) && <div className="ser-people" id="series-people">
+            {people.length > 0 && !(kind === 'turnier' && ev.bracket) && <div className={"ser-people" + (people.length > 8 ? " tight" : "")} id="series-people">
               {people.map((p, i) => <button key={p.id} className="ser-person" style={{ '--i': i, '--n': people.length } as React.CSSProperties} onClick={() => a.openProfile(p.id)}><Avatar p={p} /><span>{p.name}</span></button>)}
             </div>}
           </div>
