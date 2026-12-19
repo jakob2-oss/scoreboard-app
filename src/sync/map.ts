@@ -40,7 +40,11 @@ export function gameToRemote(g: Game, rounds: Round[], entries: Entry[], players
     return { id: g.seatIds?.[s.playerId] ?? seatIdOf(g.id, s.playerId), game_id: gid, position: s.seat, name: (p?.name ?? '?').slice(0, 40),
       color: p?.color ?? null, user_id: p ? userOf(p) : null, updated_at: g.updatedAt };
   });
-  const rows: Row[] = entries.filter(e => !e.deletedAt).map(e => ({
+  // Ein Feld nur einmal (Platz, Runde, Feld), der neueste Wert gewinnt: der Server nimmt jedes Feld nur einmal an
+  const slot = (e: Entry) => `${e.playerId}|${e.roundId ? (roundIndex.get(e.roundId) ?? 0) : 0}|${e.categoryKey ?? ''}`;
+  const newest = new Map<string, Entry>();
+  for (const e of entries) if (!e.deletedAt) { const k = slot(e), o = newest.get(k); if (!o || e.updatedAt > o.updatedAt) newest.set(k, e); }
+  const rows: Row[] = [...newest.values()].map(e => ({
     id: toUuid(e.id), game_id: gid, seat_id: g.seatIds?.[e.playerId] ?? seatIdOf(g.id, e.playerId),
     round: e.roundId ? (roundIndex.get(e.roundId) ?? 0) : 0, field: e.categoryKey ?? '',
     value: e.values, updated_at: e.updatedAt

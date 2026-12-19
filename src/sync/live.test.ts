@@ -1,7 +1,9 @@
 import 'fake-indexeddb/auto';
 import { describe, expect, it } from 'vitest';
 import { PzDb } from '../db';
-import { applyRemoteGame, isScorer, scorers } from './live';
+import { applyRemoteGame, isScorer, queueGameState, scorers } from './live';
+import { createOutbox, SyncDb } from './outbox';
+import { createGame } from '../game/engine';
 import { seatIdOf } from './map';
 import { TPL } from '../test/fixtures';
 
@@ -18,7 +20,38 @@ const remote = (value: number, at: string) => ({
   entries: [{ id: 'e1', game_id: gid, seat_id: seatIdOf(gid, 'b'), round: 1, field: '', value: { score: value }, updated_at: at }]
 });
 
+describe('Live-Partie senden', () => {
+  it('der eigene Platz geht mit dem eigenen Konto raus, auch wenn die Partie das Merkmal „ich“ nicht trägt', async () => {
+    const db = new PzDb('live-senden');
+    const ich = { id: 'ich', name: 'Ben', color: '#000', self: true, createdAt: t1, updatedAt: t1 };
+    const anna = { id: 'anna', name: 'Anna', color: '#111', linkedUserId: 'u-anna', createdAt: t1, updatedAt: t1 };
+    const oma = { id: 'oma', name: 'Oma', color: '#222', createdAt: t1, updatedAt: t1 };
+    await db.players.bulkPut([ich, anna, oma]);
+    let n = 0;
+    const gs = createGame(rules, [{ ...ich, self: undefined }, anna, oma], { now: () => t1, uid: () => 'id' + n++ });
+    const outbox = createOutbox(new SyncDb('live-senden-box'));
+    await queueGameState(gs, 'u-ben', outbox, db);
+    const seats = (await outbox.db.outbox.toArray()).filter(x => x.table === 'seats').map(x => [x.row.name, x.row.user_id]);
+    expect(seats).toEqual([['Ben', 'u-ben'], ['Anna', 'u-anna'], ['Oma', null]]);
+  });
+});
+
 describe('Live-Partie empfangen', () => {
+  it('Gastgeber: Runde gleicher Nummer bleibt eine Zeile, dasselbe Feld unter anderer ID wird ersetzt', async () => {
+    const db = new PzDb('live-runden');
+    await db.players.bulkPut([{ id: 'ich', name: 'Jakob', color: '#000', self: true, createdAt: t1, updatedAt: t1 }]);
+    // Eigene Runde 1 mit eigener ID und eigenem Eintrag für Lena (Platz b)
+    await applyRemoteGame(remote(12, t1), 'u-me', db);
+    const lena = (await db.players.toArray()).find(p => p.linkedUserId === 'u-lena')!.id;
+    await db.rounds.clear(); await db.entries.clear();
+    await db.rounds.put({ id: 'eigene-r1', gameId: gid, index: 1, createdAt: t1, updatedAt: t1 });
+    await db.entries.put({ id: 'eigen', gameId: gid, roundId: 'eigene-r1', categoryKey: null, playerId: lena, values: { score: 3 }, createdAt: t1, updatedAt: t1 });
+    // Vom Server: dasselbe Feld, neuer, andere ID
+    await applyRemoteGame(remote(12, t2), 'u-me', db);
+    expect((await db.rounds.where('gameId').equals(gid).toArray()).map(r => r.id)).toEqual(['eigene-r1']);
+    const es = await db.entries.where('gameId').equals(gid).toArray();
+    expect(es.map(e => [e.id, e.roundId, e.values])).toEqual([['e1', 'eigene-r1', { score: 12 }]]);
+  });
   it('ordnet Plätze zu, legt Fehlende an und übernimmt nur Neueres', async () => {
     const db = new PzDb('live-1');
     await db.players.bulkPut([
@@ -31,8 +64,16 @@ describe('Live-Partie empfangen', () => {
     const lena = ps.find(p => p.linkedUserId === 'u-lena')!;
     expect(g.seats.map(s => s.playerId)).toEqual(['ich', lena.id, 'karl']);
     expect((await db.entries.get('e1'))!.values).toEqual({ score: 12 });
-    expect(await applyRemoteGame(remote(99, t1), 'u-me', db)).toBe(false); // älter: nichts
+    // Ich trage ein: Älteres vom Server ändert nichts
+    const mineScoring = { ...remote(99, t1), game: { ...remote(99, t1).game, scorer_id: 'u-me' } };
+    expect(await applyRemoteGame(mineScoring, 'u-me', db)).toBe(false);
     expect((await db.entries.get('e1'))!.values).toEqual({ score: 12 });
+    // Lena trägt ein: ihr Stand gilt, auch wenn er älter aussieht (etwa offline Eingetragenes hier fällt weg)
+    await db.entries.put({ ...(await db.entries.get('e1'))!, id: 'offline', values: { score: 5 } });
+    expect(await applyRemoteGame(remote(99, t1), 'u-me', db)).toBe(true);
+    expect((await db.entries.get('e1'))!.values).toEqual({ score: 99 });
+    expect(await db.entries.get('offline')).toBeUndefined();
+    scorers.set(gid, 'u-lena');
     expect(isScorer(gid, 'u-me')).toBe(false);
     expect(isScorer(gid, 'u-lena')).toBe(true);
     scorers.clear();

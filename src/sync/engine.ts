@@ -79,7 +79,21 @@ export function supabaseRemote(getClient: () => Promise<import('@supabase/supaba
       const c = await getClient();
       // Mitglieder ändern sich nie, nur hinzufügen: vorhandene überspringen (keine Änderungsregel nötig)
       const opts = table === 'series_members' ? { onConflict: 'series_id,user_id', ignoreDuplicates: true } : undefined;
-      fail((await c.from(table).upsert(rows, opts)).error);
+      const r = await c.from(table).upsert(rows, opts);
+      if (!r.error) return;
+      if (isOffline(new Error(r.error.message))) fail(r.error);
+      // Ein abgelehnter Datensatz soll die anderen nicht mitreißen: einzeln noch einmal.
+      // Feld schon unter anderer ID belegt (zwei Geräte, dasselbe Feld): die alte Zeile weicht der neueren Eingabe.
+      let first: { message: string } | null = null;
+      for (const row of rows.length > 1 || table === 'entries' ? rows : []) {
+        let one = await c.from(table).upsert([row], opts);
+        if (one.error?.code === '23505' && table === 'entries') {
+          await c.from('entries').delete().eq('seat_id', row.seat_id as string).eq('round', row.round as number).eq('field', row.field as string).neq('id', row.id as string);
+          one = await c.from(table).upsert([row], opts);
+        }
+        if (one.error && !first) first = one.error;
+      }
+      fail(rows.length > 1 || table === 'entries' ? first : r.error);
     },
     async remove(table, ids) { const c = await getClient(); fail((await c.from(table).delete().in(PK[table] ?? 'id', ids)).error); },
     async pull(table, since, limit) {

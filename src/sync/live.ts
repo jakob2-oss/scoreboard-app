@@ -11,8 +11,17 @@ import { toUuid } from './map';
 
 /** Live-Partie (docs/KONTO.md, Schritt 5). Eine Person trägt ein (scorer_id), alle anderen sehen zu. */
 
-/** Wer trägt in welcher Partie gerade ein (vom Server, sonst unbekannt = ich als Gastgeber). */
-export const scorers = new Map<string, string | null>();
+/** Wer trägt in welcher Partie gerade ein (vom Server, sonst unbekannt = ich als Gastgeber).
+ *  Gemerkt im Gerät: nach dem Neuladen hält sich sonst jeder bis zum ersten Abholen für die Eintragende. */
+const SCORERS_KEY = 'oinano.scorers';
+const loadScorers = () => { try { return new Map<string, string | null>(Object.entries(JSON.parse(localStorage.getItem(SCORERS_KEY) || '{}'))); } catch { return new Map<string, string | null>(); } };
+class Scorers extends Map<string, string | null> {
+  set(k: string, v: string | null) { super.set(k, v); this.save(); return this; }
+  delete(k: string) { const r = super.delete(k); this.save(); return r; }
+  clear() { super.clear(); this.save(); }
+  private save() { try { if (typeof localStorage !== 'undefined') localStorage.setItem(SCORERS_KEY, JSON.stringify(Object.fromEntries([...this].slice(-200)))); } catch { /* privater Modus */ } }
+}
+export const scorers: Map<string, string | null> = new Scorers(typeof localStorage !== 'undefined' ? loadScorers() : []);
 export const isScorer = (gameId: string, me: string) => { const s = scorers.get(gameId); return s === undefined || s === me; };
 
 /** Partie ist gemeinsam, sobald ein Platz einem Konto gehört, das nicht meins ist, oder sie zu einer gemeinsamen Serie gehört. */
@@ -20,10 +29,12 @@ export const isShared = (gs: GameState, me: string) => gs.players.some(p => !!p.
   || (!!gs.game.eventId && sharedSeries.has(toUuid(gs.game.eventId)));
 
 /** Eigenen Stand einer Partie vormerken (nur als Eintragende). */
-export async function queueGameState(gs: GameState, me: string, outbox: Outbox) {
+export async function queueGameState(gs: GameState, me: string, outbox: Outbox, db: PzDb = new PzDb()) {
   const ev = gs.game.eventId ? toUuid(gs.game.eventId) : null;
-  const r = gameToRemote(gs.game, gs.rounds.filter(x => !x.deletedAt), gs.entries, gs.players, p => (p.self ? me : p.linkedUserId ?? null),
-    ev && sharedSeries.has(ev) ? ev : null);
+  // Die Spieler einer Partie tragen das Merkmal „ich“ nicht mit, darum hier nachschlagen: der eigene Platz gehört zum eigenen Konto
+  const selfId = (await db.players.toArray()).find(p => p.self && !p.deletedAt)?.id;
+  const r = gameToRemote(gs.game, gs.rounds.filter(x => !x.deletedAt), gs.entries, gs.players,
+    p => (p.self || p.id === selfId ? me : p.linkedUserId ?? null), ev && sharedSeries.has(ev) ? ev : null);
   await outbox.put('games', String(r.game.id), r.game, gs.game.updatedAt);
   for (const s of r.seats) await outbox.put('seats', String(s.id), s, gs.game.updatedAt);
   for (const e of r.entries) await outbox.put('entries', String(e.id), e, String(e.updated_at));
@@ -57,6 +68,10 @@ export async function applyRemoteGame(r: RemoteGame, me: string, db: PzDb = new 
     created.push(p); return p.id;
   };
   const local = remoteToGame(r, playerFor);
+  // Trägt jemand anderes ein, gilt der Serverstand ganz: eigene Werte von vorher (etwa offline eingetragen,
+  // während jemand übernommen hat) fallen weg, sonst rechnete dieses Gerät ein anderes Ergebnis
+  const scorer = (r.game.scorer_id as string | null) ?? null;
+  const authoritative = !!scorer && scorer !== me;
   let changed = created.length > 0 || linked.length > 0;
   await db.transaction('rw', db.games, db.rounds, db.entries, db.players, async () => {
     if (created.length) await db.players.bulkPut(created);
@@ -70,10 +85,28 @@ export async function applyRemoteGame(r: RemoteGame, me: string, db: PzDb = new 
       // Partie kam früher ohne Serie an, die Serie wurde erst später geteilt
       await db.games.put({ ...old, eventId: series }); changed = true;
     }
-    for (const rd of local.rounds) if (!(await db.rounds.get(rd.id))) { await db.rounds.put(rd); changed = true; }
-    for (const e of local.entries) {
+    // Runden gleicher Nummer sind dieselbe Runde, auch wenn sie hier eine andere ID hat (Gastgeber legt eigene IDs an).
+    // Sonst entstünde eine zweite Zeile, und eine Eingabe dort hätte auf dem Server keinen Platz.
+    const mine = (await db.rounds.where('gameId').equals(local.game.id).toArray()).filter(x => !x.deletedAt);
+    const atIndex = new Map(mine.map(x => [x.index, x.id]));
+    const roundOf = new Map<string, string>();
+    for (const rd of local.rounds) {
+      const have = atIndex.get(rd.index);
+      if (have) { roundOf.set(rd.id, have); continue; }
+      if (!(await db.rounds.get(rd.id))) { await db.rounds.put(rd); changed = true; }
+    }
+    const here = (await db.entries.where('gameId').equals(local.game.id).toArray()).filter(x => !x.deletedAt);
+    for (const e0 of local.entries) {
+      const e = { ...e0, roundId: roundOf.get(e0.roundId ?? '') ?? e0.roundId };
       const cur = await db.entries.get(e.id);
-      if (!cur || isNewer(e.updatedAt, cur.updatedAt)) {
+      // Dasselbe Feld unter anderer ID (zwei Geräte haben es angelegt): der neuere Wert gilt, das Feld bleibt einmal
+      const slot = cur ? null : here.find(x => x.id !== e.id && x.roundId === e.roundId && x.playerId === e.playerId && (x.categoryKey ?? null) === (e.categoryKey ?? null));
+      if (slot) {
+        if (!authoritative && isNewer(slot.updatedAt, e.updatedAt)) continue;
+        await db.entries.delete(slot.id); changed = true;
+      }
+      const differs = !!cur && (JSON.stringify(cur.values) !== JSON.stringify(e.values) || cur.playerId !== e.playerId || !!cur.deletedAt);
+      if (!cur || isNewer(e.updatedAt, cur.updatedAt) || (authoritative && differs)) {
         // Runde der eigenen Eingabe behalten (andere Runden-ID auf dem Gerät des Gastgebers)
         await db.entries.put(cur ? { ...e, roundId: cur.roundId } : e); changed = true;
       } else if (cur.playerId !== e.playerId) {
@@ -82,8 +115,38 @@ export async function applyRemoteGame(r: RemoteGame, me: string, db: PzDb = new 
       }
     }
   });
-  scorers.set(local.game.id, (r.game.scorer_id as string | null) ?? null);
+  if (authoritative) {
+    // Was es auf dem Server nicht (mehr) gibt, verschwindet auch hier
+    const keep = new Set(local.entries.map(e => e.id));
+    const gone = (await db.entries.where('gameId').equals(local.game.id).toArray()).filter(x => !x.deletedAt && !keep.has(x.id));
+    if (gone.length) { await db.entries.bulkDelete(gone.map(x => x.id)); changed = true; }
+  }
+  scorers.set(local.game.id, scorer);
   return changed;
+}
+
+/** Laufende Partien, bei denen ich zuschaue und die es auf dem Server nicht mehr gibt (verworfen):
+ *  hier ebenfalls verwerfen. Liefert ihre IDs. */
+export async function dropGone(me: string, db: PzDb = new PzDb()): Promise<string[]> {
+  const running = (await db.games.where('status').equals('running').toArray()).filter(g => !g.deletedAt);
+  const watching = running.filter(g => { const s = scorers.get(g.id); return s !== undefined && s !== null && s !== me; });
+  if (!watching.length) return [];
+  const c = await (await import('./client')).getClient();
+  const { data, error } = await c.from('games').select('id').in('id', watching.map(g => toUuid(g.id)));
+  if (error) throw new Error(error.message);
+  const there = new Set(((data ?? []) as { id: string }[]).map(x => x.id));
+  const gone = watching.filter(g => !there.has(toUuid(g.id)));
+  const t = new Date().toISOString();
+  for (const g of gone) { await db.games.put({ ...g, status: 'abandoned', updatedAt: t, deletedAt: t }); scorers.delete(g.id); }
+  return gone.map(g => g.id);
+}
+
+/** Verworfene gemeinsame Partie auf dem Server löschen (darf nur, wer sie angelegt hat) */
+export async function deleteRemoteGame(gameId: string): Promise<void> {
+  const c = await (await import('./client')).getClient();
+  const { error } = await c.from('games').delete().eq('id', toUuid(gameId));
+  if (error) throw new Error(error.message);
+  scorers.delete(gameId);
 }
 
 /** Alles holen, was sich seit dem letzten Mal geändert hat, und eintragen. Liefert geänderte Partie-IDs.

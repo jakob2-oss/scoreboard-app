@@ -96,6 +96,8 @@ export function useLive() {
           const { recall, remember } = await import('./offline');
           const all = !recall('pulledAll:1');
           for (const id of await live.pullShared(uid, outbox, { series: fresh, all })) await act().applyShared(id);
+          // Verworfen, während ich zuschaue: hier auch weg
+          for (const id of await live.dropGone(uid).catch(() => [] as string[])) await act().applyShared(id, true);
           if (all) remember('pulledAll:1', true);
           setTick(t => t + 1);
         }
@@ -142,10 +144,16 @@ export function useLive() {
   useEffect(() => {
     const prev = last.current;
     last.current = game && me ? { id: game.game.id, shared: false } : null;
-    if (game && me) void import('./live').then(l => { if (last.current?.id === game.game.id) last.current.shared = l.isShared(game, me) && l.isScorer(game.game.id, me); });
+    if (game && me) void import('./live').then(l => { if (last.current?.id === game.game.id) last.current.shared = l.isShared(game, me); });
     if (!me || isDemo() || !prev?.shared || prev.id === openId) return;
     void (async () => {
       await new Promise(r => setTimeout(r, 300)); // Speichern auf dem Gerät abwarten
+      // Verworfen: auf dem Server löschen, dann verschwindet sie bei allen (darf nur, wer sie angelegt hat)
+      const { PzDb } = await import('../db');
+      const saved = await new PzDb().games.get(prev.id);
+      if (saved?.status === 'abandoned') { await (await import('./live')).deleteRemoteGame(prev.id).catch(() => undefined); return; }
+      // Wer jetzt einträgt (nicht beim Öffnen): nach „Weiter eintragen“ beendet die Übernehmende
+      if (!(await import('./live')).isScorer(prev.id, me)) return;
       const [{ createOutbox }, { queueGames, pushNow }] = await Promise.all([import('./outbox'), import('./share')]);
       const outbox = createOutbox();
       const players = appState().players;

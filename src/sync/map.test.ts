@@ -27,6 +27,12 @@ describe('Umrechnung Partie und Server', () => {
     expect(toUuid('alt123')).toMatch(/^[0-9a-f-]{36}$/);
   });
 
+  it('ein Feld geht nur einmal raus, der neueste Wert gewinnt', () => {
+    const later = '2026-01-01T10:05:00.000Z';
+    const two: Entry[] = [entries[0], { ...entries[0], id: 'e9', values: { score: 15 }, updatedAt: later }];
+    const r = gameToRemote(game, rounds, two, players, p => p.linkedUserId ?? null);
+    expect(r.entries.map(e => [e.id, e.value])).toEqual([[toUuid('e9'), { score: 15 }]]);
+  });
   it('hin und zurück bleibt die Partie gleich', () => {
     const remote = gameToRemote(game, rounds, entries, players, p => p.linkedUserId ?? null);
     expect(remote.seats.map(s => s.user_id)).toEqual(['u-anna', null]);
