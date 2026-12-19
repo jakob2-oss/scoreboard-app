@@ -183,6 +183,10 @@ describe('Punkteverlauf einer Serie', () => {
     const r = seriesRace([g('1', '2026-01-01', [['a', 1], ['b', 2]]), g('2', '2026-01-02', [['a', 2], ['c', 1]])], DEFAULT_POINTS, 'perf')!;
     expect(r.a).toHaveLength(2); expect(r.c[0]).toBeNaN(); expect(Number.isFinite(r.c[1])).toBe(true);
   });
+  it('mit mehreren Partien erst ab der zweiten', () => {
+    const r = seriesRace([g('1', '2026-01-01', [['a', 1], ['b', 2]]), g('2', '2026-01-02', [['a', 2], ['b', 1]])], DEFAULT_POINTS, 'perf')!;
+    expect(r.a[0]).toBeNaN(); expect(Number.isFinite(r.a[1])).toBe(true);
+  });
 });
 
 describe('Passende Serie', () => {

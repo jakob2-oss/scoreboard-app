@@ -759,7 +759,7 @@ const check = (name, ok, detail = '') => { console.log((ok ? '✓ ' : '✗ ') + 
 
   // Serien: Statistikseite
   await p.click('#tab-events'); await p.waitForTimeout(200);
-  check('Serie in der Liste mit Banner und Teilnehmern', (await p.locator('.series-row').count()) === 1 && (await text('.series-row .t b')) === 'Südamerika 2026' && await p.isVisible('.series-row .ser-bicon svg') && (await p.locator('.series-row .ser-stack .av').count()) === 3);
+  check('Serie in der Liste mit Banner und Teilnehmern', (await p.locator('.series-row').count()) === 1 && (await text('.series-row .t b')) === 'Südamerika 2026' && await p.isVisible('.series-row .ser-cimg svg') && (await p.locator('.series-row .ser-stack .av').count()) === 3);
   await shot('40-series-list');
   await p.click('.series-row'); await p.waitForTimeout(200);
   const nSer = Number((await text('.ser-hero small')).split(' ')[0]);
@@ -886,7 +886,7 @@ const check = (name, ok, detail = '') => { console.log((ok ? '✓ ' : '✗ ') + 
   await p.click('#series-resume'); await p.waitForTimeout(150);
   check('Serie läuft, Beenden steckt in den Einstellungen', (await raw('.ser-badge')) === 'Läuft' && !(await p.isVisible('#series-end')));
   await p.click('[aria-label="Zurück"]'); await p.waitForTimeout(100);
-  check('Serien: laufende Serie als Karte', (await raw('#series-live .t b')) === 'Südamerika 2026' && (await raw('#series-live')).includes('führt'));
+  check('Serien: laufende Serie als Karte', (await raw('#series-live .t b')) === 'Südamerika 2026' && (await p.locator('#series-live .ser-stack .av').count()) > 0);
   await shot('42b-series-live');
   await p.click('#tab-home'); await p.waitForTimeout(150);
   check('Startseite zeigt die laufende Serie', await p.isVisible('#series-live'));

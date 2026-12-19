@@ -143,9 +143,11 @@ export function seriesRace(list: HistGame[], pts: number[], sort: SeriesSort = '
   const ids = [...new Set(sorted.flatMap(g => g.results.map(r => r.playerId)))];
   const start = sort === 'points';
   const lines: Record<string, number[]> = Object.fromEntries(ids.map(id => [id, start ? [0] : []]));
+  const total = new Map(ids.map(id => [id, sorted.filter(g => resultOf(g, id)).length]));
   for (let k = 1; k <= sorted.length; k++) {
     const rows = new Map(seriesTable(sorted.slice(0, k), pts, sort, o).map(r => [r.playerId, r]));
-    for (const id of ids) { const r = rows.get(id); lines[id].push(r ? r[sort] : start ? 0 : NaN); }
+    // Schnitt und Leistung erst ab der zweiten Partie (wer nur eine hat: ab dieser): eine einzelne Partie ergibt nur Ausschläge
+    for (const id of ids) { const r = rows.get(id); lines[id].push(r && (start || r.played >= Math.min(2, total.get(id)!)) ? r[sort] : start ? 0 : NaN); }
   }
   return lines;
 }

@@ -140,3 +140,20 @@ describe('Gemeinsamer Abend auf zwei Geräten', () => {
     }
   });
 });
+
+describe('Ruhige Abende: die Spiele erzählen', () => {
+  const k = (at0: string, scores: [string, number][]) => ({ id: 'k' + n++, key: 'kniffel', name: 'Kniffel', finishedAt: at0,
+    results: [...scores].sort((x, y) => y[1] - x[1]).map(([p, total], i) => ({ playerId: p, total, place: i + 1 })) }) as HistGame;
+  const o = { names, level: 'brav' as const };
+  it('eine einzige Partie: das Ergebnis ist die Schlagzeile', () => {
+    const list = [k(at(19, 20), [['b', 240], ['a', 190]]), k(at(20, 20), [['a', 210], ['b', 190]]), k(at(21, 20), [['b', 230], ['a', 200]])];
+    const f = frontPage(list, '2026-11-21', o)!;
+    expect(f.lead.kind).toBe('gameResult');
+    expect(f.lead.headline).toMatch(/Ben/);
+  });
+  it('Rekord im Spiel schlägt alles andere', () => {
+    const list = [k(at(1, 20), [['a', 210], ['b', 190]]), k(at(2, 20), [['b', 230], ['a', 200]]), k(at(3, 20), [['a', 220], ['b', 180]]),
+      k(at(4, 20), [['b', 301], ['a', 150]])];
+    expect(frontPage(list, '2026-11-04', o)!.lead).toMatchObject({ kind: 'gameRecord', who: 'b' });
+  });
+});

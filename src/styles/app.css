@@ -1510,3 +1510,34 @@ body.has-friends .av.big[data-l]::before, body.has-friends .av.huge[data-l]::bef
 .hist-row .restore { flex: none; color: var(--primary); font-weight: 500; font-size: 15px; padding: 8px 4px; }
 .dock .warn-fill { flex: 1; background: var(--danger); color: #fff; }
 .dock .warn-fill:disabled { opacity: .4; }
+/* Titelbild bis an den oberen Rand: Seiten mit Bild oben ragen unter die Statusleiste */
+#root > .screen:has(> .scroll > .tpl-hero:first-child, > .scroll > .ser-top:first-child) { margin-top: calc(-1 * var(--safe-top)); height: calc(100% + var(--safe-top)); }
+.tpl-hero { height: calc(240px + var(--safe-top)); }
+.ser-top .ser-banner { height: calc(250px + var(--safe-top)); }
+.tpl-hero .tpl-back, .tpl-hero .tpl-fav, .ser-top .tpl-back, .ser-top .ser-gear, .ser-top .ser-share { top: calc(10px + var(--safe-top)); }
+/* Serien-Übersicht: Bildkarten. Laufende groß über die volle Breite, frühere als Kacheln zu zweit.
+   Das Titelbild füllt die Karte, unten ein weicher Übergang mit Name und Teilnehmern */
+.ser-cards { display: grid; gap: 12px; }
+.ser-cards.grid { grid-template-columns: 1fr 1fr; }
+.ser-card { position: relative; display: block; width: 100%; padding: 0; border: 0; border-radius: 22px; overflow: hidden; text-align: left; background: var(--surface); color: var(--fg); aspect-ratio: 1 / 1.05; box-shadow: 0 6px 18px rgba(46, 43, 79, .10); }
+.ser-card.big { aspect-ratio: 2 / 1; }
+.ser-cimg { position: absolute; inset: 0; }
+.ser-cimg svg, .ser-cimg .ser-banner-img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.ser-cbody { position: absolute; left: 0; right: 0; bottom: 0; display: flex; align-items: flex-end; gap: 8px; padding: 40px 12px 11px; color: #fff;
+  background: linear-gradient(to bottom, rgba(23, 21, 45, 0), rgba(23, 21, 45, .55) 45%, rgba(23, 21, 45, .82)); }
+.ser-card.big .ser-cbody { padding: 56px 16px 14px; }
+.ser-cbody .t { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.ser-cbody .t b { font-family: var(--f-display); font-weight: 500; font-size: 17px; line-height: 1.2; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ser-card.big .ser-cbody .t b { font-size: 21px; white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.ser-cbody .t small { font-size: 13px; color: rgba(255, 255, 255, .82); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ser-cards.grid .ser-cbody { flex-direction: column; align-items: stretch; gap: 6px; }
+.ser-cbody .ser-stack .av { box-shadow: 0 0 0 2px rgba(23, 21, 45, .55); }
+.ser-cbody .ser-more { color: rgba(255, 255, 255, .85); }
+/* Ohne Übergang (Standard): Bild oben, Text auf der Karte darunter; ohne .plain liegt der Text mit Übergang auf dem Bild */
+#s-events.plain .ser-card { aspect-ratio: auto; }
+#s-events.plain .ser-cimg { position: relative; display: block; aspect-ratio: 16 / 9; }
+#s-events.plain .ser-card.big .ser-cimg { aspect-ratio: 16 / 7.5; }
+#s-events.plain .ser-cbody { position: relative; background: none; color: var(--fg); padding: 10px 12px 12px; }
+#s-events.plain .ser-cbody .t small { color: var(--muted); }
+#s-events.plain .ser-cbody .ser-more { color: var(--muted); }
+#s-events.plain .ser-cbody .ser-stack .av { box-shadow: none; }
