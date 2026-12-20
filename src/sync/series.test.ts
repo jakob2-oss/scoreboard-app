@@ -30,6 +30,17 @@ describe('Serien teilen', () => {
     expect((back as unknown as { bracket: unknown }).bracket).toEqual({ rounds: [[{ a: 'q-jakob', b: 'q-ich' }, { a: 'q-neu', b: null }]], note: 'p-ich spielt' });
     expect(back.id).toBe(ev.id);
     expect(back.bannerPhoto).toBeUndefined();
+    expect(back.active).toBe(true); // läuft auch bei Lena
+  });
+
+  it('nimmt „läuft“ von der Leitung, auch wenn die Serie hier schon lag', () => {
+    const r = eventToRemote(ev, players, () => null);
+    const withoutFlag = { ...ev, active: undefined } as unknown as GameEvent; // lag schon da, früher ohne „läuft“
+    expect(remoteToEvent(r, () => 'x', withoutFlag).active).toBe(true);
+    const paused = eventToRemote({ ...ev, active: false } as GameEvent, players, () => null);
+    expect(remoteToEvent(paused, () => 'x', ev).active).toBe(false);
+    const old = { ...r, settings: { ...r.settings, event: Object.fromEntries(Object.entries(r.settings.event).filter(([k]) => k !== 'active')) } };
+    expect(remoteToEvent(old, () => 'x', withoutFlag).active).toBeUndefined(); // ältere Fassung: eigener Stand
   });
 
   it('behält eigene Fotos beim Abholen', () => {

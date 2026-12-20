@@ -10,7 +10,8 @@ export interface OutboxItem {
   key: string;            // `${table}:${rowId}`
   table: SyncTable;
   rowId: string;
-  op: 'upsert' | 'delete';
+  /** touch: Partie auf dem Server als geändert markieren, nachdem ihre Einträge angekommen sind */
+  op: 'upsert' | 'delete' | 'touch';
   row: Record<string, unknown>;
   updatedAt: string;      // ISO, entscheidet bei Konflikten
   tries: number;
@@ -40,7 +41,7 @@ export function createOutbox(db = new SyncDb()) {
     db,
     /** Änderung vormerken. Eine ältere Änderung desselben Datensatzes wird ersetzt, eine neuere bleibt. */
     async put(table: SyncTable, rowId: string, row: Record<string, unknown>, updatedAt: string, op: OutboxItem['op'] = 'upsert') {
-      const key = `${table}:${rowId}`;
+      const key = op === 'touch' ? `touch:${rowId}` : `${table}:${rowId}`;
       await db.transaction('rw', db.outbox, async () => {
         const old = await db.outbox.get(key);
         if (old && !isNewer(updatedAt, old.updatedAt) && updatedAt !== old.updatedAt) return;
@@ -51,7 +52,8 @@ export function createOutbox(db = new SyncDb()) {
     async pending(limit = 200): Promise<OutboxItem[]> {
       const order: SyncTable[] = ['profiles', 'profile_stats', 'series', 'series_members', 'games', 'seats', 'entries'];
       const all = await db.outbox.toArray();
-      return all.sort((a, b) => order.indexOf(a.table) - order.indexOf(b.table) || a.updatedAt.localeCompare(b.updatedAt)).slice(0, limit);
+      const rank = (i: OutboxItem) => (i.op === 'touch' ? order.length : order.indexOf(i.table));
+      return all.sort((a, b) => rank(a) - rank(b) || a.updatedAt.localeCompare(b.updatedAt)).slice(0, limit);
     },
     /** Nach erfolgreichem Senden entfernen, aber nur, wenn inzwischen nichts Neueres vorgemerkt wurde. */
     async done(items: OutboxItem[]) {

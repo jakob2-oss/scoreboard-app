@@ -72,7 +72,9 @@ export function gameToRemote(g: Game, rounds: Round[], entries: Entry[], players
     return { id: g.seatIds?.[s.playerId] ?? seatIdOf(g.id, s.playerId), game_id: gid, position: s.seat, name: (p?.name ?? '?').slice(0, 40),
       color: p?.color ?? null, user_id: p ? userOf(p) : null, updated_at: g.updatedAt };
   });
-  const rows: Row[] = newestPerSlot(entries, roundIndex, 0).map(e => ({
+  // Einträge zu gelöschten oder fehlenden Runden zählen nirgends. Früher landeten sie in Runde 0 und blockierten
+  // dort den echten Eintrag (ein Feld je Platz und Runde), samt dem ganzen Paket in der Warteschlange.
+  const rows: Row[] = newestPerSlot(entries.filter(e => !e.roundId || roundIndex.has(e.roundId)), roundIndex, 0).map(e => ({
     id: toUuid(e.id), game_id: gid, seat_id: g.seatIds?.[e.playerId] ?? seatIdOf(g.id, e.playerId),
     round: e.roundId ? (roundIndex.get(e.roundId) ?? 0) : 0, field: e.categoryKey ?? '',
     value: e.values, updated_at: e.updatedAt

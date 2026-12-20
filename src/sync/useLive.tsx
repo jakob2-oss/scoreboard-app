@@ -92,7 +92,7 @@ export function useLive() {
         let failed = false;
         try {
           // Erst alles senden, was offline liegen geblieben ist, dann holen
-          const { pushNow } = await import('./share');
+          const { pushNow, repushOwn } = await import('./share');
           await pushNow(outbox).catch(() => undefined);
           await backup().catch(() => { failed = true; });
           // Neue Freunde auch ohne Neustart (etwa wenn jemand meinen Code eingegeben hat)
@@ -104,11 +104,16 @@ export function useLive() {
           for (const x of await pullSeries(uid, outbox, st.events, st.players)) { act().applySharedEvent(x.ev, x.created); if (x.fresh) fresh.push(toUuid(x.ev.id)); }
           // Einmal alles neu holen: frühere Fassungen haben übertragene Partien mit altem Datum übergangen
           const { recall, remember } = await import('./offline');
-          const all = !recall('pulledAll:1');
+          // Einmal die eigenen Partien neu aufsetzen (früher verwarf ein abgelehnter Eintrag ganze Pakete)
+          if (!recall('pushedAll:1')) {
+            await repushOwn(uid, appState().players, outbox).then(() => pushNow(outbox)).then(() => remember('pushedAll:1', true)).catch(() => undefined);
+          }
+          // 2: Partien, die nur zum Teil ankamen, noch einmal ganz holen
+          const all = !recall('pulledAll:2');
           for (const id of await live.pullShared(uid, outbox, { series: fresh, all })) await act().applyShared(id);
           // Verworfen, während ich zuschaue: hier auch weg
           for (const id of await live.dropGone(uid).catch(() => [] as string[])) await act().applyShared(id, true);
-          if (all) remember('pulledAll:1', true);
+          if (all) remember('pulledAll:2', true);
           setTick(t => t + 1);
         }
         catch { failed = true; /* offline */ } finally { pulling.current = false; }

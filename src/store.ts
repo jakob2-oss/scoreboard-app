@@ -1553,6 +1553,7 @@ export function createStore(repo: Repo, clock: Clock = realClock, prefs: Prefs =
         if (state.parked.some(x => x.game.id === gameId)) set({ parked: state.parked.filter(x => x.game.id !== gameId) });
         if (wasOpen) toast(discarded ? tr('Partie verworfen', 'Game discarded') : tr('Partie beendet', 'Game finished'));
         await actions.settleRemote();
+        await actions.resettle(gameId);
         set({ players, history: named(await repo.loadHistory(), state.templates) });
         // Turnier- oder Ligapartie, die auf einem anderen Gerät zu Ende ging: Ergebnis hier eintragen
         // (doppelt schadet nicht; bei der Leitung geht der neue Stand dann an alle)
@@ -1574,6 +1575,17 @@ export function createStore(repo: Repo, clock: Clock = realClock, prefs: Prefs =
       await repo.saveResults(results);
       set({ history: named(await repo.loadHistory(), state.templates) });
       return open.length;
+    },
+    /** Fertige Partie kam vom Server vollständiger an: Endergebnis neu rechnen, falls sich Punkte oder Plätze ändern */
+    async resettle(gameId: string): Promise<boolean> {
+      const f = await repo.loadFinished?.(gameId);
+      if (!f || !f.results.length || !anyScore(f.state)) return false;
+      const t = f.state.game.finishedAt || f.state.game.updatedAt;
+      const fresh = resultsOf(f.state, ranking(f.state), t);
+      const key = (l: Result[]) => l.map(r => `${r.playerId}:${r.total}:${r.place}`).sort().join('|');
+      if (key(fresh) === key(f.results)) return false;
+      await repo.replaceResults?.(gameId, fresh, clock.now());
+      return true;
     },
     /** Community: Serie vom Server übernehmen (src/sync/seriesSync.ts), samt neu angelegter Spieler */
     /** Kontosicherung (src/sync/backup.ts): Stand eines anderen Geräts ist in der Datenbank, alles neu laden.

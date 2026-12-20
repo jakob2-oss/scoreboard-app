@@ -7,6 +7,8 @@ export interface Remote {
   remove(table: SyncTable, ids: string[]): Promise<void>;
   /** Datensätze mit updated_at nach `since`, aufsteigend, höchstens `limit`. */
   pull(table: SyncTable, since: string | undefined, limit: number): Promise<Record<string, unknown>[]>;
+  /** Partien auf dem Server als geändert markieren (Server-Zeit), damit andere Geräte sie ganz neu holen. */
+  touch?(gameIds: string[]): Promise<void>;
 }
 
 /** Lokale Seite: schreibt geholte Datensätze ein und liest den lokalen Stand für den Vergleich. */
@@ -31,16 +33,23 @@ export async function syncOnce(outbox: Outbox, remote: Remote, local: LocalSink,
     const g = groups[groups.length - 1];
     if (g && g[0].table === it.table && g[0].op === it.op) g.push(it); else groups.push([it]);
   }
+  const send = (g: OutboxItem[]) => g[0].op === 'upsert' ? remote.upsert(g[0].table, g.map(i => i.row))
+    : g[0].op === 'touch' ? (remote.touch ? remote.touch(g.map(i => i.rowId)) : Promise.resolve())
+    : remote.remove(g[0].table, g.map(i => i.rowId));
   for (const g of groups) {
     try {
-      if (g[0].op === 'upsert') await remote.upsert(g[0].table, g.map(i => i.row));
-      else await remote.remove(g[0].table, g.map(i => i.rowId));
-      await outbox.done(g);
-      report.sent += g.length;
+      await send(g); await outbox.done(g); report.sent += g.length;
     } catch (e) {
-      await outbox.failed(g);
-      report.failed += g.length;
-      if (isOffline(e)) { report.offline = true; return report; }
+      if (isOffline(e)) { await outbox.failed(g); report.failed += g.length; report.offline = true; return report; }
+      // Ein abgelehnter Datensatz darf nicht das ganze Paket mitreißen: einzeln nachsenden
+      for (const it of g.length > 1 ? g : []) {
+        try { await send([it]); await outbox.done([it]); report.sent++; }
+        catch (e2) {
+          await outbox.failed([it]); report.failed++;
+          if (isOffline(e2)) { report.offline = true; return report; }
+        }
+      }
+      if (g.length === 1) { await outbox.failed(g); report.failed++; }
     }
   }
   // Holen: je Tabelle ab dem Merker, die neuere Änderung gewinnt
@@ -94,6 +103,12 @@ export function supabaseRemote(getClient: () => Promise<import('@supabase/supaba
         if (one.error && !first) first = one.error;
       }
       fail(rows.length > 1 || table === 'entries' ? first : r.error);
+    },
+    async touch(ids) {
+      const c = await getClient();
+      // Der Server setzt beim Ändern seine eigene Zeit (Trigger touch); nur eigene Partien lassen sich ändern
+      for (let i = 0; i < ids.length; i += 100)
+        fail((await c.from('games').update({ updated_at: new Date().toISOString() }).in('id', ids.slice(i, i + 100))).error);
     },
     async remove(table, ids) { const c = await getClient(); fail((await c.from(table).delete().in(PK[table] ?? 'id', ids)).error); },
     async pull(table, since, limit) {

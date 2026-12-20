@@ -1,8 +1,20 @@
 # Status
 
-Wird am Ende jeder Arbeitseinheit aktualisiert. Stand: 19.12.2026 (Version 1.0.0 im App Store, Deutsch und Englisch)
+Wird am Ende jeder Arbeitseinheit aktualisiert. Stand: 20.12.2026 (Version 1.0.0 im App Store, Deutsch und Englisch)
 
 ## Für das nächste Update: Version 1.1.0 (nach 1.0.0)
+- **Abgleich repariert (20.12., Simon sah falsche Spielstände):** Ein Eintrag ohne gültige Runde landete in Runde 0,
+  stieß dort auf den echten (ein Feld je Platz und Runde), und das ganze Paket von 200 Einträgen scheiterte und wurde
+  nach 5 Versuchen verworfen. So fehlten auf dem Server 117 von 661 Einträgen über alle Spiele, und Simon holte Partien
+  nur zum Teil. Jetzt: solche Einträge gehen nicht mehr mit, abgelehnte werden einzeln nachgesendet (`syncOnce`),
+  ein Konflikt am selben Feld löscht den alten Server-Eintrag, nach den Einträgen wird die Partie angestoßen
+  (Warteschlange `touch`, Server-Zeit), damit andere Geräte sie ganz neu holen. Einmalig: eigene Partien und Partien
+  eigener gemeinsamer Serien neu senden (`repushOwn`, Merker `pushedAll:1`), alle Partien neu holen (`pulledAll:2`).
+  Kommt eine fertige Partie vollständiger an, wird ihr Endergebnis neu gerechnet (`resettle`).
+  Empfangene Runden mit gleicher Nummer werden nicht mehr doppelt angelegt.
+- **Serie „läuft“ geht mit (20.12.):** `active` wird übertragen, die Serie steht bei Freunden oben bei den laufenden.
+- **Freundesprofil (20.12.):** Ohne Spiel- oder Serienfilter zeigen Leistung, Siege, Ø Platz, „Gespielt“ und Form die
+  Werte des Freundes aus allen seinen Partien (profile_stats). Siege und Partien stecken in der Spalte `klass`.
 - **Zwei Stände (20.12., Jakob):** Laufen zwei Stände derselben Partie auseinander (offline weitergemacht, während jemand
   übernommen hat, Senden abgelehnt, zwei eigene Geräte, eine Seite schon beendet), fragt die App mit dem Blatt „Zwei Stände“.
   Beide Zettel lassen sich vorher ansehen, Abweichungen sind farbig. Wahl: anderen Stand übernehmen oder eigenen behalten.

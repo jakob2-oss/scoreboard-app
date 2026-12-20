@@ -24,8 +24,44 @@ export async function queueGames(which: (g: Game) => boolean, players: Player[],
     await outbox.put('games', String(r.game.id), r.game, g.updatedAt);
     for (const s of r.seats) await outbox.put('seats', String(s.id), s, g.updatedAt);
     for (const e of r.entries) await outbox.put('entries', String(e.id), e, String(e.updated_at));
+    // Einträge tragen ihr altes Datum: danach die Partie anstoßen, damit andere Geräte sie ganz neu holen
+    await outbox.put('games', String(r.game.id), {}, new Date().toISOString(), 'touch');
   }
   return games.length;
+}
+
+/** Eigene Partien auf dem Server neu aufsetzen: alle Einträge noch einmal senden und solche löschen, die es auf dem
+ *  Gerät nicht (mehr) gibt. Repariert Partien, bei denen früher ein abgelehnter Eintrag ganze Pakete verwarf. */
+export async function repushOwn(me: string, players: Player[], outbox: Outbox, db: PzDb = new PzDb()): Promise<number> {
+  const c = await (await import('./client')).getClient();
+  const own = new Set<string>();
+  for (let from = 0; ; from += 1000) {
+    const { data, error } = await c.from('games').select('id').eq('owner_id', me).order('id').range(from, from + 999);
+    if (error) throw new Error(error.message);
+    (data ?? []).forEach((r: { id: string }) => own.add(r.id));
+    if ((data ?? []).length < 1000) break;
+  }
+  // Gemeinsame Serien (auch solche, die Partien noch ohne Serie auf dem Server hatten oder deren Partien fehlen)
+  const { data: ser, error: se } = await c.from('series').select('id, owner_id');
+  if (se) throw new Error(se.message);
+  for (const r of (ser ?? []) as { id: string; owner_id: string | null }[]) if (!sharedSeries.has(r.id)) sharedSeries.set(r.id, r.owner_id);
+  const mineSeries = new Set(((ser ?? []) as { id: string; owner_id: string | null }[]).filter(r => r.owner_id === me).map(r => r.id));
+  const inMine = (g: Game) => [g.eventId, ...(g.alsoIn ?? [])].some(e => !!e && mineSeries.has(toUuid(e)));
+  if (!own.size && !mineSeries.size) return 0;
+  const n = await queueGames(g => own.has(toUuid(g.id)) || inMine(g), players, p => (p.self ? me : p.linkedUserId ?? null), outbox, db);
+  // Auf dem Server, auf dem Gerät aber gelöscht oder ohne Runde: weg damit. Unbekannte bleiben (anderes Gerät)
+  const rounds = new Set((await db.rounds.toArray()).filter(r => !r.deletedAt).map(r => r.id));
+  const dead = new Set((await db.entries.toArray()).filter(e => e.deletedAt || (e.roundId && !rounds.has(e.roundId))).map(e => toUuid(e.id)));
+  const ids = [...own];
+  for (let i = 0; i < ids.length; i += 50) {
+    for (let from = 0; ; from += 1000) {
+      const { data, error } = await c.from('entries').select('id').in('game_id', ids.slice(i, i + 50)).order('id').range(from, from + 999);
+      if (error) throw new Error(error.message);
+      for (const r of (data ?? []) as { id: string }[]) if (dead.has(r.id)) await outbox.put('entries', r.id, {}, new Date().toISOString(), 'delete');
+      if ((data ?? []).length < 1000) break;
+    }
+  }
+  return n;
 }
 
 /** Gleich senden, falls Netz da ist; sonst bleibt alles in der Warteschlange. */
