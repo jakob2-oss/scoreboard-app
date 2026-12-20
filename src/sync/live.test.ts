@@ -155,6 +155,11 @@ describe('Zettel spiegeln', () => {
     return db;
   };
 
+  /** Was hier geändert wurde, wie in der App zum Senden vormerken (offline: bleibt in der Warteschlange) */
+  const vormerken = async (db: PzDb, name: string) => {
+    const game = (await db.games.get(gid))!;
+    await queueGameState({ game, players: await db.players.toArray(), rounds: await db.rounds.toArray(), entries: await db.entries.toArray() }, 'u-me', createOutbox(new SyncDb(name + '-vorgemerkt')), db);
+  };
   it('wer zuschaut, hat danach genau den Zettel: Fremdes fällt weg, Runden samt Kategorie, IDs des Senders', async () => {
     const db = await setup('zettel-1');
     await applyRemoteGame(withSheet(sheet(1, 'lenas-handy', [['e1', A, 0, '', { score: 3 }]]), 'u-lena'), 'u-me', db);
@@ -168,9 +173,8 @@ describe('Zettel spiegeln', () => {
     const cat = { label: 'Dreierpasch', section: 'low' as const };
     await applyRemoteGame(withSheet(sheet(2, 'lenas-handy', [['e1', A, 0, '', { score: 4 }], ['e2', B, 0, '', { score: 7 }], ['e3', C, 1, '', { score: 2 }]],
       [{ i: 0 }, { i: 1, cat }, { i: 2 }]), 'u-lena'), 'u-me', db);
-    // Das Fremde hier ist ein eigener Stand: erst fragen, dann übernehmen
-    expect(conflictOf(gid)).not.toBeNull();
-    await takeTheirs(gid, 'u-me', db);
+    // Hier wurde nichts selbst eingetragen und gesendet: still gespiegelt, ohne Frage
+    expect(conflictOf(gid)).toBeNull();
     expect(await live(db)).toEqual({
       rounds: [[0, null], [1, 'Dreierpasch'], [2, null]],
       cells: [['e1', 'ich', 0, 4], ['e2', lena, 0, 7], ['e3', karl, 1, 2]]
@@ -232,13 +236,14 @@ describe('Zettel spiegeln', () => {
     // hier ging es weiter (nie oben angekommen)
     const r1 = (await db.rounds.toArray()).find(x => x.index === 1)!.id;
     await db.entries.put({ id: 'offline', gameId: gid, roundId: r1, playerId: 'ich', values: { score: 9 }, createdAt: t2, updatedAt: t2 });
+    await vormerken(db, 'k1');
     await applyRemoteGame(withSheet(sheet(3, 'lenas-handy', [['e1', A, 0, '', { score: 4 }], ['e2', B, 0, '', { score: 5 }]], [{ i: 0 }, { i: 1 }, { i: 2 }]), 'u-lena', '2026-01-01T10:06:00.000Z'), 'u-me', db);
     const c = conflictOf(gid)!;
     expect(c).not.toBeNull();
     expect([c.who, c.sameAccount, c.mine, c.theirs, c.from]).toEqual(['u-lena', false, 'r2', 'r1', 1]);
     expect((await live(db)).cells.map(x => x[0]).sort()).toEqual(['e1', 'offline']); // nichts überschrieben
     expect(isScorer(gid, 'u-me')).toBe(false); // gesperrt, bis entschieden
-    await takeTheirs(gid, 'u-me', db);
+    await takeTheirs(gid, 'u-me', undefined, db);
     expect(conflictOf(gid)).toBeNull();
     expect((await live(db)).cells.map(x => [x[0], x[3]])).toEqual([['e1', 4], ['e2', 5]]);
   });
@@ -258,6 +263,7 @@ describe('Zettel spiegeln', () => {
     const r0 = (await db.rounds.toArray()).find(x => x.index === 0)!.id;
     await db.entries.put({ id: 'hier', gameId: gid, roundId: r0, playerId: 'ich', values: { score: 8 }, createdAt: t2, updatedAt: t2 });
     await db.entries.delete('e1');
+    await vormerken(db, 'k3');
     await applyRemoteGame(withSheet(sheet(9, 'mein-tablet', [['e1', A, 0, '', { score: 3 }], ['e2', B, 1, '', { score: 2 }]]), 'u-me', t2), 'u-me', db);
     expect(conflictOf(gid)?.sameAccount).toBe(true);
     const box = createOutbox(new SyncDb('zettel-konflikt-3-box'));
@@ -285,6 +291,97 @@ describe('Zettel spiegeln', () => {
     expect(conflictOf(gid)).toBeNull();
     expect(await db.entries.get('frisch')).toBeDefined();
     expect(isScorer(gid, 'u-me')).toBe(true);
+    scorers.clear();
+  });
+
+  const done = (r: ReturnType<typeof withSheet>) => ({ ...r, game: { ...r.game, status: 'finished', finished_at: t2 } });
+
+  it('dort beendet, hier offline weitergemacht: fragen; übernehmen beendet die Partie auch hier', async () => {
+    const db = await setup('zettel-konflikt-5');
+    await applyRemoteGame(withSheet(sheet(1, 'lenas-handy', [['e1', A, 0, '', { score: 3 }]]), 'u-lena', t1), 'u-me', db);
+    const r1 = (await db.rounds.toArray()).find(x => x.index === 1)!.id;
+    const jetzt = new Date(Date.now() + 1000).toISOString();
+    await db.entries.put({ id: 'offline', gameId: gid, roundId: r1, playerId: 'ich', values: { score: 9 }, createdAt: jetzt, updatedAt: jetzt });
+    await db.games.update(gid, { updatedAt: jetzt });
+    await vormerken(db, 'k5');
+    await applyRemoteGame(done(withSheet(sheet(2, 'lenas-handy', [['e1', A, 0, '', { score: 3 }], ['e2', B, 0, '', { score: 5 }]]), 'u-lena', '2026-01-01T10:06:00.000Z')), 'u-me', db);
+    const c = conflictOf(gid)!;
+    expect([c.mineDone, c.theirsDone, c.here.cells.length, c.there.cells.length]).toEqual([false, true, 2, 2]);
+    expect((await db.games.get(gid))!.status).toBe('running');
+    await takeTheirs(gid, 'u-me', undefined, db);
+    expect((await db.games.get(gid))!.status).toBe('finished'); // auch wenn hier zuletzt später geändert wurde
+    expect((await live(db)).cells.map(x => x[0]).sort()).toEqual(['e1', 'e2']);
+  });
+
+  it('hier beendet (kam nie an), dort geht es weiter: fragen; übernehmen macht die Partie hier wieder laufend', async () => {
+    const db = await setup('zettel-konflikt-6');
+    await applyRemoteGame(withSheet(sheet(1, 'lenas-handy', [['e1', A, 0, '', { score: 3 }]]), 'u-lena', t1), 'u-me', db);
+    const jetzt = new Date(Date.now() + 1000).toISOString();
+    // hier beendet, bevor Lena weitermachte (ihr Stand ist neuer): darf trotzdem nicht still wieder laufen
+    await db.games.update(gid, { status: 'finished', finishedAt: '2026-01-01T10:02:00.000Z', updatedAt: '2026-01-01T10:02:00.000Z' });
+    await db.results.put({ id: 'res1', gameId: gid, playerId: 'ich', total: 3, place: 1, createdAt: jetzt, updatedAt: jetzt } as never);
+    await vormerken(db, 'k6');
+    // gleiche Felder, aber oben läuft sie weiter (mit einer neuen Runde)
+    await applyRemoteGame(withSheet(sheet(2, 'lenas-handy', [['e1', A, 0, '', { score: 3 }], ['e2', B, 1, '', { score: 4 }]]), 'u-lena', '2026-01-01T10:06:00.000Z'), 'u-me', db);
+    const c = conflictOf(gid)!;
+    expect([c.mineDone, c.theirsDone]).toEqual([true, false]);
+    expect((await db.games.get(gid))!.status).toBe('finished');
+    await takeTheirs(gid, 'u-me', undefined, db);
+    expect((await db.games.get(gid))!.status).toBe('running');
+    expect(await db.results.where('gameId').equals(gid).count()).toBe(0);
+  });
+
+  it('beendet und gleich: kein Hinweis; ändert die Eintragende danach noch etwas, wird das Ergebnis neu gerechnet', async () => {
+    const db = await setup('zettel-konflikt-7');
+    await applyRemoteGame(done(withSheet(sheet(1, 'lenas-handy', [['e1', A, 0, '', { score: 3 }]]), 'u-lena', t1)), 'u-me', db);
+    await db.results.put({ id: 'res1', gameId: gid, playerId: 'ich', total: 3, place: 1, createdAt: t1, updatedAt: t1 } as never);
+    await applyRemoteGame(done(withSheet(sheet(2, 'lenas-handy', [['e1', A, 0, '', { score: 7 }]]), 'u-lena', t2)), 'u-me', db);
+    expect(conflictOf(gid)).toBeNull();
+    expect((await live(db)).cells.map(x => x[3])).toEqual([7]);
+    expect(await db.results.where('gameId').equals(gid).count()).toBe(0);
+  });
+
+  it('nach „Stand übernehmen“ geht nichts mehr von meinem alten Stand hoch', async () => {
+    const db = await setup('zettel-konflikt-8');
+    await applyRemoteGame(withSheet(sheet(1, 'lenas-handy', [['e1', A, 0, '', { score: 3 }]]), 'u-lena', t1), 'u-me', db);
+    const box = createOutbox(new SyncDb('zettel-konflikt-8-box'));
+    await box.put('games', gid, { id: gid }, t2);
+    await box.put('entries', 'x1', { id: 'x1', game_id: gid }, t2);
+    const r0 = (await db.rounds.toArray()).find(x => x.index === 0)!.id;
+    const jetzt = new Date(Date.now() + 1000).toISOString();
+    await db.entries.put({ id: 'offline', gameId: gid, roundId: r0, playerId: 'ich', values: { score: 9 }, createdAt: jetzt, updatedAt: jetzt });
+    await db.entries.delete('e1');
+    await vormerken(db, 'k8');
+    await applyRemoteGame(withSheet(sheet(2, 'lenas-handy', [['e1', A, 0, '', { score: 4 }]]), 'u-lena', t2), 'u-me', db);
+    expect(conflictOf(gid)).not.toBeNull();
+    await takeTheirs(gid, 'u-me', box, db);
+    expect(await box.count()).toBe(0);
+  });
+
+  it('Partie kam an, bevor ihre Plätze oben waren: Plätze kommen nach, der Zettel wird dann doch übernommen', async () => {
+    const db = await setup('zettel-plaetze');
+    const ohne = withSheet(sheet(2, 'mein-tablet', [['e1', A, 0, '', { score: 4 }]]), 'u-me', t1);
+    await applyRemoteGame({ ...ohne, seats: [] }, 'u-me', db);
+    expect((await db.games.get(gid))!.seats.length).toBe(0);
+    // dieselbe Fassung, jetzt mit Plätzen (Partie selbst unverändert)
+    await applyRemoteGame(ohne, 'u-me', db);
+    expect((await db.games.get(gid))!.seats.length).toBeGreaterThan(0);
+    expect((await live(db)).cells.map(x => [x[0], x[3]])).toEqual([['e1', 4]]);
+    scorers.clear();
+  });
+
+  it('was schon genau so oben steht, wird nicht noch einmal gesendet (zwei eigene Geräte schaukeln sich nicht auf)', async () => {
+    const db = await setup('zettel-kein-echo');
+    await applyRemoteGame(withSheet(sheet(3, 'mein-tablet', [['e1', A, 0, '', { score: 3 }]]), 'u-me', t1), 'u-me', db);
+    const box = createOutbox(new SyncDb('zettel-kein-echo-box'));
+    const game = (await db.games.get(gid))!;
+    const gs = { game, players: await db.players.toArray(), rounds: await db.rounds.toArray(), entries: await db.entries.toArray() };
+    await queueGameState(gs, 'u-me', box, db);
+    expect(await box.count()).toBe(0);
+    // eine echte Änderung geht raus
+    await db.entries.update('e1', { values: { score: 5 } });
+    await queueGameState({ ...gs, entries: await db.entries.toArray() }, 'u-me', box, db);
+    expect(await box.count()).toBeGreaterThan(0);
     scorers.clear();
   });
 

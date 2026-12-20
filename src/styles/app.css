@@ -1499,9 +1499,20 @@ body.has-friends .av.big[data-l]::before, body.has-friends .av.huge[data-l]::bef
 .page-tools { display: flex; align-items: center; gap: 10px; }
 #conflict, .scrim:has(+ #conflict) { z-index: 55; }
 #conflict .conflict-msg { margin: 4px 0 14px; color: var(--muted); }
-.conflict-rows { display: grid; gap: 8px; margin-bottom: 18px; }
-.conflict-rows > div { display: flex; justify-content: space-between; align-items: baseline; padding: 12px 16px; border-radius: 16px; background: var(--fill); }
-.conflict-rows b { font-weight: 600; }
+.conflict-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px; }
+.conflict-tabs button { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 10px 14px; border: 0; border-radius: 16px;
+  background: var(--fill); color: var(--fg); font: inherit; text-align: left; transition: background .15s ease, color .15s ease; }
+.conflict-tabs button span { font-size: 13px; color: var(--muted); }
+.conflict-tabs button b { font-weight: 600; font-size: 15px; }
+.conflict-tabs button[aria-selected=true] { background: var(--primary); color: var(--on-primary); }
+.conflict-tabs button[aria-selected=true] span { color: inherit; opacity: .8; }
+.conflict-peek { max-height: 30vh; overflow: auto; margin-bottom: 16px; border-radius: 16px; background: var(--fill); overscroll-behavior: contain; }
+.conflict-peek table { width: 100%; border-collapse: separate; border-spacing: 0; font-variant-numeric: tabular-nums; table-layout: fixed; }
+.conflict-peek th, .conflict-peek td { padding: 7px 6px; text-align: center; font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.conflict-peek th:first-child, .conflict-peek td:first-child { width: 2.6em; color: var(--muted); font-size: 13px; }
+.conflict-peek thead th { position: sticky; top: 0; z-index: 1; background: color-mix(in srgb, var(--fg) 6%, var(--bg)); font-weight: 500; font-size: 13px; color: var(--muted); }
+.conflict-peek tfoot td { position: sticky; bottom: 0; background: color-mix(in srgb, var(--fg) 6%, var(--bg)); font-weight: 600; }
+.conflict-peek td.diff { color: var(--primary); font-weight: 700; }
 .conflict-actions { display: grid; gap: 10px; }
 .conflict-actions button { min-height: 50px; }
 .page-pill { flex: none; height: 42px; margin-top: 6px; padding: 0 18px; border-radius: 21px; border: 0; background: var(--surface); color: var(--primary);

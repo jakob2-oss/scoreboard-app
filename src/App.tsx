@@ -51,7 +51,8 @@ export default function App() {
       {s.screen === 'history' && <History />}
       {s.screen === 'events' && <Events />}
       {s.screen === 'people' && <People />}
-      {s.screen === 'game' && <><LiveBar /><JoinHost /><ConflictSheet /></>}
+      {s.screen === 'game' && <><LiveBar /><JoinHost /></>}
+      <ConflictSheet />
       <LiveSync />
       {s.screen === 'profile' && <Profile />}
       {s.screen === 'playerEdit' && <PlayerEdit />}

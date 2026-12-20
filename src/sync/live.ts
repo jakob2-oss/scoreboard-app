@@ -44,25 +44,42 @@ export const sheetKey = (sh: Sheet) => uuidFrom(JSON.stringify([
   sh.rounds.map(x => [x.i, x.cat ?? null]),
   sh.cells.map(([, seat, r, cat, v]) => [seat, r, cat, v]).sort((a, b) => JSON.stringify(a).localeCompare(JSON.stringify(b)))
 ]));
+/** Stand samt „beendet“: dieselben Felder, aber hier beendet und oben nicht, sind zwei Stände */
+const stateKey = (sh: Sheet, done: boolean) => sheetKey(sh) + (done ? ':fertig' : '');
 /** Kleine gemerkte Tabelle im Gerät */
 function stored<T>(key: string) {
   const m = (() => { try { return new Map<string, T>(Object.entries(JSON.parse(localStorage.getItem(key) || '{}'))); } catch { return new Map<string, T>(); } })();
   const save = () => { try { localStorage.setItem(key, JSON.stringify(Object.fromEntries([...m].slice(-200)))); } catch { /* privater Modus */ } };
-  return { get: (k: string) => m.get(k), set: (k: string, v: T) => { m.set(k, v); save(); }, clear: () => { m.clear(); save(); } };
+  return { get: (k: string) => m.get(k), set: (k: string, v: T) => { m.set(k, v); save(); }, delete: (k: string) => { if (m.delete(k)) save(); }, clear: () => { m.clear(); save(); } };
 }
 /** Stand, der zuletzt sicher auf dem Server war (gespiegelt oder als Echo der eigenen Sendung zurück), je Partie */
 const synced = stored<string>('oinano.synced');
 /** Zuletzt gesendete Fassung samt Schlüssel: kommt sie als Echo zurück, ist sie sicher oben */
 const sent = stored<{ rev: number; key: string }>('oinano.sent');
 
+/** Partie, die dieses Gerät als Live-Partie kennt (Zettel gesendet oder gespiegelt). Die Kontosicherung lässt ihre
+ *  Runden und Felder in Ruhe, sonst mischten zwei eigene Geräte ihre Stände Zeile für Zeile. */
+export const isLive = (gameId: string) => { const g = toUuid(gameId); return revs.has(g) || synced.get(g) !== undefined; };
+
 /** Zwei Stände: hier ging es weiter (offline oder nicht angekommen), auf dem Server auch, anders.
  *  Nicht still überschreiben, sondern fragen (ConflictSheet in useLive.tsx). */
-export interface Conflict { gameId: string; localId: string; remote: RemoteGame; who: string | null; sameAccount: boolean; mine: string; theirs: string; from: number | null }
+export interface Conflict {
+  gameId: string; localId: string; remote: RemoteGame; who: string | null; sameAccount: boolean;
+  /** höchste Runde (r3) oder Zahl der Felder (f12) hier und dort, erste abweichende Runde */
+  mine: string; theirs: string; from: number | null;
+  /** hier beendet, dort beendet */
+  mineDone: boolean; theirsDone: boolean;
+  /** dort seit dem gemeinsamen Stand etwas geändert (sonst hat dort nur jemand übernommen) */
+  theyChanged: boolean;
+  /** beide Zettel zum Ansehen */
+  here: Sheet; there: Sheet;
+}
 const conflicts = new Map<string, Conflict>();
 const subs = new Set<() => void>();
 const emit = () => subs.forEach(f => f());
 export const onConflicts = (f: () => void) => { subs.add(f); return () => { subs.delete(f); }; };
 export const conflictOf = (gameId: string) => conflicts.get(toUuid(gameId)) ?? null;
+export const allConflicts = () => [...conflicts.values()];
 /** Kurz, was auf einem Zettel steht: höchste Runde, sonst Zahl der Felder */
 const extent = (sh: Sheet) => {
   const used = new Set(sh.cells.map(c => c[2]).filter(r => r >= 0));
@@ -101,10 +118,16 @@ export async function queueGameState(gs: GameState, me: string, outbox: Outbox, 
   const selfId = (await db.players.toArray()).find(p => p.self && !p.deletedAt)?.id;
   const gid = toUuid(gs.game.id);
   if (gone.has(gid)) return;
+  // Ohne Plätze (Partie kam unvollständig an) gäbe es nur einen leeren Zettel, der den Stand oben löschte
+  if (!gs.game.seats.length) return;
+  // Schon genau so oben (gespiegelt oder eigenes Echo): nichts senden. Sonst schickten sich zwei eigene Geräte, die beide
+  // eintragen dürfen, nach jedem Spiegeln gegenseitig denselben Stand zu, ohne Ende.
+  const probe = sheetOf(gs.game, gs.rounds, gs.entries, 0, deviceId);
+  if (stateKey(probe, gs.game.status === 'finished') === synced.get(gid)) return;
   const rev = (revs.get(gid) ?? 0) + 1;
   knowRev(gid, rev);
-  const sheet = sheetOf(gs.game, gs.rounds, gs.entries, rev, deviceId);
-  const key = sheetKey(sheet);
+  const sheet = { ...probe, rev };
+  const key = stateKey(sheet, gs.game.status === 'finished');
   // Nach einer Übernahme schon selbst eingetragen: dann gilt mein Stand, das einmalige Spiegeln entfällt
   if (mustMirror.has(gid) && synced.get(gid) !== undefined && key !== synced.get(gid)) mustMirror.delete(gid);
   sent.set(gid, { rev, key });
@@ -154,19 +177,26 @@ export async function applyRemoteGame(r: RemoteGame, me: string, db: PzDb = new 
   const sheet = isSheet(sheet0) ? sheet0 : null;
   const serverAt = String(r.game.updated_at ?? '');
   const older = !!serverAt && (mirroredAt.get(gid) ?? '') > serverAt;
-  let mirror = !!sheet && (force || (!stale && !older && sheet.by !== deviceId
-    && (authoritative || sheet.rev > (revs.get(gid) ?? 0) || mustMirror.has(gid))));
+  // Trägt jemand anderes ein, gilt der Stand oben, auch wenn ich ihn zuletzt geschrieben habe (übernommen, noch nichts eingetragen)
+  let mirror = !!sheet && (force || (!stale && !older
+    && (authoritative || (sheet.by !== deviceId && (sheet.rev > (revs.get(gid) ?? 0) || mustMirror.has(gid))))));
   // Zwei Stände? Hier wurde seit dem letzten sicheren Stand etwas geändert, das nie oben ankam, und oben steht etwas anderes
   // (nur bei einer echten neuen Fassung von anderswo; das einmalige Spiegeln nach meiner Übernahme fragt nie)
-  if (sheet && mirror && !force && r.game.status !== 'finished' && (authoritative || sheet.rev > (revs.get(gid) ?? 0))) {
+  // Auch wenn eine Seite schon beendet hat: hier beendet (kam nie an, weil inzwischen jemand anderes eintrug) oder dort beendet.
+  let held = false, incomplete = false;
+  if (sheet && mirror && !force && (authoritative || sheet.rev > (revs.get(gid) ?? 0))) {
     const old = await db.games.get(local.game.id), base = synced.get(gid);
-    if (old && old.status === 'running' && !old.deletedAt && base !== undefined) {
+    if (old && (old.status === 'running' || old.status === 'finished') && !old.deletedAt) {
       const [rs, es] = await Promise.all([db.rounds.where('gameId').equals(old.id).toArray(), db.entries.where('gameId').equals(old.id).toArray()]);
-      const here = sheetOf(old, rs, es, 0, ''), mineKey = sheetKey(here), theirKey = sheetKey(sheet);
-      if (mineKey !== base && mineKey !== theirKey) {
+      const mineDone = old.status === 'finished', theirsDone = r.game.status === 'finished';
+      const here = sheetOf(old, rs, es, 0, ''), mineKey = stateKey(here, mineDone), theirKey = stateKey(sheet, theirsDone);
+      // Nur wenn hier selbst etwas eingetragen (gesendet oder vorgemerkt) wurde, das nie oben ankam. Ändert sich hier nur
+      // die Zuordnung (jemand hat per QR-Code einen Platz übernommen), ist das kein eigener Stand.
+      const s0 = sent.get(gid), mineOwn = !!s0 && s0.key !== base;
+      if (mineOwn && mineKey !== base && mineKey !== theirKey) {
         conflicts.set(gid, { gameId: gid, localId: old.id, remote: r, who: authoritative ? scorer : null, sameAccount: !authoritative,
-          mine: extent(here), theirs: extent(sheet), from: firstDiff(here, sheet) });
-        emit(); mirror = false;
+          mine: extent(here), theirs: extent(sheet), from: firstDiff(here, sheet), mineDone, theirsDone, theyChanged: stateKey(sheet, theirsDone) !== base, here, there: sheet });
+        emit(); mirror = false; held = true;
       } else if (mineKey === theirKey) synced.set(gid, theirKey);
     }
   }
@@ -177,11 +207,20 @@ export async function applyRemoteGame(r: RemoteGame, me: string, db: PzDb = new 
   // Serie: der Server kennt sie unter der umgerechneten ID (toUuid), hier zählt die eigene (ältere IDs sind keine UUID)
   const sid = (r.game.series_id as string | null) ?? null;
   const series = sid ? ((await db.events.toArray()).find(e => toUuid(e.id) === sid)?.id ?? sid) : null;
-  await db.transaction('rw', db.games, db.rounds, db.entries, db.players, async () => {
+  await db.transaction('rw', [db.games, db.rounds, db.entries, db.players, db.results], async () => {
     if (created.length) await db.players.bulkPut(created);
     if (linked.length) await db.players.bulkPut(linked);
     const old = await db.games.get(local.game.id);
-    if (!echo && (!old || isNewer(local.game.updatedAt, old.updatedAt))) {
+    // Bei zwei Ständen bleibt hier alles, wie es ist (auch beendet oder laufend), bis entschieden ist
+    if (held) return;
+    // Plätze, die hier fehlen (die Partie kam an, bevor alle Plätze oben waren): nachtragen, auch ohne neuere Partie
+    if (old && !force && !echo) {
+      const have = new Set(old.seats.map(x => old.seatIds?.[x.playerId] ?? seatIdOf(old.id, x.playerId)));
+      if (Object.values(local.game.seatIds ?? {}).some(x => !have.has(x)) && local.game.seats.length >= old.seats.length) {
+        await db.games.put({ ...old, seats: local.game.seats, seatIds: { ...(old.seatIds ?? {}), ...(local.game.seatIds ?? {}) } }); changed = true;
+      }
+    }
+    if (!echo && (!old || force || isNewer(local.game.updatedAt, old.updatedAt))) {
       await db.games.put(old ? { ...old, ...local.game, eventId: old.eventId ?? series, alsoIn: old.alsoIn }
         : { ...local.game, eventId: series }); changed = true;
     } else if (old && series && !old.eventId) {
@@ -189,7 +228,13 @@ export async function applyRemoteGame(r: RemoteGame, me: string, db: PzDb = new 
       await db.games.put({ ...old, eventId: series }); changed = true;
     }
     if (sheet) {
-      if (mirror && await mirrorSheet(db, local, sheet)) changed = true;
+      const m = mirror ? await mirrorSheet(db, local, sheet) : { changed: false, complete: true };
+      if (!m.complete) incomplete = true;
+      if (m.changed) {
+        changed = true;
+        // Eine beendete Partie hat sich geändert (oder läuft wieder): Endergebnis neu rechnen lassen (settleRemote)
+        if (old?.status === 'finished') await db.results.where('gameId').equals(local.game.id).delete();
+      }
       return;
     }
     // Ohne Zettel (ältere App-Version sendet): Feld für Feld abgleichen
@@ -224,9 +269,10 @@ export async function applyRemoteGame(r: RemoteGame, me: string, db: PzDb = new 
     }
   });
   if (sheet) {
-    if (!stale && !older) { knowRev(gid, sheet.rev); if (mirror || sheet.by === deviceId) mustMirror.delete(gid); }
-    if (mirror && serverAt) mirroredAt.set(gid, serverAt);
-    if (mirror) synced.set(gid, sheetKey(sheet));
+    // Nicht ganz übernommen (ein Platz fehlt noch): beim nächsten Holen noch einmal, nicht als gesehen merken
+    if (!stale && !older && !incomplete) { knowRev(gid, sheet.rev); if (mirror || sheet.by === deviceId) mustMirror.delete(gid); }
+    if (mirror && serverAt && !incomplete) mirroredAt.set(gid, serverAt);
+    if (mirror && !incomplete) { synced.set(gid, stateKey(sheet, r.game.status === 'finished')); sent.delete(gid); }
     // Echo meiner letzten Sendung: dieser Stand ist sicher oben
     const s0 = sent.get(gid);
     if (sheet.by === deviceId && s0 && s0.rev === sheet.rev) synced.set(gid, s0.key);
@@ -253,11 +299,42 @@ async function fetchGame(c: Client, id: string, me: string): Promise<boolean> {
   if (!g.data) return false;
   return applyRemoteGame({ game: g.data, seats: s.data ?? [], entries: e.data ?? [] }, me, undefined, at);
 }
+/** Zettel als Spielstand zum Ansehen (nichts wird gespeichert): Runden nach Nummer, Felder nach Platz */
+export function sheetState(base: GameState, sh: Sheet): GameState {
+  const g = base.game;
+  const pidOf = new Map(g.seats.map(x => [g.seatIds?.[x.playerId] ?? seatIdOf(g.id, x.playerId), x.playerId]));
+  const have = new Map(base.rounds.filter(r => !r.deletedAt).map(r => [r.index, r]));
+  const rounds: Round[] = sh.rounds.map(x => {
+    const r = have.get(x.i);
+    const id = r?.id ?? roundIdOf(g.id, x.i), at = r?.createdAt ?? g.createdAt;
+    return { id, gameId: g.id, index: x.i, ...(x.cat ? { cat: x.cat } : {}), createdAt: at, updatedAt: at };
+  });
+  const idAt = new Map(rounds.map(r => [r.index, r.id]));
+  const entries: Entry[] = [];
+  for (const [id, seat, ri, cat, values] of sh.cells) {
+    const pid = pidOf.get(seat); if (!pid) continue;
+    const roundId = ri < 0 ? null : idAt.get(ri) ?? null; if (ri >= 0 && !roundId) continue;
+    entries.push({ id, gameId: g.id, roundId, categoryKey: cat || null, playerId: pid, values, createdAt: g.createdAt, updatedAt: g.createdAt });
+  }
+  return { ...base, rounds, entries };
+}
+/** Beide Stände einer Partie mit zwei Ständen, zum Ansehen */
+export async function conflictStates(c: Conflict, players: Player[], db: PzDb = new PzDb()): Promise<{ mine: GameState; theirs: GameState } | null> {
+  const game = await db.games.get(c.localId); if (!game) return null;
+  const [rs, es] = await Promise.all([db.rounds.where('gameId').equals(game.id).toArray(), db.entries.where('gameId').equals(game.id).toArray()]);
+  const live = rs.filter(r => !r.deletedAt), ids = new Set(live.map(r => r.id));
+  const mine: GameState = { game, players, rounds: live, entries: es.filter(e => !e.deletedAt && (!e.roundId || ids.has(e.roundId))) };
+  return { mine, theirs: sheetState(mine, c.there) };
+}
 /** Zwei Stände: den vom Server übernehmen (meine abweichenden Eingaben fallen weg) */
-export async function takeTheirs(gameId: string, me: string, db: PzDb = new PzDb()): Promise<void> {
+export async function takeTheirs(gameId: string, me: string, outbox?: Outbox, db: PzDb = new PzDb()): Promise<void> {
   const c = conflictOf(gameId); if (!c) return;
   conflicts.delete(c.gameId); emit();
+  // Was von meinem Stand noch zum Senden wartet, darf nie mehr hochgehen (etwa nach einer späteren Übernahme)
+  await outbox?.dropGame(c.gameId);
   await applyRemoteGame(c.remote, me, db, claims, true);
+  // War die Partie hier beendet: Endergebnis weg, es wird neu gerechnet, sobald sie fertig ist
+  if (c.mineDone) await db.results.where('gameId').equals(c.localId).delete();
 }
 /** Zwei Stände: meinen behalten. Ich übernehme das Eintragen und sende meinen Stand, die anderen spiegeln ihn. */
 export async function keepMine(gameId: string, me: string, players: Player[], outbox: Outbox, db: PzDb = new PzDb()): Promise<void> {
@@ -271,10 +348,50 @@ export async function keepMine(gameId: string, me: string, players: Player[], ou
   conflicts.delete(c.gameId); emit();
   claimedAt.set(c.localId, ++claims); scorers.set(c.localId, me);
   const sh = c.remote.game.settings as { sheet?: unknown } | null;
-  if (isSheet(sh?.sheet)) knowRev(c.gameId, sh.sheet.rev);
+  // Den Stand dort gesehen und bewusst ersetzt: er ist die neue Grundlage, sonst hielte die Prüfung vor dem Senden meinen zurück
+  if (isSheet(sh?.sheet)) { knowRev(c.gameId, sh.sheet.rev); synced.set(c.gameId, stateKey(sh.sheet, c.remote.game.status === 'finished')); }
   const game = await db.games.get(c.localId); if (!game) return;
   const [rounds, entries] = await Promise.all([db.rounds.where('gameId').equals(game.id).toArray(), db.entries.where('gameId').equals(game.id).toArray()]);
   await queueGameState({ game, rounds, entries, players }, me, outbox, db);
+}
+
+/** Hier geändert, ohne dass ein Abholen es meldet (etwa beim Prüfen vor dem Senden): die Oberfläche lädt die Partie neu */
+const changedSubs = new Set<(gameId: string) => void>();
+export const onGameChanged = (f: (gameId: string) => void) => { changedSubs.add(f); return () => { changedSubs.delete(f); }; };
+
+/** Vor dem Senden: ein Zettel in der Warteschlange, der inzwischen überholt ist, geht nicht hoch. Überholt heißt:
+ *  jemand anderes trägt ein, oder ein anderes Gerät (auch mein eigenes) hat dieselbe oder eine neuere Fassung geschickt,
+ *  etwa nach Offline-Zeit auf zwei Geräten. Er wird aus der Warteschlange genommen (der Stand bleibt hier gespeichert),
+ *  die Partie geholt, und es kommt „Zwei Stände“. Liefert die zurückgehaltenen Partien. */
+export async function guardSheets(outbox: Outbox): Promise<string[]> {
+  const mine = (await outbox.pending()).filter(it => it.table === 'games' && it.op === 'upsert'
+    && isSheet((it.row.settings as { sheet?: unknown } | null)?.sheet));
+  if (!mine.length) return [];
+  const c = await (await import('./client')).getClient();
+  const me = (await (await import('./account')).sessionUser(c))?.id; if (!me) return [];
+  const { data, error } = await c.from('games').select('id, scorer_id, status, settings').in('id', mine.map(it => it.rowId));
+  if (error) return [];
+  const held: string[] = [];
+  for (const it of mine) {
+    const srv = ((data ?? []) as { id: string; scorer_id: string | null; status: string; settings: { sheet?: unknown } | null }[]).find(d => d.id === it.rowId);
+    if (!srv) continue; // noch nicht oben: darf hoch
+    const there = srv.settings?.sheet;
+    const otherScorer = !!srv.scorer_id && srv.scorer_id !== me;
+    // Oben steht nicht mehr der Stand, auf dem meiner aufbaut (die Fassungsnummer allein reicht nicht: wer offline
+    // mehr eingetragen hat, hat auch mehr Fassungen gezählt)
+    // Noch nie einen gemeinsamen Stand gehabt (offline gegangen, bevor das erste Senden zurückkam): dann zählt, ob oben
+    // etwas anderes steht als mein Stand
+    const base = synced.get(it.rowId), mineSheet = (it.row.settings as { sheet: Sheet }).sheet;
+    const overtaken = isSheet(there) && there.by !== deviceId
+      && stateKey(there, srv.status === 'finished') !== (base ?? stateKey(mineSheet, it.row.status === 'finished'));
+    if (!otherScorer && !overtaken) continue;
+    await outbox.dropGame(it.rowId);
+    // Die gemerkte Fassung zurücksetzen, sonst gälte die dort als schon gesehen und es käme kein Hinweis
+    if (isSheet(there) && (revs.get(it.rowId) ?? 0) >= there.rev) revs.set(it.rowId, there.rev - 1);
+    held.push(it.rowId);
+  }
+  for (const id of held) if (await refreshGame(id, me).catch(() => false)) changedSubs.forEach(f => f(id));
+  return held;
 }
 
 /** Gleich nach „Weiter eintragen“: den letzten Stand holen und spiegeln, bevor ich eintrage */
@@ -285,9 +402,9 @@ export async function refreshGame(gameId: string, me: string): Promise<boolean> 
 
 /** Zettel genau übernehmen: Runden nach Nummer, Felder nach Platz, Runde und Kategorie, mit den IDs des Senders.
  *  Was der Zettel nicht hat, wird hier gelöscht (markiert). Liefert true, wenn sich etwas geändert hat. */
-async function mirrorSheet(db: PzDb, local: LocalGame, sheet: Sheet): Promise<boolean> {
+async function mirrorSheet(db: PzDb, local: LocalGame, sheet: Sheet): Promise<{ changed: boolean; complete: boolean }> {
   const gid = local.game.id, t = new Date().toISOString();
-  let changed = false;
+  let changed = false, complete = true;
   const playerOfSeat = new Map(Object.entries(local.game.seatIds ?? {}).map(([pid, sid]) => [sid, pid]));
   // Runden
   const have = (await db.rounds.where('gameId').equals(gid).toArray()).filter(x => !x.deletedAt);
@@ -315,7 +432,7 @@ async function mirrorSheet(db: PzDb, local: LocalGame, sheet: Sheet): Promise<bo
   }
   const keep = new Set<string>();
   for (const [id, seatId, ri, cat, values] of sheet.cells) {
-    const pid = playerOfSeat.get(seatId); if (!pid) continue;
+    const pid = playerOfSeat.get(seatId); if (!pid) { complete = false; continue; }
     const roundId = ri < 0 ? null : byIndex.get(ri)?.id ?? null;
     if (ri >= 0 && !roundId) continue;
     const cur = bySlot.get(slot(pid, ri, cat));
@@ -328,8 +445,9 @@ async function mirrorSheet(db: PzDb, local: LocalGame, sheet: Sheet): Promise<bo
     await db.entries.put({ id, gameId: gid, roundId, categoryKey: cat || null, playerId: pid, values, createdAt: t, updatedAt: t });
     keep.add(id); changed = true;
   }
-  for (const e of here) if (!keep.has(e.id)) { await db.entries.put({ ...e, deletedAt: t, updatedAt: t }); changed = true; }
-  return changed;
+  // Unvollständig (ein Platz fehlt hier noch): nichts löschen, was der Zettel vielleicht doch hat
+  if (complete) for (const e of here) if (!keep.has(e.id)) { await db.entries.put({ ...e, deletedAt: t, updatedAt: t }); changed = true; }
+  return { changed, complete };
 }
 
 /** Laufende Partien, bei denen ich zuschaue und die es auf dem Server nicht mehr gibt (verworfen):

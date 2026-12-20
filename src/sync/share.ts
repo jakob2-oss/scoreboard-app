@@ -32,5 +32,7 @@ export async function queueGames(which: (g: Game) => boolean, players: Player[],
 export async function pushNow(outbox: Outbox) {
   const [{ getClient }, { syncOnce, supabaseRemote }] = await Promise.all([import('./client'), import('./engine')]);
   const none = { localUpdatedAt: async () => undefined, apply: async () => {} };
+  // Überholte Zettel nicht hochschicken (sonst überschriebe ein wieder verbundenes Gerät, was inzwischen eingetragen wurde)
+  await (await import('./live')).guardSheets(outbox).catch(() => []);
   return syncOnce(outbox, supabaseRemote(getClient), none, []);
 }

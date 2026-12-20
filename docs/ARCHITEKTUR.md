@@ -106,16 +106,38 @@ läuft alle 15 s und bei Löschungen.
   wenn jemand anderes einträgt).
 
 **Zwei Stände (Konflikt):** Jedes Gerät merkt sich den letzten Stand, den es sicher mit dem Server teilte
-(`oinano.synced`: Schlüssel `sheetKey` über Runden und Felder ohne IDs). Gesetzt beim Spiegeln, bei gleichem Stand und
-beim Echo der eigenen Sendung (`oinano.sent` hält Fassung und Schlüssel der letzten Sendung). Kommt eine echte neue Fassung
-von anderswo (jemand anderes trägt ein, oder eine höhere Fassung vom eigenen anderen Gerät) und ist der Stand hier seit dem
-sicheren Stand geändert und anders als oben (etwa offline weitergemacht, während jemand übernommen hat), wird **nicht
-gespiegelt**, sondern gefragt: Blatt „Zwei Stände“ (`ConflictSheet` in `useLive.tsx`) mit der Runde hier und dort und
-der ersten abweichenden Runde. „Stand von Anna übernehmen“ (`takeTheirs`) spiegelt den Serverstand. „Meinen Stand
-behalten“ (`keepMine`) übernimmt das Eintragen (`take_over`, falls jemand anderes eintrug), merkt die Serverfassung
-und sendet den eigenen Stand mit höherer Fassung; die anderen spiegeln ihn. Bis zur Wahl bleibt der Stand hier unverändert
-und gesperrt. Beendete Partien fragen nicht. Das einmalige Spiegeln direkt nach „Weiter eintragen“ fragt nie; hat man
-danach schon selbst eingetragen, bevor es kam, entfällt es (mein Stand gilt).
+(`oinano.synced`: Schlüssel `stateKey` = Runden und Felder ohne IDs, dazu „beendet“). Gesetzt beim Spiegeln, bei gleichem
+Stand und beim Echo der eigenen Sendung. `oinano.sent` hält Fassung und Schlüssel der letzten eigenen Sendung; beim Spiegeln
+wird er gelöscht. Gefragt wird nur, wenn
+- hier selbst etwas eingetragen oder beendet wurde, das nie oben ankam (`sent` weicht vom sicheren Stand ab; eine bloß
+  geänderte Zuordnung, etwa nach Mitspielen per QR-Code, zählt nicht),
+- oben ein anderer Stand steht (jemand anderes trägt ein, oder eine neue Fassung vom eigenen anderen Gerät),
+- und beide verschieden sind. Das gilt auch, wenn eine Seite schon beendet hat.
+
+Dann bleibt hier alles unverändert und gesperrt (auch der Status der Partie), und das Blatt „Zwei Stände“
+(`ConflictSheet` in `useLive.tsx`) erscheint, auf jedem Bildschirm (außerhalb der Partie mit deren Namen). Es nennt die
+Runde hier und dort, ab welcher Runde es abweicht, und zeigt beide Zettel zum Umschalten (`conflictStates`, `sheetState`:
+Runden mal Spieler, Summe, Abweichungen farbig). Wahl:
+- „Stand von Anna übernehmen“ (`takeTheirs`): Serverstand ganz spiegeln, samt Status. Was von meinem Stand noch in der
+  Warteschlange liegt, wird verworfen. War die Partie hier beendet und läuft dort weiter, wird das Ergebnis hier entfernt.
+- „Meinen Stand behalten“ (`keepMine`): Eintragen übernehmen (`take_over`, falls jemand anderes eintrug), Serverstand als
+  neue Grundlage merken, eigenen Stand mit höherer Fassung senden; die anderen spiegeln ihn. Auch mit beendeter Partie.
+- Hat dort jemand beendet und hier lief sie noch, gibt es nur „Ergebnis von Anna übernehmen“ (eine beendete Partie wird nicht
+  wieder geöffnet).
+
+**Vor dem Senden (`guardSheets`, in `pushNow`):** Liegt ein Zettel in der Warteschlange und oben trägt inzwischen jemand
+anderes ein, oder oben steht von einem anderen Gerät ein anderer Stand als der gemeinsame (die Fassungsnummer allein reicht
+nicht, wer offline mehr eingetragen hat, hat auch mehr Fassungen gezählt), geht er nicht hoch. Er wird aus der Warteschlange
+genommen (der Stand bleibt im Gerät), die Partie geholt, und es kommt „Zwei Stände“. Lehnt der Server eine Sendung trotzdem
+ab, wird die Partie gleich nachgeholt (`recheck`).
+
+**Weitere Regeln:**
+- Was schon genau so oben steht, wird nicht noch einmal gesendet (sonst schaukelten sich zwei eigene Geräte auf).
+- Ohne Plätze wird nie gesendet. Kam eine Partie an, bevor ihre Plätze oben waren, werden sie nachgetragen, und ein nur
+  teilweise übernommener Zettel gilt nicht als gesehen (er wird beim nächsten Holen ganz übernommen).
+- Die Kontosicherung lässt Runden und Felder von Live-Partien in Ruhe (`isLive`); sie kommen nur über den Zettel.
+- Nach „Weiter eintragen“ bleibt die Eingabe gesperrt, bis der letzte Stand geholt ist.
+- Ändert sich eine beendete Partie durch Spiegeln, wird ihr Endergebnis neu gerechnet (`settleRemote`).
 
 **Wer trägt ein:** `games.scorer_id`. Gemerkt in `scorers` (bleibt über Neuladen). Andere sehen die Leiste
 „Lena trägt ein“, Eingaben sind gesperrt. Der Server lässt nur die Eintragende die Partie ändern.

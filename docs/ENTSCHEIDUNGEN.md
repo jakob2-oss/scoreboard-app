@@ -860,3 +860,10 @@ Im Einstellungsblatt nur Hell und Dunkel. Ohne eigene Wahl folgt die App weiter 
 - Zwei Stände einer Live-Partie (20.12., Jakob): Statt still den Serverstand zu nehmen, fragt das Gerät, dessen Stand seit dem
   letzten gemeinsamen abweicht. Wahl: fremden übernehmen oder eigenen behalten. Ohne eigene Änderung wird weiter still gespiegelt.
   Löst die Regel vom 19.12. („Serverstand gilt ganz“) für diesen Fall ab.
+- Zwei Stände, Feinschliff (20.12., Jakob: „beide Stände ansehen“): Das Blatt zeigt beide Zettel zum Umschalten. Gefragt wird
+  nur, wenn auf diesem Gerät selbst etwas eingetragen wurde, das nie oben ankam. Hat dort jemand beendet und hier lief die
+  Partie noch, wird nur das Ergebnis angeboten (eine beendete Partie wird für andere nicht wieder geöffnet). War sie hier
+  beendet und dort läuft sie weiter, gibt es beide Wege.
+- Vor dem Senden wird geprüft, ob oben noch der gemeinsame Stand steht (Inhalt, nicht Fassungsnummer). Sonst wird gefragt
+  statt überschrieben.
+- Live-Partien laufen nur über den Zettel, nicht zusätzlich über die Kontosicherung (20.12.).
