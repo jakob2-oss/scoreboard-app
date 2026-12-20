@@ -70,12 +70,13 @@ function ladder(key: string, sample: HistResult[]): Ladder | null {
         rate: (_, r) => { const n = num(r, 'rounds'); if (r.place !== 1 || n < 10) return null; const p = pct(num(r, 'hits'), n); return { tier: tierOf(p, [80, 90, 95]), value: `${p} %` }; }
       };
     case 'kniffel': {
+      // Mit Extra-Kniffeln (je 100 Punkte) gelten höhere Schwellen, je Partie entschieden
       const XK = [280, 360, 440], PLAIN = [270, 300, 340];
-      const xk = sample.some(r => num(r, 'xk') > 0), th = xk ? XK : PLAIN;
+      const xk = sample.some(r => num(r, 'xk') > 0);
       return {
         names: [tr('Glückswürfel', 'Lucky Dice'), tr('Würfelkönig', 'Dice King'), tr('Kniffel-Gott', 'Yahtzee God')],
-        rules: th.map(v => tr(`Sieg mit ${v} Punkten`, `Win with ${v} points`)),
-        rate: (g, r) => r.place !== 1 ? null : ({ tier: tierOf(r.total, xk || g.results.some(x => num(x, 'xk') > 0) ? XK : PLAIN), value: tr(`${r.total} Punkte`, `${r.total} points`) })
+        rules: PLAIN.map((v, i) => xk ? tr(`Sieg mit ${v} Punkten, mit Extra-Kniffeln ${XK[i]}`, `Win with ${v} points, ${XK[i]} with Yahtzee bonuses`) : tr(`Sieg mit ${v} Punkten`, `Win with ${v} points`)),
+        rate: (g, r) => r.place !== 1 ? null : ({ tier: tierOf(r.total, g.results.some(x => num(x, 'xk') > 0) ? XK : PLAIN), value: tr(`${r.total} Punkte`, `${r.total} points`) })
       };
     }
     case 'romme': case 'skyjo': case 'uno':

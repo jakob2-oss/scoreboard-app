@@ -53,5 +53,7 @@ export function remoteToEvent(r: RemoteSeries, playerFor: (p: SeriesPerson) => s
   const ev = JSON.parse(swapIds(JSON.stringify(r.settings.event), map)) as GameEvent;
   const keep: Partial<GameEvent> = {};
   if (old) for (const k of LOCAL_ONLY) if (old[k] !== undefined) (keep as Record<string, unknown>)[k] = old[k];
-  return { ...ev, ...keep, id: old?.id ?? r.id, name: r.name, updatedAt: r.updated_at };
+  // Läuft: neu empfangen und nicht beendet, damit sie beim Beenden einer Partie zur Wahl steht; beendet die Leitung, endet sie hier auch
+  const active = ev.endedAt ? false : !old || old.endedAt ? true : old.active;
+  return { ...ev, ...keep, active, id: old?.id ?? r.id, name: r.name, updatedAt: r.updated_at };
 }

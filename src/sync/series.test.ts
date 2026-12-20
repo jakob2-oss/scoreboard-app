@@ -38,6 +38,17 @@ describe('Serien teilen', () => {
     expect(back.bannerPhoto).toBe(ev.bannerPhoto);
     expect(back.active).toBe(true);
   });
+
+  it('läuft bei den anderen, solange die Leitung sie nicht beendet', () => {
+    const r = eventToRemote(ev, players, () => null);
+    const fresh = remoteToEvent(r, () => 'x');
+    expect(fresh.active).toBe(true); // neu empfangen: steht beim Beenden einer Partie zur Wahl
+    expect(remoteToEvent(r, () => 'x', { ...fresh, active: false }).active).toBe(false); // hier von Hand pausiert: bleibt so
+    const ended = eventToRemote({ ...ev, endedAt: t }, players, () => null);
+    expect(remoteToEvent(ended, () => 'x', fresh).active).toBe(false);
+    const back = remoteToEvent(r, () => 'x', { ...fresh, active: false, endedAt: t });
+    expect(back.active).toBe(true); // wieder geöffnet
+  });
 });
 
 describe('Leitung', () => {

@@ -79,6 +79,8 @@ export interface Repo {
   deleteGame(gameId: string, at: string): Promise<void>;
   /** Gelöschte Partie zurückholen, samt der mit ihr gelöschten Ergebnisse */
   restoreGame?(gameId: string, at: string): Promise<void>;
+  /** Zwei Spieler zu einem: alle Verweise auf drop zeigen danach auf keep, drop ist gelöscht */
+  mergePlayers?(dropId: string, keepId: string, at: string): Promise<void>;
   /** Strichlisten (ohne gelöschte) */
   loadTallies?(): Promise<Tally[]>;
   /** Kennzahlen älterer Ergebnisse nachberechnen (fehlt die aktuelle Version). Liefert die Zahl geänderter Partien. */
@@ -170,6 +172,15 @@ export function createRepo(db: PzDb): Repo {
         await db.results.where('gameId').equals(gameId).filter(r => r.deletedAt === g.deletedAt).modify({ deletedAt: null, updatedAt: at });
         await db.games.update(gameId, { deletedAt: null, updatedAt: at });
       });
+    },
+    async mergePlayers(dropId, keepId, at) {
+      const [drop, keep] = await Promise.all([db.players.get(dropId), db.players.get(keepId)]);
+      if (!drop || !keep) return;
+      const aliases = [...new Set([...(keep.aliases ?? []), dropId, ...(drop.aliases ?? [])])];
+      await db.players.bulkPut([{ ...drop, self: undefined, deletedAt: at, updatedAt: at, mergedIntoId: keepId },
+        { ...keep, aliases, photo: keep.photo ?? drop.photo ?? null, updatedAt: at }]);
+      const { mergeDuplicates } = await import('./sync/backup');
+      await mergeDuplicates(db, at);
     },
     async setGameEvent(gameId, eventId, at, alsoIn = []) { await db.games.update(gameId, { eventId, alsoIn: eventId ? alsoIn.filter(x => x !== eventId) : [], updatedAt: at }); },
     async loadUnsettled() {

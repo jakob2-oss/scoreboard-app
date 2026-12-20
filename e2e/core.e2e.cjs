@@ -561,6 +561,11 @@ const check = (name, ok, detail = '') => { console.log((ok ? '✓ ' : '✗ ') + 
   await p.click('[data-game="skat"]'); await p.waitForTimeout(200);
   check('Skat: Rekorde auf der Spielseite', await p.isVisible('.records') && (await raw('.records')).includes('Längste Partie'));
   await p.evaluate(() => document.querySelector('.records').scrollIntoView({ block: 'center' })); await shot('36i-skat-records');
+  if (await p.locator('.records [data-record]').count()) {
+    await p.click('.records [data-record] >> nth=0'); await p.waitForTimeout(150);
+    check('Rekord aufgeklappt: Rangliste', (await p.locator('#record-top .award-rank').count()) >= 2);
+    await p.click('.records [data-record] >> nth=0'); await p.waitForTimeout(100);
+  }
   {
     const n = await p.locator('#s-gamepage #past-games').count();
     if (n) { await p.click('#past-games'); await p.waitForTimeout(150); }
@@ -1000,7 +1005,7 @@ const check = (name, ok, detail = '') => { console.log((ok ? '✓ ' : '✗ ') + 
   check('zurück zur Seite des Originals', await p.isVisible('#s-gamepage'));
   await p.click('#s-gamepage [aria-label="Zurück"]'); await p.waitForTimeout(150);
   check('Kopie steht bei den Kartenspielen, Original unverändert', (await raw('[data-panel="karten"]')).includes('Rommé Hausregel') && (await raw('[data-game="romme"]')).includes('Rommé'));
-  check('Kopie steht auch unter Eigenes Spiel', (await raw('#my-games')).includes('Rommé Hausregel'));
+  check('Kopie steht auch unter Eigene Spiele', (await raw('#my-games')).includes('Rommé Hausregel'));
   await p.click('.row[data-own] >> text=Rommé Hausregel'); await p.click('#tpl-delete'); await p.click('#tpl-delete-yes'); await p.waitForTimeout(200);
 
   // Kniffel anpassen: Kategorien, Punkte und Bonus im eigenen Zettel
@@ -1211,6 +1216,28 @@ const check = (name, ok, detail = '') => { console.log((ok ? '✓ ' : '✗ ') + 
   await p.click('#tab-history'); await p.click('.hist-row >> nth=0'); await p.waitForTimeout(200);
   check('Name bleibt im Verlauf', (await text('.bsheet .podium')).includes('Clara M'));
   await p.mouse.click(30, 40); await p.click('#tab-people');
+  // Zusammenführen: der erste Spieler, für den es geht, geht in einem anderen auf
+  {
+    const before = await p.locator('.person-row').count(); let merged = false;
+    for (let i = 0; i < before && !merged; i++) {
+      await p.click(`#s-people .person-row >> nth=${i}`); await p.click('#pf-edit'); await p.waitForTimeout(150);
+      if (await p.isVisible('#pe-merge')) {
+        const name = await p.inputValue('#pe-name');
+        await p.click('#pe-merge'); await p.waitForTimeout(150);
+        check('Zusammenführen: Auswahl ohne den Spieler selbst', await p.isVisible('#merge') && !(await text('#merge .merge-list')).includes(name) && await p.isDisabled('#merge-go'));
+        await p.click('#merge .person-row >> nth=0'); await p.waitForTimeout(100);
+        check('Zusammenführen: Hinweis, wohin die Partien gehen', (await text('#merge .transfer-note')).includes('zählen dann für'));
+        await shot('51b-merge');
+        await p.click('#merge-go'); await p.waitForTimeout(500);
+        check('Zusammenführen: Profil des Bleibenden, Toast', await p.isVisible('#s-profile') && ((await p.textContent('.toast')) || '').includes('gehört jetzt zu'), await p.textContent('.toast'));
+        await p.click('[aria-label="Zurück"]'); await p.waitForTimeout(150);
+        if (!(await p.isVisible('#s-people'))) { await p.click('#tab-people'); await p.waitForTimeout(150); }
+        check('Zusammenführen: einer weniger in der Liste', (await p.locator('.person-row').count()) === before - 1 && !(await text('#s-people')).includes(name));
+        merged = true;
+      } else { await p.click('[aria-label="Zurück"]'); await p.waitForTimeout(100); await p.click('[aria-label="Zurück"]'); await p.waitForTimeout(100); }
+    }
+    check('Zusammenführen: ausprobiert', merged);
+  }
   await p.click('#tab-home');
 
   await p.click('#my-games .row[data-own] >> nth=0'); await p.click('#quick-start');

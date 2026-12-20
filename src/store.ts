@@ -1490,6 +1490,24 @@ export function createStore(repo: Repo, clock: Clock = realClock, prefs: Prefs =
       repo.savePlayer(gone).catch(() => toast(tr('Speichern auf dem Gerät nicht möglich', 'Could not save on this device')));
       toast(tr(`${p.name} gelöscht`, `${p.name} deleted`));
     },
+    /** Zwei Spieler zu einem (doppelt angelegt): die Partien von drop zählen danach für keep, drop verschwindet.
+     *  Nicht, wenn beide in derselben Partie saßen oder drop gerade mitspielt. */
+    async mergePlayer(dropId: string, keepId: string) {
+      const drop = state.players.find(x => x.id === dropId), keep = state.players.find(x => x.id === keepId);
+      if (!drop || !keep || dropId === keepId || isFriendP(drop) || isFriendP(keep) || drop.self || !repo.mergePlayers) return;
+      if ([state.game, ...state.parked].some(x => x && playsIn(x, dropId))) { toast(tr(`${drop.name} spielt gerade mit`, `${drop.name} is in a running game`)); return; }
+      if (state.history.some(g => g.results.some(r => r.playerId === dropId) && g.results.some(r => r.playerId === keepId))) {
+        toast(tr(`${drop.name} und ${keep.name} haben schon zusammen gespielt`, `${drop.name} and ${keep.name} have played together`)); return;
+      }
+      writeLast(readLast().filter(x => x !== dropId));
+      // Über die Spielerliste ins Profil des Bleibenden: Zurück führt nicht zum verschwundenen Spieler
+      set({ selected: state.selected.filter(x => x !== dropId), screen: 'people', profile: null, editPlayer: null, detail: null, front: null });
+      set({ screen: 'profile', profile: { id: keepId, time: 'all', key: null, vs: [] } });
+      try { await repo.mergePlayers(dropId, keepId, clock.now()); }
+      catch { toast(tr('Speichern auf dem Gerät nicht möglich', 'Could not save on this device')); return; }
+      await actions.reloadFromDb();
+      toast(tr(`${drop.name} gehört jetzt zu ${keep.name}`, `${drop.name} is now part of ${keep.name}`));
+    },
     /** Spieler umbenennen (Name bleibt eindeutig) */
     renamePlayer(id: string, raw: string) {
       const name = raw.trim().slice(0, 18), p = state.players.find(x => x.id === id);
@@ -1504,7 +1522,10 @@ export function createStore(repo: Repo, clock: Clock = realClock, prefs: Prefs =
     /** Community: Freunde ohne lokalen Spieler bekommen einen, damit man sie wie alle anderen auswählen kann */
     async ensureFriendPlayers(friends: { id: string; name: string; color: string | null }[]) {
       const t = clock.now();
-      const add = friends.filter(f => !state.players.some(p => p.linkedUserId === f.id)).map((f, i): Player => ({
+      // Auch in der Datenbank nachsehen: eine gerade empfangene Partie kann den Freund schon verknüpft haben (Mitspielen per QR)
+      const stored = await repo.loadPlayers().catch(() => [] as Player[]);
+      const known = (id: string) => state.players.some(p => p.linkedUserId === id) || stored.some(p => !p.deletedAt && p.linkedUserId === id);
+      const add = friends.filter(f => !known(f.id)).map((f, i): Player => ({
         id: clock.uid(), name: f.name.slice(0, 18), color: f.color ?? PLAYER_COLORS[(state.players.length + i) % PLAYER_COLORS.length], linkedUserId: f.id, createdAt: t, updatedAt: t }));
       // Name und Farbe bestimmt der Freund selbst (sein Profil), nicht dieses Gerät
       const upd = state.players.flatMap(p => {
@@ -1522,7 +1543,7 @@ export function createStore(repo: Repo, clock: Clock = realClock, prefs: Prefs =
       await Promise.all(add.map(p => repo.savePlayer(p).catch(() => undefined)));
     },
     /** Community: neuen Stand einer gemeinsamen Partie aus der Spieldatenbank übernehmen (src/sync/live.ts) */
-    async applyShared(gameId: string) {
+    async applyShared(gameId: string, discarded = false) {
       const [running, players] = await Promise.all([repo.loadRunningGames(), repo.loadPlayers()]);
       const gs = running.find(x => x.game.id === gameId);
       if (!gs) {
@@ -1530,7 +1551,7 @@ export function createStore(repo: Repo, clock: Clock = realClock, prefs: Prefs =
         const wasOpen = state.game?.game.id === gameId;
         if (wasOpen) set({ game: null, undo: [], sheet: null, edit: null, bidBar: null, screen: 'home' });
         if (state.parked.some(x => x.game.id === gameId)) set({ parked: state.parked.filter(x => x.game.id !== gameId) });
-        if (wasOpen) toast(tr('Partie beendet', 'Game finished'));
+        if (wasOpen) toast(discarded ? tr('Partie verworfen', 'Game discarded') : tr('Partie beendet', 'Game finished'));
         await actions.settleRemote();
         set({ players, history: named(await repo.loadHistory(), state.templates) });
         // Turnier- oder Ligapartie, die auf einem anderen Gerät zu Ende ging: Ergebnis hier eintragen

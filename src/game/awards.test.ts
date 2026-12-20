@@ -41,6 +41,9 @@ describe('Spiel-Auszeichnungen', () => {
     expect(steps([g('kniffel', [['a', 1, 299], ['b', 2, 200]])], 'a', 'kniffel').steps.map(s => !!s.hit)).toEqual([true, false, false]);
     expect(steps([g('kniffel', [['a', 1, 340], ['b', 2, 200]])], 'a', 'kniffel').steps.map(s => !!s.hit)).toEqual([true, true, true]);
     expect(steps([g('kniffel', [['a', 1, 300, { xk: 1 }], ['b', 2, 200, { xk: 1 }]])], 'a', 'kniffel').steps.map(s => !!s.hit)).toEqual([true, false, false]);
+     // Eine Partie mit Extra-Kniffeln hebt die Schwellen nur für diese Partie, nicht für alle anderen
+    const mixed = [g('kniffel', [['a', 1, 300, { xk: 1 }], ['b', 2, 200, { xk: 1 }]]), { ...g('kniffel', [['a', 1, 305], ['b', 2, 200]]), id: 'k2', finishedAt: '2026-12-02T20:00' }];
+    expect(steps(mixed, 'a', 'kniffel').steps.map(s => !!s.hit)).toEqual([true, true, false]);
   });
   it('Rommé: Sieg, ab 8 Runden, Anteil gewonnener Runden', () => {
     const won = g('romme', [['a', 1, 20, { rn: 10, wins: 7 }], ['b', 2, 90, { rn: 10, wins: 4 }]]);

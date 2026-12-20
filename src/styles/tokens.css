@@ -20,7 +20,7 @@
   --f-num: "Jost", "Futura", -apple-system, system-ui, sans-serif;
   --r: 16px; --r-lg: 24px;
   --stick: var(--soft);
-  --card: #fffaf2; --card-2: #efe6d6; --card-3: #e6dccb; --card-side: #f3ecdf; --card-ink: #2e2b4f;
+  --card: #fffaf2; --card-2: #efe6d6; --card-3: #e6dccb; --card-side: #fffaf2; --card-ink: #2e2b4f;
   color-scheme: light;
 }
 @media (prefers-color-scheme: dark) {

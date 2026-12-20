@@ -135,7 +135,7 @@ export function Home() {
                   icons: fixed.slice(0, 3).map(d => <GameIcon key={d.template.key} icon={GAME_ART[d.template.key].icon} tint={d.tint} />),
                   body: <>{fixed.map(d => <GameRow key={d.template.key} d={d} />)}{own.map(t => <OwnRow key={t.key} t={t} />)}</> };
               }),
-              { id: 'own', suit: SUIT.own, title: tr('Eigenes Spiel', 'Own game'), count: templates.length, listId: 'my-games',
+              { id: 'own', suit: SUIT.own, title: tr('Eigene Spiele', 'Own games'), count: templates.length, listId: 'my-games',
                 icons: templates.length ? templates.slice(0, 3).map(t => { const ic = ownArt(t.key, t.name, t.params); return <GameIcon key={t.key} icon={ic.icon} tint={ic.tint} />; }) : [<span key="plus" className="plus-ic tile-plus" aria-hidden="true">+</span>],
                 body: <>
                   {templates.map(t => <OwnRow key={t.key} t={t} />)}
