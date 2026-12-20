@@ -1522,7 +1522,10 @@ export function createStore(repo: Repo, clock: Clock = realClock, prefs: Prefs =
     /** Community: Freunde ohne lokalen Spieler bekommen einen, damit man sie wie alle anderen auswählen kann */
     async ensureFriendPlayers(friends: { id: string; name: string; color: string | null }[]) {
       const t = clock.now();
-      const add = friends.filter(f => !state.players.some(p => p.linkedUserId === f.id)).map((f, i): Player => ({
+      // Auch in der Datenbank nachsehen: eine gerade empfangene Partie kann den Freund schon verknüpft haben (Mitspielen per QR)
+      const stored = await repo.loadPlayers().catch(() => [] as Player[]);
+      const known = (id: string) => state.players.some(p => p.linkedUserId === id) || stored.some(p => !p.deletedAt && p.linkedUserId === id);
+      const add = friends.filter(f => !known(f.id)).map((f, i): Player => ({
         id: clock.uid(), name: f.name.slice(0, 18), color: f.color ?? PLAYER_COLORS[(state.players.length + i) % PLAYER_COLORS.length], linkedUserId: f.id, createdAt: t, updatedAt: t }));
       // Name und Farbe bestimmt der Freund selbst (sein Profil), nicht dieses Gerät
       const upd = state.players.flatMap(p => {

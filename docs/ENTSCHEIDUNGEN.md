@@ -854,3 +854,6 @@ Im Einstellungsblatt nur Hell und Dunkel. Ohne eigene Wahl folgt die App weiter 
 - Eine empfangene gemeinsame Serie läuft auf jedem Gerät, solange die Leitung sie nicht beendet (20.12.).
   Sonst stand sie beim Beenden einer Partie nur beim Gastgeber zur Wahl.
 - Freundesliste wird mit jedem Abholen (alle 15 s) nachgesehen, statt nur beim Start (20.12.).
+- Live-Partie als Spiegel (20.12., Jakob): Die Eintragende schickt den ganzen Zettel in einem Stück, alle anderen übernehmen
+  ihn genau, statt Feld für Feld abzugleichen. Liegt in `games.settings` (keine Datenbank-Änderung); die Einzelfelder in
+  `entries` werden weiter geschrieben, damit ältere App-Versionen mitlesen.

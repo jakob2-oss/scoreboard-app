@@ -12,7 +12,8 @@ export const queueGamesOf = (playerId: string, players: Player[], userOf: (p: Pl
 /** Partien in die Warteschlange, mit ihrer Serie, falls die schon auf dem Server steht */
 export async function queueGames(which: (g: Game) => boolean, players: Player[], userOf: (p: Player) => string | null,
   outbox: Outbox, db: PzDb = new PzDb()): Promise<number> {
-  const games = (await db.games.toArray()).filter(g => !g.deletedAt && g.status !== 'abandoned' && which(g));
+  // Laufende Partien gehen nur über die Live-Partie raus (mit Zettel, nur wer einträgt), sonst fehlte ihr Zettel auf dem Server
+  const games = (await db.games.toArray()).filter(g => !g.deletedAt && g.status === 'finished' && which(g));
   for (const g of games) {
     const [rounds, entries] = await Promise.all([
       db.rounds.where('gameId').equals(g.id).toArray(),

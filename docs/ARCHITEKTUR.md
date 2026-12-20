@@ -80,28 +80,41 @@ jedes Gerät seinen eigenen Platz wieder.
 ## Live-Partie
 
 Gemeinsam ist eine Partie, sobald ein Freund mit Konto mitspielt oder sie in einer gemeinsamen Serie liegt (`isShared`).
+Grundsatz: **Eine Person trägt ein, alle anderen Geräte spiegeln ihren Zettel genau.**
 
-**Senden:** Nur die Eintragende sendet, 700 ms nach jeder Änderung (`useLive.tsx`). Beim Schließen sendet sie den
-letzten Stand sofort; ob sie Eintragende ist, wird dann neu geprüft (nach einer Übernahme meldet so die Neue „beendet“).
+**Zettel (`Sheet` in `map.ts`):** Der ganze Stand in einem Stück in `games.settings.sheet`: alle Runden (Nummer, Kategorie)
+und alle Felder (Eintrag-ID, Platz, Runde, Kategorie, Werte), dazu `rev` (Fassung, zählt hoch) und `by` (sendendes Gerät,
+`oinano.device`). Er kommt ganz an oder gar nicht; einzelne abgelehnte Felder können nichts blockieren (das war der
+Fehler in der Cambio-Partie vom 20.12.). Keine Datenbank-Änderung nötig. Die Tabelle `entries` wird weiter mitgeschrieben,
+damit ältere App-Versionen mitlesen; gelesen wird sie nur bei Partien ohne Zettel.
 
-**Holen:** alle 15 s und sofort bei Realtime-Meldungen (`pullShared`, dann `applyRemoteGame`).
-Dabei auch die Freundesliste: Neue Freunde (etwa wer meinen Code eingegeben hat) stehen ohne Neustart als Spieler bereit.
+**Senden:** Nur die Eintragende, 700 ms nach jeder Änderung (`queueGameState`), auch beim Schließen (Beenden).
+Laufende Partien gehen nur so raus, nie über den Sammelversand `queueGames` (der hat keinen Zettel).
+
+**Holen:** Meldet der Server per Realtime eine Änderung an einer Partie, wird sofort nur diese geholt und gespiegelt
+(`refreshGame`, gebündelt, etwa 2 s bis zum anderen Handy). Das volle Abholen (Sicherung, Serien, Freunde, alle Partien)
+läuft alle 15 s und bei Löschungen.
+
+**Spiegeln (`applyRemoteGame`, `mirrorSheet`):**
+- Trägt jemand anderes ein: immer spiegeln, auch eine kleinere Fassung (die neue Eintragende kannte die letzte nicht).
+  Runden nach Nummer, Felder nach Platz, Runde und Kategorie, mit den IDs des Senders. Was fehlt, wird hier gelöscht.
+- Trage ich ein: mein eigenes Echo ändert nichts (auch die Partie selbst wird nicht neu geschrieben). Eine neuere Fassung
+  von meinem anderen Gerät (gleiches Konto) wird gespiegelt, eine ältere nicht.
+- Nie zurück: die Serverzeit der Partie (`games.updated_at`) des zuletzt Gespiegelten wird gemerkt, ältere Antworten
+  (zwei Abholungen überholen sich) werden übergangen.
+- Ohne Zettel (ältere App sendet): Feld für Feld wie bisher (Runden nach Nummer, ein Feld je Platz, Serverstand gilt,
+  wenn jemand anderes einträgt).
 
 **Wer trägt ein:** `games.scorer_id`. Gemerkt in `scorers` (bleibt über Neuladen). Andere sehen die Leiste
-„Lena trägt ein“, Eingaben sind gesperrt, „Weiter eintragen“ ruft `take_over`, danach `claim`.
-Übernahmen werden gezählt: Ein Abholen, das vor der eigenen Übernahme begann, ändert nicht, wer einträgt,
-und überschreibt nichts (sonst sprang die Leiste zurück und frische Eingaben fielen weg).
+„Lena trägt ein“, Eingaben sind gesperrt. Der Server lässt nur die Eintragende die Partie ändern.
+„Weiter eintragen“ ruft `take_over`, dann `claim` und holt sofort den letzten Stand und spiegelt ihn (`refreshGame`),
+bevor man einträgt. Übernahmen werden gezählt: ein Abholen, das vor der Übernahme begann, ändert nichts.
 
-**Übernehmen vom Server (`applyRemoteGame`):**
-- Runden werden nach Nummer der vorhandenen lokalen Runde zugeordnet, nicht nach ID.
-- Ein Feld (Runde, Spieler, Kategorie) gibt es nur einmal. Kommt es unter anderer ID, wird ersetzt.
-- Trägt jemand anderes ein, gilt der Serverstand ganz: abweichende eigene Werte werden überschrieben,
-  eigene Einträge, die der Server nicht kennt (etwa offline nachgetragen), fallen weg.
-- Trage ich selbst ein, gewinnt nur Neueres.
-
-**Verwerfen:** Der Besitzer löscht die Partie auf dem Server (`deleteRemoteGame`). Die anderen merken beim Holen,
-dass eine laufende Partie fehlt (`dropGone`), und verwerfen sie ebenfalls („Partie verworfen“).
+**Verwerfen:** Der Besitzer löscht die Partie auf dem Server (`deleteRemoteGame`): vorher wird sie als verworfen gemerkt
+(`oinano.gone`, wird nie wieder gesendet) und aus der Warteschlange genommen, nach 4 s wird noch einmal gelöscht
+(falls eine Sendung unterwegs war). Die anderen merken beim Holen, dass die laufende Partie fehlt (`dropGone`).
 Verwirft jemand anderes, bleibt sie auf dem Server (nur der Besitzer darf löschen).
+Beim Schließen wartet die App bis 2 s, bis Beenden oder Verwerfen gespeichert ist, statt fest 300 ms.
 
 ## Spieler zuordnen
 
@@ -115,6 +128,10 @@ Jedes Gerät hat eigene Spieler. Ein Platz vom Server wird so einem lokalen Spie
 
 Beim Senden trägt der eigene Platz immer das eigene Konto. Die Spieler einer Partie haben das Merkmal „ich“ nicht,
 darum schlägt `queueGameState` es in der Datenbank nach.
+
+Freunde werden bei jedem Abholen abgeglichen (`ensureFriendPlayers`, schreibt nur bei Unterschieden): Name und Farbe
+bestimmt der Freund, ein per QR verknüpfter Spieler heißt danach wie sein Konto. Neue Freunde legt sie nur an, wenn weder
+der App-Zustand noch die Gerätedatenbank schon einen verknüpften Spieler hat.
 
 Serien ordnen Personen genauso zu (`seriesSync.ts`): Konto, sonst Name, sonst neu.
 Eine empfangene Serie läuft (`active`), solange die Leitung sie nicht beendet hat; so steht sie beim Beenden einer Partie

@@ -1,10 +1,10 @@
 import 'fake-indexeddb/auto';
-import { describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 import { PzDb } from '../db';
-import { applyRemoteGame, claim, claimCount, isScorer, queueGameState, scorers } from './live';
+import { applyRemoteGame, claim, claimCount, deviceId, forgetSheets, isScorer, queueGameState, scorers } from './live';
 import { createOutbox, SyncDb } from './outbox';
 import { createGame } from '../game/engine';
-import { seatIdOf, toUuid } from './map';
+import { seatIdOf, toUuid, type Sheet } from './map';
 import { TPL } from '../test/fixtures';
 
 const t1 = '2026-01-01T10:00:00.000Z', t2 = '2026-01-01T10:05:00.000Z';
@@ -132,5 +132,104 @@ describe('Live-Partie empfangen', () => {
     const r = remote(5, t2); r.game = { ...r.game, series_id: toUuid('mj3k2abc') } as typeof r.game;
     await applyRemoteGame(r, 'u-me', db);
     expect((await db.games.get(gid))!.eventId).toBe('mj3k2abc');
+  });
+});
+
+describe('Zettel spiegeln', () => {
+  beforeEach(() => { forgetSheets(); scorers.clear(); });
+  const A = seatIdOf(gid, 'a'), B = seatIdOf(gid, 'b'), C = seatIdOf(gid, 'c');
+  const sheet = (rev: number, by: string, cells: Sheet['cells'], rounds: Sheet['rounds'] = [{ i: 0 }, { i: 1 }]): Sheet => ({ v: 1, rev, by, rounds, cells });
+  const withSheet = (sh: Sheet, scorer: string, at = t2) => {
+    const r = remote(0, at);
+    return { ...r, entries: [], game: { ...r.game, scorer_id: scorer, settings: { rules, sheet: sh } } };
+  };
+  const live = async (db: PzDb) => {
+    const rounds = (await db.rounds.where('gameId').equals(gid).toArray()).filter(x => !x.deletedAt);
+    const idx = new Map(rounds.map(x => [x.id, x.index]));
+    const es = (await db.entries.where('gameId').equals(gid).toArray()).filter(x => !x.deletedAt);
+    return { rounds: rounds.map(x => [x.index, x.cat?.label ?? null]).sort(), cells: es.map(e => [e.id, e.playerId, idx.get(e.roundId ?? '') ?? -1, (e.values as { score: number }).score]).sort() };
+  };
+  const setup = async (name: string) => {
+    const db = new PzDb(name);
+    await db.players.bulkPut([{ id: 'ich', name: 'Jakob', color: '#000', self: true, createdAt: t1, updatedAt: t1 }]);
+    return db;
+  };
+
+  it('wer zuschaut, hat danach genau den Zettel: Fremdes fällt weg, Runden samt Kategorie, IDs des Senders', async () => {
+    const db = await setup('zettel-1');
+    await applyRemoteGame(withSheet(sheet(1, 'lenas-handy', [['e1', A, 0, '', { score: 3 }]]), 'u-lena'), 'u-me', db);
+    const lena = (await db.players.toArray()).find(p => p.linkedUserId === 'u-lena')!.id;
+    const karl = (await db.players.toArray()).find(p => p.name === 'Opa Karl')!.id;
+    // hier liegt etwas, das es beim Sender nicht gibt (Runde 5, ein Feld unter anderer ID im selben Platz)
+    await db.rounds.put({ id: 'r5', gameId: gid, index: 5, createdAt: t1, updatedAt: t1 });
+    const r0 = (await db.rounds.toArray()).find(x => x.index === 0)!.id;
+    await db.entries.put({ id: 'fremd', gameId: gid, roundId: r0, playerId: lena, values: { score: 99 }, createdAt: t1, updatedAt: t2 });
+    await db.entries.put({ id: 'weg', gameId: gid, roundId: 'r5', playerId: 'ich', values: { score: 1 }, createdAt: t1, updatedAt: t2 });
+    const cat = { label: 'Dreierpasch', section: 'low' as const };
+    await applyRemoteGame(withSheet(sheet(2, 'lenas-handy', [['e1', A, 0, '', { score: 4 }], ['e2', B, 0, '', { score: 7 }], ['e3', C, 1, '', { score: 2 }]],
+      [{ i: 0 }, { i: 1, cat }, { i: 2 }]), 'u-lena'), 'u-me', db);
+    expect(await live(db)).toEqual({
+      rounds: [[0, null], [1, 'Dreierpasch'], [2, null]],
+      cells: [['e1', 'ich', 0, 4], ['e2', lena, 0, 7], ['e3', karl, 1, 2]]
+    });
+    // Ein Feld leeren: es fehlt im Zettel, also auch hier weg
+    await applyRemoteGame(withSheet(sheet(3, 'lenas-handy', [['e1', A, 0, '', { score: 4 }], ['e3', C, 1, '', { score: 2 }]], [{ i: 0 }, { i: 1, cat }]), 'u-lena'), 'u-me', db);
+    expect((await live(db)).cells).toEqual([['e1', 'ich', 0, 4], ['e3', karl, 1, 2]]);
+    scorers.clear();
+  });
+
+  it('wer zuschaut, folgt auch einer kleineren Fassung (neue Eintragende kannte die letzte nicht)', async () => {
+    const db = await setup('zettel-2');
+    await applyRemoteGame(withSheet(sheet(9, 'lenas-handy', [['e1', A, 0, '', { score: 3 }]]), 'u-lena'), 'u-me', db);
+    await applyRemoteGame(withSheet(sheet(4, 'karls-handy', [['e1', A, 0, '', { score: 8 }]]), 'u-karl'), 'u-me', db);
+    expect((await live(db)).cells.map(c => c[3])).toEqual([8]);
+    scorers.clear();
+  });
+
+  it('trage ich ein: mein Echo und ältere Fassungen ändern nichts, eine neuere von meinem anderen Gerät schon', async () => {
+    const db = await setup('zettel-3');
+    await applyRemoteGame(withSheet(sheet(5, deviceId, [['e1', A, 0, '', { score: 3 }]]), 'u-me'), 'u-me', db);
+    expect((await live(db)).cells).toEqual([]); // mein eigenes Echo: nichts gespiegelt
+    const r0 = (await db.rounds.toArray()).find(x => x.index === 0)?.id ?? 'r0';
+    if (r0 === 'r0') await db.rounds.put({ id: 'r0', gameId: gid, index: 0, createdAt: t1, updatedAt: t1 });
+    await db.entries.put({ id: 'mein', gameId: gid, roundId: r0, playerId: 'ich', values: { score: 6 }, createdAt: t2, updatedAt: t2 });
+    await applyRemoteGame(withSheet(sheet(4, 'mein-tablet', [['e1', A, 0, '', { score: 1 }]]), 'u-me'), 'u-me', db);
+    expect((await live(db)).cells.map(c => c[0])).toEqual(['mein']); // ältere Fassung: bleibt
+    await applyRemoteGame(withSheet(sheet(6, 'mein-tablet', [['e9', A, 0, '', { score: 2 }]]), 'u-me'), 'u-me', db);
+    expect((await live(db)).cells.map(c => [c[0], c[3]])).toEqual([['e9', 2]]); // neuere vom anderen Gerät: gespiegelt
+    scorers.clear();
+  });
+
+  it('nach „Weiter eintragen“ wird der letzte Stand einmal ganz gespiegelt', async () => {
+    const db = await setup('zettel-4');
+    await applyRemoteGame(withSheet(sheet(7, 'lenas-handy', [['e1', A, 0, '', { score: 3 }]]), 'u-lena'), 'u-me', db);
+    claim(gid, 'u-me');
+    // Lena hatte zuletzt noch Fassung 3 geschickt, die mein Gerät nie sah (kleiner als meine 7, ich trage jetzt ein)
+    await applyRemoteGame(withSheet(sheet(3, 'lenas-handy', [['e1', A, 0, '', { score: 5 }], ['e2', B, 1, '', { score: 1 }]]), 'u-me'), 'u-me', db);
+    expect((await live(db)).cells.map(c => c[3]).sort()).toEqual([1, 5]);
+    // danach gilt wieder: trage ich ein, ändern ältere Fassungen nichts
+    await applyRemoteGame(withSheet(sheet(2, 'lenas-handy', []), 'u-me'), 'u-me', db);
+    expect((await live(db)).cells.length).toBe(2);
+    scorers.clear();
+  });
+
+  it('eine überholte Antwort (älterer Serverstand) spiegelt nicht zurück', async () => {
+    const db = await setup('zettel-6');
+    await applyRemoteGame(withSheet(sheet(3, 'lenas-handy', [['e1', A, 0, '', { score: 9 }]]), 'u-lena', t2), 'u-me', db);
+    await applyRemoteGame(withSheet(sheet(2, 'lenas-handy', [['e1', A, 0, '', { score: 1 }]]), 'u-lena', t1), 'u-me', db);
+    expect((await live(db)).cells.map(c => c[3])).toEqual([9]);
+  });
+
+  it('beim Senden geht der ganze Zettel mit, Fassung zählt hoch', async () => {
+    const db = await setup('zettel-5');
+    let n = 0;
+    const gs = createGame(rules, [{ id: 'ich', name: 'Jakob', color: '#000', createdAt: t1, updatedAt: t1 }, { id: 'oma', name: 'Oma', color: '#111', createdAt: t1, updatedAt: t1 }], { now: () => t1, uid: () => 'id' + n++ });
+    const box = createOutbox(new SyncDb('zettel-5-box'));
+    await queueGameState(gs, 'u-me', box, db);
+    await queueGameState(gs, 'u-me', box, db);
+    const g = (await box.db.outbox.toArray()).find(x => x.table === 'games')!.row as { settings: { sheet: Sheet } };
+    expect(g.settings.sheet.by).toBe(deviceId);
+    expect(g.settings.sheet.rev).toBe(2);
+    expect(g.settings.sheet.rounds.length).toBe(gs.rounds.length);
   });
 });

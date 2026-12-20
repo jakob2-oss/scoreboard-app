@@ -74,8 +74,9 @@ export function useLive() {
       let known = '';
       const syncFriends = async () => {
         const fs = await api.friends(); const key = fs.map(f => f.id).sort().join();
-        if (key === known) return; known = key;
-        await act().ensureFriendPlayers(fs); void loadCommunity();
+        // Immer abgleichen (schreibt nur bei Unterschieden): ein gerade per QR verknüpfter Spieler bekommt so Namen und Farbe des Freundes
+        await act().ensureFriendPlayers(fs);
+        if (key !== known) { known = key; void loadCommunity(); }
       };
       await syncFriends().catch(() => undefined);
       // Freunde samt Profilbild in den gemeinsamen Stand, auch wenn noch keine Freundesseite offen war
@@ -116,9 +117,22 @@ export function useLive() {
       await pull();
       timer = setInterval(pull, 15000);
       const offReconnect = onReconnect(() => { setSync({ busy: true }); void pull(); });
+      // Schneller Weg: Meldet der Server eine Änderung an einer Partie, nur diese holen und spiegeln (gebündelt).
+      // Das volle Abholen (Sicherung, Serien, Freunde) bleibt beim Takt und bei Löschungen.
+      const quick = new Map<string, ReturnType<typeof setTimeout>>();
+      const one = (id: unknown) => {
+        if (typeof id !== 'string' || !id) { void pull(); return; }
+        clearTimeout(quick.get(id));
+        quick.set(id, setTimeout(async () => {
+          quick.delete(id);
+          try { if (await live.refreshGame(id, uid)) await act().applyShared(id); setTick(t => t + 1); }
+          catch { void pull(); }
+        }, 150));
+      };
+      type Change = { eventType: string; new: Record<string, unknown>; old: Record<string, unknown> };
       const ch = c.channel('oinano-live')
-        .on('postgres_changes', { event: '*', schema: 'public', table: 'entries' }, () => { setSync({ busy: true }); void pull(); })
-        .on('postgres_changes', { event: '*', schema: 'public', table: 'games' }, () => { setSync({ busy: true }); void pull(); })
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'entries' }, (p: Change) => { if (p.eventType === 'DELETE') void pull(); else one(p.new?.game_id); })
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'games' }, (p: Change) => { setSync({ busy: true }); if (p.eventType === 'DELETE') void pull(); else one(p.new?.id); setSync({ busy: false }); })
         .on('postgres_changes', { event: '*', schema: 'public', table: 'series' }, () => { setSync({ busy: true }); void pull(); })
         .on('postgres_changes', { event: '*', schema: 'public', table: 'user_backup', filter: `user_id=eq.${uid}` }, () => { setSync({ busy: true }); void pull(); })
         .subscribe();
@@ -155,17 +169,22 @@ export function useLive() {
     if (game && me) void import('./live').then(l => { if (last.current?.id === game.game.id) last.current.shared = l.isShared(game, me); });
     if (!me || isDemo() || !prev?.shared || prev.id === openId) return;
     void (async () => {
-      await new Promise(r => setTimeout(r, 300)); // Speichern auf dem Gerät abwarten
-      // Verworfen: auf dem Server löschen, dann verschwindet sie bei allen (darf nur, wer sie angelegt hat)
+      // Speichern auf dem Gerät abwarten: Beenden und Verwerfen ändern den Status; bleibt er laufend, wurde nur gewechselt
       const { PzDb } = await import('../db');
-      const saved = await new PzDb().games.get(prev.id);
-      if (saved?.status === 'abandoned') { await (await import('./live')).deleteRemoteGame(prev.id).catch(() => undefined); return; }
+      let saved = await new PzDb().games.get(prev.id);
+      for (let i = 0; i < 10 && saved?.status === 'running' && !saved.deletedAt; i++) {
+        await new Promise(r => setTimeout(r, 200)); saved = await new PzDb().games.get(prev.id);
+      }
+      // Verworfen: auf dem Server löschen, dann verschwindet sie bei allen (darf nur, wer sie angelegt hat)
+      if (saved?.status === 'abandoned' || saved?.deletedAt) { await (await import('./live')).deleteRemoteGame(prev.id).catch(() => undefined); return; }
       // Wer jetzt einträgt (nicht beim Öffnen): nach „Weiter eintragen“ beendet die Übernehmende
       if (!(await import('./live')).isScorer(prev.id, me)) return;
-      const [{ createOutbox }, { queueGames, pushNow }] = await Promise.all([import('./outbox'), import('./share')]);
+      const [{ createOutbox }, { pushNow }, live] = await Promise.all([import('./outbox'), import('./share'), import('./live')]);
       const outbox = createOutbox();
-      const players = appState().players;
-      await queueGames(g => g.id === prev.id, players, p => (p.self ? me : p.linkedUserId ?? null), outbox);
+      const db = new PzDb();
+      const [rounds, entries] = await Promise.all([db.rounds.where('gameId').equals(prev.id).toArray(), db.entries.where('gameId').equals(prev.id).toArray()]);
+      // Mit Zettel, damit alle den Endstand genau spiegeln
+      if (saved && !saved.deletedAt) await live.queueGameState({ game: saved, rounds, entries, players: appState().players }, me, outbox, db);
       await pushNow(outbox).catch(() => undefined);
     })().catch(() => undefined);
   }, [me, openId]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -244,7 +263,9 @@ export function LiveBar() {
   const name = players.find(p => p.linkedUserId === scorer)?.name;
   const take = async () => {
     const [{ getClient }, { accountApi }, live] = await Promise.all([import('./client'), import('./account'), import('./live')]);
-    try { if (!isDemo()) await accountApi(await getClient()).takeOver(game.game.id); live.claim(game.game.id, me ?? ''); setScorer(undefined); }
+    try { if (!isDemo()) await accountApi(await getClient()).takeOver(game.game.id); live.claim(game.game.id, me ?? ''); setScorer(undefined);
+      // Letzten Stand holen und spiegeln, sonst überschriebe ich, was zuletzt eingetragen wurde
+      if (!isDemo() && me) { await live.refreshGame(game.game.id, me).catch(() => false); await act().applyShared(game.game.id); } }
     catch { act().notify(tr('Gerade keine Verbindung', 'No connection right now')); }
   };
   return (

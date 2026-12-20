@@ -1,9 +1,9 @@
 import { PzDb } from '../db';
 import type { GameState } from '../game/engine';
-import type { Player } from '../model/types';
+import type { Entry, Player, Round } from '../model/types';
 import { uid as newId } from '../lib/id';
 import { PLAYER_COLORS } from '../lib/color';
-import { gameToRemote, remoteToGame, seatIdOf, type RemoteGame } from './map';
+import { gameToRemote, isSheet, remoteToGame, roundIdOf, seatIdOf, sheetOf, type LocalGame, type RemoteGame, type Sheet } from './map';
 import type { Outbox } from './outbox';
 import { isNewer } from './outbox';
 import { sharedSeries } from './seriesSync';
@@ -22,13 +22,35 @@ class Scorers extends Map<string, string | null> {
   private save() { try { if (typeof localStorage !== 'undefined') localStorage.setItem(SCORERS_KEY, JSON.stringify(Object.fromEntries([...this].slice(-200)))); } catch { /* privater Modus */ } }
 }
 export const scorers: Map<string, string | null> = new Scorers(typeof localStorage !== 'undefined' ? loadScorers() : []);
+/** Dieses Gerät (für den Zettel: das eigene Echo nicht noch einmal spiegeln). */
+const DEVICE_KEY = 'oinano.device';
+export const deviceId = (() => {
+  try { const d = localStorage.getItem(DEVICE_KEY); if (d) return d; const n = newId(); localStorage.setItem(DEVICE_KEY, n); return n; }
+  catch { return newId(); }
+})();
+/** Höchste bekannte Fassung des Zettels je Partie (gesendet oder gespiegelt), im Gerät gemerkt. */
+const REVS_KEY = 'oinano.revs';
+const revs = (() => { try { return new Map<string, number>(Object.entries(JSON.parse(localStorage.getItem(REVS_KEY) || '{}'))); } catch { return new Map<string, number>(); } })();
+const knowRev = (gid: string, rev: number) => {
+  if ((revs.get(gid) ?? 0) >= rev) return;
+  revs.set(gid, rev);
+  try { localStorage.setItem(REVS_KEY, JSON.stringify(Object.fromEntries([...revs].slice(-200)))); } catch { /* privater Modus */ }
+};
+/** Serverzeit (games.updated_at) des zuletzt gespiegelten Zettels je Partie: eine spätere Antwort mit älterem Stand
+ *  (zwei Abholungen überholen sich) spiegelt nie zurück. Der Server stempelt jede Änderung, die Zeit steigt nur. */
+const mirroredAt = new Map<string, string>();
+/** Nach einer Übernahme einmal ganz spiegeln, was der Server hat, bevor ich weiter eintrage */
+const mustMirror = new Set<string>();
+/** Nur für Tests: gemerkte Fassungen vergessen */
+export function forgetSheets() { revs.clear(); mustMirror.clear(); mirroredAt.clear(); try { localStorage.removeItem(REVS_KEY); } catch { /* egal */ } }
+
 /** Übernahmen auf diesem Gerät, durchgezählt: Ein Abholen, das vor einer Übernahme begann, kennt den alten Stand
  *  und darf weder bestimmen, wer einträgt, noch eigene Eingaben überschreiben. */
 let claims = 0;
 const claimedAt = new Map<string, number>();
 export const claimCount = () => claims;
 /** Nach erfolgreichem „Weiter eintragen“ */
-export function claim(gameId: string, me: string) { claimedAt.set(gameId, ++claims); scorers.set(gameId, me); }
+export function claim(gameId: string, me: string) { claimedAt.set(gameId, ++claims); scorers.set(gameId, me); mustMirror.add(gameId); }
 export const isScorer = (gameId: string, me: string) => { const s = scorers.get(gameId); return s === undefined || s === me; };
 
 /** Partie ist gemeinsam, sobald ein Platz einem Konto gehört, das nicht meins ist, oder sie zu einer gemeinsamen Serie gehört. */
@@ -40,8 +62,13 @@ export async function queueGameState(gs: GameState, me: string, outbox: Outbox, 
   const ev = gs.game.eventId ? toUuid(gs.game.eventId) : null;
   // Die Spieler einer Partie tragen das Merkmal „ich“ nicht mit, darum hier nachschlagen: der eigene Platz gehört zum eigenen Konto
   const selfId = (await db.players.toArray()).find(p => p.self && !p.deletedAt)?.id;
+  const gid = toUuid(gs.game.id);
+  if (gone.has(gid)) return;
+  const rev = (revs.get(gid) ?? 0) + 1;
+  knowRev(gid, rev);
   const r = gameToRemote(gs.game, gs.rounds.filter(x => !x.deletedAt), gs.entries, gs.players,
-    p => (p.self || p.id === selfId ? me : p.linkedUserId ?? null), ev && sharedSeries.has(ev) ? ev : null);
+    p => (p.self || p.id === selfId ? me : p.linkedUserId ?? null), ev && sharedSeries.has(ev) ? ev : null,
+    sheetOf(gs.game, gs.rounds, gs.entries, rev, deviceId));
   await outbox.put('games', String(r.game.id), r.game, gs.game.updatedAt);
   for (const s of r.seats) await outbox.put('seats', String(s.id), s, gs.game.updatedAt);
   for (const e of r.entries) await outbox.put('entries', String(e.id), e, String(e.updated_at));
@@ -80,6 +107,16 @@ export async function applyRemoteGame(r: RemoteGame, me: string, db: PzDb = new 
   const stale = (claimedAt.get(String(r.game.id)) ?? 0) > fetchedAt;
   const scorer = stale ? me : (r.game.scorer_id as string | null) ?? null;
   const authoritative = !!scorer && scorer !== me;
+  // Zettel: Trägt jemand anderes ein, spiegle ich ihn genau. Trage ich ein, nur eine neuere Fassung von meinem anderen
+  // Gerät (gleiches Konto) oder einmal direkt nach der Übernahme. Mein eigenes Echo und veraltete Antworten nie.
+  const sheet0 = (r.game.settings as { sheet?: unknown } | null)?.sheet;
+  const sheet = isSheet(sheet0) ? sheet0 : null;
+  const serverAt = String(r.game.updated_at ?? '');
+  const older = !!serverAt && (mirroredAt.get(gid) ?? '') > serverAt;
+  const mirror = !!sheet && !stale && !older && sheet.by !== deviceId
+    && (authoritative || sheet.rev > (revs.get(gid) ?? 0) || mustMirror.has(gid));
+  // Mein eigenes Echo, während ich eintrage: nichts davon zurückschreiben (hier ist der Stand ohnehin neuer)
+  const echo = !!sheet && sheet.by === deviceId && !authoritative;
   let changed = created.length > 0 || linked.length > 0;
   // Serie: der Server kennt sie unter der umgerechneten ID (toUuid), hier zählt die eigene (ältere IDs sind keine UUID)
   const sid = (r.game.series_id as string | null) ?? null;
@@ -88,13 +125,18 @@ export async function applyRemoteGame(r: RemoteGame, me: string, db: PzDb = new 
     if (created.length) await db.players.bulkPut(created);
     if (linked.length) await db.players.bulkPut(linked);
     const old = await db.games.get(local.game.id);
-    if (!old || isNewer(local.game.updatedAt, old.updatedAt)) {
+    if (!echo && (!old || isNewer(local.game.updatedAt, old.updatedAt))) {
       await db.games.put(old ? { ...old, ...local.game, eventId: old.eventId ?? series, alsoIn: old.alsoIn }
         : { ...local.game, eventId: series }); changed = true;
-    } else if (series && !old.eventId) {
+    } else if (old && series && !old.eventId) {
       // Partie kam früher ohne Serie an, die Serie wurde erst später geteilt
       await db.games.put({ ...old, eventId: series }); changed = true;
     }
+    if (sheet) {
+      if (mirror && await mirrorSheet(db, local, sheet)) changed = true;
+      return;
+    }
+    // Ohne Zettel (ältere App-Version sendet): Feld für Feld abgleichen
     // Runden gleicher Nummer sind dieselbe Runde, auch wenn sie hier eine andere ID hat (Gastgeber legt eigene IDs an).
     // Sonst entstünde eine zweite Zeile, und eine Eingabe dort hätte auf dem Server keinen Platz.
     const mine = (await db.rounds.where('gameId').equals(local.game.id).toArray()).filter(x => !x.deletedAt);
@@ -125,13 +167,84 @@ export async function applyRemoteGame(r: RemoteGame, me: string, db: PzDb = new 
       }
     }
   });
-  if (authoritative) {
+  if (sheet) {
+    if (!stale && !older) { knowRev(gid, sheet.rev); if (mirror || sheet.by === deviceId) mustMirror.delete(gid); }
+    if (mirror && serverAt) mirroredAt.set(gid, serverAt);
+  } else if (authoritative) {
     // Was es auf dem Server nicht (mehr) gibt, verschwindet auch hier
     const keep = new Set(local.entries.map(e => e.id));
     const gone = (await db.entries.where('gameId').equals(local.game.id).toArray()).filter(x => !x.deletedAt && !keep.has(x.id));
     if (gone.length) { await db.entries.bulkDelete(gone.map(x => x.id)); changed = true; }
   }
   scorers.set(local.game.id, scorer);
+  return changed;
+}
+
+type Client = Awaited<ReturnType<typeof import('./client').getClient>>;
+/** Eine Partie holen und übernehmen. Liefert true, wenn sich hier etwas geändert hat. */
+async function fetchGame(c: Client, id: string, me: string): Promise<boolean> {
+  const at = claims;
+  const [g, s, e] = await Promise.all([
+    c.from('games').select('*').eq('id', id).maybeSingle(),
+    c.from('seats').select('*').eq('game_id', id),
+    c.from('entries').select('*').eq('game_id', id)
+  ]);
+  if (g.error) throw new Error(g.error.message);
+  if (!g.data) return false;
+  return applyRemoteGame({ game: g.data, seats: s.data ?? [], entries: e.data ?? [] }, me, undefined, at);
+}
+/** Gleich nach „Weiter eintragen“: den letzten Stand holen und spiegeln, bevor ich eintrage */
+export async function refreshGame(gameId: string, me: string): Promise<boolean> {
+  const c = await (await import('./client')).getClient();
+  return fetchGame(c, toUuid(gameId), me);
+}
+
+/** Zettel genau übernehmen: Runden nach Nummer, Felder nach Platz, Runde und Kategorie, mit den IDs des Senders.
+ *  Was der Zettel nicht hat, wird hier gelöscht (markiert). Liefert true, wenn sich etwas geändert hat. */
+async function mirrorSheet(db: PzDb, local: LocalGame, sheet: Sheet): Promise<boolean> {
+  const gid = local.game.id, t = new Date().toISOString();
+  let changed = false;
+  const playerOfSeat = new Map(Object.entries(local.game.seatIds ?? {}).map(([pid, sid]) => [sid, pid]));
+  // Runden
+  const have = (await db.rounds.where('gameId').equals(gid).toArray()).filter(x => !x.deletedAt);
+  const byIndex = new Map(have.map(x => [x.index, x]));
+  const want = new Set(sheet.rounds.map(x => x.i));
+  for (const x of have) if (!want.has(x.index)) { await db.rounds.put({ ...x, deletedAt: t, updatedAt: t }); byIndex.delete(x.index); changed = true; }
+  for (const x of sheet.rounds) {
+    const cur = byIndex.get(x.i);
+    if (cur) {
+      if (JSON.stringify(cur.cat ?? null) !== JSON.stringify(x.cat ?? null)) { await db.rounds.put({ ...cur, cat: x.cat, updatedAt: t }); changed = true; }
+      continue;
+    }
+    const rd: Round = { id: roundIdOf(gid, x.i), gameId: gid, index: x.i, ...(x.cat ? { cat: x.cat } : {}), createdAt: t, updatedAt: t };
+    await db.rounds.put(rd); byIndex.set(x.i, rd); changed = true;
+  }
+  // Felder
+  const here = (await db.entries.where('gameId').equals(gid).toArray()).filter(x => !x.deletedAt);
+  const indexOf = new Map([...byIndex.values()].map(x => [x.id, x.index]));
+  const slot = (pid: string, ri: number, cat: string) => `${pid}|${ri}|${cat}`;
+  const bySlot = new Map<string, Entry>();
+  for (const e of here) {
+    const ri = e.roundId ? indexOf.get(e.roundId) : -1;
+    if (ri === undefined) continue; // in einer Runde, die es nicht mehr gibt: fällt unten weg
+    bySlot.set(slot(e.playerId, ri, e.categoryKey ?? ''), e);
+  }
+  const keep = new Set<string>();
+  for (const [id, seatId, ri, cat, values] of sheet.cells) {
+    const pid = playerOfSeat.get(seatId); if (!pid) continue;
+    const roundId = ri < 0 ? null : byIndex.get(ri)?.id ?? null;
+    if (ri >= 0 && !roundId) continue;
+    const cur = bySlot.get(slot(pid, ri, cat));
+    if (cur && cur.id === id) {
+      keep.add(id);
+      if (JSON.stringify(cur.values) !== JSON.stringify(values)) { await db.entries.put({ ...cur, values, updatedAt: t }); changed = true; }
+      continue;
+    }
+    if (cur) { await db.entries.put({ ...cur, deletedAt: t, updatedAt: t }); changed = true; }
+    await db.entries.put({ id, gameId: gid, roundId, categoryKey: cat || null, playerId: pid, values, createdAt: t, updatedAt: t });
+    keep.add(id); changed = true;
+  }
+  for (const e of here) if (!keep.has(e.id)) { await db.entries.put({ ...e, deletedAt: t, updatedAt: t }); changed = true; }
   return changed;
 }
 
@@ -152,12 +265,26 @@ export async function dropGone(me: string, db: PzDb = new PzDb()): Promise<strin
 }
 
 /** Verworfene gemeinsame Partie auf dem Server löschen (darf nur, wer sie angelegt hat) */
-export async function deleteRemoteGame(gameId: string): Promise<void> {
+export async function deleteRemoteGame(gameId: string, outbox?: Outbox): Promise<void> {
+  const gid = toUuid(gameId);
+  // Zuerst merken und aus der Warteschlange nehmen: eine liegengebliebene Sendung legte sie sonst wieder an
+  markGone(gid);
+  await (outbox ?? (await import('./outbox')).createOutbox()).dropGame(gid);
   const c = await (await import('./client')).getClient();
-  const { error } = await c.from('games').delete().eq('id', toUuid(gameId));
-  if (error) throw new Error(error.message);
+  const del = async () => { const { error } = await c.from('games').delete().eq('id', gid); if (error) throw new Error(error.message); };
+  await del();
   scorers.delete(gameId);
+  // Nachfassen: eine Sendung, die gerade unterwegs war, kann sie noch einmal angelegt haben
+  setTimeout(() => { void del().catch(() => undefined); }, 4000);
 }
+/** Verworfene Partien (Server-ID), im Gerät gemerkt: werden nie wieder gesendet */
+const GONE_KEY = 'oinano.gone';
+const gone = (() => { try { return new Set<string>(JSON.parse(localStorage.getItem(GONE_KEY) || '[]')); } catch { return new Set<string>(); } })();
+function markGone(gid: string) {
+  gone.add(gid);
+  try { localStorage.setItem(GONE_KEY, JSON.stringify([...gone].slice(-200))); } catch { /* privater Modus */ }
+}
+export const isGone = (gameId: string) => gone.has(toUuid(gameId));
 
 /** Alles holen, was sich seit dem letzten Mal geändert hat, und eintragen. Liefert geänderte Partie-IDs.
  *  `series`: Serien, die neu auf diesem Gerät sind. Ihre Partien kommen ganz, egal wie alt sie sind.
@@ -185,16 +312,7 @@ export async function pullShared(me: string, outbox: Outbox, opts: { series?: st
   }
   if (cap && cap < newest) newest = cap;
   const changed: string[] = [];
-  for (const id of ids) {
-    const at = claims;
-    const [g, s, e] = await Promise.all([
-      c.from('games').select('*').eq('id', id).maybeSingle(),
-      c.from('seats').select('*').eq('game_id', id),
-      c.from('entries').select('*').eq('game_id', id)
-    ]);
-    if (!g.data) continue;
-    if (await applyRemoteGame({ game: g.data, seats: s.data ?? [], entries: e.data ?? [] }, me, undefined, at)) changed.push(id);
-  }
+  for (const id of ids) if (await fetchGame(c, id, me)) changed.push(id);
   await outbox.setCursor('games', newest);
   return changed;
 }
