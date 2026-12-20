@@ -3,6 +3,10 @@
 Wird am Ende jeder Arbeitseinheit aktualisiert. Stand: 19.12.2026 (Version 1.0.0 im App Store, Deutsch und Englisch)
 
 ## Für das nächste Update: Version 1.1.0 (nach 1.0.0)
+- **Cambio-Partie Jakob und Simon (20.12.):** In der alten TestFlight-Version kam nach Runde 1 nichts mehr an
+  (Server hatte nur Runde 1). Ursache: doppelte Runden beim Gastgeber, der Server lehnte ein Feld ab, und damit blieb jede
+  weitere Sendung hängen. Mit dem Nachbau (gleiche Vorlage, 12 Runden, Übernahmen, ältere Werte ändern) nachgestellt:
+  alte Version bleibt nach Runde 1 stehen, neue Version 17 von 17. Behoben schon mit den Live-Korrekturen vom 19.12.
 - **Große Testreihe mit Live-Konten (20.12., Jakob):** vier Testkonten, fünf Browser, 63 Prüfungen bestanden.
   Behoben: Kennzahlen kamen seit der Version mit Auszeichnungen bei niemandem mehr an (Server lehnte das Paket ab,
   darum fehlten Simons Awards). Neuer Freund erschien bei dem, der den Code zeigt, erst nach Neustart. Partie, die jemand

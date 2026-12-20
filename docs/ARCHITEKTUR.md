@@ -143,4 +143,7 @@ fällt aber auf die gemeinsamen Partien im Gerät zurück, wenn diese mehr Klass
 - Unit-Tests: `src/sync/*.test.ts` mit nachgebautem Server und `fake-indexeddb`.
 - Echter Mehrgeräte-Test: drei Testkonten `claude-*@oinano.invalid`, Playwright mit drei Browsern gegen Supabase
   (zuletzt 20.12.2026 mit vier Konten und fünf Browsern: Grundablauf, Sonderfälle, Mitspielen per QR, Freund per Code,
-  Serie, Übernahme-Kette, Kennzahlen, zweites Gerät desselben Kontos). Testkonten und ihre Daten danach löschen.
+  Serie, Übernahme-Kette, Kennzahlen, zweites Gerät desselben Kontos; dazu Cambio mit eigener Vorlage über 12 Runden
+  mit Übernahmen, Ändern und Leeren älterer Werte und Neuladen: neue Version 17 von 17, alte Version 1.0 bleibt nach
+  Runde 1 stehen wie bei Jakob und Simon). Die alte Version lässt sich als Gegenprobe aus `origin/main` in einem
+  Worktree bauen und auf einem zweiten Port starten. Testkonten und ihre Daten danach löschen.
