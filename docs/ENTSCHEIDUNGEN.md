@@ -872,4 +872,5 @@ Im Einstellungsblatt nur Hell und Dunkel. Ohne eigene Wahl folgt die App weiter 
   statt überschrieben.
 - Live-Partien laufen nur über den Zettel, nicht zusätzlich über die Kontosicherung (20.12.).
 - Titelbild der Serie geht verkleinert an alle Mitglieder (20.12., Jakob). Das Original bleibt auf dem Gerät der Leitung; ohne mitgeschicktes Bild (ältere Version) behält ein Mitglied sein eigenes.
+- Testkonto mit E-Mail und Passwort statt anonymer Anmeldung (20.12., Jakob wollte kein zweites Apple-Konto): keine neue Servereinstellung, niemand kann sich ohne die Zugangsdaten anmelden, nichts davon im Code.
 
