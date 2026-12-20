@@ -70,8 +70,16 @@ export async function applyRemoteGame(r: RemoteGame, me: string, db: PzDb = new 
       // Partie kam früher ohne Serie an, die Serie wurde erst später geteilt
       await db.games.put({ ...old, eventId: series }); changed = true;
     }
-    for (const rd of local.rounds) if (!(await db.rounds.get(rd.id))) { await db.rounds.put(rd); changed = true; }
-    for (const e of local.entries) {
+    // Runde mit gleicher Nummer schon auf dem Gerät (eigene Partie, eigene Runden-ID): die nehmen, sonst gäbe es sie doppelt
+    const mine = new Map((await db.rounds.where('gameId').equals(local.game.id).toArray()).filter(x => !x.deletedAt).map(x => [x.index, x.id]));
+    const roundOf = new Map<string, string>();
+    for (const rd of local.rounds) {
+      const have = mine.get(rd.index);
+      if (have) { roundOf.set(rd.id, have); continue; }
+      roundOf.set(rd.id, rd.id); await db.rounds.put(rd); changed = true;
+    }
+    for (const raw of local.entries) {
+      const e = { ...raw, roundId: (raw.roundId && roundOf.get(raw.roundId)) || raw.roundId };
       const cur = await db.entries.get(e.id);
       if (!cur || isNewer(e.updatedAt, cur.updatedAt)) {
         // Runde der eigenen Eingabe behalten (andere Runden-ID auf dem Gerät des Gastgebers)

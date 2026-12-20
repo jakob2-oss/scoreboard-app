@@ -62,6 +62,10 @@ export interface Repo {
   loadRunningGames(): Promise<GameState[]>;
   /** Fertige Partien ohne Endergebnis (von einem anderen Gerät empfangen), samt Runden und Eingaben */
   loadUnsettled?(): Promise<GameState[]>;
+  /** Fertige Partie samt geltender Ergebnisse (zum Nachrechnen, wenn sie vom Server vollständiger ankommt) */
+  loadFinished?(gameId: string): Promise<{ state: GameState; results: Result[] } | null>;
+  /** Ergebnisse einer Partie ersetzen: alte als gelöscht markieren, neue speichern */
+  replaceResults?(gameId: string, results: Result[], at: string): Promise<void>;
   loadTemplates(): Promise<Template[]>;
   saveResults(r: Result[]): Promise<void>;
   /** Abgeschlossene Partien mit Ergebnissen, neueste zuerst */
@@ -176,6 +180,18 @@ export function createRepo(db: PzDb): Repo {
       const done = (await db.games.where('status').equals('finished').toArray()).filter(g => !g.deletedAt);
       const has = new Set((await db.results.toArray()).filter(r => !r.deletedAt).map(r => r.gameId));
       return Promise.all(done.filter(g => !has.has(g.id)).map(stateOf));
+    },
+    async loadFinished(gameId) {
+      const g = await db.games.get(gameId);
+      if (!g || g.status !== 'finished' || g.deletedAt) return null;
+      const results = (await db.results.where('gameId').equals(gameId).toArray()).filter(r => !r.deletedAt);
+      return { state: await stateOf(g), results };
+    },
+    async replaceResults(gameId, results, at) {
+      await db.transaction('rw', db.results, async () => {
+        const old = (await db.results.where('gameId').equals(gameId).toArray()).filter(r => !r.deletedAt);
+        await db.results.bulkPut([...old.map(r => ({ ...r, deletedAt: at, updatedAt: at })), ...results]);
+      });
     },
     async loadRunningGames() {
       const running = (await db.games.where('status').equals('running').toArray())
