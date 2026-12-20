@@ -839,3 +839,7 @@ Im Einstellungsblatt nur Hell und Dunkel. Ohne eigene Wahl folgt die App weiter 
 - Auszeichnungen der Serie aufklappbar (19.12., Jakob): je Auszeichnung die ersten fünf, beim Pechvogel die wenigsten Siege zuerst, mit Zahl der Partien.
 - Spieler in der Serie als Kartenfächer statt ausgelegter Spielkarten (19.12., Jakob).
 - Ab 9 Leuten in der Serie zwei Fächer übereinander statt eines engen (19.12., Jakob).
+- Freundesprofil zeigt oben die eigenen Kennzahlen des Freundes, nicht die aus gemeinsamen Partien (20.12., Jakob). Mit Filter auf Spiel, Serie oder Vergleich bleiben es die gemeinsamen Partien. Siege und Zahl der Partien gehen dafür mit auf den Server.
+- Ob eine Serie läuft, gilt für alle Mitglieder, nicht mehr je Gerät (20.12., Jakob: Simon soll Latin Amerika sehen).
+- Server-Datenbank bleibt bei dieser Reparatur unverändert: Die Partie wird nach ihren Einträgen angestoßen, statt Einträgen eine eigene Server-Zeit zu geben.
+

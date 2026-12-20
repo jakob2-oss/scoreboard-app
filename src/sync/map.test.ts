@@ -39,4 +39,10 @@ describe('Umrechnung Partie und Server', () => {
     expect(back.rounds.map(r => r.index)).toEqual([1]);
     expect(back.seatPlayers[1]).toMatchObject({ name: 'Ben', userId: null });
   });
+
+  it('Einträge ohne gültige Runde gehen nicht mit (blockierten sonst Runde 0)', () => {
+    const orphan: Entry = { id: 'e3', gameId: game.id, roundId: 'weg', playerId: 'p-ben', values: { score: 4 }, createdAt: t, updatedAt: t };
+    const remote = gameToRemote(game, rounds, [...entries, orphan], players, () => null);
+    expect(remote.entries.map(e => e.id)).toEqual([toUuid('e1')]);
+  });
 });

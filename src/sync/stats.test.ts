@@ -40,4 +40,16 @@ describe('Kennzahlen fürs Freundesprofil', () => {
     expect(r.map(x => x.period)).toEqual(['all', '30d', 'year']);
     expect(r[0]).toMatchObject({ performance: null, avg_place: null, game_shares: [], form: [], game_perf: {} });
   });
+
+  it('Siege und Partien gehen über die Spalte klass hin und zurück', async () => {
+    const { toServerRow, fromServerRow } = await import('./stats');
+    const row = { period: 'all' as const, performance: 1.2, avg_place: 1.8, game_shares: [], form: [], game_perf: {}, wins: 3, played: 10,
+      klass: { level: 2, name: 'Kenner', points: 20, from: 10, next: 40 } };
+    const srv = toServerRow(row);
+    expect(srv).not.toHaveProperty('wins');
+    expect(fromServerRow(srv as never)).toEqual(row);
+    const short = fromServerRow(toServerRow({ ...row, period: '30d', klass: undefined }) as never);
+    expect(short).toMatchObject({ wins: 3, played: 10, klass: null });
+  });
 });
+

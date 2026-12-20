@@ -14,6 +14,21 @@ export interface FriendStatsRow {
   /** Nur bei „all“: erreichte Auszeichnungen und Klasse, wie oben im eigenen Profil */
   awards?: EarnedAward[];
   klass?: PlayerClass | null;
+  /** Siege und Partien im Zeitraum (auf dem Server in der Spalte klass, die es schon gibt) */
+  wins?: number;
+  played?: number;
+}
+
+type Counts = { wins?: number; played?: number };
+/** Für den Server: Siege und Partien stecken in klass, damit keine neue Spalte nötig ist */
+export const toServerRow = ({ wins, played, klass, ...r }: FriendStatsRow) =>
+  ({ ...r, klass: wins === undefined && !klass ? klass ?? null : { ...(klass ?? {}), wins, played } });
+/** Vom Server: klass wieder trennen. Ohne Stufe (level) ist es keine Klasse, nur die Zahlen */
+export function fromServerRow(r: FriendStatsRow): FriendStatsRow {
+  const k = (r.klass ?? null) as (PlayerClass & Counts) | (Counts & { level?: undefined }) | null;
+  if (!k) return r;
+  const { wins, played, ...rest } = k;
+  return { ...r, wins, played, klass: rest.level !== undefined ? rest as PlayerClass : null };
 }
 
 const round2 = (x: number) => Math.round(x * 100) / 100;
@@ -29,7 +44,7 @@ function periodStats(list: HistGame[], pid: string, now: number): FriendStatsRow
   const periods: [FriendStatsRow['period'], 'all' | '30' | 'year'][] = [['all', 'all'], ['30d', '30'], ['year', 'year']];
   return periods.map(([period, f]) => {
     const games = filterGames(list, pid, f, null, now).filter(g => g.results.length >= 2 && resultOf(g, pid));
-    if (!games.length) return { period, performance: null, avg_place: null, game_shares: [], form: [], game_perf: {} };
+    if (!games.length) return { period, performance: null, avg_place: null, game_shares: [], form: [], game_perf: {}, wins: 0, played: 0 };
     const places = games.map(g => resultOf(g, pid)!.place);
     // Anteile: die drei häufigsten Spiele, der Rest als „Andere“
     const count = new Map<string, { name: string; n: number }>();
@@ -42,6 +57,7 @@ function periodStats(list: HistGame[], pid: string, now: number): FriendStatsRow
     return {
       period,
       performance: performance(games, pid).score,
+      wins: places.filter(p => p === 1).length, played: games.length,
       avg_place: round2(places.reduce((s, p) => s + p, 0) / places.length),
       game_shares: shares,
       form: byTime.slice(-5).map(g => performance([g], pid).score),

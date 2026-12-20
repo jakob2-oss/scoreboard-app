@@ -63,4 +63,12 @@ describe('Live-Partie empfangen', () => {
     expect(await applyRemoteGame(r, 'u-me', db)).toBe(true);
     expect((await db.games.get(gid))!.eventId).toBe('ser-1');
   });
+
+  it('nimmt die vorhandene Runde mit gleicher Nummer, statt sie doppelt anzulegen', async () => {
+    const db = new PzDb('live-runde');
+    await db.rounds.put({ id: 'meine-r1', gameId: gid, index: 1, createdAt: t1, updatedAt: t1 });
+    await applyRemoteGame(remote(12, t2), 'u-me', db);
+    expect((await db.rounds.where('gameId').equals(gid).toArray()).map(r => r.id)).toEqual(['meine-r1']);
+    expect((await db.entries.get('e1'))!.roundId).toBe('meine-r1');
+  });
 });

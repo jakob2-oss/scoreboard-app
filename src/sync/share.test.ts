@@ -24,7 +24,8 @@ describe('Partien eines Spielers teilen', () => {
     const o = createOutbox(new SyncDb('share-sync'));
     expect(await queueGamesOf('anna', players, p => p.linkedUserId ?? null, o, db)).toBe(1);
     const p = await o.pending();
-    expect(p.map(i => i.table)).toEqual(['games', 'seats', 'seats', 'entries']);
+    // Zuletzt die Partie anstoßen, damit andere Geräte sie mit allen Einträgen neu holen
+    expect(p.map(i => i.op === 'touch' ? 'touch' : i.table)).toEqual(['games', 'seats', 'seats', 'entries', 'touch']);
     expect(p.filter(i => i.table === 'seats').map(i => i.row.user_id ?? '').sort()).toEqual(['', 'u-anna']);
   });
 });

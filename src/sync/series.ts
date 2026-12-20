@@ -13,7 +13,7 @@ export interface RemoteSeries {
   owner_id?: string | null;
 }
 
-const LOCAL_ONLY = ['bannerPhoto', 'bannerSrc', 'bannerCrop', 'active'] as const;
+const LOCAL_ONLY = ['bannerPhoto', 'bannerSrc', 'bannerCrop'] as const;
 
 /** Alle Spieler der Serie: deren ID in der Serie vorkommt (Teilnehmer, Turnierbaum, Liga) oder die in ihren Partien
  *  mitgespielt haben. Eine einfache Serie nennt ihre Spieler nicht selbst, sie ergeben sich nur aus den Partien. */
@@ -35,6 +35,8 @@ export function eventToRemote(ev: GameEvent, players: Player[], userOf: (p: Play
   const plain: Record<string, unknown> = { ...ev };
   for (const k of LOCAL_ONLY) delete plain[k];
   delete plain.id;
+  // Läuft die Serie? Geht immer mit, damit sie bei allen oben unter den laufenden steht
+  plain.active = !!ev.active;
   const event = JSON.parse(swapIds(JSON.stringify(plain), map)) as Record<string, unknown>;
   return {
     id: sid, name: (ev.name || '?').slice(0, 80), game_key: null, kind: ev.kind === 'turnier' ? 'tournament' : 'series',
@@ -53,5 +55,7 @@ export function remoteToEvent(r: RemoteSeries, playerFor: (p: SeriesPerson) => s
   const ev = JSON.parse(swapIds(JSON.stringify(r.settings.event), map)) as GameEvent;
   const keep: Partial<GameEvent> = {};
   if (old) for (const k of LOCAL_ONLY) if (old[k] !== undefined) (keep as Record<string, unknown>)[k] = old[k];
+  // Ältere Fassungen schickten „läuft“ nicht mit: dann den eigenen Stand behalten
+  if (old && !('active' in r.settings.event) && old.active !== undefined) keep.active = old.active;
   return { ...ev, ...keep, id: old?.id ?? r.id, name: r.name, updatedAt: r.updated_at };
 }

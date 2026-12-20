@@ -35,6 +35,9 @@ export function Profile() {
   const remote = useFriendStats(pl && isFriendP(pl) ? pl.linkedUserId ?? null : null);
   if (!profile) return null;
   const rAll = remote.rows?.find(r => r.period === 'all');
+  // Freund ohne Spiel- oder Serienfilter: seine eigenen Kennzahlen aus allen seinen Partien, nicht nur den gemeinsamen
+  const period = profile.key === null && typeof profile.time === 'string' ? ({ all: 'all', '30': '30d', year: 'year' } as const)[profile.time] : null;
+  const rp = period ? remote.rows?.find(r => r.period === period && r.performance !== null && r.played !== undefined) ?? null : null;
   const me = playerOf(players, profile.id), a = act();
   const mine = filterGames(history, profile.id, 'all', null);
   const list = filterGames(history, profile.id, profile.time, profile.key);
@@ -76,7 +79,7 @@ export function Profile() {
             <div className="pf-id"><h1 id="pf-name">{me.name}</h1>{rAll?.klass ? <ClassBadge klass={rAll.klass} /> : mine.length ? <ClassBadge list={mine} pid={profile.id} /> : <small>{tr('Noch keine Partie', 'No games yet')}</small>}</div>
             {rAll ? <RemoteAwards earned={rAll.awards ?? []} /> : <Awards list={mine} pid={profile.id} titles={titles} onGame={id => setShown({ pid: profile.id, id })} />}
           </div>
-          {mine.length > 0 && <>
+          {(mine.length > 0 || rp) && <>
             <div className="fchips">
               {chip(tr('Immer', 'All time'), same(profile.time, 'all'), () => a.setProfile({ time: 'all' }))}
               {chip(tr('30 Tage', '30 days'), same(profile.time, '30'), () => a.setProfile({ time: '30' }))}
@@ -88,12 +91,15 @@ export function Profile() {
               {keys.map(([k, n]) => chip(n, profile.key === k, () => a.setProfile({ key: k }), k))}
             </div>
             <div className="tiles">
-              <div className="tile accent" id="perf-tile" style={css({ '--c': me.color, '--on': onColor(me.color) })}><small>{tr('Leistung', 'Performance')}</small><b>{fmtPerf(performance(list, profile.id).score)}</b><span>{tr('vom Schnitt', 'of average')}</span></div>
-              <div className="tile"><small>{tr('Siege', 'Wins')}</small><b>{s.wins}</b><span>{tr('von', 'of')} {s.played}</span></div>
-              <div className="tile"><small>{tr('Ø Platz', 'Avg. place')}</small><b>{list.length ? (list.reduce((x, g) => x + resultOf(g, profile.id)!.place, 0) / list.length).toLocaleString(LOCALE, { maximumFractionDigits: 1 }) : '–'}</b><span>&nbsp;</span></div>
+              <div className="tile accent" id="perf-tile" style={css({ '--c': me.color, '--on': onColor(me.color) })}><small>{tr('Leistung', 'Performance')}</small><b>{fmtPerf(rp ? rp.performance! : performance(list, profile.id).score)}</b><span>{tr('vom Schnitt', 'of average')}</span></div>
+              <div className="tile"><small>{tr('Siege', 'Wins')}</small><b>{rp ? rp.wins : s.wins}</b><span>{tr('von', 'of')} {rp ? rp.played : s.played}</span></div>
+              <div className="tile"><small>{tr('Ø Platz', 'Avg. place')}</small><b>{rp ? rp.avg_place!.toLocaleString(LOCALE, { maximumFractionDigits: 1 }) : list.length ? (list.reduce((x, g) => x + resultOf(g, profile.id)!.place, 0) / list.length).toLocaleString(LOCALE, { maximumFractionDigits: 1 }) : '–'}</b><span>&nbsp;</span></div>
             </div>
-            {list.length > 0 && <div className={'pf-charts' + (profile.key !== null ? ' one' : '')}>
-              {profile.key === null && <GamesPie list={list} />}
+            {rp ? <div className="pf-charts" id="pf-remote">
+              <GamesPie parts={rp.game_shares.map(x => ({ name: x.game === 'andere' ? tr('Andere', 'Other') : x.name, n: Math.round(x.share * rp.played!) }))} total={rp.played} />
+              <FormLine vals={rp.form} color={me.color} />
+            </div> : list.length > 0 && <div className={'pf-charts' + (profile.key !== null ? ' one' : '')}>
+              {profile.key === null && <GamesPie parts={pieParts(list)} />}
               <FormLine list={list} pid={profile.id} color={me.color} />
             </div>}
             {profile.key !== null && list.length > 0 && (
@@ -190,18 +196,21 @@ export function Profile() {
 const PIE = ['var(--pie-1)', 'var(--pie-2)', 'var(--pie-3)', 'var(--pie-4)'];
 
 /** Gespielte Partien je Spiel als Ring, die vier häufigsten mit Farbe, der Rest als „Andere“ */
-function GamesPie({ list }: { list: HistGame[] }) {
+function pieParts(list: HistGame[]) {
   const counts = [...list.reduce((m, g) => m.set(g.key, { name: g.name, n: (m.get(g.key)?.n ?? 0) + 1 }), new Map<string, { name: string; n: number }>()).values()].sort((x, y) => y.n - x.n);
-  const parts = counts.length > 4 ? [...counts.slice(0, 3), { name: tr('Andere', 'Other'), n: counts.slice(3).reduce((x, y) => x + y.n, 0) }] : counts;
-  const total = list.length, R = 42, C = 2 * Math.PI * R;
+  return counts.length > 4 ? [...counts.slice(0, 3), { name: tr('Andere', 'Other'), n: counts.slice(3).reduce((x, y) => x + y.n, 0), rest: true }] : counts;
+}
+function GamesPie({ parts: all, total: given }: { parts: { name: string; n: number; rest?: boolean }[]; total?: number }) {
+  const parts = all.filter(p => p.n > 0).map(p => ({ ...p, rest: p.rest || p.name === tr('Andere', 'Other') }));
+  const sum = parts.reduce((x, p) => x + p.n, 0), total = given ?? sum, R = 42, C = 2 * Math.PI * R;
   let at = 0;
   return (
     <div className="pf-chart" id="pf-pie">
       <div className="eyebrow">{tr('Gespielt', 'Played')}</div>
       <svg viewBox="0 0 100 100" role="img" aria-label={`${tr('Gespielt', 'Played')}: ${parts.map(p => `${p.name} ${p.n}`).join(', ')}`}>
         {parts.map((p, i) => {
-          const len = (p.n / total) * C, gap = parts.length > 1 ? 1.5 : 0;
-          const el = <circle key={p.name} cx="50" cy="50" r={R} className="slice" style={{ stroke: counts.length > 4 && i === 3 ? 'var(--pie-rest)' : PIE[i] }}
+          const len = (p.n / (sum || 1)) * C, gap = parts.length > 1 ? 1.5 : 0;
+          const el = <circle key={p.name} cx="50" cy="50" r={R} className="slice" style={{ stroke: p.rest ? 'var(--pie-rest)' : PIE[i] }}
             strokeDasharray={`${Math.max(0.1, len - gap)} ${C}`} strokeDashoffset={-at} transform="rotate(-90 50 50)" />;
           at += len; return el;
         })}
@@ -209,27 +218,28 @@ function GamesPie({ list }: { list: HistGame[] }) {
         <text x="50" y="64" className="mid-s">{total === 1 ? tr('Partie', 'game') : tr('Partien', 'games')}</text>
       </svg>
       <div className="pie-legend">
-        {parts.map((p, i) => <span key={p.name}><i style={{ background: counts.length > 4 && i === 3 ? 'var(--pie-rest)' : PIE[i] }} /><em>{p.name}</em><b>{p.n}</b></span>)}
+        {parts.map((p, i) => <span key={p.name}><i style={{ background: p.rest ? 'var(--pie-rest)' : PIE[i] }} /><em>{p.name}</em><b>{p.n}</b></span>)}
       </div>
     </div>
   );
 }
 
 /** Form: Leistung in den letzten zehn Partien, gestrichelt der Schnitt */
-function FormLine({ list, pid, color }: { list: HistGame[]; pid: string; color: string }) {
+function FormLine({ list, pid, color, vals: given }: { list?: HistGame[]; pid?: string; color: string; vals?: number[] }) {
   const [sel, setSel] = useState<number | null>(null);
-  const games = list.filter(g => g.results.length > 1).slice(0, 10).reverse();
-  if (games.length < 2) return null;
-  const vals = games.map(g => performance([g], pid).score);
+  const games = list ? list.filter(g => g.results.length > 1).slice(0, 10).reverse() : [];
+  // Vom Server: nur die Werte, ohne einzelne Partien
+  const vals = given ?? games.map(g => performance([g], pid!).score);
+  if (vals.length < 2) return null;
   const W = 160, H = 170, padX = 8, padL = 22, padT = 10, padB = 10;
   const hi = Math.max(2, ...vals);
-  const x = (k: number) => padL + (k / (games.length - 1)) * (W - padL - padX);
+  const x = (k: number) => padL + (k / (vals.length - 1)) * (W - padL - padX);
   const y = (v: number) => padT + (1 - v / hi) * (H - padT - padB);
   const d = vals.map((v, k) => `${k ? 'L' : 'M'}${x(k).toFixed(1)} ${y(v).toFixed(1)}`).join('');
-  const g = sel !== null ? games[sel] : null, r = g ? resultOf(g, pid) : null;
+  const g = sel !== null ? games[sel] ?? null : null, r = g ? resultOf(g, pid!) : null;
   return (
     <div className="pf-chart" id="pf-form">
-      <div className="eyebrow">{tr(`Letzte ${games.length}`, `Last ${games.length}`)}</div>
+      <div className="eyebrow">{tr(`Letzte ${vals.length}`, `Last ${vals.length}`)}</div>
       <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`${tr('Leistung', 'Performance')}: ${vals.map(fmtPerf).join(', ')}`}>
         {/* Leicht vorgezeichnet: 0×, 1× (Schnitt) und 2× zum Einordnen */}
         {[0, 1, 2].map(v => <g key={v}><line className={v === 1 ? 'avg' : 'guide'} x1={padL} x2={W - padX} y1={y(v)} y2={y(v)} /><text className="avg-t" x={0} y={y(v) + 3}>{v}×</text></g>)}

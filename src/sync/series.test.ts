@@ -30,6 +30,14 @@ describe('Serien teilen', () => {
     expect((back as unknown as { bracket: unknown }).bracket).toEqual({ rounds: [[{ a: 'q-jakob', b: 'q-ich' }, { a: 'q-neu', b: null }]], note: 'p-ich spielt' });
     expect(back.id).toBe(ev.id);
     expect(back.bannerPhoto).toBeUndefined();
+    expect(back.active).toBe(true); // läuft auch bei Lena
+  });
+
+  it('nimmt „läuft“ von der Leitung, ältere Fassungen ohne den Wert lassen den eigenen Stand', () => {
+    const r = eventToRemote({ ...ev, active: false } as GameEvent, players, () => null);
+    expect(remoteToEvent(r, () => 'x', ev).active).toBe(false);
+    const old = { ...r, settings: { ...r.settings, event: Object.fromEntries(Object.entries(r.settings.event).filter(([k]) => k !== 'active')) } };
+    expect(remoteToEvent(old, () => 'x', ev).active).toBe(true);
   });
 
   it('behält eigene Fotos beim Abholen', () => {

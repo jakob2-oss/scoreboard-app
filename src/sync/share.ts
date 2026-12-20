@@ -40,8 +40,14 @@ export async function repushOwn(me: string, players: Player[], outbox: Outbox, d
     (data ?? []).forEach((r: { id: string }) => own.add(r.id));
     if ((data ?? []).length < 1000) break;
   }
-  if (!own.size) return 0;
-  const n = await queueGames(g => own.has(toUuid(g.id)), players, p => (p.self ? me : p.linkedUserId ?? null), outbox, db);
+  // Gemeinsame Serien (auch solche, die Partien noch ohne Serie auf dem Server hatten oder deren Partien fehlen)
+  const { data: ser, error: se } = await c.from('series').select('id, owner_id');
+  if (se) throw new Error(se.message);
+  for (const r of (ser ?? []) as { id: string; owner_id: string | null }[]) if (!sharedSeries.has(r.id)) sharedSeries.set(r.id, r.owner_id);
+  const mineSeries = new Set(((ser ?? []) as { id: string; owner_id: string | null }[]).filter(r => r.owner_id === me).map(r => r.id));
+  const inMine = (g: Game) => [g.eventId, ...(g.alsoIn ?? [])].some(e => !!e && mineSeries.has(toUuid(e)));
+  if (!own.size && !mineSeries.size) return 0;
+  const n = await queueGames(g => own.has(toUuid(g.id)) || inMine(g), players, p => (p.self ? me : p.linkedUserId ?? null), outbox, db);
   // Auf dem Server, auf dem Gerät aber gelöscht oder ohne Runde: weg damit. Unbekannte bleiben (anderes Gerät)
   const rounds = new Set((await db.rounds.toArray()).filter(r => !r.deletedAt).map(r => r.id));
   const dead = new Set((await db.entries.toArray()).filter(e => e.deletedAt || (e.roundId && !rounds.has(e.roundId))).map(e => toUuid(e.id)));
