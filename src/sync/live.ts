@@ -22,6 +22,13 @@ class Scorers extends Map<string, string | null> {
   private save() { try { if (typeof localStorage !== 'undefined') localStorage.setItem(SCORERS_KEY, JSON.stringify(Object.fromEntries([...this].slice(-200)))); } catch { /* privater Modus */ } }
 }
 export const scorers: Map<string, string | null> = new Scorers(typeof localStorage !== 'undefined' ? loadScorers() : []);
+/** Übernahmen auf diesem Gerät, durchgezählt: Ein Abholen, das vor einer Übernahme begann, kennt den alten Stand
+ *  und darf weder bestimmen, wer einträgt, noch eigene Eingaben überschreiben. */
+let claims = 0;
+const claimedAt = new Map<string, number>();
+export const claimCount = () => claims;
+/** Nach erfolgreichem „Weiter eintragen“ */
+export function claim(gameId: string, me: string) { claimedAt.set(gameId, ++claims); scorers.set(gameId, me); }
 export const isScorer = (gameId: string, me: string) => { const s = scorers.get(gameId); return s === undefined || s === me; };
 
 /** Partie ist gemeinsam, sobald ein Platz einem Konto gehört, das nicht meins ist, oder sie zu einer gemeinsamen Serie gehört. */
@@ -44,7 +51,7 @@ export async function queueGameState(gs: GameState, me: string, outbox: Outbox, 
 
 /** Partie vom Server in die Spieldatenbank schreiben. Spieler werden zugeordnet oder angelegt.
  *  Liefert true, wenn sich etwas geändert hat. */
-export async function applyRemoteGame(r: RemoteGame, me: string, db: PzDb = new PzDb()): Promise<boolean> {
+export async function applyRemoteGame(r: RemoteGame, me: string, db: PzDb = new PzDb(), fetchedAt = claims): Promise<boolean> {
   const players = (await db.players.toArray()).filter(p => !p.deletedAt);
   const created: Player[] = [];
   const linked: Player[] = [];
@@ -70,14 +77,17 @@ export async function applyRemoteGame(r: RemoteGame, me: string, db: PzDb = new 
   const local = remoteToGame(r, playerFor);
   // Trägt jemand anderes ein, gilt der Serverstand ganz: eigene Werte von vorher (etwa offline eingetragen,
   // während jemand übernommen hat) fallen weg, sonst rechnete dieses Gerät ein anderes Ergebnis
-  const scorer = (r.game.scorer_id as string | null) ?? null;
+  const stale = (claimedAt.get(String(r.game.id)) ?? 0) > fetchedAt;
+  const scorer = stale ? me : (r.game.scorer_id as string | null) ?? null;
   const authoritative = !!scorer && scorer !== me;
   let changed = created.length > 0 || linked.length > 0;
+  // Serie: der Server kennt sie unter der umgerechneten ID (toUuid), hier zählt die eigene (ältere IDs sind keine UUID)
+  const sid = (r.game.series_id as string | null) ?? null;
+  const series = sid ? ((await db.events.toArray()).find(e => toUuid(e.id) === sid)?.id ?? sid) : null;
   await db.transaction('rw', db.games, db.rounds, db.entries, db.players, async () => {
     if (created.length) await db.players.bulkPut(created);
     if (linked.length) await db.players.bulkPut(linked);
     const old = await db.games.get(local.game.id);
-    const series = (r.game.series_id as string | null) ?? null;
     if (!old || isNewer(local.game.updatedAt, old.updatedAt)) {
       await db.games.put(old ? { ...old, ...local.game, eventId: old.eventId ?? series, alsoIn: old.alsoIn }
         : { ...local.game, eventId: series }); changed = true;
@@ -176,13 +186,14 @@ export async function pullShared(me: string, outbox: Outbox, opts: { series?: st
   if (cap && cap < newest) newest = cap;
   const changed: string[] = [];
   for (const id of ids) {
+    const at = claims;
     const [g, s, e] = await Promise.all([
       c.from('games').select('*').eq('id', id).maybeSingle(),
       c.from('seats').select('*').eq('game_id', id),
       c.from('entries').select('*').eq('game_id', id)
     ]);
     if (!g.data) continue;
-    if (await applyRemoteGame({ game: g.data, seats: s.data ?? [], entries: e.data ?? [] }, me)) changed.push(id);
+    if (await applyRemoteGame({ game: g.data, seats: s.data ?? [], entries: e.data ?? [] }, me, undefined, at)) changed.push(id);
   }
   await outbox.setCursor('games', newest);
   return changed;

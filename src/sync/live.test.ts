@@ -1,10 +1,10 @@
 import 'fake-indexeddb/auto';
 import { describe, expect, it } from 'vitest';
 import { PzDb } from '../db';
-import { applyRemoteGame, isScorer, queueGameState, scorers } from './live';
+import { applyRemoteGame, claim, claimCount, isScorer, queueGameState, scorers } from './live';
 import { createOutbox, SyncDb } from './outbox';
 import { createGame } from '../game/engine';
-import { seatIdOf } from './map';
+import { seatIdOf, toUuid } from './map';
 import { TPL } from '../test/fixtures';
 
 const t1 = '2026-01-01T10:00:00.000Z', t2 = '2026-01-01T10:05:00.000Z';
@@ -80,6 +80,26 @@ describe('Live-Partie empfangen', () => {
     expect(isScorer(gid, 'u-me')).toBe(true);
   });
 
+  it('ein Abholen von vor meiner Übernahme ändert nicht, wer einträgt, und löscht nichts', async () => {
+    const db = new PzDb('live-uebernahme');
+    await db.players.bulkPut([{ id: 'ich', name: 'Jakob', color: '#000', self: true, createdAt: t1, updatedAt: t1 }]);
+    await applyRemoteGame(remote(12, t1), 'u-me', db);
+    expect(isScorer(gid, 'u-me')).toBe(false); // Lena trägt ein
+    const before = claimCount();
+    claim(gid, 'u-me');
+    const g = (await db.games.get(gid))!;
+    await db.entries.put({ id: 'frisch', gameId: gid, roundId: (await db.rounds.toArray())[0].id, categoryKey: null, playerId: 'ich', values: { score: 4 }, createdAt: t2, updatedAt: t2 });
+    // Antwort eines Abholens, das vor der Übernahme begann: Lena trägt noch ein
+    await applyRemoteGame(remote(12, t1), 'u-me', db, before);
+    expect(isScorer(gid, 'u-me')).toBe(true);
+    expect(await db.entries.get('frisch')).toBeDefined();
+    expect((await db.games.get(gid))!.id).toBe(g.id);
+    // Ein späteres Abholen gilt wieder
+    await applyRemoteGame(remote(12, t1), 'u-me', db);
+    expect(isScorer(gid, 'u-me')).toBe(false);
+    scorers.clear();
+  });
+
   it('verknüpft den eigenen Platz, den jemand per QR-Code übernommen hat', async () => {
     const db = new PzDb('live-2');
     await db.players.bulkPut([
@@ -103,5 +123,14 @@ describe('Live-Partie empfangen', () => {
     const r = remote(5, t2); r.game = { ...r.game, series_id: 'ser-1' } as typeof r.game;
     expect(await applyRemoteGame(r, 'u-me', db)).toBe(true);
     expect((await db.games.get(gid))!.eventId).toBe('ser-1');
+  });
+
+  it('ordnet die Serie der eigenen zu, auch wenn ihre ID keine UUID ist', async () => {
+    const db = new PzDb('live-4');
+    await db.players.put({ id: 'ich', name: 'Jakob', color: '#000', self: true, createdAt: t1, updatedAt: t1 });
+    await db.events.put({ id: 'mj3k2abc', name: 'Hütte', createdAt: t1, updatedAt: t1 });
+    const r = remote(5, t2); r.game = { ...r.game, series_id: toUuid('mj3k2abc') } as typeof r.game;
+    await applyRemoteGame(r, 'u-me', db);
+    expect((await db.games.get(gid))!.eventId).toBe('mj3k2abc');
   });
 });

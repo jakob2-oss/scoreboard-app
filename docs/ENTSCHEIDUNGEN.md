@@ -851,3 +851,6 @@ Im Einstellungsblatt nur Hell und Dunkel. Ohne eigene Wahl folgt die App weiter 
 - Verwerfen einer gemeinsamen Partie löscht sie beim Besitzer auch auf dem Server, die anderen verwerfen sie dann mit (19.12.).
   Verwirft jemand anderes, bleibt sie für die übrigen bestehen.
 - `docs/ARCHITEKTUR.md` beschreibt Gerät, Server und Abgleich und wird bei jeder Änderung daran mitgepflegt (19.12., Jakob).
+- Eine empfangene gemeinsame Serie läuft auf jedem Gerät, solange die Leitung sie nicht beendet (20.12.).
+  Sonst stand sie beim Beenden einer Partie nur beim Gastgeber zur Wahl.
+- Freundesliste wird mit jedem Abholen (alle 15 s) nachgesehen, statt nur beim Start (20.12.).

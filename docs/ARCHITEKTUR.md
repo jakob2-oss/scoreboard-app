@@ -85,9 +85,12 @@ Gemeinsam ist eine Partie, sobald ein Freund mit Konto mitspielt oder sie in ein
 letzten Stand sofort; ob sie Eintragende ist, wird dann neu geprüft (nach einer Übernahme meldet so die Neue „beendet“).
 
 **Holen:** alle 15 s und sofort bei Realtime-Meldungen (`pullShared`, dann `applyRemoteGame`).
+Dabei auch die Freundesliste: Neue Freunde (etwa wer meinen Code eingegeben hat) stehen ohne Neustart als Spieler bereit.
 
 **Wer trägt ein:** `games.scorer_id`. Gemerkt in `scorers` (bleibt über Neuladen). Andere sehen die Leiste
-„Lena trägt ein“, Eingaben sind gesperrt, „Weiter eintragen“ ruft `take_over`.
+„Lena trägt ein“, Eingaben sind gesperrt, „Weiter eintragen“ ruft `take_over`, danach `claim`.
+Übernahmen werden gezählt: Ein Abholen, das vor der eigenen Übernahme begann, ändert nicht, wer einträgt,
+und überschreibt nichts (sonst sprang die Leiste zurück und frische Eingaben fielen weg).
 
 **Übernehmen vom Server (`applyRemoteGame`):**
 - Runden werden nach Nummer der vorhandenen lokalen Runde zugeordnet, nicht nach ID.
@@ -114,6 +117,10 @@ Beim Senden trägt der eigene Platz immer das eigene Konto. Die Spieler einer Pa
 darum schlägt `queueGameState` es in der Datenbank nach.
 
 Serien ordnen Personen genauso zu (`seriesSync.ts`): Konto, sonst Name, sonst neu.
+Eine empfangene Serie läuft (`active`), solange die Leitung sie nicht beendet hat; so steht sie beim Beenden einer Partie
+auf jedem Gerät zur Wahl. `active` selbst bleibt Sache des Geräts.
+Der Server kennt Serien und Partien unter `toUuid(id)`. Kommt eine Partie mit `series_id` zurück, wird sie der
+lokalen Serie mit dieser umgerechneten ID zugeordnet (ältere IDs sind keine UUID).
 Doppelte Spieler lassen sich zusammenführen (`mergePlayer`, `mergeDuplicates`): der eine wird gelöscht
 mit `mergedIntoId`, seine Partien wandern zum anderen.
 
@@ -126,7 +133,8 @@ Fotos bleiben auf dem Gerät.
 ## Kennzahlen für Freunde
 
 Nach jeder Partie lädt `useStatsUpload` die Kennzahlen hoch (`profile_stats`): Leistung, Ø Platz, Anteile der Spiele,
-Form, Leistung je Spiel, Auszeichnungen, Klasse. Keine einzelnen Partien. Das Freundesprofil nimmt die Server-Werte,
+Form, Leistung je Spiel, Auszeichnungen, Klasse. Drei Zeilen (Zeiträume) in einem Paket, alle mit denselben Feldern:
+fehlende Felder setzt der Server auf leer, und `awards` darf nicht leer sein (sonst lehnt er alles ab). Keine einzelnen Partien. Das Freundesprofil nimmt die Server-Werte,
 fällt aber auf die gemeinsamen Partien im Gerät zurück, wenn diese mehr Klassenpunkte ergeben
 (Server-Stand von einer älteren App-Version).
 
@@ -134,4 +142,5 @@ fällt aber auf die gemeinsamen Partien im Gerät zurück, wenn diese mehr Klass
 
 - Unit-Tests: `src/sync/*.test.ts` mit nachgebautem Server und `fake-indexeddb`.
 - Echter Mehrgeräte-Test: drei Testkonten `claude-*@oinano.invalid`, Playwright mit drei Browsern gegen Supabase
-  (zuletzt 19.12.2026: Grundablauf, Sonderfälle, Mitspielen per QR). Testkonten und ihre Daten danach löschen.
+  (zuletzt 20.12.2026 mit vier Konten und fünf Browsern: Grundablauf, Sonderfälle, Mitspielen per QR, Freund per Code,
+  Serie, Übernahme-Kette, Kennzahlen, zweites Gerät desselben Kontos). Testkonten und ihre Daten danach löschen.

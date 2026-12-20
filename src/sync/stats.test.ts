@@ -35,6 +35,14 @@ describe('Kennzahlen fürs Freundesprofil', () => {
     expect(all.game_perf.romme).toBe(0);
   });
 
+  it('alle Zeilen tragen dieselben Felder, Auszeichnungen nie leer (sonst lehnt der Server das Paket ab)', () => {
+    for (const rows of [friendStats(list, 'me', now), friendStats([], 'me', now)]) {
+      const keys = rows.map(r => Object.keys(r).sort().join());
+      expect(new Set(keys).size).toBe(1);
+      for (const r of rows) expect(Array.isArray(r.awards)).toBe(true);
+    }
+  });
+
   it('ohne Partien bleibt alles leer', () => {
     const r = friendStats([], 'me', now);
     expect(r.map(x => x.period)).toEqual(['all', '30d', 'year']);

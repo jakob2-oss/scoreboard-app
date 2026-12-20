@@ -3,6 +3,11 @@
 Wird am Ende jeder Arbeitseinheit aktualisiert. Stand: 19.12.2026 (Version 1.0.0 im App Store, Deutsch und Englisch)
 
 ## Für das nächste Update: Version 1.1.0 (nach 1.0.0)
+- **Große Testreihe mit Live-Konten (20.12., Jakob):** vier Testkonten, fünf Browser, 63 Prüfungen bestanden.
+  Behoben: Kennzahlen kamen seit der Version mit Auszeichnungen bei niemandem mehr an (Server lehnte das Paket ab,
+  darum fehlten Simons Awards). Neuer Freund erschien bei dem, der den Code zeigt, erst nach Neustart. Partie, die jemand
+  anderes beendet, landete nicht in der Serie. Abholen von vor einer Übernahme setzte die Leiste zurück.
+  Serien mit älterer ID: Partie kam beim Gastgeber ohne Serie zurück. „Auswählen“ im Verlauf ist ein Knopf.
 - **Live-Partien echt getestet (19.12. nachts, Jakob):** Drei Testkonten, drei Browser gegen Supabase: 36 Prüfungen bestanden
   (Grundablauf, Sonderfälle, Mitspielen per QR). Gefunden und behoben: eigener Platz ging ohne Konto raus (Freunde bekamen
   den Gastgeber als lokalen Spieler), doppelte Runden und Felder beim Gastgeber, offline Eingetragenes blieb nach Übernahme

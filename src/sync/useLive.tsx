@@ -71,7 +71,13 @@ export function useLive() {
       const backup = await backupRunner(c, uid, outbox);
       await backup().catch(() => undefined);
       await api.ensureProfile(appState().players.find(p => p.self)?.name ?? null).catch(() => undefined);
-      await act().ensureFriendPlayers(await api.friends().catch(() => []));
+      let known = '';
+      const syncFriends = async () => {
+        const fs = await api.friends(); const key = fs.map(f => f.id).sort().join();
+        if (key === known) return; known = key;
+        await act().ensureFriendPlayers(fs); void loadCommunity();
+      };
+      await syncFriends().catch(() => undefined);
       // Freunde samt Profilbild in den gemeinsamen Stand, auch wenn noch keine Freundesseite offen war
       void loadCommunity();
       // Fertige Partien, die schon früher ohne Endergebnis angekommen sind
@@ -87,6 +93,8 @@ export function useLive() {
           const { pushNow } = await import('./share');
           await pushNow(outbox).catch(() => undefined);
           await backup().catch(() => { failed = true; });
+          // Neue Freunde auch ohne Neustart (etwa wenn jemand meinen Code eingegeben hat)
+          await syncFriends();
           const { pullSeries } = await import('./seriesSync');
           const st = appState();
           const { toUuid } = await import('./map');
@@ -236,7 +244,7 @@ export function LiveBar() {
   const name = players.find(p => p.linkedUserId === scorer)?.name;
   const take = async () => {
     const [{ getClient }, { accountApi }, live] = await Promise.all([import('./client'), import('./account'), import('./live')]);
-    try { if (!isDemo()) await accountApi(await getClient()).takeOver(game.game.id); live.scorers.set(game.game.id, me); setScorer(undefined); }
+    try { if (!isDemo()) await accountApi(await getClient()).takeOver(game.game.id); live.claim(game.game.id, me ?? ''); setScorer(undefined); }
     catch { act().notify(tr('Gerade keine Verbindung', 'No connection right now')); }
   };
   return (
