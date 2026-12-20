@@ -62,6 +62,22 @@ describe('Serien teilen', () => {
   });
 });
 
+describe('Titelbild der Serie', () => {
+  it('geht verkleinert an die Mitglieder, ohne Bild bleibt das eigene', () => {
+    const small = 'data:image/jpeg;base64,klein';
+    const r = eventToRemote(ev, players, () => null, [], small);
+    expect(JSON.stringify(r)).not.toContain('xyz'); // das Original bleibt auf dem Gerät
+    const back = remoteToEvent(r, () => 'x', { ...ev, bannerPhoto: 'data:image/jpeg;base64,alt', bannerCrop: { x: 0.5, y: 0.5, z: 1 } } as unknown as GameEvent);
+    expect(back.bannerPhoto).toBe(small);
+    expect(back.bannerCrop).toBeNull();
+    expect(back).not.toHaveProperty('sharedBanner');
+    // Leitung hat das Bild entfernt
+    expect(remoteToEvent(eventToRemote(ev, players, () => null, [], null), () => 'x', ev).bannerPhoto).toBeNull();
+    // ältere Fassung ohne Bild: eigenes bleibt
+    expect(remoteToEvent(eventToRemote(ev, players, () => null), () => 'x', ev).bannerPhoto).toBe(ev.bannerPhoto);
+  });
+});
+
 describe('Leitung', () => {
   it('nur Mitglied, wenn die Serie auf dem Server jemand anderem gehört', async () => {
     const { sharedSeries, isMemberOnly } = await import('./seriesSync');

@@ -2,7 +2,8 @@ import type { GameEvent, Player } from '../model/types';
 import type { HistGame } from '../game/stats';
 import { uid as newId } from '../lib/id';
 import { PLAYER_COLORS } from '../lib/color';
-import { toUuid } from './map';
+import { toUuid, uuidFrom } from './map';
+import { recall, remember } from './offline';
 import type { Outbox } from './outbox';
 import { eventToRemote, membersOf, peopleOf, remoteToEvent, type RemoteSeries, type SeriesPerson } from './series';
 
@@ -23,15 +24,26 @@ export async function queueSeries(events: GameEvent[], players: Player[], me: st
     const id = toUuid(ev.id), owner = sharedSeries.get(id);
     if (owner !== undefined && owner !== me) continue; // jemand anderes leitet
     // Neu senden, wenn sich die Serie ändert oder ein Teilnehmer ein Konto bekommt (Übertragen)
-    const sig = ev.updatedAt + '|' + peopleOf(ev, players, history).map(p => (p.self ? 'ich' : p.linkedUserId ?? '')).join();
-    if (sent.get(id) === sig) continue;
-    const r = eventToRemote(ev, players, p => (p.self ? me : p.linkedUserId ?? null), history);
+    // Titelbild verkleinert mit; ein Zeichen dafür im Merker, damit ein neues Bild die Serie neu sendet
+    const banner = ev.bannerPhoto ? await smallBanner(ev.bannerPhoto) : null;
+    const sig = ev.updatedAt + '|' + peopleOf(ev, players, history).map(p => (p.self ? 'ich' : p.linkedUserId ?? '')).join()
+      + '|' + (ev.bannerPhoto ? uuidFrom('banner', ev.bannerPhoto) : '') + '|b1';
+    // Schon gesendet (auch in einer früheren Sitzung): nicht jedes Mal samt Bild neu
+    if (sent.get(id) === sig || (owner === me && recall<string>('seriesSent:' + id) === sig)) { sent.set(id, sig); continue; }
+    const r = eventToRemote(ev, players, p => (p.self ? me : p.linkedUserId ?? null), history, banner);
     const { updated_at: _u, ...row } = r; void _u;
     await outbox.put('series', id, row, ev.updatedAt);
     for (const u of [me, ...membersOf(r, me)]) await outbox.put('series_members', `${id}:${u}`, { series_id: id, user_id: u }, ev.updatedAt);
-    sent.set(id, sig); n++;
+    sent.set(id, sig); remember('seriesSent:' + id, sig); n++;
   }
   return n;
+}
+
+const shrunk = new Map<string, string | null>();
+async function smallBanner(photo: string): Promise<string | null> {
+  const k = uuidFrom('banner', photo);
+  if (!shrunk.has(k)) shrunk.set(k, await (await import('../lib/photo')).shrinkPhoto(photo).catch(() => null));
+  return shrunk.get(k)!;
 }
 
 /** Nach erfolgreichem Senden: Serien gelten als geteilt, ich leite sie. */

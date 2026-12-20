@@ -3,6 +3,10 @@
 Wird am Ende jeder Arbeitseinheit aktualisiert. Stand: 20.12.2026 (Version 1.0.0 im App Store, Deutsch und Englisch)
 
 ## Für das nächste Update: Version 1.1.0 (nach 1.0.0)
+- **Titelbild der Serie für Freunde (20.12., Jakob):** Die Leitung schickt das Titelbild verkleinert mit
+  (`shrinkPhoto`: höchstens 780 breit, JPEG, unter 200 000 Zeichen, sonst schmaler; Feld `sharedBanner` in `settings.event`).
+  Mitglieder übernehmen es, Ausschnitt-Daten bleiben bei der Leitung. Eine Serie geht nur neu raus, wenn sie sich ändert
+  (Merker `seriesSent:<id>` übersteht Neustarts), damit nicht bei jedem Start das Bild mitgeht.
 - **Abgleich repariert (20.12., Simon sah falsche Spielstände):** Ein Eintrag ohne gültige Runde landete in Runde 0,
   stieß dort auf den echten (ein Feld je Platz und Runde), und das ganze Paket von 200 Einträgen scheiterte und wurde
   nach 5 Versuchen verworfen. So fehlten auf dem Server 117 von 661 Einträgen über alle Spiele, und Simon holte Partien

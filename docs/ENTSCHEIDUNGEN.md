@@ -871,3 +871,5 @@ Im Einstellungsblatt nur Hell und Dunkel. Ohne eigene Wahl folgt die App weiter 
 - Vor dem Senden wird geprüft, ob oben noch der gemeinsame Stand steht (Inhalt, nicht Fassungsnummer). Sonst wird gefragt
   statt überschrieben.
 - Live-Partien laufen nur über den Zettel, nicht zusätzlich über die Kontosicherung (20.12.).
+- Titelbild der Serie geht verkleinert an alle Mitglieder (20.12., Jakob). Das Original bleibt auf dem Gerät der Leitung; ohne mitgeschicktes Bild (ältere Version) behält ein Mitglied sein eigenes.
+
