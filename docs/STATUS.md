@@ -3,6 +3,8 @@
 Wird am Ende jeder Arbeitseinheit aktualisiert. Stand: 20.12.2026 (Version 1.0.0 im App Store, Deutsch und Englisch)
 
 ## Für das nächste Update: Version 1.1.0 (nach 1.0.0)
+- **Freund eines früheren Kontos löschbar (20.12., Jakob):** Nach dem Wechsel aufs Testkonto ließ sich Simon nicht löschen.
+  Gesperrt ist ein Spieler mit Konto jetzt nur, solange er mit dem angemeldeten Konto befreundet ist.
 - **Testkonto für das zweite Handy (20.12., Jakob):** fünfmal auf „Konto“ tippen, dann Anmeldung mit E-Mail und Passwort.
   Das Konto legt Jakob im Supabase-Dashboard an (Authentication, Users, Add user, Auto Confirm User).
 - **Titelbild der Serie für Freunde (20.12., Jakob):** Die Leitung schickt das Titelbild verkleinert mit

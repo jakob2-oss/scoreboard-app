@@ -1,5 +1,5 @@
 import { LOCALE, plural, tr } from '../i18n';
-import { act, isFriendP, useApp } from '../store';
+import { act, isFriendP, isLockedFriend, useApp } from '../store';
 import { useState } from 'react';
 import { TallyBalance } from './Tally';
 import { tournamentLines } from '../game/bracket';
@@ -25,7 +25,7 @@ const same = (a: TimeFilter, b: TimeFilter) => JSON.stringify(a) === JSON.string
 
 /** Spielerprofil: Kopf mit Titeln, Filter, Kennzahlen, Spiele und Form, beste Spiele, Rivale, letzte Partien */
 export function Profile() {
-  const { profile, players, history, events, templates } = useApp();
+  const { profile, players, history, events, templates, friendIds } = useApp();
   const [allTop, setAllTop] = useState(false);
   const [pick, setPick] = useState(false);
   const [cmp, setCmp] = useState(false);
@@ -74,7 +74,7 @@ export function Profile() {
       <div className="top gutter">
         <button className="icon-btn" onClick={() => a.goBack(() => a.openTab('people'))} aria-label={tr('Zurück', 'Back')}><IconBack /></button>
         <div className="grow"><h2>{me.self ? tr('Dein Profil', 'Your profile') : tr('Profil', 'Profile')}</h2></div>
-        {players.some(p => p.id === profile.id && !isFriendP(p)) && <button className="text-btn" id="pf-edit" onClick={() => a.openPlayerEdit(profile.id)}>{tr('Bearbeiten', 'Edit')}</button>}
+        {players.some(p => p.id === profile.id && !isLockedFriend(p, friendIds)) && <button className="text-btn" id="pf-edit" onClick={() => a.openPlayerEdit(profile.id)}>{tr('Bearbeiten', 'Edit')}</button>}
       </div>
       <div className="scroll">
         <div className="gutter pf-body">

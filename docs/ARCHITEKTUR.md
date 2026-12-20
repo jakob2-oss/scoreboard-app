@@ -50,6 +50,10 @@ E-Mail und Passwort, angelegt im Supabase-Dashboard (Authentication, Users, Add 
 In der App versteckt: fünfmal auf „Konto“ in den Einstellungen tippen (`AccountUi.tsx`, Merker `testLogin`).
 Zugangsdaten stehen nirgends im Code.
 
+**Freunde auf dem Gerät:** Ein Spieler mit Konto (`linkedUserId`) ist nur gesperrt (Name, Farbe, Bild, Löschen), solange er
+mit dem angemeldeten Konto befreundet ist (`isLockedFriend`, Liste `friendIds` im Store aus `ensureFriendPlayers`).
+Freunde eines früheren Kontos oder nach dem Abmelden verhalten sich wie lokale Spieler.
+
 **Regeln (RLS):** Ohne Anmeldung kein Zugriff. Lesen darf, wer in der Partie oder der Serie dabei ist.
 Ändern darf bei games nur die Eintragende (`scorer_id`), löschen nur der Besitzer (`owner_id`).
 Trigger: `touch_updated_at` (Serverzeit), `entries_last_write_wins`, `games_guard`, `seats_guard`

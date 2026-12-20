@@ -113,6 +113,8 @@ export interface AppState {
   fromOverview: boolean;
   /** Gelöschte Spieler: nur für Namen im Verlauf */
   formerPlayers: Player[];
+  /** Freunde des angemeldeten Kontos (nur sie sind gesperrt; Freunde eines früheren Kontos lassen sich bearbeiten und löschen) */
+  friendIds: string[];
   /** Weitere laufende Partien (geparkt), zuletzt geänderte zuerst */
   parked: GameState[];
   /** Teams bilden: an, Team je gewähltem Spieler (Index) und Anzahl Teams */
@@ -129,7 +131,7 @@ const initial: AppState = {
   tokenTo: null, fireMode: false, chicMode: null, incoming: null, tallies: [], tally: null, pages: false, pendingMatch: null, favs: [], bidBar: null,
   ready: false, screen: 'home', editPlayer: null, players: [], template: null, pendingSave: false, templates: [], setup: defaultFreeConfig(), selected: [], game: null, undo: [],
   page: -1, edit: null, pad: false, sheet: null, toast: null, history: [], profile: null, detail: null, front: null,
-  events: [], histTab: 'games', series: null, editKey: null, setupTemplate: false, setupEditing: false, goneKeys: [], fromOverview: false, parked: [], teamMode: false, teamOf: {}, teamCount: 2, rankRef: null, formerPlayers: []
+  events: [], histTab: 'games', series: null, editKey: null, setupTemplate: false, setupEditing: false, goneKeys: [], fromOverview: false, parked: [], teamMode: false, teamOf: {}, teamCount: 2, rankRef: null, formerPlayers: [], friendIds: []
 };
 
 /** Kleine Einstellungen (letzte Spielerauswahl), austauschbar für Tests. */
@@ -1481,7 +1483,7 @@ export function createStore(repo: Repo, clock: Clock = realClock, prefs: Prefs =
     notify(text: string) { toast(text); },
     /** Spieler löschen: verschwindet aus Auswahl und Liste, der Name bleibt im Verlauf */
     deletePlayer(id: string) {
-      const p = state.players.find(x => x.id === id); if (!p || isFriendP(p)) return;
+      const p = state.players.find(x => x.id === id); if (!p || isLockedFriend(p, state.friendIds)) return;
       if ([state.game, ...state.parked].some(x => x && playsIn(x, id))) { toast(tr(`${p.name} spielt gerade mit`, `${p.name} is in a running game`)); return; }
       const t = clock.now(), gone = { ...p, updatedAt: t, deletedAt: t };
       const selected = state.selected.filter(x => x !== id);
@@ -1511,7 +1513,7 @@ export function createStore(repo: Repo, clock: Clock = realClock, prefs: Prefs =
     /** Spieler umbenennen (Name bleibt eindeutig) */
     renamePlayer(id: string, raw: string) {
       const name = raw.trim().slice(0, 18), p = state.players.find(x => x.id === id);
-      if (!p || isFriendP(p) || !name || name === p.name) return;
+      if (!p || isLockedFriend(p, state.friendIds) || !name || name === p.name) return;
       if (state.players.some(x => x.id !== id && x.name.toLowerCase() === name.toLowerCase())) { toast(tr(`${name} gibt es schon`, `${name} already exists`)); return; }
       const np = { ...p, name, updatedAt: clock.now() };
       const g = state.game && { ...state.game, players: state.game.players.map(x => (x.id === id ? { ...x, name } : x)) };
@@ -1522,6 +1524,8 @@ export function createStore(repo: Repo, clock: Clock = realClock, prefs: Prefs =
     /** Community: Freunde ohne lokalen Spieler bekommen einen, damit man sie wie alle anderen auswählen kann */
     async ensureFriendPlayers(friends: { id: string; name: string; color: string | null }[]) {
       const t = clock.now();
+      const ids = friends.map(f => f.id);
+      if (ids.join() !== state.friendIds.join()) set({ friendIds: ids });
       // Auch in der Datenbank nachsehen: eine gerade empfangene Partie kann den Freund schon verknüpft haben (Mitspielen per QR)
       const stored = await repo.loadPlayers().catch(() => [] as Player[]);
       const known = (id: string) => state.players.some(p => p.linkedUserId === id) || stored.some(p => !p.deletedAt && p.linkedUserId === id);
@@ -1622,7 +1626,7 @@ export function createStore(repo: Repo, clock: Clock = realClock, prefs: Prefs =
     },
     /** Farbe ändern (auch in der laufenden Partie) */
     setPlayerColor(id: string, color: string) {
-      const p = state.players.find(x => x.id === id); if (!p || isFriendP(p) || p.color === color) return;
+      const p = state.players.find(x => x.id === id); if (!p || isLockedFriend(p, state.friendIds) || p.color === color) return;
       const np = { ...p, color, updatedAt: clock.now() };
       const g = state.game && { ...state.game, players: state.game.players.map(x => (x.id === id ? { ...x, color } : x)) };
       set({ players: state.players.map(x => (x.id === id ? np : x)), game: g });
@@ -1631,7 +1635,7 @@ export function createStore(repo: Repo, clock: Clock = realClock, prefs: Prefs =
     },
     /** Foto setzen oder entfernen */
     setPlayerPhoto(id: string, photo: string | null, src: string | null = null, crop: PhotoCrop | null = null) {
-      const p = state.players.find(x => x.id === id); if (!p || isFriendP(p)) return;
+      const p = state.players.find(x => x.id === id); if (!p || isLockedFriend(p, state.friendIds)) return;
       const np = { ...p, photo, photoSrc: photo ? src : null, photoCrop: photo ? crop : null, updatedAt: clock.now() };
       set({ players: state.players.map(x => (x.id === id ? np : x)) });
       repo.savePlayer(np).catch(() => toast(tr('Speichern auf dem Gerät nicht möglich', 'Could not save on this device')));
@@ -1675,6 +1679,8 @@ export const appState = () => current!.get();
 /** Nur die ID von „Das bin ich“: rendert neu, wenn sie sich ändert, nicht bei jeder Eingabe */
 /** Freund mit eigenem Konto: nur er selbst ändert Name, Farbe und Bild */
 export const isFriendP = (p: Pick<Player, 'linkedUserId' | 'self'>) => !!p.linkedUserId && !p.self;
+/** Gesperrt: Freund des angemeldeten Kontos. Name, Farbe und Bild bestimmt er selbst. */
+export const isLockedFriend = (p: Pick<Player, 'linkedUserId' | 'self'>, friendIds: string[]) => isFriendP(p) && friendIds.includes(p.linkedUserId!);
 
 export function useSelfId(): string | undefined {
   const s = current!;
