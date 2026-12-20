@@ -28,7 +28,9 @@ function swapIds(json: string, map: Map<string, string>): string {
   return json.replace(/"((?:[^"\\]|\\.)*)"/g, (m, s: string) => (map.has(s) ? `"${map.get(s)}"` : m));
 }
 
-export function eventToRemote(ev: GameEvent, players: Player[], userOf: (p: Player) => string | null, history: HistGame[] = []): RemoteSeries {
+/** `banner`: verkleinertes Titelbild für die Mitglieder (null: keins, undefined: nicht mitschicken) */
+export function eventToRemote(ev: GameEvent, players: Player[], userOf: (p: Player) => string | null, history: HistGame[] = [],
+  banner?: string | null): RemoteSeries {
   const sid = toUuid(ev.id);
   const people = peopleOf(ev, players, history);
   const map = new Map(people.map(p => [p.id, uuidFrom('person', sid, p.id)]));
@@ -37,6 +39,7 @@ export function eventToRemote(ev: GameEvent, players: Player[], userOf: (p: Play
   delete plain.id;
   // Läuft die Serie? Geht immer mit, damit sie bei allen oben unter den laufenden steht
   plain.active = !!ev.active;
+  if (banner !== undefined) plain.sharedBanner = banner;
   const event = JSON.parse(swapIds(JSON.stringify(plain), map)) as Record<string, unknown>;
   return {
     id: sid, name: (ev.name || '?').slice(0, 80), game_key: null, kind: ev.kind === 'turnier' ? 'tournament' : 'series',
@@ -60,5 +63,11 @@ export function remoteToEvent(r: RemoteSeries, playerFor: (p: SeriesPerson) => s
   // pausiert bleibt pausiert. Ältere Fassungen schicken den Wert nicht: dann bleibt der eigene Stand.
   const sent = (r.settings.event as { active?: unknown }).active;
   const active = ev.endedAt ? false : !old || old.endedAt ? sent !== false : sent === undefined ? old.active : !!sent && old.active !== false;
+  // Titelbild der Leitung (verkleinert). Ältere Fassungen schicken keins: dann bleibt das eigene
+  const shared = ev as GameEvent & { sharedBanner?: string | null };
+  if ('sharedBanner' in shared) {
+    const b = shared.sharedBanner ?? null; delete shared.sharedBanner;
+    Object.assign(keep, { bannerPhoto: b, bannerSrc: null, bannerCrop: null });
+  }
   return { ...ev, ...keep, active, id: old?.id ?? r.id, name: r.name, updatedAt: r.updated_at };
 }
