@@ -1497,6 +1497,13 @@ body.has-friends .av.big[data-l]::before, body.has-friends .av.huge[data-l]::bef
 .pf-played small { color: var(--muted); font-size: 12px; }
 /* Verlauf: Werkzeuge oben, Filter, Auswahl, Papierkorb */
 .page-tools { display: flex; align-items: center; gap: 10px; }
+#conflict, .scrim:has(+ #conflict) { z-index: 55; }
+#conflict .conflict-msg { margin: 4px 0 14px; color: var(--muted); }
+.conflict-rows { display: grid; gap: 8px; margin-bottom: 18px; }
+.conflict-rows > div { display: flex; justify-content: space-between; align-items: baseline; padding: 12px 16px; border-radius: 16px; background: var(--fill); }
+.conflict-rows b { font-weight: 600; }
+.conflict-actions { display: grid; gap: 10px; }
+.conflict-actions button { min-height: 50px; }
 .page-pill { flex: none; height: 42px; margin-top: 6px; padding: 0 18px; border-radius: 21px; border: 0; background: var(--surface); color: var(--primary);
   font: inherit; font-size: 15px; font-weight: 500; box-shadow: var(--soft); }
 .page-pill.on { background: var(--primary); color: var(--on-primary); }

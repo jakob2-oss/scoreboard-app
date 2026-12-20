@@ -275,3 +275,56 @@ export function LiveBar() {
     </div>
   );
 }
+
+/** Zwei Stände derselben Partie (hier ging es weiter, oben auch, anders): fragen statt still überschreiben */
+export function ConflictSheet() {
+  const { game, players } = useApp();
+  const me = useLiveMe();
+  const id = game?.game.id ?? null;
+  const [c, setC] = useState<import('./live').Conflict | null>(null);
+  const [busy, setBusy] = useState(false);
+  useEffect(() => {
+    if (!id) { setC(null); return; }
+    let off: (() => void) | undefined, alive = true;
+    void import('./live').then(l => { if (!alive) return; const f = () => setC(l.conflictOf(id)); f(); off = l.onConflicts(f); });
+    return () => { alive = false; off?.(); };
+  }, [id]);
+  if (!c || !id || !me) return null;
+  const name = c.sameAccount ? null : players.find(p => p.linkedUserId === c.who)?.name ?? null;
+  const show = (x: string) => x[0] === 'r' ? tr(`Runde ${x.slice(1)}`, `Round ${x.slice(1)}`) : tr(`${x.slice(1)} Felder`, `${x.slice(1)} fields`);
+  const run = async (keep: boolean) => {
+    setBusy(true);
+    try {
+      const [live, { createOutbox }, { pushNow }] = await Promise.all([import('./live'), import('./outbox'), import('./share')]);
+      if (keep) { const box = createOutbox(); await live.keepMine(id, me, appState().players, box); await pushNow(box).catch(() => undefined); }
+      else await live.takeTheirs(id, me);
+      await act().applyShared(id);
+    } catch { act().notify(tr('Gerade keine Verbindung', 'No connection right now')); }
+    setBusy(false);
+  };
+  const them = c.sameAccount ? tr('Anderes Gerät', 'Other device') : name ?? tr('Server', 'Server');
+  return (
+    <>
+      <div className="scrim" />
+      <div className="bsheet" role="dialog" aria-label={tr('Zwei Stände', 'Two versions')} id="conflict"><div className="grab" />
+        <div className="sheet-body">
+          <h3>{tr('Zwei Stände', 'Two versions')}</h3>
+          <p className="conflict-msg">{c.sameAccount
+            ? tr('Auf deinem anderen Gerät ging es inzwischen anders weiter.', 'Your other device continued differently in the meantime.')
+            : tr(`${name ?? 'Jemand'} hat inzwischen weiter eingetragen.`, `${name ?? 'Someone'} kept scoring in the meantime.`)}
+            {c.from !== null && ' ' + tr(`Ab Runde\u00a0${c.from} weichen die Stände ab.`, `They differ from round\u00a0${c.from} on.`)}</p>
+          <div className="conflict-rows">
+            <div><span>{tr('Bei dir', 'Here')}</span><b id="conflict-mine">{show(c.mine)}</b></div>
+            <div><span>{them}</span><b id="conflict-theirs">{show(c.theirs)}</b></div>
+          </div>
+          <div className="conflict-actions">
+            <button className="primary" id="conflict-theirs-take" disabled={busy} onClick={() => run(false)}>
+              {c.sameAccount ? tr('Stand vom anderen Gerät übernehmen', 'Use the other device') : tr(`Stand von ${name ?? 'dort'} übernehmen`, `Use ${name ?? 'theirs'}`)}</button>
+            <button className="secondary" id="conflict-keep" disabled={busy} onClick={() => run(true)}>{tr('Meinen Stand behalten', 'Keep mine')}</button>
+          </div>
+        </div>
+      </div>
+    </>
+  );
+}
+

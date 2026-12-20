@@ -1,7 +1,7 @@
 import 'fake-indexeddb/auto';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { PzDb } from '../db';
-import { applyRemoteGame, claim, claimCount, deviceId, forgetSheets, isScorer, queueGameState, scorers } from './live';
+import { applyRemoteGame, claim, claimCount, conflictOf, deviceId, forgetSheets, isScorer, keepMine, queueGameState, scorers, takeTheirs } from './live';
 import { createOutbox, SyncDb } from './outbox';
 import { createGame } from '../game/engine';
 import { seatIdOf, toUuid, type Sheet } from './map';
@@ -168,6 +168,9 @@ describe('Zettel spiegeln', () => {
     const cat = { label: 'Dreierpasch', section: 'low' as const };
     await applyRemoteGame(withSheet(sheet(2, 'lenas-handy', [['e1', A, 0, '', { score: 4 }], ['e2', B, 0, '', { score: 7 }], ['e3', C, 1, '', { score: 2 }]],
       [{ i: 0 }, { i: 1, cat }, { i: 2 }]), 'u-lena'), 'u-me', db);
+    // Das Fremde hier ist ein eigener Stand: erst fragen, dann übernehmen
+    expect(conflictOf(gid)).not.toBeNull();
+    await takeTheirs(gid, 'u-me', db);
     expect(await live(db)).toEqual({
       rounds: [[0, null], [1, 'Dreierpasch'], [2, null]],
       cells: [['e1', 'ich', 0, 4], ['e2', lena, 0, 7], ['e3', karl, 1, 2]]
@@ -218,6 +221,71 @@ describe('Zettel spiegeln', () => {
     await applyRemoteGame(withSheet(sheet(3, 'lenas-handy', [['e1', A, 0, '', { score: 9 }]]), 'u-lena', t2), 'u-me', db);
     await applyRemoteGame(withSheet(sheet(2, 'lenas-handy', [['e1', A, 0, '', { score: 1 }]]), 'u-lena', t1), 'u-me', db);
     expect((await live(db)).cells.map(c => c[3])).toEqual([9]);
+  });
+
+  it('zwei Stände: hier offline weitergemacht, oben anders: fragen statt überschreiben, dann übernehmen', async () => {
+    const db = await setup('zettel-konflikt-1');
+    await applyRemoteGame(withSheet(sheet(1, 'lenas-handy', [['e1', A, 0, '', { score: 3 }]]), 'u-lena', t1), 'u-me', db);
+    // ohne eigene Änderung: still gespiegelt
+    await applyRemoteGame(withSheet(sheet(2, 'lenas-handy', [['e1', A, 0, '', { score: 4 }]]), 'u-lena', t2), 'u-me', db);
+    expect(conflictOf(gid)).toBeNull();
+    // hier ging es weiter (nie oben angekommen)
+    const r1 = (await db.rounds.toArray()).find(x => x.index === 1)!.id;
+    await db.entries.put({ id: 'offline', gameId: gid, roundId: r1, playerId: 'ich', values: { score: 9 }, createdAt: t2, updatedAt: t2 });
+    await applyRemoteGame(withSheet(sheet(3, 'lenas-handy', [['e1', A, 0, '', { score: 4 }], ['e2', B, 0, '', { score: 5 }]], [{ i: 0 }, { i: 1 }, { i: 2 }]), 'u-lena', '2026-01-01T10:06:00.000Z'), 'u-me', db);
+    const c = conflictOf(gid)!;
+    expect(c).not.toBeNull();
+    expect([c.who, c.sameAccount, c.mine, c.theirs, c.from]).toEqual(['u-lena', false, 'r2', 'r1', 1]);
+    expect((await live(db)).cells.map(x => x[0]).sort()).toEqual(['e1', 'offline']); // nichts überschrieben
+    expect(isScorer(gid, 'u-me')).toBe(false); // gesperrt, bis entschieden
+    await takeTheirs(gid, 'u-me', db);
+    expect(conflictOf(gid)).toBeNull();
+    expect((await live(db)).cells.map(x => [x[0], x[3]])).toEqual([['e1', 4], ['e2', 5]]);
+  });
+
+  it('zwei Stände: gleicher Inhalt ist kein Konflikt', async () => {
+    const db = await setup('zettel-konflikt-2');
+    await applyRemoteGame(withSheet(sheet(1, 'lenas-handy', [['e1', A, 0, '', { score: 3 }]]), 'u-lena', t1), 'u-me', db);
+    const r0 = (await db.rounds.toArray()).find(x => x.index === 0)!.id;
+    await db.entries.put({ id: 'e1', gameId: gid, roundId: r0, playerId: 'ich', values: { score: 6 }, createdAt: t2, updatedAt: t2 });
+    await applyRemoteGame(withSheet(sheet(2, 'lenas-handy', [['e1', A, 0, '', { score: 6 }]]), 'u-lena', t2), 'u-me', db);
+    expect(conflictOf(gid)).toBeNull();
+  });
+
+  it('zwei Stände mit dem eigenen anderen Gerät: meinen behalten schickt meinen Stand mit höherer Fassung', async () => {
+    const db = await setup('zettel-konflikt-3');
+    await applyRemoteGame(withSheet(sheet(4, 'mein-tablet', [['e1', A, 0, '', { score: 3 }]]), 'u-me', t1), 'u-me', db);
+    const r0 = (await db.rounds.toArray()).find(x => x.index === 0)!.id;
+    await db.entries.put({ id: 'hier', gameId: gid, roundId: r0, playerId: 'ich', values: { score: 8 }, createdAt: t2, updatedAt: t2 });
+    await db.entries.delete('e1');
+    await applyRemoteGame(withSheet(sheet(9, 'mein-tablet', [['e1', A, 0, '', { score: 3 }], ['e2', B, 1, '', { score: 2 }]]), 'u-me', t2), 'u-me', db);
+    expect(conflictOf(gid)?.sameAccount).toBe(true);
+    const box = createOutbox(new SyncDb('zettel-konflikt-3-box'));
+    const players = await db.players.toArray();
+    await keepMine(gid, 'u-me', players, box, db);
+    expect(conflictOf(gid)).toBeNull();
+    const g = (await box.db.outbox.toArray()).find(x => x.table === 'games')!.row as { settings: { sheet: Sheet } };
+    expect(g.settings.sheet.rev).toBe(10);
+    expect(g.settings.sheet.cells.map(x => [x[0], x[4]])).toEqual([[toUuid('hier'), { score: 8 }]]);
+    expect(isScorer(gid, 'u-me')).toBe(true);
+  });
+
+  it('übernommen und gleich eingetragen: ein spätes Abholen des alten Stands fragt nicht und überschreibt nichts', async () => {
+    const db = await setup('zettel-konflikt-4');
+    await applyRemoteGame(withSheet(sheet(5, 'lenas-handy', [['e1', A, 0, '', { score: 3 }]]), 'u-lena', t1), 'u-me', db);
+    claim(gid, 'u-me');
+    const r0 = (await db.rounds.toArray()).find(x => x.index === 0)!.id;
+    const jetzt = new Date(Date.now() + 1000).toISOString();
+    await db.entries.put({ id: 'frisch', gameId: gid, roundId: r0, playerId: 'ich', values: { score: 6 }, createdAt: jetzt, updatedAt: jetzt });
+    await db.entries.delete('e1');
+    const gs = { game: (await db.games.get(gid))!, players: await db.players.toArray(), rounds: await db.rounds.toArray(), entries: await db.entries.toArray() };
+    await queueGameState(gs, 'u-me', createOutbox(new SyncDb('zettel-konflikt-4-box')), db);
+    // Der Server hat meine Übernahme, aber noch Lenas letzten Zettel
+    await applyRemoteGame(withSheet(sheet(5, 'lenas-handy', [['e1', A, 0, '', { score: 3 }]]), 'u-me', t2), 'u-me', db);
+    expect(conflictOf(gid)).toBeNull();
+    expect(await db.entries.get('frisch')).toBeDefined();
+    expect(isScorer(gid, 'u-me')).toBe(true);
+    scorers.clear();
   });
 
   it('beim Senden geht der ganze Zettel mit, Fassung zählt hoch', async () => {

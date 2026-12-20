@@ -3,6 +3,10 @@
 Wird am Ende jeder Arbeitseinheit aktualisiert. Stand: 19.12.2026 (Version 1.0.0 im App Store, Deutsch und Englisch)
 
 ## Für das nächste Update: Version 1.1.0 (nach 1.0.0)
+- **Zwei Stände (20.12., Jakob):** Hat jemand offline weitergemacht, während ein anderes Gerät übernommen hat, fragt die
+  App beim Wiederverbinden mit dem Blatt „Zwei Stände“ (Runde hier, Runde dort, ab welcher Runde es abweicht):
+  fremden Stand übernehmen oder eigenen behalten (dann trägt man wieder ein, alle spiegeln). Gilt auch für zwei eigene
+  Geräte. Live-Test neu (lv6, 14 Prüfungen, mehrfach), alle sechs Reihen zusammen 98 Prüfungen bestanden.
 - **Live-Partie spiegelt den ganzen Zettel (20.12., Jakob: „sehr robust“):** Wer einträgt, schickt den kompletten Stand
   als ein Stück (`games.settings.sheet`), alle anderen spiegeln ihn genau. Schneller Weg bei Realtime (etwa 2 s statt bis 17 s),
   frisches Holen beim Übernehmen, nie Zurückspiegeln älterer Antworten, Verwerfen ohne Wiederauferstehen.

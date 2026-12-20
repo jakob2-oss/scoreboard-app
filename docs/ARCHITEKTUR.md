@@ -105,6 +105,18 @@ läuft alle 15 s und bei Löschungen.
 - Ohne Zettel (ältere App sendet): Feld für Feld wie bisher (Runden nach Nummer, ein Feld je Platz, Serverstand gilt,
   wenn jemand anderes einträgt).
 
+**Zwei Stände (Konflikt):** Jedes Gerät merkt sich den letzten Stand, den es sicher mit dem Server teilte
+(`oinano.synced`: Schlüssel `sheetKey` über Runden und Felder ohne IDs). Gesetzt beim Spiegeln, bei gleichem Stand und
+beim Echo der eigenen Sendung (`oinano.sent` hält Fassung und Schlüssel der letzten Sendung). Kommt eine echte neue Fassung
+von anderswo (jemand anderes trägt ein, oder eine höhere Fassung vom eigenen anderen Gerät) und ist der Stand hier seit dem
+sicheren Stand geändert und anders als oben (etwa offline weitergemacht, während jemand übernommen hat), wird **nicht
+gespiegelt**, sondern gefragt: Blatt „Zwei Stände“ (`ConflictSheet` in `useLive.tsx`) mit der Runde hier und dort und
+der ersten abweichenden Runde. „Stand von Anna übernehmen“ (`takeTheirs`) spiegelt den Serverstand. „Meinen Stand
+behalten“ (`keepMine`) übernimmt das Eintragen (`take_over`, falls jemand anderes eintrug), merkt die Serverfassung
+und sendet den eigenen Stand mit höherer Fassung; die anderen spiegeln ihn. Bis zur Wahl bleibt der Stand hier unverändert
+und gesperrt. Beendete Partien fragen nicht. Das einmalige Spiegeln direkt nach „Weiter eintragen“ fragt nie; hat man
+danach schon selbst eingetragen, bevor es kam, entfällt es (mein Stand gilt).
+
 **Wer trägt ein:** `games.scorer_id`. Gemerkt in `scorers` (bleibt über Neuladen). Andere sehen die Leiste
 „Lena trägt ein“, Eingaben sind gesperrt. Der Server lässt nur die Eintragende die Partie ändern.
 „Weiter eintragen“ ruft `take_over`, dann `claim` und holt sofort den letzten Stand und spiegelt ihn (`refreshGame`),

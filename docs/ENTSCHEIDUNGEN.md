@@ -857,3 +857,6 @@ Im Einstellungsblatt nur Hell und Dunkel. Ohne eigene Wahl folgt die App weiter 
 - Live-Partie als Spiegel (20.12., Jakob): Die Eintragende schickt den ganzen Zettel in einem Stück, alle anderen übernehmen
   ihn genau, statt Feld für Feld abzugleichen. Liegt in `games.settings` (keine Datenbank-Änderung); die Einzelfelder in
   `entries` werden weiter geschrieben, damit ältere App-Versionen mitlesen.
+- Zwei Stände einer Live-Partie (20.12., Jakob): Statt still den Serverstand zu nehmen, fragt das Gerät, dessen Stand seit dem
+  letzten gemeinsamen abweicht. Wahl: fremden übernehmen oder eigenen behalten. Ohne eigene Änderung wird weiter still gespiegelt.
+  Löst die Regel vom 19.12. („Serverstand gilt ganz“) für diesen Fall ab.
