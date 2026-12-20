@@ -33,11 +33,14 @@ describe('Serien teilen', () => {
     expect(back.active).toBe(true); // läuft auch bei Lena
   });
 
-  it('nimmt „läuft“ von der Leitung, ältere Fassungen ohne den Wert lassen den eigenen Stand', () => {
-    const r = eventToRemote({ ...ev, active: false } as GameEvent, players, () => null);
-    expect(remoteToEvent(r, () => 'x', ev).active).toBe(false);
+  it('nimmt „läuft“ von der Leitung, auch wenn die Serie hier schon lag', () => {
+    const r = eventToRemote(ev, players, () => null);
+    const withoutFlag = { ...ev, active: undefined } as unknown as GameEvent; // lag schon da, früher ohne „läuft“
+    expect(remoteToEvent(r, () => 'x', withoutFlag).active).toBe(true);
+    const paused = eventToRemote({ ...ev, active: false } as GameEvent, players, () => null);
+    expect(remoteToEvent(paused, () => 'x', ev).active).toBe(false);
     const old = { ...r, settings: { ...r.settings, event: Object.fromEntries(Object.entries(r.settings.event).filter(([k]) => k !== 'active')) } };
-    expect(remoteToEvent(old, () => 'x', ev).active).toBe(true);
+    expect(remoteToEvent(old, () => 'x', withoutFlag).active).toBeUndefined(); // ältere Fassung: eigener Stand
   });
 
   it('behält eigene Fotos beim Abholen', () => {
@@ -45,6 +48,17 @@ describe('Serien teilen', () => {
     const back = remoteToEvent(r, () => 'x', ev);
     expect(back.bannerPhoto).toBe(ev.bannerPhoto);
     expect(back.active).toBe(true);
+  });
+
+  it('läuft bei den anderen, solange die Leitung sie nicht beendet', () => {
+    const r = eventToRemote(ev, players, () => null);
+    const fresh = remoteToEvent(r, () => 'x');
+    expect(fresh.active).toBe(true); // neu empfangen: steht beim Beenden einer Partie zur Wahl
+    expect(remoteToEvent(r, () => 'x', { ...fresh, active: false }).active).toBe(false); // hier von Hand pausiert: bleibt so
+    const ended = eventToRemote({ ...ev, endedAt: t }, players, () => null);
+    expect(remoteToEvent(ended, () => 'x', fresh).active).toBe(false);
+    const back = remoteToEvent(r, () => 'x', { ...fresh, active: false, endedAt: t });
+    expect(back.active).toBe(true); // wieder geöffnet
   });
 });
 

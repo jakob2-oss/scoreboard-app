@@ -11,7 +11,9 @@ export interface FriendStatsRow {
   form: number[];
   /** Leistung je Spiel (Schlüssel der Vorlage), für die Rangliste unter Freunden auf der Spielseite */
   game_perf: Record<string, number>;
-  /** Nur bei „all“: erreichte Auszeichnungen und Klasse, wie oben im eigenen Profil */
+  /** Nur bei „all“ gefüllt: erreichte Auszeichnungen und Klasse, wie oben im eigenen Profil.
+   *  Alle Zeilen tragen beide Felder: beim Hochladen mehrerer Zeilen setzt der Server fehlende Felder auf leer,
+   *  und `awards` darf nicht leer sein (sonst lehnt er alle Zeilen ab). */
   awards?: EarnedAward[];
   klass?: PlayerClass | null;
   /** Siege und Partien im Zeitraum (auf dem Server in der Spalte klass, die es schon gibt) */
@@ -44,7 +46,7 @@ function periodStats(list: HistGame[], pid: string, now: number): FriendStatsRow
   const periods: [FriendStatsRow['period'], 'all' | '30' | 'year'][] = [['all', 'all'], ['30d', '30'], ['year', 'year']];
   return periods.map(([period, f]) => {
     const games = filterGames(list, pid, f, null, now).filter(g => g.results.length >= 2 && resultOf(g, pid));
-    if (!games.length) return { period, performance: null, avg_place: null, game_shares: [], form: [], game_perf: {}, wins: 0, played: 0 };
+    if (!games.length) return { period, performance: null, avg_place: null, game_shares: [], form: [], game_perf: {}, awards: [], klass: null, wins: 0, played: 0 };
     const places = games.map(g => resultOf(g, pid)!.place);
     // Anteile: die drei häufigsten Spiele, der Rest als „Andere“
     const count = new Map<string, { name: string; n: number }>();
@@ -61,7 +63,8 @@ function periodStats(list: HistGame[], pid: string, now: number): FriendStatsRow
       avg_place: round2(places.reduce((s, p) => s + p, 0) / places.length),
       game_shares: shares,
       form: byTime.slice(-5).map(g => performance([g], pid).score),
-      game_perf: Object.fromEntries([...count.keys()].map(k => [k, performance(games.filter(g => g.key === k), pid).score]))
+      game_perf: Object.fromEntries([...count.keys()].map(k => [k, performance(games.filter(g => g.key === k), pid).score])),
+      awards: [], klass: null
     };
   });
 }

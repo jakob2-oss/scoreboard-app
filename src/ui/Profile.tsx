@@ -17,6 +17,7 @@ import { dateShort, fmtPerf, iconFor, playerOf } from './lookup';
 import { GameDetail } from './History';
 import { Fold, GamesByMonth } from './GameList';
 import { Awards, ClassBadge, RemoteAwards } from './Medals';
+import { classPoints } from '../game/awards';
 import { useFriendStats } from '../sync/useFriendStats';
 
 const css = (v: Record<string, string>) => v as React.CSSProperties;
@@ -34,12 +35,15 @@ export function Profile() {
   const pl = profile ? players.find(p => p.id === profile.id) : undefined;
   const remote = useFriendStats(pl && isFriendP(pl) ? pl.linkedUserId ?? null : null);
   if (!profile) return null;
-  const rAll = remote.rows?.find(r => r.period === 'all');
-  // Freund ohne Spiel- oder Serienfilter: seine eigenen Kennzahlen aus allen seinen Partien, nicht nur den gemeinsamen
-  const period = profile.key === null && typeof profile.time === 'string' ? ({ all: 'all', '30': '30d', year: 'year' } as const)[profile.time] : null;
-  const rp = period ? remote.rows?.find(r => r.period === period && r.performance !== null && r.played !== undefined) ?? null : null;
   const me = playerOf(players, profile.id), a = act();
   const mine = filterGames(history, profile.id, 'all', null);
+  // Serverstand nur, wenn er mehr weiß als dieses Gerät: ältere App-Versionen luden ohne Auszeichnungen und Klasse hoch,
+  // und ein Freund, der lange nicht in der App war, kennt die gemeinsamen Partien hier noch nicht
+  const rAll0 = remote.rows?.find(r => r.period === 'all');
+  const rAll = rAll0?.klass && rAll0.klass.points >= classPoints(mine, profile.id) ? rAll0 : undefined;
+  // Freund ohne Spiel- oder Serienfilter: seine eigenen Kennzahlen aus allen seinen Partien, nicht nur den gemeinsamen
+  const period = profile.key === null && typeof profile.time === 'string' ? ({ all: 'all', '30': '30d', year: 'year' } as const)[profile.time] : null;
+  const rp = rAll && period ? remote.rows?.find(r => r.period === period && r.performance !== null && r.played !== undefined) ?? null : null;
   const list = filterGames(history, profile.id, profile.time, profile.key);
   const s = summary(list, profile.id);
   const keys = [...new Map(mine.map(g => [g.key, g.name])).entries()];

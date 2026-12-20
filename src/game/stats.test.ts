@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { eventsOf, inEvent, suggestEvent, matchdays, tableMoves, dayStar, bidHits, byGame, filterGames, headToHead, eventIds, seriesGames, duel, performance, seriesTable, seriesPlaces, DEFAULT_POINTS, summary, seriesAwards, seriesAwardTop, seriesRace, gameRecords, newRecords, playerTitles, type HistGame } from './stats';
+import { eventsOf, inEvent, suggestEvent, matchdays, tableMoves, dayStar, bidHits, byGame, filterGames, headToHead, eventIds, seriesGames, duel, performance, seriesTable, seriesPlaces, DEFAULT_POINTS, summary, seriesAwards, seriesAwardTop, seriesRace, gameRecords, gameRecordTop, newRecords, playerTitles, type HistGame } from './stats';
 
 const now = Date.UTC(2026, 10, 12);
 const day = 864e5;
@@ -275,6 +275,12 @@ describe('Rekorde und Titel', () => {
       { key: 'margin', label: 'Größter Vorsprung', n: 130, unit: 'Punkte', who: ['b'], gameId: '2' },
       { key: 'long', label: 'Längste Partie', n: 15, unit: 'Runden', who: ['b'], gameId: '2' }
     ]);
+  });
+  it('Rangliste je Rekord: bester zuerst, bei Gleichstand die ältere Partie', () => {
+    const t = gameRecordTop(list, { win: 'high', points: true });
+    expect(t.best?.map(e => [e.n, e.gameId])).toEqual([[310, '2'], [260, '3'], [250, '1']]);
+    expect(t.long?.map(e => [e.n, e.gameId])).toEqual([[15, '2'], [13, '1'], [13, '3']]);
+    expect(t.margin?.[2]).toMatchObject({ n: 10, who: ['a'], gameId: '3', at: '2026-11-03T20:00' });
   });
   it('feste Rundenzahl (Wizard): keine längste Partie', () => {
     expect(gameRecords(list, { win: 'high', points: true, fixedRounds: true }).map(r => r.key)).toEqual(['best', 'margin']);

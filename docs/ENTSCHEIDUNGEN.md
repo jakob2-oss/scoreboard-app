@@ -843,3 +843,31 @@ Im Einstellungsblatt nur Hell und Dunkel. Ohne eigene Wahl folgt die App weiter 
 - Ob eine Serie läuft, gilt für alle Mitglieder, nicht mehr je Gerät (20.12., Jakob: Simon soll Latin Amerika sehen).
 - Server-Datenbank bleibt bei dieser Reparatur unverändert: Die Partie wird nach ihren Einträgen angestoßen, statt Einträgen eine eigene Server-Zeit zu geben.
 
+- Zusammenführen von Hand (19.12., Jakob): nur lokale Spieler, nur wenn beide nie zusammen gespielt haben; der gewählte bleibt.
+  Läuft über `mergedIntoId` wie das automatische Zusammenführen, damit alle Geräte zum selben Ergebnis kommen.
+- Titelbild der Serienübersicht ohne Übergang (19.12., Jakob bestätigt).
+- Extra-Kniffel zählen für die Kniffel-Schwellen nur in Partien, in denen jemand ein Extra-Feld gefüllt hat (19.12., Jakob):
+  Wer nur auf die Vorlage mit Extra-Feldern gestoßen ist, wird mit den normalen Schwellen bewertet.
+- Freundesprofil: Rang und Auszeichnungen vom Server nur, wenn sie mindestens so viele Klassenpunkte ergeben wie die Partien im Gerät (19.12.).
+  Ein Server-Stand von einer älteren App-Version verdeckt so nichts.
+- Live-Partie: Trägt jemand anderes ein, gilt der Serverstand ganz, auch gegen offline Eingetragenes (19.12.). Sonst hätten Geräte
+  dauerhaft verschiedene Ergebnisse.
+- Verwerfen einer gemeinsamen Partie löscht sie beim Besitzer auch auf dem Server, die anderen verwerfen sie dann mit (19.12.).
+  Verwirft jemand anderes, bleibt sie für die übrigen bestehen.
+- `docs/ARCHITEKTUR.md` beschreibt Gerät, Server und Abgleich und wird bei jeder Änderung daran mitgepflegt (19.12., Jakob).
+- Eine empfangene gemeinsame Serie läuft auf jedem Gerät, solange die Leitung sie nicht beendet (20.12.).
+  Sonst stand sie beim Beenden einer Partie nur beim Gastgeber zur Wahl.
+- Freundesliste wird mit jedem Abholen (alle 15 s) nachgesehen, statt nur beim Start (20.12.).
+- Live-Partie als Spiegel (20.12., Jakob): Die Eintragende schickt den ganzen Zettel in einem Stück, alle anderen übernehmen
+  ihn genau, statt Feld für Feld abzugleichen. Liegt in `games.settings` (keine Datenbank-Änderung); die Einzelfelder in
+  `entries` werden weiter geschrieben, damit ältere App-Versionen mitlesen.
+- Zwei Stände einer Live-Partie (20.12., Jakob): Statt still den Serverstand zu nehmen, fragt das Gerät, dessen Stand seit dem
+  letzten gemeinsamen abweicht. Wahl: fremden übernehmen oder eigenen behalten. Ohne eigene Änderung wird weiter still gespiegelt.
+  Löst die Regel vom 19.12. („Serverstand gilt ganz“) für diesen Fall ab.
+- Zwei Stände, Feinschliff (20.12., Jakob: „beide Stände ansehen“): Das Blatt zeigt beide Zettel zum Umschalten. Gefragt wird
+  nur, wenn auf diesem Gerät selbst etwas eingetragen wurde, das nie oben ankam. Hat dort jemand beendet und hier lief die
+  Partie noch, wird nur das Ergebnis angeboten (eine beendete Partie wird für andere nicht wieder geöffnet). War sie hier
+  beendet und dort läuft sie weiter, gibt es beide Wege.
+- Vor dem Senden wird geprüft, ob oben noch der gemeinsame Stand steht (Inhalt, nicht Fassungsnummer). Sonst wird gefragt
+  statt überschrieben.
+- Live-Partien laufen nur über den Zettel, nicht zusätzlich über die Kontosicherung (20.12.).

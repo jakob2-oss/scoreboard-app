@@ -1,0 +1,200 @@
+# Architektur: Gerät und Server
+
+Wie die App aufgebaut ist, wo Daten liegen und wie Geräte sich abgleichen.
+**Bei jeder Änderung an `src/store.ts`, `src/db.ts`, `src/sync/` oder `supabase/` diese Datei mit anpassen.**
+Ergänzend: `DATENMODELL.md` (Felder der lokalen Datensätze), `KONTO.md` (Abläufe, Bilder, Arbeitsstand der Community).
+
+## Schichten
+
+| Schicht | Datei | Aufgabe |
+|---|---|---|
+| Spiel-Logik | `src/game/*` | reine Funktionen: Regeln, Punkte, Statistik, Auszeichnungen |
+| App-Zustand | `src/store.ts` | Abläufe, Bildschirme, Speichern |
+| Gerät | `src/db.ts` | IndexedDB `punktezettel` (Dexie) |
+| Oberfläche | `src/ui/*` | React-Ansichten, kein Datenzugriff |
+| Abgleich | `src/sync/*` | alles mit Konto und Server |
+| Server | `supabase/` | Tabellen, Regeln, Funktionen |
+
+Grundsatz: **Das Gerät ist die Wahrheit, der Server ein Treffpunkt.** Ohne Konto läuft kein Code aus `src/sync/`
+(dynamischer Import, Schalter `communityEnabled()` in `src/sync/config.ts`). Die App funktioniert vollständig offline.
+
+## Gerät
+
+- **`punktezettel`** (IndexedDB): players, templates, games, rounds, entries, results, events, tallies.
+  Nichts wird hart gelöscht, nur `deletedAt` gesetzt. Jeder Datensatz hat `updatedAt`, der neuere gewinnt.
+- **`oinano-sync`** (IndexedDB, `src/sync/outbox.ts`): Warteschlange der noch nicht gesendeten Zeilen und Merker.
+  Löscht man sie, geht nichts verloren außer Ungesendetem.
+- **localStorage**: `oinano.auth` (Sitzung), `oinano.community` (`1` an, `demo` Beispielwelt), `oinano.scorers`
+  (wer in welcher Live-Partie einträgt), `oinano.backup` (Kontosicherung an oder aus).
+- `results` sind abgeleitet (Platz, Punkte, Extras je Spieler und Partie). `EXTRA_VERSION` in `src/game/extras.ts`
+  hochzählen, wenn sich die Berechnung ändert: dann rechnet `refreshExtras` alle Partien neu.
+
+## Server (Supabase, Projekt „Oinano“, Irland)
+
+Migrationen in `supabase/migrations/`, Regelprüfung in `supabase/tests/regeln.sql`.
+
+| Tabelle | Inhalt |
+|---|---|
+| profiles | Name, Farbe, Bild, Kennzahlen teilen |
+| profile_stats | Kennzahlen je Zeitraum, Auszeichnungen, Klasse |
+| friends | Freundschaft als Paar (user_a < user_b) |
+| invites | Einladung: Freund oder Platz (QR) |
+| games | gemeinsame Partie: Besitzer, Eintragende, Status |
+| seats | Plätze, mit oder ohne Konto |
+| entries | ein Feld je Platz, Runde und Kategorie |
+| series, series_members | gemeinsame Serien und Turniere |
+| user_backup | Kontosicherung, ein Datensatz je Zeile |
+
+**Regeln (RLS):** Ohne Anmeldung kein Zugriff. Lesen darf, wer in der Partie oder der Serie dabei ist.
+Ändern darf bei games nur die Eintragende (`scorer_id`), löschen nur der Besitzer (`owner_id`).
+Trigger: `touch_updated_at` (Serverzeit), `entries_last_write_wins`, `games_guard`, `seats_guard`
+(ein per QR übernommener Platz bleibt beim Konto), `series_guard`, `user_backup_newer`.
+
+**Funktionen:** `accept_invite` (Freund oder Platz), `take_over` (Weiter eintragen), `hand_over_series`,
+`take_over_series`, `delete_account`. Prüf-Funktionen im Schema `private`.
+
+**Realtime:** games, seats, entries, series, user_backup.
+
+## Abgleich (`src/sync/`)
+
+| Datei | Aufgabe |
+|---|---|
+| `client.ts`, `account.ts` | Verbindung, Anmeldung, Freunde, Einladungen |
+| `outbox.ts`, `engine.ts` | Warteschlange und Senden |
+| `map.ts` | Partie lokal und Server-Zeilen ineinander umrechnen |
+| `live.ts`, `useLive.tsx` | gemeinsame Partien |
+| `share.ts` | Partien eines Freundes vormerken |
+| `series.ts`, `seriesSync.ts` | gemeinsame Serien |
+| `backup.ts` | Kontosicherung |
+| `stats.ts`, `useStatsUpload.ts` | Kennzahlen fürs Freundesprofil |
+| `JoinUi.tsx` | Mitspielen per QR |
+
+**Senden (`engine.ts`):** Die Warteschlange wird in Tabellen-Reihenfolge abgearbeitet (games vor seats vor entries).
+Schlägt ein Stapel fehl, wird jede Zeile einzeln versucht. Besetzt ein anderer Eintrag dasselbe Feld
+(Fehler 23505), wird der alte gelöscht und neu gesendet. Abgelehnte Zeilen fallen nach 5 Versuchen weg.
+Ohne Netz bleibt alles liegen und geht beim nächsten Mal raus.
+
+**IDs:** Lokale IDs werden über `toUuid` zu Server-IDs. Platz-ID = `seatIdOf(Partie, Spieler)`, so erkennt
+jedes Gerät seinen eigenen Platz wieder.
+
+## Live-Partie
+
+Gemeinsam ist eine Partie, sobald ein Freund mit Konto mitspielt oder sie in einer gemeinsamen Serie liegt (`isShared`).
+Grundsatz: **Eine Person trägt ein, alle anderen Geräte spiegeln ihren Zettel genau.**
+
+**Zettel (`Sheet` in `map.ts`):** Der ganze Stand in einem Stück in `games.settings.sheet`: alle Runden (Nummer, Kategorie)
+und alle Felder (Eintrag-ID, Platz, Runde, Kategorie, Werte), dazu `rev` (Fassung, zählt hoch) und `by` (sendendes Gerät,
+`oinano.device`). Er kommt ganz an oder gar nicht; einzelne abgelehnte Felder können nichts blockieren (das war der
+Fehler in der Cambio-Partie vom 20.12.). Keine Datenbank-Änderung nötig. Die Tabelle `entries` wird weiter mitgeschrieben,
+damit ältere App-Versionen mitlesen; gelesen wird sie nur bei Partien ohne Zettel.
+
+**Senden:** Nur die Eintragende, 700 ms nach jeder Änderung (`queueGameState`), auch beim Schließen (Beenden).
+Laufende Partien gehen nur so raus, nie über den Sammelversand `queueGames` (der hat keinen Zettel).
+
+**Holen:** Meldet der Server per Realtime eine Änderung an einer Partie, wird sofort nur diese geholt und gespiegelt
+(`refreshGame`, gebündelt, etwa 2 s bis zum anderen Handy). Das volle Abholen (Sicherung, Serien, Freunde, alle Partien)
+läuft alle 15 s und bei Löschungen.
+
+**Spiegeln (`applyRemoteGame`, `mirrorSheet`):**
+- Trägt jemand anderes ein: immer spiegeln, auch eine kleinere Fassung (die neue Eintragende kannte die letzte nicht).
+  Runden nach Nummer, Felder nach Platz, Runde und Kategorie, mit den IDs des Senders. Was fehlt, wird hier gelöscht.
+- Trage ich ein: mein eigenes Echo ändert nichts (auch die Partie selbst wird nicht neu geschrieben). Eine neuere Fassung
+  von meinem anderen Gerät (gleiches Konto) wird gespiegelt, eine ältere nicht.
+- Nie zurück: die Serverzeit der Partie (`games.updated_at`) des zuletzt Gespiegelten wird gemerkt, ältere Antworten
+  (zwei Abholungen überholen sich) werden übergangen.
+- Ohne Zettel (ältere App sendet): Feld für Feld wie bisher (Runden nach Nummer, ein Feld je Platz, Serverstand gilt,
+  wenn jemand anderes einträgt).
+
+**Zwei Stände (Konflikt):** Jedes Gerät merkt sich den letzten Stand, den es sicher mit dem Server teilte
+(`oinano.synced`: Schlüssel `stateKey` = Runden und Felder ohne IDs, dazu „beendet“). Gesetzt beim Spiegeln, bei gleichem
+Stand und beim Echo der eigenen Sendung. `oinano.sent` hält Fassung und Schlüssel der letzten eigenen Sendung; beim Spiegeln
+wird er gelöscht. Gefragt wird nur, wenn
+- hier selbst etwas eingetragen oder beendet wurde, das nie oben ankam (`sent` weicht vom sicheren Stand ab; eine bloß
+  geänderte Zuordnung, etwa nach Mitspielen per QR-Code, zählt nicht),
+- oben ein anderer Stand steht (jemand anderes trägt ein, oder eine neue Fassung vom eigenen anderen Gerät),
+- und beide verschieden sind. Das gilt auch, wenn eine Seite schon beendet hat.
+
+Dann bleibt hier alles unverändert und gesperrt (auch der Status der Partie), und das Blatt „Zwei Stände“
+(`ConflictSheet` in `useLive.tsx`) erscheint, auf jedem Bildschirm (außerhalb der Partie mit deren Namen). Es nennt die
+Runde hier und dort, ab welcher Runde es abweicht, und zeigt beide Zettel zum Umschalten (`conflictStates`, `sheetState`:
+Runden mal Spieler, Summe, Abweichungen farbig). Wahl:
+- „Stand von Anna übernehmen“ (`takeTheirs`): Serverstand ganz spiegeln, samt Status. Was von meinem Stand noch in der
+  Warteschlange liegt, wird verworfen. War die Partie hier beendet und läuft dort weiter, wird das Ergebnis hier entfernt.
+- „Meinen Stand behalten“ (`keepMine`): Eintragen übernehmen (`take_over`, falls jemand anderes eintrug), Serverstand als
+  neue Grundlage merken, eigenen Stand mit höherer Fassung senden; die anderen spiegeln ihn. Auch mit beendeter Partie.
+- Hat dort jemand beendet und hier lief sie noch, gibt es nur „Ergebnis von Anna übernehmen“ (eine beendete Partie wird nicht
+  wieder geöffnet).
+
+**Vor dem Senden (`guardSheets`, in `pushNow`):** Liegt ein Zettel in der Warteschlange und oben trägt inzwischen jemand
+anderes ein, oder oben steht von einem anderen Gerät ein anderer Stand als der gemeinsame (die Fassungsnummer allein reicht
+nicht, wer offline mehr eingetragen hat, hat auch mehr Fassungen gezählt), geht er nicht hoch. Er wird aus der Warteschlange
+genommen (der Stand bleibt im Gerät), die Partie geholt, und es kommt „Zwei Stände“. Lehnt der Server eine Sendung trotzdem
+ab, wird die Partie gleich nachgeholt (`recheck`).
+
+**Weitere Regeln:**
+- Was schon genau so oben steht, wird nicht noch einmal gesendet (sonst schaukelten sich zwei eigene Geräte auf).
+- Ohne Plätze wird nie gesendet. Kam eine Partie an, bevor ihre Plätze oben waren, werden sie nachgetragen, und ein nur
+  teilweise übernommener Zettel gilt nicht als gesehen (er wird beim nächsten Holen ganz übernommen).
+- Die Kontosicherung lässt Runden und Felder von Live-Partien in Ruhe (`isLive`); sie kommen nur über den Zettel.
+- Nach „Weiter eintragen“ bleibt die Eingabe gesperrt, bis der letzte Stand geholt ist.
+- Ändert sich eine beendete Partie durch Spiegeln, wird ihr Endergebnis neu gerechnet (`settleRemote`).
+
+**Wer trägt ein:** `games.scorer_id`. Gemerkt in `scorers` (bleibt über Neuladen). Andere sehen die Leiste
+„Lena trägt ein“, Eingaben sind gesperrt. Der Server lässt nur die Eintragende die Partie ändern.
+„Weiter eintragen“ ruft `take_over`, dann `claim` und holt sofort den letzten Stand und spiegelt ihn (`refreshGame`),
+bevor man einträgt. Übernahmen werden gezählt: ein Abholen, das vor der Übernahme begann, ändert nichts.
+
+**Verwerfen:** Der Besitzer löscht die Partie auf dem Server (`deleteRemoteGame`): vorher wird sie als verworfen gemerkt
+(`oinano.gone`, wird nie wieder gesendet) und aus der Warteschlange genommen, nach 4 s wird noch einmal gelöscht
+(falls eine Sendung unterwegs war). Die anderen merken beim Holen, dass die laufende Partie fehlt (`dropGone`).
+Verwirft jemand anderes, bleibt sie auf dem Server (nur der Besitzer darf löschen).
+Beim Schließen wartet die App bis 2 s, bis Beenden oder Verwerfen gespeichert ist, statt fest 300 ms.
+
+## Spieler zuordnen
+
+Jedes Gerät hat eigene Spieler. Ein Platz vom Server wird so einem lokalen Spieler zugeordnet (`playerFor` in `live.ts`):
+
+1. eigener Platz (gleiche Platz-ID): derselbe Spieler. Hat ihn jemand per QR übernommen, wird er mit dessen Konto verknüpft
+2. Platz mit meinem Konto: der Spieler „ich“
+3. Platz mit fremdem Konto: der mit diesem Konto verknüpfte Spieler
+4. Platz ohne Konto: lokaler Spieler gleichen Namens (Groß- und Kleinschreibung egal)
+5. sonst neu angelegt
+
+Beim Senden trägt der eigene Platz immer das eigene Konto. Die Spieler einer Partie haben das Merkmal „ich“ nicht,
+darum schlägt `queueGameState` es in der Datenbank nach.
+
+Freunde werden bei jedem Abholen abgeglichen (`ensureFriendPlayers`, schreibt nur bei Unterschieden): Name und Farbe
+bestimmt der Freund, ein per QR verknüpfter Spieler heißt danach wie sein Konto. Neue Freunde legt sie nur an, wenn weder
+der App-Zustand noch die Gerätedatenbank schon einen verknüpften Spieler hat.
+
+Serien ordnen Personen genauso zu (`seriesSync.ts`): Konto, sonst Name, sonst neu.
+Eine empfangene Serie läuft (`active`), solange die Leitung sie nicht beendet hat; so steht sie beim Beenden einer Partie
+auf jedem Gerät zur Wahl. `active` selbst bleibt Sache des Geräts.
+Der Server kennt Serien und Partien unter `toUuid(id)`. Kommt eine Partie mit `series_id` zurück, wird sie der
+lokalen Serie mit dieser umgerechneten ID zugeordnet (ältere IDs sind keine UUID).
+Doppelte Spieler lassen sich zusammenführen (`mergePlayer`, `mergeDuplicates`): der eine wird gelöscht
+mit `mergedIntoId`, seine Partien wandern zum anderen.
+
+## Kontosicherung
+
+`backup.ts` legt jeden lokalen Datensatz als Zeile in `user_backup` ab (Art, ID, Inhalt, Zeitstempel).
+Je Zeile gewinnt der neuere Stand, gelöscht wird nur markiert. Jedes Gerät mit demselben Konto hat so denselben Stand.
+Fotos bleiben auf dem Gerät.
+
+## Kennzahlen für Freunde
+
+Nach jeder Partie lädt `useStatsUpload` die Kennzahlen hoch (`profile_stats`): Leistung, Ø Platz, Anteile der Spiele,
+Form, Leistung je Spiel, Auszeichnungen, Klasse. Drei Zeilen (Zeiträume) in einem Paket, alle mit denselben Feldern:
+fehlende Felder setzt der Server auf leer, und `awards` darf nicht leer sein (sonst lehnt er alles ab). Keine einzelnen Partien. Das Freundesprofil nimmt die Server-Werte,
+fällt aber auf die gemeinsamen Partien im Gerät zurück, wenn diese mehr Klassenpunkte ergeben
+(Server-Stand von einer älteren App-Version).
+
+## Testen
+
+- Unit-Tests: `src/sync/*.test.ts` mit nachgebautem Server und `fake-indexeddb`.
+- Echter Mehrgeräte-Test: drei Testkonten `claude-*@oinano.invalid`, Playwright mit drei Browsern gegen Supabase
+  (zuletzt 20.12.2026 mit vier Konten und fünf Browsern: Grundablauf, Sonderfälle, Mitspielen per QR, Freund per Code,
+  Serie, Übernahme-Kette, Kennzahlen, zweites Gerät desselben Kontos; dazu Cambio mit eigener Vorlage über 12 Runden
+  mit Übernahmen, Ändern und Leeren älterer Werte und Neuladen: neue Version 17 von 17, alte Version 1.0 bleibt nach
+  Runde 1 stehen wie bei Jakob und Simon). Die alte Version lässt sich als Gegenprobe aus `origin/main` in einem
+  Worktree bauen und auf einem zweiten Port starten. Testkonten und ihre Daten danach löschen.

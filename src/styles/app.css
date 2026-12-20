@@ -525,7 +525,7 @@ td.cell.rank small { display: block; font-size: 11px; font-weight: 500; opacity:
 .grp:not(.open) { margin-bottom: 2px; }
 /* Startseite: Kacheln, die sich an Ort und Stelle aufklappen */
 .tile-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 14px; margin-bottom: 18px; }
-.tile-grid.side { margin-top: 8px; padding-top: 18px; border-top: 2px dashed var(--sep); }
+.tile-grid.side { margin-top: 4px; }
 /* Kacheln als Spielkarten: Karte auf einem kleinen Stapel, Anzahl oben links wie der Kartenwert */
 .tile-card { position: relative; min-width: 0; isolation: isolate; }
 .tile-card::before, .tile-card::after { content: ''; position: absolute; inset: 0; border-radius: 16px; background: var(--card-2); z-index: -1; }
@@ -540,8 +540,8 @@ td.cell.rank small { display: block; font-size: 11px; font-weight: 500; opacity:
 .tile-head .grp-count.red { color: var(--i-coral); }
 .tile-head .grp-count::after { content: attr(data-suit); display: block; font-size: 13px; margin-top: 2px; }
 .tile-grid.side .tile-card::before, .tile-grid.side .tile-card::after { display: none; }
-.tile-grid.side .tile-head { background: var(--card-side); min-height: 120px; box-shadow: none; }
-.tile-grid.side .tile-head.on { box-shadow: inset 0 0 0 2px var(--primary); }
+.tile-grid.side .tile-head { background: var(--card-side); min-height: 120px; }
+.tile-grid.side .tile-head.on { box-shadow: inset 0 0 0 2px var(--primary), 0 10px 22px -12px rgba(46, 43, 79, .35); }
 .tile-panel { grid-column: 1 / -1; margin: 0; }
 .tile-icons { display: flex; align-items: center; justify-content: center; width: 100%; height: 44px; margin-bottom: 4px; }
 .tile-icons .ticon { width: 40px; height: 40px; margin: 0; flex: none; box-shadow: 0 0 0 3px var(--card); }
@@ -1496,7 +1496,28 @@ body.has-friends .av.big[data-l]::before, body.has-friends .av.huge[data-l]::bef
 .pf-played b { font-family: var(--f-num); font-weight: 500; font-size: 20px; font-variant-numeric: tabular-nums; line-height: 1.1; }
 .pf-played small { color: var(--muted); font-size: 12px; }
 /* Verlauf: Werkzeuge oben, Filter, Auswahl, Papierkorb */
-.page-tools { display: flex; align-items: center; gap: 4px; }
+.page-tools { display: flex; align-items: center; gap: 10px; }
+#conflict, .scrim:has(+ #conflict) { z-index: 55; }
+#conflict .conflict-msg { margin: 4px 0 14px; color: var(--muted); }
+.conflict-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px; }
+.conflict-tabs button { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 10px 14px; border: 0; border-radius: 16px;
+  background: var(--fill); color: var(--fg); font: inherit; text-align: left; transition: background .15s ease, color .15s ease; }
+.conflict-tabs button span { font-size: 13px; color: var(--muted); }
+.conflict-tabs button b { font-weight: 600; font-size: 15px; }
+.conflict-tabs button[aria-selected=true] { background: var(--primary); color: var(--on-primary); }
+.conflict-tabs button[aria-selected=true] span { color: inherit; opacity: .8; }
+.conflict-peek { max-height: 30vh; overflow: auto; margin-bottom: 16px; border-radius: 16px; background: var(--fill); overscroll-behavior: contain; }
+.conflict-peek table { width: 100%; border-collapse: separate; border-spacing: 0; font-variant-numeric: tabular-nums; table-layout: fixed; }
+.conflict-peek th, .conflict-peek td { padding: 7px 6px; text-align: center; font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.conflict-peek th:first-child, .conflict-peek td:first-child { width: 2.6em; color: var(--muted); font-size: 13px; }
+.conflict-peek thead th { position: sticky; top: 0; z-index: 1; background: color-mix(in srgb, var(--fg) 6%, var(--bg)); font-weight: 500; font-size: 13px; color: var(--muted); }
+.conflict-peek tfoot td { position: sticky; bottom: 0; background: color-mix(in srgb, var(--fg) 6%, var(--bg)); font-weight: 600; }
+.conflict-peek td.diff { color: var(--primary); font-weight: 700; }
+.conflict-actions { display: grid; gap: 10px; }
+.conflict-actions button { min-height: 50px; }
+.page-pill { flex: none; height: 42px; margin-top: 6px; padding: 0 18px; border-radius: 21px; border: 0; background: var(--surface); color: var(--primary);
+  font: inherit; font-size: 15px; font-weight: 500; box-shadow: var(--soft); }
+.page-pill.on { background: var(--primary); color: var(--on-primary); }
 .page-tools .text-btn { color: var(--primary); font-weight: 500; font-size: 15px; padding: 10px 8px; }
 .hist-filter { display: grid; gap: 8px; margin: 4px 0 14px; }
 .hist-filter .fchips { margin-top: 0; }
@@ -1603,3 +1624,4 @@ button.award.on { box-shadow: inset 0 0 0 2px var(--primary); transform: transla
 /* Viele Leute: zwei Fächer übereinander, der zweite etwas versetzt */
 #s-series .ser-fans .ser-people + .ser-people { margin-top: -4px; padding-left: 24px; }
 #s-series .ser-person { animation-delay: calc(var(--d, 0) * 25ms); }
+.merge-list { max-height: 46vh; overflow-y: auto; }

@@ -74,6 +74,13 @@ export function createOutbox(db = new SyncDb()) {
         }
       });
     },
+    /** Alles zu einer Partie aus der Warteschlange nehmen (verworfen: nichts davon darf sie wieder anlegen) */
+    async dropGame(gameId: string) {
+      await db.transaction('rw', db.outbox, async () => {
+        const all = await db.outbox.toArray();
+        await db.outbox.bulkDelete(all.filter(it => it.key === `games:${gameId}` || it.row?.game_id === gameId).map(it => it.key));
+      });
+    },
     async count() { return db.outbox.count(); },
     async getCursor(table: SyncTable) { return (await db.meta.get('cursor:' + table))?.value; },
     async setCursor(table: SyncTable, value: string) { await db.meta.put({ key: 'cursor:' + table, value }); }

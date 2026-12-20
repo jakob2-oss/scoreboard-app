@@ -17,11 +17,11 @@ export function useStatsUpload() {
   useEffect(() => {
     if (!communityEnabled() || isDemo() || !me) return;
     const t = setTimeout(async () => {
-      const [{ getClient }] = await Promise.all([import('./client')]);
+      const [{ getClient }, { sessionUser }] = await Promise.all([import('./client'), import('./account')]);
       const c = await getClient();
-      const uid = (await c.auth.getSession()).data.session?.user.id;
+      const uid = (await sessionUser(c))?.id;
       if (!uid) return;
-      const mark = `v3:${uid}:${me}:${n}`; // v3: mit Siegen und Partien
+      const mark = `v4:${uid}:${me}:${n}`; // v4: mit Siegen und Partien (in klass)
       if (retry && recall<string>('statsSent') === mark) return;
       const self = players.find(p => p.id === me)!;
       const pr = await c.from('profiles').upsert({ id: uid, name: self.name.slice(0, 40), color: self.color });

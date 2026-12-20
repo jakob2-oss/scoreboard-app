@@ -55,7 +55,10 @@ export function remoteToEvent(r: RemoteSeries, playerFor: (p: SeriesPerson) => s
   const ev = JSON.parse(swapIds(JSON.stringify(r.settings.event), map)) as GameEvent;
   const keep: Partial<GameEvent> = {};
   if (old) for (const k of LOCAL_ONLY) if (old[k] !== undefined) (keep as Record<string, unknown>)[k] = old[k];
-  // Ältere Fassungen schickten „läuft“ nicht mit: dann den eigenen Stand behalten
-  if (old && !('active' in r.settings.event) && old.active !== undefined) keep.active = old.active;
-  return { ...ev, ...keep, id: old?.id ?? r.id, name: r.name, updatedAt: r.updated_at };
+  // Läuft: beendet die Leitung, endet sie hier auch. Neu empfangen oder wieder geöffnet läuft sie (steht beim Beenden
+  // einer Partie zur Wahl), außer die Leitung hat sie pausiert. Sonst gilt der Wert der Leitung, nur hier von Hand
+  // pausiert bleibt pausiert. Ältere Fassungen schicken den Wert nicht: dann bleibt der eigene Stand.
+  const sent = (r.settings.event as { active?: unknown }).active;
+  const active = ev.endedAt ? false : !old || old.endedAt ? sent !== false : sent === undefined ? old.active : !!sent && old.active !== false;
+  return { ...ev, ...keep, active, id: old?.id ?? r.id, name: r.name, updatedAt: r.updated_at };
 }

@@ -15,6 +15,39 @@ Wird am Ende jeder Arbeitseinheit aktualisiert. Stand: 20.12.2026 (Version 1.0.0
 - **Serie „läuft“ geht mit (20.12.):** `active` wird übertragen, die Serie steht bei Freunden oben bei den laufenden.
 - **Freundesprofil (20.12.):** Ohne Spiel- oder Serienfilter zeigen Leistung, Siege, Ø Platz, „Gespielt“ und Form die
   Werte des Freundes aus allen seinen Partien (profile_stats). Siege und Partien stecken in der Spalte `klass`.
+- **Zwei Stände (20.12., Jakob):** Laufen zwei Stände derselben Partie auseinander (offline weitergemacht, während jemand
+  übernommen hat, Senden abgelehnt, zwei eigene Geräte, eine Seite schon beendet), fragt die App mit dem Blatt „Zwei Stände“.
+  Beide Zettel lassen sich vorher ansehen, Abweichungen sind farbig. Wahl: anderen Stand übernehmen oder eigenen behalten.
+  Hat dort jemand beendet, wird das Ergebnis übernommen. Unterwegs behoben: Status wurde still überschrieben, zwei eigene
+  Geräte schickten sich endlos denselben Stand, Werte gingen verloren, wenn eine Partie vor ihren Plätzen ankam,
+  die Kontosicherung mischte Live-Partien, erster Eintrag nach „Weiter eintragen“ konnte überschrieben werden.
+  Live-Tests: sieben Reihen, 131 Prüfungen bestanden (neu lv6 und lv7 mit allen Fällen).
+- **Live-Partie spiegelt den ganzen Zettel (20.12., Jakob: „sehr robust“):** Wer einträgt, schickt den kompletten Stand
+  als ein Stück (`games.settings.sheet`), alle anderen spiegeln ihn genau. Schneller Weg bei Realtime (etwa 2 s statt bis 17 s),
+  frisches Holen beim Übernehmen, nie Zurückspiegeln älterer Antworten, Verwerfen ohne Wiederauferstehen.
+  Live-Tests: 83 Prüfungen in fünf Reihen bestanden, Cambio-Nachbau mit zwei Funklöchern 19 von 19.
+- **Cambio-Partie Jakob und Simon (20.12.):** In der alten TestFlight-Version kam nach Runde 1 nichts mehr an
+  (Server hatte nur Runde 1). Ursache: doppelte Runden beim Gastgeber, der Server lehnte ein Feld ab, und damit blieb jede
+  weitere Sendung hängen. Mit dem Nachbau (gleiche Vorlage, 12 Runden, Übernahmen, ältere Werte ändern) nachgestellt:
+  alte Version bleibt nach Runde 1 stehen, neue Version 17 von 17. Behoben schon mit den Live-Korrekturen vom 19.12.
+- **Große Testreihe mit Live-Konten (20.12., Jakob):** vier Testkonten, fünf Browser, 63 Prüfungen bestanden.
+  Behoben: Kennzahlen kamen seit der Version mit Auszeichnungen bei niemandem mehr an (Server lehnte das Paket ab,
+  darum fehlten Simons Awards). Neuer Freund erschien bei dem, der den Code zeigt, erst nach Neustart. Partie, die jemand
+  anderes beendet, landete nicht in der Serie. Abholen von vor einer Übernahme setzte die Leiste zurück.
+  Serien mit älterer ID: Partie kam beim Gastgeber ohne Serie zurück. „Auswählen“ im Verlauf ist ein Knopf.
+- **Live-Partien echt getestet (19.12. nachts, Jakob):** Drei Testkonten, drei Browser gegen Supabase: 36 Prüfungen bestanden
+  (Grundablauf, Sonderfälle, Mitspielen per QR). Gefunden und behoben: eigener Platz ging ohne Konto raus (Freunde bekamen
+  den Gastgeber als lokalen Spieler), doppelte Runden und Felder beim Gastgeber, offline Eingetragenes blieb nach Übernahme
+  abweichend, „Beenden“ nach Übernahme kam nicht an, Verwerfen blieb auf dem Server, Eintragende nach Neuladen unbekannt.
+  Neue Doku `docs/ARCHITEKTUR.md` (Gerät, Server, Abgleich, Live-Partie, Spieler zuordnen), wird bei jeder Änderung angepasst.
+- **Kniffel-Auszeichnungen (19.12., Jakob):** Extra-Kniffel zählen je Partie nur, wenn das Feld auch genutzt wurde
+  (`EXTRA_VERSION` 3 rechnet alles neu). Freundesprofil: Server-Kennzahlen nur, wenn sie nicht weniger Klassenpunkte ergeben als
+  die Partien im Gerät (Simons Serverstand kam von einer älteren App ohne Auszeichnungen).
+- **Rekorde aufklappbar (19.12., Jakob):** Auf der Spielseite zeigt ein Rekord beim Antippen die ersten fünf mit Datum (`gameRecordTop`); eine Zeile öffnet die Partie. Kachel „Eigene Spiele“ / „Own games“.
+- **Zusammenführen (19.12., Jakob):** Bearbeiten-Seite eines lokalen Spielers: „Mit anderem Spieler zusammenführen“.
+  Zur Wahl stehen lokale Spieler, die nie mit ihm in einer Partie saßen (auch „Das bin ich“). Partien, Eingaben, Ergebnisse,
+  Serien und Strichlisten zeigen danach auf den Bleibenden (`repo.mergePlayers`, nutzt `mergeDuplicates` über `mergedIntoId`,
+  so ziehen andere Geräte über die Kontosicherung nach). Titelbild der Serienübersicht bleibt ohne Übergang (bestätigt).
 - **Nachschlag (19.12. nachts):** Startseite: Spielkarten fliegen beim Aufklappen einzeln vom Stapel an ihren Platz
   (Web Animations in `TilePanel`, aus bei reduzierter Bewegung), Favoriten tragen ein Herz in der Ecke.
   Serie: Auszeichnung antippen zeigt die ersten fünf (`seriesAwardTop`). Wizard: Rekord „Beste Ansagen“ (Quote einer Partie).

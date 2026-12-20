@@ -66,7 +66,7 @@ export function History() {
           <div className="page-head">
             <h1 className="page-title">{tr('Verlauf', 'History')}</h1>
             <span className="page-tools">
-              {history.length > 0 && <button className="text-btn" id="hist-select" onClick={() => setSel(sel ? null : [])}>{sel ? tr('Fertig', 'Done') : tr('Auswählen', 'Select')}</button>}
+              {history.length > 0 && <button className={sel ? "page-pill on" : "page-pill"} id="hist-select" onClick={() => setSel(sel ? null : [])}>{sel ? tr('Fertig', 'Done') : tr('Auswählen', 'Select')}</button>}
               {!sel && <button className="page-add" id="hist-import" aria-label={tr('Partien einlesen', 'Import games')} onClick={() => file.current?.click()}><IconPlus /></button>}
             </span>
             <input ref={file} id="hist-file" type="file" accept="application/json,.json,.oinano" hidden onChange={load} />
