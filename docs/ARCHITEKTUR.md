@@ -45,6 +45,11 @@ Migrationen in `supabase/migrations/`, Regelprüfung in `supabase/tests/regeln.s
 | series, series_members | gemeinsame Serien und Turniere |
 | user_backup | Kontosicherung, ein Datensatz je Zeile |
 
+**Anmeldung:** Apple (iPhone nativ, im Web über Supabase). Zum Testen mit zwei Handys gibt es ein Testkonto mit
+E-Mail und Passwort, angelegt im Supabase-Dashboard (Authentication, Users, Add user, Auto Confirm).
+In der App versteckt: fünfmal auf „Konto“ in den Einstellungen tippen (`AccountUi.tsx`, Merker `testLogin`).
+Zugangsdaten stehen nirgends im Code.
+
 **Regeln (RLS):** Ohne Anmeldung kein Zugriff. Lesen darf, wer in der Partie oder der Serie dabei ist.
 Ändern darf bei games nur die Eintragende (`scorer_id`), löschen nur der Besitzer (`owner_id`).
 Trigger: `touch_updated_at` (Serverzeit), `entries_last_write_wins`, `games_guard`, `seats_guard`

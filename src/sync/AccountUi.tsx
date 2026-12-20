@@ -5,7 +5,7 @@ import { dateShort } from '../ui/lookup';
 import { communityEnabled } from './config';
 import { communitySnap, isDemo, setSnap, useCommunity } from './useCommunity';
 import { isNativeIos } from './nativeApple';
-import { isNetError } from './offline';
+import { isNetError, recall, remember } from './offline';
 import { backupOn, setBackupOn } from './backup';
 import { useApp } from '../store';
 import { WhoAmI } from '../ui/People';
@@ -40,6 +40,11 @@ export function AccountSection() {
   const synced = useSyncState().lastAt, lastAt = isDemo() ? new Date().toISOString() : synced;
   // Vor jedem frühen return: React verlangt immer dieselben Hooks
   const [backup, setBackup] = useState(backupOn);
+  // Testkonto (E-Mail und Passwort, in Supabase angelegt) für ein zweites Handy ohne zweite Apple-ID.
+  // Versteckt: fünfmal auf „Konto“ tippen. Zugangsdaten stehen nirgends im Code.
+  const [test, setTest] = useState(() => !!recall<boolean>('testLogin'));
+  const [taps, setTaps] = useState(0);
+  const [mail, setMail] = useState(''), [pw, setPw] = useState('');
   useEffect(() => {
     if (!on) return;
     if (isDemo()) { setSt({ userId: 'demo-ich', share: true, email: 'alex@example.com' }); return; }
@@ -72,6 +77,17 @@ export function AccountSection() {
       }
       await (await client()).auth.signInWithOAuth({ provider, options: { redirectTo: location.href.split('#')[0] } });
     } catch (e) { setMsg(isNetError(e) ? NO_NET() : tr('Anmeldung fehlgeschlagen', 'Sign-in failed')); }
+  };
+  const tapTitle = () => { const n = taps + 1; setTaps(n); if (n >= 5 && !test) { setTest(true); remember('testLogin', true); } };
+  const testSignIn = async () => {
+    if (isDemo() || !mail.trim() || !pw) return;
+    setMsg(null); setBusy(true);
+    try {
+      const { error } = await (await client()).auth.signInWithPassword({ email: mail.trim(), password: pw });
+      if (error) throw error;
+      location.reload();
+    } catch (e) { setMsg(isNetError(e) ? NO_NET() : tr('Anmeldung fehlgeschlagen', 'Sign-in failed')); }
+    finally { setBusy(false); }
   };
   const setShare = async (share: boolean) => {
     setMsg(null);
@@ -120,12 +136,17 @@ export function AccountSection() {
   };
   return (
     <div className="group" id="account">
-      <div className="eyebrow">{tr('Konto', 'Account')}</div>
+      <div className="eyebrow" id="account-title" onClick={tapTitle}>{tr('Konto', 'Account')}</div>
       {!st.userId
         ? <div className="account-login">
             <button className="login-btn apple" id="login-apple" onClick={() => signIn('apple')}><AppleLogo />{tr('Mit Apple anmelden', 'Sign in with Apple')}</button>
             {/* Google ist pausiert (docs/KONTO.md); in der iPhone-App bräuchte es außerdem den Rückweg über oinano:// */}
             {GOOGLE_ON && !isNativeIos() && <button className="login-btn google" id="login-google" onClick={() => signIn('google')}><GoogleLogo />{tr('Mit Google anmelden', 'Sign in with Google')}</button>}
+            {test && <form className="test-login" id="test-login" onSubmit={e => { e.preventDefault(); void testSignIn(); }}>
+              <input className="test-in" id="test-mail" type="email" autoComplete="username" placeholder={tr('E-Mail', 'Email')} value={mail} onChange={e => setMail(e.target.value)} />
+              <input className="test-in" id="test-pw" type="password" autoComplete="current-password" placeholder={tr('Passwort', 'Password')} value={pw} onChange={e => setPw(e.target.value)} />
+              <button className="login-btn google" id="test-login-go" type="submit" disabled={busy || !mail.trim() || !pw}>{tr('Mit Testkonto anmelden', 'Sign in with test account')}</button>
+            </form>}
             {msg && <p className="invite-msg" role="status">{msg}</p>}
           </div>
         : <>
