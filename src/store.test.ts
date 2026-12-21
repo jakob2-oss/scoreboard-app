@@ -617,6 +617,22 @@ describe('Spieler löschen', () => {
   });
 });
 
+describe('Freund eines früheren Kontos', () => {
+  it('lässt sich löschen, ein Freund des angemeldeten Kontos nicht', async () => {
+    const { st, a } = await setup('free', ['Anna']);
+    await a.ensureFriendPlayers([{ id: 'u-simon', name: 'Simon', color: null }, { id: 'u-lena', name: 'Lena', color: null }]);
+    const id = (n: string) => st.get().players.find(p => p.name === n)!.id;
+    a.deletePlayer(id('Simon'));
+    expect(st.get().players.some(p => p.name === 'Simon')).toBe(true); // Freund: gesperrt
+    // anderes Konto: nur noch Lena ist befreundet
+    await a.ensureFriendPlayers([{ id: 'u-lena', name: 'Lena', color: null }]);
+    a.deletePlayer(id('Simon'));
+    expect(st.get().players.some(p => p.name === 'Simon')).toBe(false);
+    a.deletePlayer(id('Lena'));
+    expect(st.get().players.some(p => p.name === 'Lena')).toBe(true);
+  });
+});
+
 describe('Laufende Partie beim Neustart', () => {
   it('parkt die laufende Partie beim Neustart und setzt beide fort', async () => {
     const { st, a, mem } = await setup('free', ['A', 'B']);

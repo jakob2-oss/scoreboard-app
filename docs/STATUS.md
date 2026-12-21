@@ -18,8 +18,10 @@ Wird am Ende jeder Arbeitseinheit aktualisiert. Stand: 21.12.2026 (Version 1.0.0
 - **Server von Hand korrigiert (21.12.):** Cambio 20.12. und High Low Jack 19.12. hatten je eine Runde verloren
   (zwei Runden auf derselben Nummer, alte Version). Fehlende Runde als letzte Runde eingetragen, Stand wie auf Jakobs Handy.
   Auf Jakobs Handy fehlt die Zeile noch auf dem Zettel (Punkte ohne Runde), Endstand stimmt.
-- **Offen:** Freund aus altem Konto löschen (PR #84), Freund entfernen in der Oberfläche, lokal gelöschte Partien bleiben
+- **Offen:** Freund entfernen in der Oberfläche, lokal gelöschte Partien bleiben
   nach dem Teilen unsichtbar (Lösch-Markierung bleibt beim Zusammenführen stehen), verwaiste Runde auf Jakobs Handy anzeigen.
+- **Freund eines früheren Kontos löschbar (20.12., Jakob):** Nach dem Wechsel aufs Testkonto ließ sich Simon nicht löschen.
+  Gesperrt ist ein Spieler mit Konto jetzt nur, solange er mit dem angemeldeten Konto befreundet ist.
 - **Testkonto für das zweite Handy (20.12., Jakob):** fünfmal auf „Konto“ tippen, dann Anmeldung mit E-Mail und Passwort.
   Das Konto legt Jakob im Supabase-Dashboard an (Authentication, Users, Add user, Auto Confirm User).
 - **Titelbild der Serie für Freunde (20.12., Jakob):** Die Leitung schickt das Titelbild verkleinert mit
