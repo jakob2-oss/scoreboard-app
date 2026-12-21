@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { gameToRemote, remoteToGame, seatIdOf, toUuid, uuidFrom } from './map';
 import type { Entry, Game, Player, Round } from '../model/types';
 import { TPL } from '../test/fixtures';
+import { gameDef } from '../game/games';
 
 const t = '2026-01-01T10:00:00.000Z';
 const players: Player[] = [
@@ -44,6 +45,13 @@ describe('Umrechnung Partie und Server', () => {
     expect(back.entries[0]).toMatchObject({ playerId: 'lokal-anna', values: { score: 12 } });
     expect(back.rounds.map(r => r.index)).toEqual([1]);
     expect(back.seatPlayers[1]).toMatchObject({ name: 'Ben', userId: null });
+  });
+
+  it('Kniffel ohne Zettel: Zeilen bekommen ihre Kategorie aus der Vorlage (sonst fehlt der Bonus)', () => {
+    const kn = gameDef('kniffel')!.template as Game['rules'];
+    const remote = gameToRemote({ ...game, rules: kn }, [{ ...rounds[0], index: 5 }], entries, players, p => p.linkedUserId ?? null);
+    const back = remoteToGame(remote, () => 'x');
+    expect(back.rounds[0].cat).toMatchObject({ label: 'Sechser', section: 'up' });
   });
 
   it('Einträge ohne gültige Runde gehen nicht mit (blockierten sonst Runde 0)', () => {

@@ -241,11 +241,15 @@ export async function applyRemoteGame(r: RemoteGame, me: string, db: PzDb = new 
     // Runden gleicher Nummer sind dieselbe Runde, auch wenn sie hier eine andere ID hat (Gastgeber legt eigene IDs an).
     // Sonst entstünde eine zweite Zeile, und eine Eingabe dort hätte auf dem Server keinen Platz.
     const mine = (await db.rounds.where('gameId').equals(local.game.id).toArray()).filter(x => !x.deletedAt);
-    const atIndex = new Map(mine.map(x => [x.index, x.id]));
+    // Gibt es zu einer Nummer mehrere Zeilen (frühere Abgleichfehler), zählt die mit Kategorie
+    const atIndex = new Map<number, Round>();
+    for (const x of mine) if (!atIndex.get(x.index)?.cat) atIndex.set(x.index, x);
     const roundOf = new Map<string, string>();
     for (const rd of local.rounds) {
       const have = atIndex.get(rd.index);
-      if (have) { roundOf.set(rd.id, have); continue; }
+      // Zeile kam früher ohne Kategorie an (Kniffel): jetzt nachtragen
+      if (have && rd.cat && !have.cat) { await db.rounds.put({ ...have, cat: rd.cat }); changed = true; }
+      if (have) { roundOf.set(rd.id, have.id); continue; }
       if (!(await db.rounds.get(rd.id))) { await db.rounds.put(rd); changed = true; }
     }
     const here = (await db.entries.where('gameId').equals(local.game.id).toArray()).filter(x => !x.deletedAt);

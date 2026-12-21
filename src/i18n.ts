@@ -52,7 +52,7 @@ const STORED: Record<string, string> = {
   Kniffel: 'Yahtzee', Siedler: 'Catan', Arschloch: 'President', 'Rommé': 'Rummy', 'Anderes Spiel': 'Other game',
   // Yahtzee-Block (Milton Bradley)
   Einser: 'Aces', Zweier: 'Twos', Dreier: 'Threes', Vierer: 'Fours', 'Fünfer': 'Fives', Sechser: 'Sixes',
-  Dreierpasch: '3 of a kind', Viererpasch: '4 of a kind', 'Kleine Straße': 'Sm. Straight', 'Große Straße': 'Lg. Straight',
+  Dreierpasch: '3 of a kind', Viererpasch: '4 of a kind', 'Kleine Straße': 'Sm. Straight', 'Große Straße': 'Lg. Straight', 'Extra-Kniffel': 'Yahtzee Bonus',
   // Qwixx
   Rot: 'Red', Gelb: 'Yellow', 'Grün': 'Green', Blau: 'Blue', 'Fehlwürfe': 'Penalties',
   // Binokel

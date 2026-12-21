@@ -93,8 +93,17 @@ async function run(lang, only) {
 const PLAYS = {};
 
 // Kniffel: 13 Felder je Spieler, oben ab 63 Bonus 35; Full House 25, kleine Straße 30, große 40, Kniffel 50
-PLAYS.kniffel = async ({ p, start, click, snap, totals, finish, check }) => {
+PLAYS.kniffel = async ({ p, start, click, snap, totals, finish, check, menu, T }) => {
   await start(['Anna', 'Ben']);
+  // Extra-Kniffel nur auf Wunsch: in der Partie ein- und wieder ausschalten
+  const bonus = () => p.locator('#s-game table', { hasText: T('Extra-Kniffel', 'Yahtzee Bonus') }).count();
+  check('ohne Schalter keine Zeile Extra-Kniffel', (await bonus()) === 0);
+  await menu(); await click('#open-cats', 300);
+  await click('#xk-game', 250); await snap('extra-kniffel');
+  check('Schalter in der Partie legt die Zeile an', (await p.locator('#xk-game').isChecked()) && (await bonus()) > 0);
+  await click('#xk-game', 250);
+  check('Schalter aus nimmt sie wieder weg', !(await p.locator('#xk-game').isChecked()) && (await bonus()) === 0);
+  await p.locator('.scrim').click({ position: { x: 20, y: 20 } }); await p.waitForTimeout(300);
   const anna = ['3', '6', '9', '12', '15', '18', '20', '18', '25', '30', '40', '50', '22'];
   for (let i = 0; i < 13; i++) for (const who of [0, 1]) {
     await click('#round-go', 250);

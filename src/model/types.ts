@@ -61,6 +61,8 @@ export interface QuickKey { label: string; op: 'add' | 'set' | 'mul' | 'rest'; v
 export interface SplitField { key: string; label: string; /** Mehrzahl für den Ablauf („Meldungen Runde 2“) */ phase: string; quick?: QuickKey[] }
 
 export interface TemplateParams {
+  /** Kniffel: Zeile für Extra-Kniffel (je 100 Punkte) beim Start dazunehmen */
+  xk?: boolean;
   /** Zählschritte für die Schnelltasten, z. B. [1, 5, 10] → −10 −5 −1 +1 +5 +10 */
   steps?: number[];
   /** Eigene Schnelltasten eines Spiels; ersetzt die aus steps abgeleiteten */

@@ -5,7 +5,7 @@ import {
 
 export type Extra = Record<string, number | boolean>;
 /** Stand der Kennzahlen: ältere Ergebnisse ohne diese Version werden beim Start nachberechnet */
-export const EXTRA_VERSION = 3;
+export const EXTRA_VERSION = 4;
 
 /** Rundensiege: wer in einer vollständigen Runde am besten abschneidet (bei Gleichstand alle) */
 function bestRounds(f: GameState, pid: string): number {

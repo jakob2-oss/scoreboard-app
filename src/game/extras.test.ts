@@ -29,7 +29,7 @@ describe('Kennzahlen für Auszeichnungen', () => {
     let s = createGame(gameDef('skyjo')!.template, players('A', 'B'), c);
     s = play(s, [3, 10], c); s = play(s, [12, 4], c); s = play(s, [5, 5], c); s = play(s, [1, 9], c);
     const ex = resultExtras(s);
-    expect(ex.p0.rw).toBe(2); expect(ex.p1.rw).toBe(1); expect(ex.p0.v).toBe(3);
+    expect(ex.p0.rw).toBe(2); expect(ex.p1.rw).toBe(1); expect(ex.p0.v).toBe(4);
   });
   it('Uno: Rundensieg hat die meisten Punkte', () => {
     const c = clock();

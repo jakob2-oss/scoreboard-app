@@ -6,7 +6,7 @@ import { act, useApp, type Edit } from '../store';
 import {
   anyScore, hasPhases, isCats, phaseIn, phasesDone, upperSum, roundFull, canAddRound, bidPhase, isResultOnly, sheetOf, sheetPoints, unitOf, fieldOf, inputOrder, isBids, defaultRef, endState, liveRounds, nextStep, ranking, roundNumber, scoreOf, seated, totals,
   currentRoundIndex, bidTurn, roundLow, isDoubled, SKAT_GAMES, skatValue, schafkopfValue, bockLeft, blockEntry, zeroWins, runningTotals, phaseAt, lowerSum, gebotOf, outOf, dealerOf, isTable, isRanks, rankIn, roleOf, fieldsOf, fieldLabel, isSplit, catChoices, notesOf, noteKey, isNoteField, isOutKey, someoneOut, type GameState, type RoundRef,
-  needsPages,
+  needsPages, isExtraCat, EXTRA_CAT,
 } from '../game/engine';
 import { fmt, onColor } from '../lib/color';
 import { stepsOf } from '../game/templates';
@@ -991,7 +991,7 @@ function CatSheet({ g }: { g: GameState }) {
   const [label, setLabel] = useState('');
   const [section, setSection] = useState<'up' | 'low'>('low');
   const [fixed, setFixed] = useState('');
-  const rounds = liveRounds(g);
+  const rounds = liveRounds(g), extra = rounds.find(isExtraCat);
   const add = (e: React.FormEvent) => {
     e.preventDefault();
     act().addCategory({ label, section, ...(parseInt(fixed, 10) > 0 ? { fixed: parseInt(fixed, 10) } : {}) });
@@ -1004,8 +1004,12 @@ function CatSheet({ g }: { g: GameState }) {
         <div className="grab" />
         <div className="sheet-body">
           <h3>{tr('Kategorien', 'Categories')}</h3>
+          <label className="switch-row">
+            <input type="checkbox" id="xk-game" checked={!!extra} onChange={e => (e.target.checked ? act().addCategory(EXTRA_CAT) : extra && act().removeCategory(extra.id))} />
+            <span className="t"><b>{shown(EXTRA_CAT.label)}</b></span>
+          </label>
           <div className="menu-list cat-edit">
-            {rounds.map(r => (
+            {rounds.filter(r => r !== extra).map(r => (
               <div key={r.id} className="cat-row"><span>{shown(r.cat?.label ?? '')}</span><small>{r.cat?.section === 'up' ? tr('oben', 'upper') : tr('unten', 'lower')}</small>
                 <button aria-label={tr(`${shown(r.cat?.label ?? '')} entfernen`, `Remove ${shown(r.cat?.label ?? '')}`)} onClick={() => act().removeCategory(r.id)}>✕</button></div>
             ))}

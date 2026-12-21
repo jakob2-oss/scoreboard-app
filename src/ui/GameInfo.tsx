@@ -31,7 +31,7 @@ export function GameInfo() {
         : <button className="primary" id="to-players" onClick={() => a.toPlayers()}>{tr('Spieler wählen', 'Choose players')}</button>}>
       <div className="rule-card" style={{ ['--acc' as string]: def.acc }}>
         {def.points
-          ? <ul className="rule-points">{def.points.map(([k, t]) => <li key={k}><b>{k}</b><span>{t}</span></li>)}</ul>
+          ? <ul className="rule-points">{[...def.points, ...(template.key === 'kniffel' && template.params?.xk ? [[tr('Extra-Kniffel', 'Yahtzee Bonus'), tr('100 Punkte für jeden weiteren Kniffel', '100 for each extra Yahtzee')]] : [])].map(([k, t]) => <li key={k}><b>{k}</b><span>{t}</span></li>)}</ul>
           : <p dangerouslySetInnerHTML={{ __html: def.text }} />}
         {def.example && <div className="rule-ex">
           {def.example.map(([v, l]) => <div key={l} className="ex-t"><b>{v}</b><small>{l}</small></div>)}
@@ -70,6 +70,10 @@ export function GameInfo() {
       {!!template.params?.skatCalc && <label className="switch-row">
         <input type="checkbox" id="seeger-on" checked={!!template.params?.seeger} onChange={e => a.setTemplateParam('seeger', e.target.checked || undefined)} />
         <span className="t"><b>Seeger-Fabian</b></span>
+      </label>}
+      {template.key === 'kniffel' && <label className="switch-row">
+        <input type="checkbox" id="xk-on" checked={!!template.params?.xk} onChange={e => a.setTemplateParam('xk', e.target.checked || undefined)} />
+        <span className="t"><b>{tr('Extra-Kniffel', 'Yahtzee Bonus')}</b></span>
       </label>}
       {template.params?.deal === 'doko' && <label className="switch-row">
         <input type="checkbox" id="bock-on" checked={!!template.params?.bock} onChange={e => a.setTemplateParam('bock', e.target.checked || undefined)} />

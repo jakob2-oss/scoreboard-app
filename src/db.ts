@@ -88,6 +88,8 @@ export interface Repo {
   /** Strichlisten (ohne gelöschte) */
   loadTallies?(): Promise<Tally[]>;
   /** Kennzahlen älterer Ergebnisse nachberechnen (fehlt die aktuelle Version). Liefert die Zahl geänderter Partien. */
+  /** Leere Zeilen für Extra-Kniffel aus beendeten Partien entfernen; liefert die Zahl geänderter Partien */
+  dropEmptyExtras?(find: (s: GameState) => string[]): Promise<number>;
   refreshExtras?(compute: (s: GameState) => Record<string, Record<string, number | boolean>>, version: number): Promise<number>;
   saveTally?(t: Tally): Promise<void>;
 }
@@ -201,13 +203,26 @@ export function createRepo(db: PzDb): Repo {
     async replaceResults(gameId, results, at) {
       await db.transaction('rw', db.results, async () => {
         const old = (await db.results.where('gameId').equals(gameId).toArray()).filter(r => !r.deletedAt);
-        await db.results.bulkPut([...old.map(r => ({ ...r, deletedAt: at, updatedAt: at })), ...results]);
+        await db.results.bulkPut([...old.map(r => ({ ...r, deletedAt: at, updatedAt: at })), ...results.map(r => ({ ...r, updatedAt: at }))]);
       });
     },
     async loadRunningGames() {
       const running = (await db.games.where('status').equals('running').toArray())
         .filter(g => !g.deletedAt).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
       return Promise.all(running.map(stateOf));
+    },
+    async dropEmptyExtras(find) {
+      const games = (await db.games.where('status').equals('finished').toArray()).filter(g => !g.deletedAt && g.rules.scoring === 'categories');
+      const t = new Date().toISOString();
+      let n = 0;
+      for (const game of games) {
+        const ids = find(await stateOf(game));
+        if (!ids.length) continue;
+        const rounds = await db.rounds.bulkGet(ids);
+        await db.rounds.bulkPut(rounds.filter((r): r is Round => !!r).map(r => ({ ...r, deletedAt: t, updatedAt: t })));
+        n++;
+      }
+      return n;
     },
     async refreshExtras(compute, version) {
       const games = (await db.games.where('status').equals('finished').toArray()).filter(g => !g.deletedAt);
@@ -227,7 +242,9 @@ export function createRepo(db: PzDb): Repo {
             : players.filter((p): p is Player => !!p);
           const ex = compute({ game, rounds, entries, players: seated });
           const seatOf = (pid: string) => game.teams?.find(x => x.members.includes(pid))?.id ?? pid;
-          const next = mine.map(r => { const e = ex[seatOf(r.playerId)]; return e ? { ...r, extra: { ...(r.extra ?? {}), ...e, ...(game.teams?.length ? { team: 1 } : {}) } } : r; });
+          // Neuer Zeitstempel, damit die Kontosicherung die nachgerechneten Ergebnisse mitnimmt
+          const t = new Date().toISOString();
+          const next = mine.map(r => { const e = ex[seatOf(r.playerId)]; return e ? { ...r, extra: { ...(r.extra ?? {}), ...e, ...(game.teams?.length ? { team: 1 } : {}) }, updatedAt: t } : r; });
           await db.results.bulkPut(next); n++;
         } catch { /* Partie bleibt wie sie ist */ }
       }
