@@ -1,7 +1,8 @@
 import 'fake-indexeddb/auto';
 import { describe, expect, it } from 'vitest';
 import { PzDb, createRepo, parseBackup } from './db';
-import { createGame, finish, liveRounds, restore, setScore, totals } from './game/engine';
+import { createGame, emptyExtras, finish, liveRounds, restore, setScore, totals } from './game/engine';
+import { gameDef } from './game/games';
 import { TPL } from './test/fixtures';
 import type { Player } from './model/types';
 import type { Clock } from './lib/id';
@@ -18,6 +19,25 @@ const players: Player[] = [
 ];
 
 describe('Lokale Datenbank', () => {
+  it('frühere Kniffel-Partien: leere Kniffel-Bonus-Zeile verschwindet, eine mit Punkten bleibt', async () => {
+    const repo = freshRepo(); const c = testClock();
+    for (const p of players) await repo.savePlayer(p);
+    const kn = gameDef('kniffel')!.template;
+    const mk = (pts: number) => {
+      let s = createGame({ ...kn, params: { ...kn.params, xk: true } }, players, c);
+      const x = liveRounds(s).slice(-1)[0];
+      if (pts) s = setScore(s, x.id, 'a', pts, c).state;
+      return { ...s, game: { ...s.game, status: 'finished' as const } };
+    };
+    const leer = mk(0), voll = mk(100);
+    await repo.saveGame(leer); await repo.saveGame(voll);
+    expect(await repo.dropEmptyExtras!(emptyExtras)).toBe(1);
+    const left = async (id: string) => (await new PzDb('test-' + dbNo).rounds.where('gameId').equals(id).toArray()).filter(r => !r.deletedAt).length;
+    expect(await left(leer.game.id)).toBe(13);
+    expect(await left(voll.game.id)).toBe(14);
+    expect(await repo.dropEmptyExtras!(emptyExtras)).toBe(0);
+  });
+
   it('speichert Spieler und liefert sie in Anlege-Reihenfolge', async () => {
     const repo = freshRepo();
     await repo.savePlayer(players[1]);

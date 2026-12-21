@@ -75,7 +75,7 @@ function ladder(key: string, sample: HistResult[]): Ladder | null {
       const xk = sample.some(r => num(r, 'xk') > 0);
       return {
         names: [tr('Glückswürfel', 'Lucky Dice'), tr('Würfelkönig', 'Dice King'), tr('Kniffel-Gott', 'Yahtzee God')],
-        rules: PLAIN.map((v, i) => xk ? tr(`Sieg mit ${v} Punkten, mit Extra-Kniffeln ${XK[i]}`, `Win with ${v} points, ${XK[i]} with Yahtzee bonuses`) : tr(`Sieg mit ${v} Punkten`, `Win with ${v} points`)),
+        rules: PLAIN.map((v, i) => xk ? tr(`Sieg mit ${v} Punkten, mit Kniffel-Bonus ${XK[i]}`, `Win with ${v} points, ${XK[i]} with Yahtzee bonuses`) : tr(`Sieg mit ${v} Punkten`, `Win with ${v} points`)),
         rate: (g, r) => r.place !== 1 ? null : ({ tier: tierOf(r.total, g.results.some(x => num(x, 'xk') > 0) ? XK : PLAIN), value: tr(`${r.total} Punkte`, `${r.total} points`) })
       };
     }

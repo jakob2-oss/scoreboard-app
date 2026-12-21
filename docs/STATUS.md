@@ -1,8 +1,25 @@
 # Status
 
-Wird am Ende jeder Arbeitseinheit aktualisiert. Stand: 20.12.2026 (Version 1.0.0 im App Store, Deutsch und Englisch)
+Wird am Ende jeder Arbeitseinheit aktualisiert. Stand: 21.12.2026 (Version 1.0.0 im App Store, Deutsch und Englisch)
 
 ## Für das nächste Update: Version 1.1.0 (nach 1.0.0)
+- **Kniffel: So wird gezählt (21.12., Jakob):** Fragezeichen oben links neben einem kleinen schrägen Würfel klappt eine
+  eigene Spalte rechts neben den Kategorien auf, Wortlaut der gedruckten Blöcke (deutsch „nur Einser zählen“, englisch
+  Milton Bradley „Count and add only aces“). Gemerkt auf dem Gerät (`pz:howto`).
+- **Kniffel: Kniffel-Bonus nur auf Wunsch (21.12., Jakob):** Die Zeile „Kniffel-Bonus“ (englisch „Yahtzee Bonus“, je 100)
+  gibt es in beiden Sprachen nur noch per Schalter auf der Spielseite (`params.xk`) oder im Blatt „Kategorien“ der Partie.
+  Frühere Partien: leere Bonus-Zeilen werden beim Start einmal entfernt, die Kennzahlen neu gerechnet (Version 4),
+  damit gelten wieder die Schwellen ohne Bonus (Simons 317 ist Würfelkönig statt Glückswürfel).
+- **Kniffel bei Freunden ohne Bonus (21.12., gefunden bei Simon):** Beendete Kniffel-Partien kamen ohne Kategorien an,
+  dadurch fehlten oben die 35 Bonuspunkte (Simon 282 statt 317, Jakob 273 statt 308). Kategorien kommen jetzt aus der
+  Vorlage der Partie, alles wird einmal neu geholt und das Endergebnis neu gerechnet.
+- **Kontosicherung ohne Endergebnisse (21.12.):** Nachträglich gerechnete Ergebnisse trugen den alten Zeitpunkt der Partie
+  und wurden darum nie hochgeladen (Simons Sicherung hatte kein einziges gültiges Ergebnis). Jetzt mit Zeitstempel von jetzt.
+- **Server von Hand korrigiert (21.12.):** Cambio 20.12. und High Low Jack 19.12. hatten je eine Runde verloren
+  (zwei Runden auf derselben Nummer, alte Version). Fehlende Runde als letzte Runde eingetragen, Stand wie auf Jakobs Handy.
+  Auf Jakobs Handy fehlt die Zeile noch auf dem Zettel (Punkte ohne Runde), Endstand stimmt.
+- **Offen:** Freund aus altem Konto löschen (PR #84), Freund entfernen in der Oberfläche, lokal gelöschte Partien bleiben
+  nach dem Teilen unsichtbar (Lösch-Markierung bleibt beim Zusammenführen stehen), verwaiste Runde auf Jakobs Handy anzeigen.
 - **Testkonto für das zweite Handy (20.12., Jakob):** fünfmal auf „Konto“ tippen, dann Anmeldung mit E-Mail und Passwort.
   Das Konto legt Jakob im Supabase-Dashboard an (Authentication, Users, Add user, Auto Confirm User).
 - **Titelbild der Serie für Freunde (20.12., Jakob):** Die Leitung schickt das Titelbild verkleinert mit
