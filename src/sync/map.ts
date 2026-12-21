@@ -108,6 +108,10 @@ export function remoteToGame(r: RemoteGame, playerFor: (seat: Row) => string): L
     seatIds: Object.fromEntries(seats.map(s => [playerOfSeat.get(String(s.id))!, String(s.id)])),
     createdAt: String(g.started_at), updatedAt: String(g.updated_at)
   };
+  // Kniffel ohne Zettel (beendete Partie, ältere Version): Kategorie der Zeile aus der Vorlage der Partie.
+  // Ohne sie fehlt hier die Zuordnung oben/unten und damit der Bonus.
+  const cats = settings.rules?.scoring === 'categories' ? settings.rules.params?.categories ?? [] : [];
+  for (const rd of rounds.values()) if (cats[rd.index]) rd.cat = { ...cats[rd.index] };
   return { game, rounds: [...rounds.values()].sort((a, b) => a.index - b.index), entries,
     seatPlayers: seats.map(s => ({ seatId: String(s.id), name: String(s.name), color: (s.color as string) ?? null, userId: (s.user_id as string) ?? null })) };
 }

@@ -15,7 +15,7 @@ import { EXTRA_VERSION, resultExtras } from './game/extras';
 import { applyImport, buildPacket, isPacket, planImport, type Packet, type Plan, type Source } from './game/share';
 import { PLAYER_COLORS, pastel } from './lib/color';
 import {
-  isRanks, needsPages, rankIn, setOrder, setEnd, isDoubled, forbiddenBid, restScores, enderOf, skatScores, SKAT_GAMES, dealScores, bockLeft, dealerOf, sendOut, chicLoss, blockEntry, catChoices, gebotOf, zeroWins, bidTurn, isTable, isLives, loseLife, fire, giveTokens, schockOut, returnTokens, tokenState, lifeState, moveSeat, createTeamGame, membersOf, playsIn, isTeamGame, isNoteField, setNotes, bidPhase, fieldsOf, hasFields, isSplit, fieldLabel, restOf, addRound, addCategory, isCats, phaseIn, hasPhases, removeCategory, setPhase, anyScore, ranking, createGame, isResultOnly, sheetOf, fieldOf, inputOrder, isBids, setField, defaultRef, finish, liveRounds, nextStep, restore, roundFull, roundNumber, scoreOf, seated, setScore, setWin,
+  isRanks, needsPages, rankIn, setOrder, setEnd, isDoubled, forbiddenBid, restScores, enderOf, skatScores, SKAT_GAMES, dealScores, bockLeft, dealerOf, sendOut, chicLoss, blockEntry, catChoices, gebotOf, zeroWins, bidTurn, isTable, isLives, loseLife, fire, giveTokens, schockOut, returnTokens, tokenState, lifeState, moveSeat, createTeamGame, membersOf, playsIn, isTeamGame, isNoteField, setNotes, bidPhase, fieldsOf, hasFields, isSplit, fieldLabel, restOf, addRound, addCategory, emptyExtras, isCats, phaseIn, hasPhases, removeCategory, setPhase, anyScore, ranking, createGame, isResultOnly, sheetOf, fieldOf, inputOrder, isBids, setField, defaultRef, finish, liveRounds, nextStep, restore, roundFull, roundNumber, scoreOf, seated, setScore, setWin,
   type BidField, type GameState, type RoundRef
 } from './game/engine';
 import { parseBackup, type Repo } from './db';
@@ -327,7 +327,8 @@ export function createStore(repo: Repo, clock: Clock = realClock, prefs: Prefs =
         let back = false; try { back = sessionStorage.getItem('pz:resumeGame') === '1'; sessionStorage.removeItem('pz:resumeGame'); } catch { /* egal */ }
         set({ ready: true, players, game: g, parked, templates, history: named(history, templates), events, goneKeys, formerPlayers, tallies, favs: prefs.getFavs?.() ?? [], pages: prefs.getPages?.() ?? false, ...(back && g ? { screen: 'game' as const } : {}) });
         // Kennzahlen älterer Partien (für Auszeichnungen) einmalig nachrechnen
-        repo.refreshExtras?.(resultExtras, EXTRA_VERSION).then(async n => { if (n) set({ history: named(await repo.loadHistory(), state.templates) }); }).catch(() => undefined);
+        // Leere Zeilen für den Kniffel-Bonus aus früheren Partien weg (Bonus ist inzwischen nur noch auf Wunsch dabei)
+        Promise.resolve(repo.dropEmptyExtras?.(emptyExtras)).catch(() => 0).then(() => repo.refreshExtras?.(resultExtras, EXTRA_VERSION)).then(async n => { if (n) set({ history: named(await repo.loadHistory(), state.templates) }); }).catch(() => undefined);
       } catch {
         set({ ready: true });
         toast(tr('Gerätespeicher nicht verfügbar, Daten gehen beim Schließen verloren', 'Device storage unavailable, data will be lost when closing'));
@@ -1574,7 +1575,9 @@ export function createStore(repo: Repo, clock: Clock = realClock, prefs: Prefs =
     /** Fertige Partien von anderen Geräten bekommen hier ihr Endergebnis, damit sie im Verlauf und in der Statistik zählen */
     async settleRemote(): Promise<number> {
       const open = (await repo.loadUnsettled?.()) ?? [];
-      const results = open.filter(anyScore).flatMap(f => resultsOf(f, ranking(f), f.game.finishedAt || f.game.updatedAt));
+      // Zeitpunkt der Partie bleibt, der Zeitstempel ist jetzt: sonst übergeht die Kontosicherung diese Ergebnisse
+      const now = clock.now();
+      const results = open.filter(anyScore).flatMap(f => resultsOf(f, ranking(f), f.game.finishedAt || f.game.updatedAt)).map(r => ({ ...r, updatedAt: now }));
       if (!results.length) return 0;
       await repo.saveResults(results);
       set({ history: named(await repo.loadHistory(), state.templates) });

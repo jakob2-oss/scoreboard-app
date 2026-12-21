@@ -6,6 +6,7 @@ import { createOutbox, SyncDb } from './outbox';
 import { createGame } from '../game/engine';
 import { seatIdOf, toUuid, type Sheet } from './map';
 import { TPL } from '../test/fixtures';
+import { gameDef } from '../game/games';
 
 const t1 = '2026-01-01T10:00:00.000Z', t2 = '2026-01-01T10:05:00.000Z';
 const rules = Object.values(TPL)[0];
@@ -37,6 +38,20 @@ describe('Live-Partie senden', () => {
 });
 
 describe('Live-Partie empfangen', () => {
+  it('Kniffel-Zeile ohne Kategorie bekommt sie nachgetragen, eine Zeile mit Kategorie bleibt', async () => {
+    const db = new PzDb('live-kniffel-kat');
+    await db.players.bulkPut([{ id: 'ich', name: 'Jakob', color: '#000', self: true, createdAt: t1, updatedAt: t1 }]);
+    const kn = gameDef('kniffel')!.template;
+    const r = { ...remote(12, t1), game: { ...remote(12, t1).game, status: 'finished', scorer_id: null, settings: { rules: kn } } };
+    // Früher ohne Kategorie angekommen
+    await db.rounds.put({ id: 'alt', gameId: gid, index: 1, createdAt: t1, updatedAt: t1 });
+    await db.games.put({ id: gid, rules: kn, status: 'finished', startedAt: t1, seats: [], createdAt: t1, updatedAt: t2 });
+    await applyRemoteGame(r, 'u-me', db);
+    const rows = (await db.rounds.where('gameId').equals(gid).toArray()).filter(x => !x.deletedAt);
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({ id: 'alt', cat: { label: 'Zweier', section: 'up' } });
+  });
+
   it('Gastgeber: Runde gleicher Nummer bleibt eine Zeile, dasselbe Feld unter anderer ID wird ersetzt', async () => {
     const db = new PzDb('live-runden');
     await db.players.bulkPut([{ id: 'ich', name: 'Jakob', color: '#000', self: true, createdAt: t1, updatedAt: t1 }]);

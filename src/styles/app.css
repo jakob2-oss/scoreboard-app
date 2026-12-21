@@ -1051,6 +1051,15 @@ td.cell.wzc.turn { box-shadow: inset 0 0 0 2px var(--acc-l); background: color-m
 /* Kniffel: schmalere Namensspalte, damit die Eintragungsfelder mehr Breite bekommen; etwas höhere Zeilen */
 .grid.cats .cat { min-width: 0; width: 1%; max-width: 116px; white-space: normal; font-size: 15px; line-height: 1.15; padding-right: 4px; }
 .grid.cats .cat small { font-size: 11px; }
+.grid.cats .how-col { min-width: 132px; max-width: 160px; white-space: normal; text-align: left; font: 400 13px/1.25 var(--f-body); color: var(--muted); padding: 0 10px 0 4px; }
+.grid.cats thead .how-col { font-weight: 600; font-size: 12px; letter-spacing: .06em; text-transform: uppercase; vertical-align: bottom; padding-bottom: 10px; }
+.kn-corner { display: inline-flex; align-items: center; gap: 8px; }
+.kn-die { position: relative; width: 24px; height: 24px; border-radius: 6px; background: var(--acc, #3fb39b); transform: rotate(-12deg); flex: none; }
+.kn-die i { position: absolute; width: 5px; height: 5px; border-radius: 50%; background: #fffaf2; }
+.kn-die i:nth-child(1) { left: 4px; top: 4px; } .kn-die i:nth-child(2) { right: 4px; top: 4px; } .kn-die i:nth-child(3) { left: 9.5px; top: 9.5px; }
+.kn-die i:nth-child(4) { left: 4px; bottom: 4px; } .kn-die i:nth-child(5) { right: 4px; bottom: 4px; }
+.how-btn { width: 20px; height: 20px; padding: 0; border-radius: 50%; border: 0; background: none; box-shadow: inset 0 0 0 1px var(--sep); color: var(--muted); font: 500 12px var(--f-display); display: inline-grid; place-items: center; }
+.how-btn.on { color: var(--fg); box-shadow: inset 0 0 0 1px var(--muted); }
 .grid.cats thead th:not(.corner) { min-width: 52px; }
 .grid.cats thead .corner { min-width: 0; }
 .grid.cats td.cell { height: 46px; }

@@ -4,6 +4,7 @@ import type { Clock } from '../lib/id';
 import { TPL } from '../test/fixtures';
 import { PLAYER_COLORS } from '../lib/color';
 import {
+  isExtraCat, emptyExtras,
   anyScore, canAddRound, createGame, setEnd, currentRoundIndex, defaultRef, endState, finish, liveRounds, nextStep,
   ranking, restore, roundFull, scoreOf, seated, setScore, setWin, totals, type GameState,
   addCategory, removeCategory, setPhase, phasesDone, upperSum, catTurn,
@@ -226,6 +227,19 @@ describe('Kniffel, Phase 10 und Nullsumme', () => {
     liveRounds(s).filter(r => !r.cat?.extra).forEach(r => { for (const pid of ['p0', 'p1']) s = setScore(s, r.id, pid, 0, c).state; });
     expect(endState(s)?.done).toBe(true);
     expect(totals(s).p0).toBe(100);
+  });
+  it('Kniffel-Bonus nur auf Wunsch: ohne Schalter keine Zeile, mit Schalter am Ende; leere Zeile wird erkannt', () => {
+    const c = testClock();
+    expect(liveRounds(createGame(kn(), players('Ann'), c)).some(isExtraCat)).toBe(false);
+    let s = createGame({ ...kn(), params: { ...kn().params, xk: true } }, players('Ann', 'Ben'), c);
+    expect(liveRounds(s)).toHaveLength(14);
+    const extra = liveRounds(s).slice(-1)[0];
+    expect(extra.cat).toMatchObject({ label: 'Kniffel-Bonus', extra: true });
+    expect(emptyExtras(s)).toEqual([extra.id]);
+    s = setScore(s, extra.id, 'p1', 0, c).state;
+    expect(emptyExtras(s)).toEqual([extra.id]);
+    s = setScore(s, extra.id, 'p0', 100, c).state;
+    expect(emptyExtras(s)).toEqual([]);
   });
   it('fügt Kategorien hinzu und entfernt sie samt Werten', () => {
     const c = testClock();

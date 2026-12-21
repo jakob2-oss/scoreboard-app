@@ -1,5 +1,5 @@
 import type { End, Template } from '../model/types';
-import { isEn, tr } from '../i18n';
+import { tr } from '../i18n';
 
 /** Feste Spiele mit eigenen Regeln. Illustrationen dazu in src/ui/art.ts (gleicher Schlüssel). */
 export interface GameDef {
@@ -109,8 +109,8 @@ GAMES.push(
         { label: 'Vierer', section: 'up', quick: mult(4) }, { label: 'Fünfer', section: 'up', quick: mult(5) }, { label: 'Sechser', section: 'up', quick: mult(6) },
         { label: 'Dreierpasch', section: 'low', range: [5, 30] }, { label: 'Viererpasch', section: 'low', range: [5, 30] }, { label: 'Full House', section: 'low', fixed: 25 },
         { label: 'Kleine Straße', section: 'low', fixed: 30 }, { label: 'Große Straße', section: 'low', fixed: 40 }, { label: 'Kniffel', section: 'low', fixed: 50 },
-        { label: 'Chance', section: 'low', range: [5, 30] }, ...(isEn ? [{ label: 'Yahtzee Bonus', section: 'low' as const, quick: mult(100), extra: true }] : [])] } },
-    points: [[tr('Pro Zug', 'Each turn'), tr('bis zu drei Würfe, dann ein Feld ausfüllen', 'up to three rolls, then fill in one box')], [tr('Oben', 'Upper section'), tr('nur die passenden Augen zählen', 'only matching dice count')], [tr('Bonus', 'Bonus'), tr('35 Punkte ab 63 oben', '35 points for 63 or more in the upper section')], [tr('Kategorien', 'Categories'), tr('im Menü der Partie anpassbar', 'adjustable in the game menu')], ...(isEn ? [['Yahtzee Bonus', '100 for each extra Yahtzee'] as [string, string]] : [])],
+        { label: 'Chance', section: 'low', range: [5, 30] }] } },
+    points: [[tr('Pro Zug', 'Each turn'), tr('bis zu drei Würfe, dann ein Feld ausfüllen', 'up to three rolls, then fill in one box')], [tr('Oben', 'Upper section'), tr('nur die passenden Augen zählen', 'only matching dice count')], [tr('Bonus', 'Bonus'), tr('35 Punkte ab 63 oben', '35 points for 63 or more in the upper section')], [tr('Kategorien', 'Categories'), tr('im Menü der Partie anpassbar', 'adjustable in the game menu')]],
     acc: '#3fb39b', tint: '#dff1ee', text: '', example: [['3×', tr('Vierer', 'Fours')], ['12', tr('Punkte', 'points')], ['+35', tr('ab 63 oben', '63 or more upper')]]
   },
   {

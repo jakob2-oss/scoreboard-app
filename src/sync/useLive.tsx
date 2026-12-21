@@ -108,12 +108,12 @@ export function useLive() {
           if (!recall('pushedAll:1')) {
             await repushOwn(uid, appState().players, outbox).then(() => pushNow(outbox)).then(() => remember('pushedAll:1', true)).catch(() => undefined);
           }
-          // 2: Partien, die nur zum Teil ankamen, noch einmal ganz holen
-          const all = !recall('pulledAll:2');
+          // 2: Partien, die nur zum Teil ankamen, noch einmal ganz holen; 3: Kniffel-Zeilen ohne Kategorie
+          const all = !recall('pulledAll:3');
           for (const id of await live.pullShared(uid, outbox, { series: fresh, all })) await act().applyShared(id);
           // Verworfen, während ich zuschaue: hier auch weg
           for (const id of await live.dropGone(uid).catch(() => [] as string[])) await act().applyShared(id, true);
-          if (all) remember('pulledAll:2', true);
+          if (all) remember('pulledAll:3', true);
           setTick(t => t + 1);
         }
         catch { failed = true; /* offline */ } finally { pulling.current = false; }

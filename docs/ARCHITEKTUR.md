@@ -86,6 +86,11 @@ Ohne Netz bleibt alles liegen und geht beim nächsten Mal raus.
 **IDs:** Lokale IDs werden über `toUuid` zu Server-IDs. Platz-ID = `seatIdOf(Partie, Spieler)`, so erkennt
 jedes Gerät seinen eigenen Platz wieder.
 
+**Kniffel ohne Zettel:** Beendete Partien gehen ohne Zettel raus, die Runden entstehen beim Empfänger aus den Einträgen.
+`remoteToGame` gibt jeder Zeile ihre Kategorie aus `rules.params.categories` (gleiche Nummer), sonst fehlt oben/unten
+und damit der Bonus. Früher ohne Kategorie angekommene Zeilen bekommen sie beim nächsten Holen nachgetragen;
+dafür holt jedes Gerät einmal alles neu (Merker `pulledAll:3`). Danach rechnet `resettle` das Endergebnis neu.
+
 ## Live-Partie
 
 Gemeinsam ist eine Partie, sobald ein Freund mit Konto mitspielt oder sie in einer gemeinsamen Serie liegt (`isShared`).
@@ -189,6 +194,9 @@ mit `mergedIntoId`, seine Partien wandern zum anderen.
 `backup.ts` legt jeden lokalen Datensatz als Zeile in `user_backup` ab (Art, ID, Inhalt, Zeitstempel).
 Je Zeile gewinnt der neuere Stand, gelöscht wird nur markiert. Jedes Gerät mit demselben Konto hat so denselben Stand.
 Fotos bleiben auf dem Gerät.
+Hochgeladen wird, was seit dem letzten Senden einen neueren Zeitstempel hat. Darum bekommen Endergebnisse, die nachträglich
+entstehen (Partie von einem anderen Gerät, neu gerechnet, Kennzahlen nachgerechnet), den Zeitstempel von jetzt; der Zeitpunkt
+der Partie steht in `createdAt` und in der Partie selbst.
 
 ## Kennzahlen für Freunde
 

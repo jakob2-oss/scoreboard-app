@@ -311,6 +311,10 @@ export function phaseIn(s: GameState, roundId: string, playerId: string): boolea
 /** Kniffel: wer ist dran? Erster Spieler mit den wenigsten ausgefüllten Feldern. */
 /** Zusatzzeile ohne eigenen Zug (ältere Partien erkennt man am Namen) */
 export const isExtraCat = (r: Round) => !!r.cat?.extra || r.cat?.label === 'Yahtzee Bonus';
+/** Kniffel: Zeile für weitere Kniffel (je 100 Punkte), nur wenn auf der Spielseite oder in der Partie eingeschaltet */
+export const EXTRA_CAT: Category = { label: 'Kniffel-Bonus', section: 'low', quick: [100, 200, 300, 400, 500], extra: true };
+/** Zeilen für den Kniffel-Bonus, in denen niemand Punkte stehen hat */
+export const emptyExtras = (s: GameState) => liveRounds(s).filter(r => isExtraCat(r) && !seated(s).some(p => (scoreOf(s, r.id, p.id) ?? 0) > 0)).map(r => r.id);
 export function catTurn(s: GameState): number {
   const rounds = liveRounds(s).filter(r => !isExtraCat(r));
   const cnt = seated(s).map(p => rounds.filter(r => scoreOf(s, r.id, p.id) !== null).length);
@@ -739,7 +743,8 @@ export function createGame(rules: Template, players: Player[], clock: Clock): Ga
   };
   if (rules.scoring === 'bids') game.rules.end = { type: 'rounds', value: wizardRounds(players.length) };
   const end = game.rules.end;
-  const cats = rules.scoring === 'categories' ? rules.params?.categories ?? [] : null;
+  const base = rules.scoring === 'categories' ? rules.params?.categories ?? [] : null;
+  const cats = base && rules.params?.xk && !base.some(c => c.extra) ? [...base, EXTRA_CAT] : base;
   const n = cats ? cats.length : rules.scoring === 'lives' || rules.scoring === 'tokens' ? 0 : end.type === 'rounds' ? end.value : 1;
   const rounds: Round[] = Array.from({ length: n }, (_, index) => ({ id: clock.uid(), createdAt: t, updatedAt: t, gameId: game.id, index, ...(cats ? { cat: { ...cats[index] } } : {}) }));
   // Gleiche Farben am Tisch: für diese Partie eine freie Farbe
