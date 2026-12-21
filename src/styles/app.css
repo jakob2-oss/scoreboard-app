@@ -1638,3 +1638,13 @@ button.award.on { box-shadow: inset 0 0 0 2px var(--primary); transform: transla
 #s-series .ser-fans .ser-people + .ser-people { margin-top: -4px; padding-left: 24px; }
 #s-series .ser-person { animation-delay: calc(var(--d, 0) * 25ms); }
 .merge-list { max-height: 46vh; overflow-y: auto; }
+/* Löschen einer Serienpartie: Frage über den beiden Wegen */
+.hist-q { margin: 0; padding: 10px 16px 0; color: var(--fg); font-size: 15px; }
+.hist-del .text-btn { display: block; margin: 0 auto 6px; }
+/* Liga: mehrere Partien für ein Duell, die Leitung wählt */
+.lg-pick .row.on { box-shadow: inset 0 0 0 2px var(--acc); }
+.lg-pick .row small.on { color: var(--acc); font-weight: 600; }
+/* Anfragen an die Leitung */
+.ser-asks { margin: 0 16px 14px; padding: 12px 14px; border-radius: 16px; background: var(--fill); }
+.ser-asks p { margin: 0 0 8px; font-size: 15px; }
+.ser-asks .confirm-row { padding: 0 0 6px; }

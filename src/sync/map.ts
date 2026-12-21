@@ -59,11 +59,14 @@ export function sheetOf(g: Game, rounds: Round[], entries: Entry[], rev: number,
 export function gameToRemote(g: Game, rounds: Round[], entries: Entry[], players: Player[],
   userOf: (p: Player) => string | null, seriesId: string | null = null, sheet: Sheet | null = null): RemoteGame {
   const gid = toUuid(g.id);
+  // Aus der Serie genommen: series_id bleibt, damit die Leitung die Partie weiter sieht und den Vermerk bekommt
+  const left = !!g.leftFrom;
   const byId = new Map(players.map(p => [p.id, p]));
   const roundIndex = new Map(rounds.map(r => [r.id, r.index]));
   const game: Row = {
-    id: gid, game_key: g.rules.key, title: g.rules.name, series_id: seriesId,
-    settings: { rules: g.rules, teams: g.teams ?? null, matchId: g.matchId ?? null, place: g.place ?? null, ...(sheet ? { sheet } : {}) },
+    id: gid, game_key: g.rules.key, title: g.rules.name, series_id: left ? g.leftFrom : seriesId,
+    // left: aus ihrer Serie genommen (von wer eingetragen hat). Die Partie behält ihre series_id, damit die Leitung es sieht.
+    settings: { rules: g.rules, teams: g.teams ?? null, matchId: g.matchId ?? null, place: g.place ?? null, ...(sheet ? { sheet } : {}), ...(left ? { left: true } : {}) },
     status: g.status === 'finished' ? 'finished' : 'running',
     started_at: g.startedAt, finished_at: g.finishedAt ?? null, updated_at: g.updatedAt
   };
@@ -88,7 +91,7 @@ export interface LocalGame { game: Game; rounds: Round[]; entries: Entry[]; seat
  *  (Freund, ich oder lokaler Spieler „Von Lena“) und liefert dessen ID. */
 export function remoteToGame(r: RemoteGame, playerFor: (seat: Row) => string): LocalGame {
   const g = r.game; const gid = String(g.id);
-  const settings = (g.settings ?? {}) as { rules: Game['rules']; teams?: Game['teams']; matchId?: string | null; place?: string | null };
+  const settings = (g.settings ?? {}) as { rules: Game['rules']; teams?: Game['teams']; matchId?: string | null; place?: string | null; left?: boolean };
   const seats = [...r.seats].sort((a, b) => Number(a.position) - Number(b.position));
   const playerOfSeat = new Map(seats.map(s => [String(s.id), playerFor(s)]));
   const rounds = new Map<number, Round>();
@@ -106,6 +109,7 @@ export function remoteToGame(r: RemoteGame, playerFor: (seat: Row) => string): L
     seats: seats.map(s => ({ playerId: playerOfSeat.get(String(s.id))!, seat: Number(s.position) })),
     teams: settings.teams ?? undefined, matchId: settings.matchId ?? null, place: settings.place ?? null,
     seatIds: Object.fromEntries(seats.map(s => [playerOfSeat.get(String(s.id))!, String(s.id)])),
+    ownerId: (g.owner_id as string | null | undefined) ?? null, scorerId: (g.scorer_id as string | null | undefined) ?? null,
     createdAt: String(g.started_at), updatedAt: String(g.updated_at)
   };
   // Kniffel ohne Zettel (beendete Partie, ältere Version): Kategorie der Zeile aus der Vorlage der Partie.

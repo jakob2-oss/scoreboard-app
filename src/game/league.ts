@@ -6,7 +6,9 @@
  */
 
 /** Duell im Spielplan: a gegen b an Spieltag day; result fehlt, solange es nicht gespielt ist */
-export interface Fixture { id: string; a: string; b: string; day: number; games?: string[]; result?: 'a' | 'b' | 'draw' | null; /** 2: Rückrunde */ leg?: 1 | 2 }
+export interface Fixture { id: string; a: string; b: string; day: number; games?: string[]; result?: 'a' | 'b' | 'draw' | null; /** 2: Rückrunde */ leg?: 1 | 2
+  /** Weitere Partien für dasselbe Duell (etwa auf zwei Handys eingetragen): die Leitung entscheidet, welche zählt */
+  alt?: string[] }
 export interface League {
   players: string[];
   /** Spielplan jeder gegen jeden */
@@ -70,22 +72,41 @@ export function leagueMoves(l: League): Record<string, number> {
 /** Ergebnis eines Duells aus einer gespielten Partie: Platz 1 gewinnt, beide Platz 1 ist unentschieden */
 export function recordFixture(l: League, fixtureId: string, gameId: string, places: { playerId: string; place: number }[]): League {
   if (!l.schedule) return l;
+  const f0 = l.schedule.find(f => f.id === fixtureId);
+  // Schon vermerkt: nichts zu tun (sonst speicherte und sendete jede Wiederholung die Serie neu)
+  if (!f0 || f0.games?.includes(gameId) || f0.alt?.includes(gameId)) return l;
   return { ...l, schedule: l.schedule.map(f => {
-    if (f.id !== fixtureId || f.result) return f;
-    const pa = places.find(p => p.playerId === f.a)?.place, pb = places.find(p => p.playerId === f.b)?.place;
-    if (pa === undefined || pb === undefined) return f;
-    return { ...f, games: [...(f.games ?? []), gameId], result: pa === pb ? 'draw' : pa < pb ? 'a' : 'b' };
+    if (f.id !== fixtureId || f.games?.includes(gameId) || f.alt?.includes(gameId)) return f;
+    const r = outcome(f, places); if (r === undefined) return f;
+    // Schon entschieden (von Hand oder durch eine andere Partie): diese wartet auf die Wahl der Leitung
+    if (f.result || f.alt?.length) return { ...f, alt: [...(f.alt ?? []), gameId] };
+    return { ...f, games: [...(f.games ?? []), gameId], result: r };
+  }) };
+}
+const outcome = (f: Fixture, places: { playerId: string; place: number }[]): Fixture['result'] | undefined => {
+  const pa = places.find(p => p.playerId === f.a)?.place, pb = places.find(p => p.playerId === f.b)?.place;
+  if (pa === undefined || pb === undefined) return undefined;
+  return pa === pb ? 'draw' : pa < pb ? 'a' : 'b';
+};
+/** Leitung wählt die Partie, die für das Duell zählt; die übrigen zählen nicht mehr dafür */
+export function pickFixtureGame(l: League, fixtureId: string, gameId: string, places: { playerId: string; place: number }[]): League {
+  if (!l.schedule) return l;
+  return { ...l, schedule: l.schedule.map(f => {
+    if (f.id !== fixtureId) return f;
+    const r = outcome(f, places); if (r === undefined) return f;
+    return { ...f, games: [gameId], result: r, alt: [] };
   }) };
 }
 /** Ergebnis von Hand eintragen oder (null) zurücknehmen */
 export function setFixture(l: League, fixtureId: string, result: Fixture['result']): League {
   if (!l.schedule) return l;
-  return { ...l, schedule: l.schedule.map(f => (f.id === fixtureId ? { ...f, result: result ?? null, ...(result ? {} : { games: [] }) } : f)) };
+  return { ...l, schedule: l.schedule.map(f => (f.id === fixtureId ? { ...f, result: result ?? null, ...(result ? {} : { games: [], alt: [] }) } : f)) };
 }
 /** Partie fällt weg (gelöscht oder aus der Serie genommen): ihr Duell ist wieder offen */
 export function dropFixtureGame(l: League, gameId: string): League {
-  if (!l.schedule?.some(f => f.games?.includes(gameId))) return l;
-  return { ...l, schedule: l.schedule.map(f => (f.games?.includes(gameId) ? { ...f, result: null, games: [] } : f)) };
+  if (!l.schedule?.some(f => f.games?.includes(gameId) || f.alt?.includes(gameId))) return l;
+  return { ...l, schedule: l.schedule.map(f => (f.games?.includes(gameId) ? { ...f, result: null, games: [] }
+    : f.alt?.includes(gameId) ? { ...f, alt: f.alt.filter(x => x !== gameId) } : f)) };
 }
 /** Rückrunde an- oder abschalten; abschalten nur, solange in der Rückrunde nichts gespielt ist */
 export function setTwice(l: League, twice: boolean, uid: () => string): League {

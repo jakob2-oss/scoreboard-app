@@ -1,6 +1,7 @@
 import { LOCALE, plural, tr } from '../i18n';
 import { act, isFriendP, isLockedFriend, useApp } from '../store';
 import { useState } from 'react';
+import { isDemo } from '../sync/useCommunity';
 import { TallyBalance } from './Tally';
 import { tournamentLines } from '../game/bracket';
 import { leaguePlaces, leagueTable } from '../game/league';
@@ -189,6 +190,7 @@ export function Profile() {
           </>}
           {!mine.length && <TournamentRecord pid={profile.id} />}
           {!mine.length && <TallyBalance pid={profile.id} />}
+          {(() => { const u = players.find(p => p.id === profile.id)?.linkedUserId; return u && friendIds.includes(u) && !isDemo() ? <Unfriend userId={u} name={me.name} /> : null; })()}
         </div>
       </div>
       {shown?.pid === profile.id && (() => { const g = history.find(h => h.id === shown.id); return g ? <GameDetail h={g} onClose={() => setShown(null)} /> : null; })()}
@@ -367,4 +369,26 @@ function TournamentRecord({ pid }: { pid: string }) {
   );
 }
 
-
+/** Freundschaft lösen: gilt für beide, die Partien bleiben. Der Spieler bleibt, ist danach wieder frei bearbeitbar. */
+function Unfriend({ userId, name }: { userId: string; name: string }) {
+  const [sure, setSure] = useState(false), [busy, setBusy] = useState(false);
+  const go = async () => {
+    setBusy(true);
+    try {
+      const { getClient } = await import('../sync/client'), { accountApi } = await import('../sync/account');
+      const api = accountApi(await getClient());
+      await api.unfriend(userId);
+      await act().ensureFriendPlayers(await api.friends());
+      const { loadCommunity } = await import('../sync/useCommunity'); void loadCommunity();
+      act().notify(tr(`${name} ist nicht mehr dein Freund`, `${name} is no longer your friend`));
+    } catch { act().notify(tr('Gerade keine Verbindung', 'No connection right now')); }
+    setBusy(false); setSure(false);
+  };
+  return (
+    <div className="menu-list hist-del" id="pf-unfriend">
+      {!sure
+        ? <button className="warn" id="pf-unfriend-btn" onClick={() => setSure(true)}>{tr('Freund entfernen', 'Remove friend')}</button>
+        : <div className="confirm-row"><button className="no" onClick={() => setSure(false)}>{tr('Abbrechen', 'Cancel')}</button><button className="yes" id="pf-unfriend-yes" disabled={busy} onClick={go}>{tr('Entfernen', 'Remove')}</button></div>}
+    </div>
+  );
+}

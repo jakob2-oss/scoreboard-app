@@ -877,3 +877,13 @@ Im Einstellungsblatt nur Hell und Dunkel. Ohne eigene Wahl folgt die App weiter 
   liefen mit der Zeile, ohne sie zu nutzen, und hoben so die Schwellen der Auszeichnungen). Leere Zeilen früherer Partien entfallen.
 - Kniffel „So wird gezählt“ als eigene, aufklappbare Spalte statt Text unter der Kategorie (21.12., Jakob). Ausdrücklich
   gewünscht, daher Ausnahme von der Regel „keine Erklär-Hinweise“; standardmäßig zu.
+- Nur die Leitung ändert eine gemeinsame Serie (21.12., Jakob: „sauberer Flow“). Mitglieder spielen Duelle, ihre Partien
+  kommen über den Server zur Leitung, die sie einträgt. Kein Ergebnis von Hand für Mitglieder, weil es nie ankäme.
+- Zwei Partien für dasselbe Duell zählen nicht beide: die erste zählt vorläufig, die Leitung wählt (21.12., Jakob).
+- Zurücknehmen eines Duell-Ergebnisses nur durch Leitung oder wer die Partie eingetragen hat (21.12., Jakob).
+- Löschen nimmt eine Partie nicht aus ihrer Serie (21.12., Jakob). Aus der Serie nehmen ist eine eigene Frage beim Löschen:
+  sofort als Leitung oder wer eingetragen hat, sonst als Anfrage an die Leitung (neue Tabelle `series_requests`,
+  ohne Echtzeit, damit die Echtzeit-Anmeldung nicht an einer fehlenden Tabelle scheitert). Mehrfach-Löschen im Verlauf
+  lässt Serienpartien in ihrer Serie.
+- Eigene Spiele, die man bei anderen mitgespielt hat, kommen automatisch zu den eigenen Spielen (21.12., Jakob).
+  Einmal-Partien ohne gespeicherte Vorlage nicht, gelöschte eigene Spiele kommen nicht wieder.

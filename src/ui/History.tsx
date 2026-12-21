@@ -10,7 +10,10 @@ import { sendPacket } from './send';
 import { TabBar } from './TabBar';
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { dateLong, dateShort, iconFor, monthOf, playerOf } from './lookup';
+import { dateLong, dateShort, iconFor, monthOf, nameList, playerOf } from './lookup';
+import type { GameEvent } from '../model/types';
+import { useLiveMe } from '../sync/useLive';
+import { takeOut } from '../sync/seriesRemove';
 import { SeriesPicker } from './SeriesPicker';
 import { FrontStrip } from './FrontPage';
 import { BracketLoss } from './BracketLoss';
@@ -124,7 +127,7 @@ export function History() {
       {sel
         ? <div className="dock gutter">
             <button className="secondary" id="hist-sel-all" onClick={() => setSel(sel.length === shown.length ? [] : shown.map(h => h.id))}>{sel.length === shown.length && shown.length ? tr('Keine', 'None') : tr('Alle', 'All')}</button>
-            <button className="primary warn-fill" id="hist-del-sel" disabled={!sel.length} onClick={() => { act().deleteHistoryGames(sel); setSel(null); }}>
+            <button className="primary warn-fill" id="hist-del-sel" disabled={!sel.length} onClick={() => { act().deleteHistoryGames(sel, true); setSel(null); }}>
               {!sel.length ? tr('Löschen', 'Delete') : sel.length === 1 ? tr('1 Partie löschen', 'Delete 1 game') : tr(`${sel.length} Partien löschen`, `Delete ${sel.length} games`)}</button>
           </div>
         : <TabBar active="history" />}
@@ -155,7 +158,7 @@ export function GameDetail({ h: open, onClose }: { h: HistGame; onClose?: () => 
               <BracketLoss b={tn.b} matches={tn.matches} games={tn.games} />
               <div className="confirm-row"><button className="no" onClick={() => setMove(undefined)}>{tr('Abbrechen', 'Cancel')}</button><button className="yes" id="hist-move-yes" onClick={() => { act().setGameEvent(open.id, move[0] ?? null, move.slice(1)); setMove(undefined); }}>{tr('Verschieben', 'Move')}</button></div>
             </div>}
-            {move === undefined && <DeleteGame id={open.id} tn={tn} />}
+            {move === undefined && <DeleteGame h={open} tn={tn} />}
             <div className="podium">
               {open.results.map(r => {
                 const p = playerOf(players, r.playerId);
@@ -173,14 +176,44 @@ export function GameDetail({ h: open, onClose }: { h: HistGame; onClose?: () => 
   );
 }
 
-function DeleteGame({ id, tn }: { id: string; tn: ReturnType<typeof useBracketOf> }) {
-  const [confirm, setConfirm] = useState(false);
+/** Löschen. Gehört die Partie zu einer Serie, bleibt sie dort, außer man nimmt sie auch aus der Serie: direkt als Leitung
+ *  oder wer sie eingetragen hat, sonst als Anfrage an die Leitung (src/sync/seriesRemove.ts). */
+function DeleteGame({ h, tn }: { h: HistGame; tn: ReturnType<typeof useBracketOf> }) {
+  const { events } = useApp(), me = useLiveMe();
+  const [confirm, setConfirm] = useState(false), [busy, setBusy] = useState(false);
+  const evs = eventsOf(h).map(id => events.find(e => e.id === id)).filter((e): e is GameEvent => !!e);
+  const names = nameList(evs.map(e => e.name));
+  const out = async (alsoSeries: boolean) => {
+    if (busy) return; setBusy(true);
+    const asked = alsoSeries ? await takeOut(h, evs, me).catch(() => [] as string[]) : [];
+    if (!h.kept) act().deleteHistoryGame(h.id, !alsoSeries || asked.length > 0);
+    else if (!asked.length) act().openDetail(null);
+    if (asked.length) act().notify(asked[0] ? tr(`Anfrage an ${asked[0]} geschickt`, `Request sent to ${asked[0]}`) : tr('Anfrage an die Leitung geschickt', 'Request sent to the organiser'));
+    setBusy(false); setConfirm(false);
+  };
+  // Lokal schon gelöscht, zählt noch in der Serie: nur noch aus der Serie nehmen
+  if (h.kept) return (
+    <div className="menu-list hist-del">
+      {!confirm
+        ? <button className="warn" id="hist-out" onClick={() => setConfirm(true)}>{tr('Aus der Serie nehmen', 'Remove from series')}</button>
+        : <div className="confirm-row"><button className="no" onClick={() => setConfirm(false)}>{tr('Abbrechen', 'Cancel')}</button><button className="yes" id="hist-out-yes" onClick={() => out(true)}>{tr('Aus der Serie nehmen', 'Remove from series')}</button></div>}
+    </div>
+  );
   return (
     <div className="menu-list hist-del">
+      {confirm && evs.length > 0 && <p className="hist-q" id="hist-q">{tr(`Auch aus ${names} nehmen?`, `Also remove from ${names}?`)}</p>}
       {confirm && tn && <BracketLoss b={tn.b} matches={tn.matches} games={tn.games} />}
       {!confirm
         ? <button className="warn" id="hist-delete" onClick={() => setConfirm(true)}>{tr('Partie löschen', 'Delete game')}</button>
-        : <div className="confirm-row"><button className="no" onClick={() => setConfirm(false)}>{tr('Abbrechen', 'Cancel')}</button><button className="yes" id="hist-delete-yes" onClick={() => act().deleteHistoryGame(id)}>{tr('Wirklich löschen', 'Delete for good')}</button></div>}
+        : evs.length
+          ? <>
+              <div className="confirm-row">
+                <button className="no" id="hist-keep" onClick={() => out(false)}>{tr('In der Serie lassen', 'Keep in series')}</button>
+                <button className="yes" id="hist-delete-yes" onClick={() => out(true)}>{tr('Auch aus der Serie', 'Remove from series too')}</button>
+              </div>
+              <button className="text-btn" id="hist-cancel" onClick={() => setConfirm(false)}>{tr('Abbrechen', 'Cancel')}</button>
+            </>
+          : <div className="confirm-row"><button className="no" onClick={() => setConfirm(false)}>{tr('Abbrechen', 'Cancel')}</button><button className="yes" id="hist-delete-yes" onClick={() => act().deleteHistoryGame(h.id)}>{tr('Wirklich löschen', 'Delete for good')}</button></div>}
     </div>
   );
 }

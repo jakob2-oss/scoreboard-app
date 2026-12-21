@@ -1,6 +1,9 @@
 import { SeriesLead, useMemberOnly } from '../sync/SeriesLead';
+import { useLiveMe } from '../sync/useLive';
+import { settleRequest, useLeadRequests } from '../sync/seriesRemove';
+import { toUuid } from '../sync/map';
 import { LOCALE, ordinal, plural, tr } from '../i18n';
-import { act, useApp } from '../store';
+import { act, useApp, useSeriesHistory } from '../store';
 import { RaceLines } from './RaceChart';
 import { DEFAULT_POINTS, inEvent, matchdays, seriesAwards, seriesAwardTop, seriesGames, seriesRace, seriesPlaces, seriesOpts, seriesTable, type HistGame, type SeriesRow, type SeriesSort } from '../game/stats';
 import { fmt } from '../lib/color';
@@ -35,7 +38,7 @@ const kind0 = (e: { kind?: string }) => e.kind ?? 'serie';
 
 /** Statistikseite einer Serie: Tabelle, Spiele, Partien und die Platzpunkte */
 export function Series() {
-  const { series, events, history, players } = useApp();
+  const { series, events, players } = useApp(); const history = useSeriesHistory();
   const [open, setOpen] = useState<string | null>(null);
   const [kindOpen, setKindOpen] = useState<string | null>(null);
   const [awardOpen, setAwardOpen] = useState<string | null>(null);
@@ -165,6 +168,7 @@ export function Series() {
           <button className="tpl-fav ser-gear ser-send" id="series-send" onClick={() => (champTop ? setShareMenu(true) : sendPacket({ eventId: ev.id }))} aria-label={tr('Serie teilen', 'Share series')}><IconShare /></button>
           <button className="tpl-fav ser-gear" id="series-settings-open" onClick={() => setSettings(true)} aria-label={tr('Einstellungen', 'Settings')}><IconGear /></button>
         </div>
+        <LeadAsks ev={ev} history={history} />
         <div className="gutter pf-body">
           <div className="ser-hero">
             {ev.active && <span className="ser-badge">{tr('Läuft', 'Running')}</span>}
@@ -383,4 +387,26 @@ function tournamentAwards(ev: GameEvent, games: HistGame[]) {
   const b = ev.bracket; if (!b) return seriesAwards(games, ev.minGames ?? 0);
   const tree = bracketAwards(b);
   return playedInApp(b) && games.length ? [...seriesAwards(games, ev.minGames ?? 0), ...tree.filter(x => x.key !== 'siege')] : tree;
+}
+
+/** Anfragen an mich als Leitung: jemand möchte eine Partie aus der Serie nehmen */
+function LeadAsks({ ev, history }: { ev: GameEvent; history: HistGame[] }) {
+  const { players } = useApp(), me = useLiveMe();
+  const asks = useLeadRequests().filter(r => r.series_id === toUuid(ev.id));
+  if (!asks.length || !me) return null;
+  return <>{asks.map(r => {
+    const h = history.find(x => toUuid(x.id) === r.game_id);
+    const who = players.find(p => p.linkedUserId === r.user_id)?.name ?? '?';
+    const done = () => void settleRequest(r.id);
+    return (
+      <div key={r.id} className="ser-asks" id="ser-ask">
+        <p>{h ? tr(`${who} möchte ${h.name} vom ${dateShort(h.finishedAt)} aus der Serie nehmen`, `${who} wants to take ${h.name} of ${dateShort(h.finishedAt)} out of the series`)
+          : tr(`${who} möchte eine Partie aus der Serie nehmen`, `${who} wants to take a game out of the series`)}</p>
+        <div className="confirm-row">
+          <button className="no" id="ser-ask-keep" onClick={done}>{tr('Behalten', 'Keep')}</button>
+          <button className="yes" id="ser-ask-yes" onClick={() => { if (h) void act().removeFromSeries(h.id, ev.id, 'lead'); done(); }}>{tr('Entfernen', 'Remove')}</button>
+        </div>
+      </div>
+    );
+  })}</>;
 }

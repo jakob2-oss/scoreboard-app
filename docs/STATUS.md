@@ -3,6 +3,23 @@
 Wird am Ende jeder Arbeitseinheit aktualisiert. Stand: 21.12.2026 (Version 1.0.0 im App Store, Deutsch und Englisch)
 
 ## Für das nächste Update: Version 1.1.0 (nach 1.0.0)
+- **Serien mit mehreren Konten (21.12., Jakob, „1 vs. 1“ kam von Gaven nicht an):** Ursache: Nach einem Neustart wusste
+  ein Gerät nicht mehr, wem eine Serie gehört. Gaven galt dann als Leitung, seine Ergebnisse blieben auf seinem Handy,
+  Partien gingen ohne Serie raus. Jetzt holt jedes Abholen zuerst die Leitung aller Serien. Mitglieder sehen den Stand
+  der Leitung, spielen Duelle, tragen aber nichts von Hand ein. Zwei Partien für ein Duell: die Leitung wählt.
+  Zurücknehmen nur Leitung oder wer eingetragen hat. Einzelheiten in `docs/ARCHITEKTUR.md`, „Serien mit mehreren Konten“.
+- **Löschen und Serie (21.12., Jakob):** Gelöschte Serienpartien bleiben in ihrer Serie. Beim Löschen kommt die Frage
+  „Auch aus … nehmen?“: als Leitung oder wer eingetragen hat sofort, sonst als Anfrage an die Leitung (oben auf der
+  Serienseite: Entfernen oder Behalten). **Braucht die Migration `012_serien_anfragen.sql` auf dem Server** (noch nicht
+  eingespielt, ohne sie bleiben Anfragen auf dem Handy vorgemerkt).
+- **Freund entfernen (21.12.):** im Freundesprofil ganz unten, gilt für beide.
+- **Eigene Spiele von Mitspielern (21.12., Jakob):** Spielt man ein eigenes Spiel eines Freundes mit, steht es danach
+  bei den eigenen Spielen. Einmal-Partien ohne gespeicherte Vorlage nicht.
+- **Cambio 20.12. und High Low Jack 19.12. wieder falsch (21.12.):** Die von Hand eingefügte letzte Runde war wieder
+  weg: Jakobs Handy hatte die Einträge ohne gültige Runde und `repushOwn` (lief nach dem Zurücksetzen erneut) hat sie
+  gelöscht bzw. auf Runde 1 verschoben. Server neu korrigiert (Cambio 46, 55, 66, 93; High Low Jack Simon 6, Jakob 4,
+  Holly 2). Code: Einträge ohne Runde kommen in ihre Zeile (`rehomeOrphans`, beim Holen), `repushOwn` löscht nur noch
+  wirklich gelöschte Einträge.
 - **Kniffel: So wird gezählt (21.12., Jakob):** Fragezeichen oben links neben einem kleinen schrägen Würfel klappt eine
   eigene Spalte rechts neben den Kategorien auf, Wortlaut der gedruckten Blöcke (deutsch „nur Einser zählen“, englisch
   Milton Bradley „Count and add only aces“). Gemerkt auf dem Gerät (`pz:howto`).
@@ -18,8 +35,8 @@ Wird am Ende jeder Arbeitseinheit aktualisiert. Stand: 21.12.2026 (Version 1.0.0
 - **Server von Hand korrigiert (21.12.):** Cambio 20.12. und High Low Jack 19.12. hatten je eine Runde verloren
   (zwei Runden auf derselben Nummer, alte Version). Fehlende Runde als letzte Runde eingetragen, Stand wie auf Jakobs Handy.
   Auf Jakobs Handy fehlt die Zeile noch auf dem Zettel (Punkte ohne Runde), Endstand stimmt.
-- **Offen:** Freund entfernen in der Oberfläche, lokal gelöschte Partien bleiben
-  nach dem Teilen unsichtbar (Lösch-Markierung bleibt beim Zusammenführen stehen), verwaiste Runde auf Jakobs Handy anzeigen.
+- **Offen:** lokal gelöschte Partien bleiben nach dem Teilen unsichtbar (Lösch-Markierung bleibt beim Zusammenführen
+  stehen), Migration 012 einspielen.
 - **Freund eines früheren Kontos löschbar (20.12., Jakob):** Nach dem Wechsel aufs Testkonto ließ sich Simon nicht löschen.
   Gesperrt ist ein Spieler mit Konto jetzt nur, solange er mit dem angemeldeten Konto befreundet ist.
 - **Testkonto für das zweite Handy (20.12., Jakob):** fünfmal auf „Konto“ tippen, dann Anmeldung mit E-Mail und Passwort.

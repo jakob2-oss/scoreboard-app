@@ -60,3 +60,14 @@ describe('Umrechnung Partie und Server', () => {
     expect(remote.entries.map(e => e.id)).toEqual([toUuid('e1')]);
   });
 });
+
+describe('Partie aus der Serie genommen', () => {
+  it('behält ihre Serie auf dem Server und trägt den Vermerk', () => {
+    const sid = '99999999-2222-4333-8444-555555555555';
+    const r = gameToRemote({ ...game, leftFrom: sid }, [], [], players, () => null, null);
+    expect(r.game.series_id).toBe(sid);
+    expect((r.game.settings as { left?: boolean }).left).toBe(true);
+    const plain = gameToRemote(game, [], [], players, () => null, sid);
+    expect((plain.game.settings as { left?: boolean }).left).toBeUndefined();
+  });
+});

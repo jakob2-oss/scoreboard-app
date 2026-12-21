@@ -38,6 +38,45 @@ describe('Lokale Datenbank', () => {
     expect(await repo.dropEmptyExtras!(emptyExtras)).toBe(0);
   });
 
+  it('Einträge ohne Runde kommen in ihre Zeile zurück, eine belegte Zeile bleibt unangetastet', async () => {
+    const repo = freshRepo(); const c = testClock(); const db = new PzDb('test-' + dbNo);
+    for (const p of players) await repo.savePlayer(p);
+    let s = createGame(TPL.free, players, c);
+    const r0 = liveRounds(s)[0].id;
+    s = setScore(s, r0, 'a', 5, c).state;
+    await repo.saveGame({ ...s, game: { ...s.game, status: 'finished' } });
+    const gid = s.game.id, derived = (g: string, i: number) => `d-${g}-${i}`;
+    // Eintrag für Ben in der abgeleiteten Runde 0 (gibt es hier nicht), dazu einer für Anna dort (Zeile schon belegt)
+    // und einer in Runde 3, die hier fehlt
+    const base = { gameId: gid, categoryKey: null, createdAt: c.now(), updatedAt: c.now() };
+    await db.entries.bulkPut([
+      { ...base, id: 'o1', roundId: derived(gid, 0), playerId: 'b', values: { score: 7 } },
+      { ...base, id: 'o2', roundId: derived(gid, 0), playerId: 'a', values: { score: 9 } },
+      { ...base, id: 'o3', roundId: derived(gid, 3), playerId: 'a', values: { score: 1 } }
+    ]);
+    expect(await repo.rehomeOrphans!(derived)).toEqual([gid]);
+    expect((await db.entries.get('o1'))!.roundId).toBe(r0);
+    expect((await db.entries.get('o2'))!.roundId).toBe(derived(gid, 0));
+    expect((await db.rounds.get(derived(gid, 3)))!.index).toBe(3);
+    expect(await repo.rehomeOrphans!(derived)).toEqual([]);
+  });
+
+  it('gelöschte Serienpartie bleibt für die Serie, Regeln fremder Partien', async () => {
+    const repo = freshRepo(); const c = testClock(); const db = new PzDb('test-' + dbNo);
+    for (const p of players) await repo.savePlayer(p);
+    let s = createGame(TPL.free, players, c);
+    s = setScore(s, liveRounds(s)[0].id, 'a', 5, c).state;
+    await repo.saveGame({ ...s, game: { ...s.game, status: 'finished', eventId: 'ev1', ownerId: 'u-lena' } });
+    await repo.saveResults([{ id: 'r1', gameId: s.game.id, playerId: 'a', total: 5, place: 1, createdAt: c.now(), updatedAt: c.now() }]);
+    await repo.deleteGame(s.game.id, c.now(), true);
+    expect(await repo.loadHistory()).toHaveLength(0);
+    expect((await repo.loadHistory(true))[0]).toMatchObject({ kept: true, eventId: null, scorer: 'u-lena' });
+    await repo.restoreGame!(s.game.id, c.now());
+    expect((await db.games.get(s.game.id))!.keepInSeries).toBe(false);
+    expect((await repo.gameRules!('u-ich')).map(r => r.key)).toEqual([TPL.free.key]);
+    expect(await repo.gameRules!('u-lena')).toEqual([]);
+  });
+
   it('speichert Spieler und liefert sie in Anlege-Reihenfolge', async () => {
     const repo = freshRepo();
     await repo.savePlayer(players[1]);

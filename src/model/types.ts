@@ -50,6 +50,8 @@ export interface Template {
   createdAt?: ISODate;
   updatedAt?: ISODate;
   lastUsedAt?: ISODate | null;
+  /** In den Regeln einer Partie: false heißt Einmal-Partie ohne gespeicherte Vorlage (wird bei anderen nicht übernommen) */
+  saved?: boolean;
   deletedAt?: ISODate | null;
 }
 
@@ -142,6 +144,13 @@ export interface Game extends Base {
   /** Gemeinsame Partie: Platz-ID auf dem Server je Spieler, wenn sie nicht aus dessen ID folgt
    *  (empfangen oder nach dem Zusammenführen doppelter Spieler) */
   seatIds?: Record<string, string> | null;
+  /** Vom Server empfangen: Konto, das die Partie angelegt hat, und wer zuletzt eingetragen hat. Fehlt bei eigenen Partien. */
+  ownerId?: string | null;
+  scorerId?: string | null;
+  /** Lokal gelöscht, zählt aber weiter in ihrer Serie (die Serie gehört nicht nur mir) */
+  keepInSeries?: boolean;
+  /** Aus dieser gemeinsamen Serie (Server-ID) genommen von wer eingetragen hat: geht mit, damit die Leitung es erfährt */
+  leftFrom?: string | null;
 }
 
 /** Kategorie eines Zettels (z. B. Kniffel): oben zählt für den Bonus */
@@ -208,6 +217,8 @@ export interface GameEvent extends Base {
   league?: import('../game/league').League | null;
   /** Beim Anlegen gewählte Spieler; erscheinen in der Serie schon vor der ersten Partie */
   members?: string[] | null;
+  /** Gemeinsame Serie: Partien (Server-ID), die die Leitung aus der Serie genommen hat. Gilt auf allen Geräten. */
+  removed?: string[] | null;
 }
 
 /** Ein Strich auf einer Strichliste: für Seite 0 (a) oder 1 (b), optional mit Notiz beim Anlegen und beim Streichen */
