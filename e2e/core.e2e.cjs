@@ -1369,7 +1369,8 @@ const check = (name, ok, detail = '') => { console.log((ok ? '✓ ' : '✗ ') + 
   await p.click('#hist-delete'); await p.waitForTimeout(100);
   check('Löschen: Erinnerung nennt Gruppe A', (await text('#tn-loss')).includes('Gruppe A'), await text('#tn-loss').catch(() => ''));
   await shot('52r-tn-delete-game');
-  await p.click('.hist-del .confirm-row .no'); await p.waitForTimeout(100);
+  check('Löschen: Frage nach der Serie', await p.isVisible('#hist-q') && await p.isVisible('#hist-keep'));
+  await p.click('#hist-cancel'); await p.waitForTimeout(100);
   // Andere Serie: erst nach Rückfrage, dann ist das Duell wieder offen
   await p.click('.bsheet .field button >> text=Keine'); await p.waitForTimeout(150);
   check('Verschieben: Erinnerung vor dem Wechsel', await p.isVisible('#hist-move-yes') && (await text('#tn-loss')).includes('Gruppe A'));
@@ -1520,8 +1521,11 @@ const check = (name, ok, detail = '') => { console.log((ok ? '✓ ' : '✗ ') + 
       await p.click('#lg-all'); await p.click('#lg-schedule .lg-fix.done >> nth=0'); await p.waitForTimeout(150);
       check('Liga: gespieltes Duell zeigt seine Partie', (await p.locator('#lg-played .ser-game').count()) === 1);
       await p.click('#lg-played .ser-game'); await p.waitForTimeout(250);
-      await p.click('#hist-delete'); await p.click('.hist-del .confirm-row .yes'); await p.waitForTimeout(300);
-      check('Liga: gelöschte Partie öffnet das Duell wieder', (await p.locator('#lg-schedule .lg-fix.done').count()) === 0);
+      await p.click('#hist-delete'); await p.waitForTimeout(100);
+      check('Liga: Löschen fragt nach der Serie', (await text('#hist-q')).includes('nehmen?'), await text('#hist-q').catch(() => ''));
+      await shot('53l-lg-delete-ask');
+      await p.click('.hist-del .confirm-row .yes'); await p.waitForTimeout(300);
+      check('Liga: aus der Serie genommene Partie öffnet das Duell wieder', (await p.locator('#lg-schedule .lg-fix.done').count()) === 0);
       // Partie verwerfen führt ebenfalls zurück in die Liga
       await p.evaluate(() => window.scrollTo(0, 0));
       await p.click('#lg-schedule .lg-fix:not(.done) >> nth=0'); await p.waitForTimeout(150);

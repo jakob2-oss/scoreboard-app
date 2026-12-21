@@ -8,7 +8,11 @@ export interface HistGame { id: string; key: string; name: string; finishedAt: s
   /** Tisch im Turnier oder Begegnung in der Liga, zu der die Partie gehört */
   matchId?: string | null; results: HistResult[];
   /** Nur im Papierkorb: wann gelöscht */
-  deletedAt?: string | null }
+  deletedAt?: string | null;
+  /** Empfangene Partie: Konto, das eingetragen hat (fehlt: auf diesem Gerät eingetragen) */
+  scorer?: string | null;
+  /** Lokal gelöscht, zählt aber weiter in ihrer Serie */
+  kept?: boolean }
 
 /** Gehört die Partie zu dieser Serie (als erste oder weitere)? */
 export const inEvent = (g: { eventId?: string | null; alsoIn?: string[] | null }, id: string) => g.eventId === id || !!g.alsoIn?.includes(id);

@@ -43,6 +43,7 @@ Migrationen in `supabase/migrations/`, Regelprüfung in `supabase/tests/regeln.s
 | seats | Plätze, mit oder ohne Konto |
 | entries | ein Feld je Platz, Runde und Kategorie |
 | series, series_members | gemeinsame Serien und Turniere |
+| series_requests | Anfrage eines Mitglieds an die Leitung: Partie aus der Serie nehmen (Migration 012) |
 | user_backup | Kontosicherung, ein Datensatz je Zeile |
 
 **Anmeldung:** Apple (iPhone nativ, im Web über Supabase). Zum Testen mit zwei Handys gibt es ein Testkonto mit
@@ -74,6 +75,7 @@ Trigger: `touch_updated_at` (Serverzeit), `entries_last_write_wins`, `games_guar
 | `live.ts`, `useLive.tsx` | gemeinsame Partien |
 | `share.ts` | Partien eines Freundes vormerken |
 | `series.ts`, `seriesSync.ts` | gemeinsame Serien |
+| `seriesRemove.ts` | Partie aus einer Serie nehmen, Anfragen an die Leitung |
 | `backup.ts` | Kontosicherung |
 | `stats.ts`, `useStatsUpload.ts` | Kennzahlen fürs Freundesprofil |
 | `JoinUi.tsx` | Mitspielen per QR |
@@ -89,7 +91,48 @@ jedes Gerät seinen eigenen Platz wieder.
 **Kniffel ohne Zettel:** Beendete Partien gehen ohne Zettel raus, die Runden entstehen beim Empfänger aus den Einträgen.
 `remoteToGame` gibt jeder Zeile ihre Kategorie aus `rules.params.categories` (gleiche Nummer), sonst fehlt oben/unten
 und damit der Bonus. Früher ohne Kategorie angekommene Zeilen bekommen sie beim nächsten Holen nachgetragen;
-dafür holt jedes Gerät einmal alles neu (Merker `pulledAll:3`). Danach rechnet `resettle` das Endergebnis neu.
+dafür holt jedes Gerät einmal alles neu (Merker `pulledAll:4`, Stufe 4 bringt auch `ownerId`/`scorerId`). Danach
+rechnet `resettle` das Endergebnis neu.
+
+**Verrutschte Runden:** Ein Eintrag, dessen Runde es auf dem Gerät nicht gibt, zählt nirgends. Beim Holen kommt er in
+die Zeile, in der er oben steht (nur gleiche Rundennummer behält die eigene Runde). Beim Start ordnet `rehomeOrphans`
+solche Einträge über die abgeleitete Runden-ID (`roundIdOf`) ihrer Zeile zu. `repushOwn` löscht oben nur noch Einträge,
+die hier nach dem Stand oben gelöscht wurden; früher löschte es auch Einträge ohne Runde und verschob so die von Hand
+eingefügte letzte Runde von Cambio und High Low Jack.
+
+## Serien mit mehreren Konten
+
+**Leitung zuerst:** Wem welche Serie gehört, holt jedes Abholen als Erstes (`loadOwners`, alle sichtbaren Serien mit
+`owner_id`), gemerkt im Gerät (`seriesOwners`) für einen Start ohne Netz. Bis die Antwort da ist, sendet das Gerät keine
+Serie. Früher war die Zuordnung nach einem Neustart leer: Ein Mitglied hielt sich dann für die Leitung (alle Knöpfe,
+Handergebnisse kamen nie an) und schickte Partien ohne `series_id` oder gar nicht. Einmalig holt jedes Gerät alle Serien
+neu (`seriesPulled:2`) und schickt hier eingetragene Serienpartien, die nie oben ankamen (`seriesGames:1`).
+
+**Nur die Leitung ändert die Serie.** Für ein Mitglied gilt immer der Stand der Leitung (`pullSeries`), auch wenn es
+selbst etwas geändert hat. Mitglieder spielen Duelle, tragen aber keine Ergebnisse von Hand ein und bauen nichts um.
+Ihre Partien gehen mit `series_id` hoch; das Gerät der Leitung trägt sie beim Abholen ins Duell ein (`applyShared`,
+`leagueRecord`) und schickt die Serie an alle.
+
+**Zwei Partien für ein Duell:** Kommt für ein entschiedenes Duell noch eine Partie, zählt sie nicht von selbst
+(`Fixture.alt`). Die Leitung bekommt eine Meldung und wählt im Duell, welche zählt (`pickFixtureGame`).
+
+**Zurücknehmen:** die Leitung immer; ein Mitglied nur seine eigene Partie (`HistGame.scorer`, aus `scorer_id`
+bzw. `owner_id` der Partie). Dann verlässt die Partie die Serie wie unten.
+
+**Löschen:** Eine Serienpartie bleibt beim Löschen in ihrer Serie (`Game.keepInSeries`; im Papierkorb, in Verlauf
+und Statistik nicht mehr, in den Serienansichten über `useSeriesHistory`). Die Frage „Auch aus … nehmen?“ bietet
+beides. Aus der Serie nehmen geht je nach Rolle (`removeWay`):
+- Serie nur auf dem Gerät oder ich leite sie: direkt. Als Leitung steht die Partie danach in `GameEvent.removed`
+  (Server-ID), jedes Gerät löst sie beim Empfang der Serie (`applySharedEvent`).
+- Ich habe die Partie eingetragen: `Game.leftFrom` geht mit der Partie hoch (`series_id` bleibt, `settings.left`),
+  das Gerät der Leitung löst sie und öffnet das Duell wieder.
+- sonst: Anfrage in `series_requests`, ohne Netz vorgemerkt (`askLead`) und beim nächsten Abholen gesendet.
+  Die Leitung sieht sie oben auf der Serienseite (Entfernen oder Behalten) und bekommt eine Meldung.
+
+**Eigene Spiele von Mitspielern:** Partien anderer Konten mit eigener Vorlage legen diese bei mir unter „Eigene Spiele“
+an (`adoptTemplates`), außer ich habe sie gelöscht oder es war eine Einmal-Partie (`rules.saved === false`).
+
+**Freund entfernen:** im Freundesprofil. Die Freundschaft ist ein Paar, sie endet für beide; Partien und Spieler bleiben.
 
 ## Live-Partie
 

@@ -1,12 +1,15 @@
 import { shown, tr, plural } from '../i18n';
 import { useState } from 'react';
-import { act, useApp } from '../store';
+import { act, useApp, useSeriesHistory } from '../store';
 import { currentDay, leagueMoves, leaguePlaces, leagueTable, moveTargets, restDay, scheduleDays, swapTargets, type Fixture, type LeagueRow } from '../game/league';
 import type { GameEvent, Template } from '../model/types';
 import { Avatar } from './Avatar';
 import { Crown } from './icons';
 import { GameIcon } from './GamePage';
-import { iconFor, nameList, playerOf } from './lookup';
+import { dateShort, iconFor, nameList, playerOf } from './lookup';
+import { useMemberOnly } from '../sync/SeriesLead';
+import { useLiveMe } from '../sync/useLive';
+import { takeOut } from '../sync/seriesRemove';
 import { gamesFor, lastGameOf } from './Tournament';
 import { GameDetail } from './History';
 import { PickCards } from './PlayerSelect';
@@ -76,7 +79,7 @@ function Move({ m }: { m: number | undefined }) {
 
 /** Spielplan in der Serie: aktueller Spieltag (oder alle), Tabelle mit allen Teilnehmern */
 export function LeagueView({ ev }: { ev: GameEvent }) {
-  const { players, history } = useApp();
+  const { players } = useApp(); const history = useSeriesHistory();
   const l = ev.league!;
   const [fix, setFix] = useState<string | null>(null), [all, setAll] = useState(false), [game, setGame] = useState<string | null>(null);
   const shownGame = game ? history.find(h => h.id === game) : undefined;
@@ -157,8 +160,14 @@ function GameGrid({ ev, n, onPick }: { ev: GameEvent; n: number; onPick: (t: Tem
 
 /** Duell im Spielplan: spielen, Ergebnis von Hand, Gegner tauschen, verlegen, löschen; gespielt: zurücknehmen */
 function FixtureSheet({ ev, f, onClose, onGame }: { ev: GameEvent; f: Fixture; onClose: () => void; onGame: (id: string) => void }) {
-  const { players, history } = useApp();
-  const played = (f.games ?? []).map(id => history.find(h => h.id === id)).filter((h): h is NonNullable<typeof h> => !!h);
+  const { players } = useApp(); const history = useSeriesHistory();
+  const memberOnly = useMemberOnly(ev), me = useLiveMe();
+  const byId = (id: string) => history.find(h => h.id === id);
+  const played = (f.games ?? []).map(byId).filter((h): h is NonNullable<typeof h> => !!h);
+  // Mehrere Partien für dasselbe Duell: die Leitung wählt, welche zählt
+  const choice = memberOnly ? [] : [...played, ...(f.alt ?? []).map(byId).filter((h): h is NonNullable<typeof h> => !!h)];
+  // Zurücknehmen dürfen die Leitung und wer die Partie eingetragen hat
+  const own = played.filter(h => !h.scorer || h.scorer === me);
   const na = playerOf(players, f.a).name, nb = playerOf(players, f.b).name;
   const set = (r: Fixture['result']) => { act().leagueFixture(ev.id, f.id, r ?? null); onClose(); };
   const l = ev.league!, targets = moveTargets(l, f.id), last = scheduleDays(l.schedule ?? []), swaps = swapTargets(l, f.id);
@@ -173,6 +182,7 @@ function FixtureSheet({ ev, f, onClose, onGame }: { ev: GameEvent; f: Fixture; o
           <div className="eyebrow">{tr(`Spieltag ${f.day}`, `Matchday ${f.day}`)}</div>
           {!f.result && <>
             <GameGrid ev={ev} n={2} onPick={t => { onClose(); act().leaguePlay(ev.id, [f.a, f.b], t, f.id); }} />
+            {!memberOnly && <>
             <div className="eyebrow">{tr('Ergebnis von Hand', 'Result by hand')}</div>
             <div className="chips" id="lg-result">
               <button className="chip" onClick={() => set('a')}>{tr(`${na} gewinnt`, `${na} wins`)}</button>
@@ -195,10 +205,22 @@ function FixtureSheet({ ev, f, onClose, onGame }: { ev: GameEvent; f: Fixture; o
                 ? <button className="warn" id="lg-drop" onClick={() => setSure(true)}>{tr('Duell löschen', 'Delete duel')}</button>
                 : <div className="confirm-row"><button className="no" onClick={() => setSure(false)}>{tr('Abbrechen', 'Cancel')}</button><button className="yes" id="lg-drop-yes" onClick={() => { act().leagueDrop(ev.id, f.id); onClose(); }}>{tr('Wirklich löschen', 'Delete for good')}</button></div>}
             </div>
+            </>}
+          </>}
+          {choice.length > played.length && <>
+            <div className="eyebrow">{tr('Welche Partie zählt?', 'Which game counts?')}</div>
+            <div className="list tn-played lg-pick" id="lg-pick">
+              {choice.map(h => { const ic = iconFor(h.key, h.name), on = played.includes(h); return (
+                <button key={h.id} className={'row ser-game' + (on ? ' on' : '')} aria-pressed={on} onClick={() => (on ? onGame(h.id) : act().leaguePick(ev.id, f.id, h.id))}>
+                  <GameIcon icon={ic.icon} tint={ic.tint} /><span className="t"><b>{h.name}</b><small className={on ? 'on' : ''}>{on ? tr('Zählt', 'Counts') : dateShort(h.finishedAt)}</small></span>
+                  <span className="win-stack">{h.results.filter(r => r.place === 1).slice(0, 2).map(w => <Avatar key={w.playerId} p={playerOf(players, w.playerId)} />)}</span>
+                </button>
+              ); })}
+            </div>
           </>}
           {f.result && <>
             <p className="lg-result">{f.result === 'draw' ? tr('Unentschieden', 'Draw') : tr(`${f.result === 'a' ? na : nb} gewinnt`, `${f.result === 'a' ? na : nb} wins`)}</p>
-            {played.length > 0 && <div className="list tn-played" id="lg-played">
+            {played.length > 0 && choice.length <= played.length && <div className="list tn-played" id="lg-played">
               {played.map(h => { const ic = iconFor(h.key, h.name); return (
                 <button key={h.id} className="row ser-game" onClick={() => onGame(h.id)}>
                   <GameIcon icon={ic.icon} tint={ic.tint} /><span className="t"><b>{h.name}</b></span>
@@ -206,7 +228,12 @@ function FixtureSheet({ ev, f, onClose, onGame }: { ev: GameEvent; f: Fixture; o
                 </button>
               ); })}
             </div>}
-            <div className="menu-list hist-del"><button className="warn" id="lg-reset" onClick={() => set(null)}>{tr('Ergebnis zurücknehmen', 'Undo result')}</button></div>
+            {(!memberOnly || own.length > 0) && <div className="menu-list hist-del"><button className="warn" id="lg-reset" onClick={() => {
+              if (!memberOnly) { set(null); return; }
+              // Als Mitglied: die eigene Partie verlässt die Serie, die Leitung übernimmt das beim nächsten Abgleich
+              for (const h of own) void takeOut(h, [ev], me);
+              onClose();
+            }}>{tr('Ergebnis zurücknehmen', 'Undo result')}</button></div>}
           </>}
         </div>
       </div>

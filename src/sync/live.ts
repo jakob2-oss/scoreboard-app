@@ -206,7 +206,11 @@ export async function applyRemoteGame(r: RemoteGame, me: string, db: PzDb = new 
   let changed = created.length > 0 || linked.length > 0;
   // Serie: der Server kennt sie unter der umgerechneten ID (toUuid), hier zählt die eigene (ältere IDs sind keine UUID)
   const sid = (r.game.series_id as string | null) ?? null;
-  const series = sid ? ((await db.events.toArray()).find(e => toUuid(e.id) === sid)?.id ?? sid) : null;
+  const evHere = sid ? (await db.events.toArray()).find(e => toUuid(e.id) === sid) : undefined;
+  // Aus der Serie genommen: von wer eingetragen hat (left) oder von der Leitung (in der Serie unter removed)
+  const left = !!(r.game.settings as { left?: boolean } | null)?.left || !!evHere?.removed?.includes(gid);
+  const series = sid && !left ? (evHere?.id ?? sid) : null;
+  const leftId = sid && left ? (evHere?.id ?? sid) : null;
   await db.transaction('rw', [db.games, db.rounds, db.entries, db.players, db.results], async () => {
     if (created.length) await db.players.bulkPut(created);
     if (linked.length) await db.players.bulkPut(linked);
@@ -220,7 +224,16 @@ export async function applyRemoteGame(r: RemoteGame, me: string, db: PzDb = new 
         await db.games.put({ ...old, seats: local.game.seats, seatIds: { ...(old.seatIds ?? {}), ...(local.game.seatIds ?? {}) } }); changed = true;
       }
     }
-    if (!echo && (!old || force || isNewer(local.game.updatedAt, old.updatedAt))) {
+    // Früher empfangen, ohne zu wissen, wer angelegt und eingetragen hat: nachtragen
+    if (old && (old.ownerId !== local.game.ownerId || old.scorerId !== local.game.scorerId) && local.game.ownerId) {
+      await db.games.update(old.id, { ownerId: local.game.ownerId, scorerId: local.game.scorerId });
+    }
+    if (old && leftId && (old.eventId === leftId || old.alsoIn?.includes(leftId))) {
+      // Nicht mehr in der Serie: hier auch lösen (bleibt im Verlauf)
+      const more = (old.alsoIn ?? []).filter(x => x !== leftId);
+      await db.games.put({ ...old, ...local.game, eventId: old.eventId === leftId ? (more[0] ?? null) : old.eventId,
+        alsoIn: old.eventId === leftId ? more.slice(1) : more, keepInSeries: false }); changed = true;
+    } else if (!echo && (!old || force || isNewer(local.game.updatedAt, old.updatedAt))) {
       await db.games.put(old ? { ...old, ...local.game, eventId: old.eventId ?? series, alsoIn: old.alsoIn }
         : { ...local.game, eventId: series }); changed = true;
     } else if (old && series && !old.eventId) {
@@ -253,8 +266,12 @@ export async function applyRemoteGame(r: RemoteGame, me: string, db: PzDb = new 
       if (!(await db.rounds.get(rd.id))) { await db.rounds.put(rd); changed = true; }
     }
     const here = (await db.entries.where('gameId').equals(local.game.id).toArray()).filter(x => !x.deletedAt);
+    // Nummer jeder Runde hier, auch neu angelegter: ein Eintrag bleibt nur dann in seiner Runde, wenn sie dieselbe Nummer hat
+    const idxHere = new Map([...mine, ...local.rounds].map(x => [x.id, x.index]));
+    const idxThere = new Map(local.rounds.map(x => [x.id, x.index]));
     for (const e0 of local.entries) {
       const e = { ...e0, roundId: roundOf.get(e0.roundId ?? '') ?? e0.roundId };
+      const sameRow = (x: Entry) => !!x.roundId && idxHere.get(x.roundId) === idxThere.get(e0.roundId ?? '');
       const cur = await db.entries.get(e.id);
       // Dasselbe Feld unter anderer ID (zwei Geräte haben es angelegt): der neuere Wert gilt, das Feld bleibt einmal
       const slot = cur ? null : here.find(x => x.id !== e.id && x.roundId === e.roundId && x.playerId === e.playerId && (x.categoryKey ?? null) === (e.categoryKey ?? null));
@@ -265,10 +282,13 @@ export async function applyRemoteGame(r: RemoteGame, me: string, db: PzDb = new 
       const differs = !!cur && (JSON.stringify(cur.values) !== JSON.stringify(e.values) || cur.playerId !== e.playerId || !!cur.deletedAt);
       if (!cur || isNewer(e.updatedAt, cur.updatedAt) || (authoritative && differs)) {
         // Runde der eigenen Eingabe behalten (andere Runden-ID auf dem Gerät des Gastgebers)
-        await db.entries.put(cur ? { ...e, roundId: cur.roundId } : e); changed = true;
-      } else if (cur.playerId !== e.playerId) {
-        // Platz gehört inzwischen einem anderen Spieler dieses Geräts: Eintrag mitnehmen, sonst zählt er für niemanden
-        await db.entries.put({ ...cur, playerId: e.playerId }); changed = true;
+        // Nur wenn es diese Runde hier gibt und sie dieselbe Nummer trägt. Sonst landete der Eintrag in einer Runde, die
+        // es nicht gibt (zählt nirgends), oder in einer anderen Zeile als oben.
+        await db.entries.put(cur ? { ...e, roundId: sameRow(cur) ? cur.roundId : e.roundId } : e); changed = true;
+      } else if (cur.playerId !== e.playerId || !sameRow(cur)) {
+        // Platz gehört inzwischen einem anderen Spieler dieses Geräts: Eintrag mitnehmen, sonst zählt er für niemanden.
+        // Ebenso eine Runde, die es hier nicht (mehr) gibt: der Eintrag kommt in die Zeile, in der er oben steht.
+        await db.entries.put({ ...cur, playerId: e.playerId, roundId: sameRow(cur) ? cur.roundId : e.roundId }); changed = true;
       }
     }
   });

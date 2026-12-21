@@ -11,9 +11,10 @@ export const queueGamesOf = (playerId: string, players: Player[], userOf: (p: Pl
 
 /** Partien in die Warteschlange, mit ihrer Serie, falls die schon auf dem Server steht */
 export async function queueGames(which: (g: Game) => boolean, players: Player[], userOf: (p: Player) => string | null,
-  outbox: Outbox, db: PzDb = new PzDb()): Promise<number> {
-  // Laufende Partien gehen nur über die Live-Partie raus (mit Zettel, nur wer einträgt), sonst fehlte ihr Zettel auf dem Server
-  const games = (await db.games.toArray()).filter(g => !g.deletedAt && g.status === 'finished' && which(g));
+  outbox: Outbox, db: PzDb = new PzDb(), withDeleted = false): Promise<number> {
+  // Laufende Partien gehen nur über die Live-Partie raus (mit Zettel, nur wer einträgt), sonst fehlte ihr Zettel auf dem Server.
+  // withDeleted: auch lokal gelöschte (Vermerk „aus der Serie genommen“ an einer Partie, die in der Serie blieb)
+  const games = (await db.games.toArray()).filter(g => (withDeleted || !g.deletedAt) && g.status === 'finished' && which(g));
   for (const g of games) {
     const [rounds, entries] = await Promise.all([
       db.rounds.where('gameId').equals(g.id).toArray(),
@@ -49,15 +50,18 @@ export async function repushOwn(me: string, players: Player[], outbox: Outbox, d
   const inMine = (g: Game) => [g.eventId, ...(g.alsoIn ?? [])].some(e => !!e && mineSeries.has(toUuid(e)));
   if (!own.size && !mineSeries.size) return 0;
   const n = await queueGames(g => own.has(toUuid(g.id)) || inMine(g), players, p => (p.self ? me : p.linkedUserId ?? null), outbox, db);
-  // Auf dem Server, auf dem Gerät aber gelöscht oder ohne Runde: weg damit. Unbekannte bleiben (anderes Gerät)
-  const rounds = new Set((await db.rounds.toArray()).filter(r => !r.deletedAt).map(r => r.id));
-  const dead = new Set((await db.entries.toArray()).filter(e => e.deletedAt || (e.roundId && !rounds.has(e.roundId))).map(e => toUuid(e.id)));
+  // Auf dem Server, auf dem Gerät aber gelöscht, und zwar nach dem letzten Stand oben: weg damit. Unbekannte bleiben
+  // (anderes Gerät), ebenso Einträge ohne Runde hier: die zählen hier nur nicht, oben stehen sie richtig
+  const dead = new Map((await db.entries.toArray()).filter(e => e.deletedAt).map(e => [toUuid(e.id), String(e.deletedAt)]));
   const ids = [...own];
   for (let i = 0; i < ids.length; i += 50) {
     for (let from = 0; ; from += 1000) {
-      const { data, error } = await c.from('entries').select('id').in('game_id', ids.slice(i, i + 50)).order('id').range(from, from + 999);
+      const { data, error } = await c.from('entries').select('id, updated_at').in('game_id', ids.slice(i, i + 50)).order('id').range(from, from + 999);
       if (error) throw new Error(error.message);
-      for (const r of (data ?? []) as { id: string }[]) if (dead.has(r.id)) await outbox.put('entries', r.id, {}, new Date().toISOString(), 'delete');
+      for (const r of (data ?? []) as { id: string; updated_at: string }[]) {
+        const at = dead.get(r.id);
+        if (at && Date.parse(at) > Date.parse(r.updated_at)) await outbox.put('entries', r.id, {}, new Date().toISOString(), 'delete');
+      }
       if ((data ?? []).length < 1000) break;
     }
   }

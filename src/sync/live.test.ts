@@ -67,6 +67,32 @@ describe('Live-Partie empfangen', () => {
     const es = await db.entries.where('gameId').equals(gid).toArray();
     expect(es.map(e => [e.id, e.roundId, e.values])).toEqual([['e1', 'eigene-r1', { score: 12 }]]);
   });
+  it('Eintrag in einer Runde, die es hier nicht gibt, kommt in die Zeile, in der er oben steht; wer anlegte, wird vermerkt', async () => {
+    const db = new PzDb('live-verwaist');
+    await db.players.bulkPut([{ id: 'ich', name: 'Jakob', color: '#000', self: true, createdAt: t1, updatedAt: t1 }]);
+    await applyRemoteGame(remote(12, t1), 'u-me', db);
+    const r1 = (await db.rounds.toArray()).find(x => x.index === 1)!.id;
+    // Früherer Fehler: derselbe Eintrag hängt an einer Runde, die es nicht gibt
+    const e = (await db.entries.get('e1'))!;
+    await db.entries.put({ ...e, roundId: 'gibt-es-nicht' });
+    const r = remote(12, t2);
+    await applyRemoteGame({ ...r, game: { ...r.game, owner_id: 'u-lena' } }, 'u-me', db);
+    expect((await db.entries.get('e1'))!.roundId).toBe(r1);
+    expect((await db.games.get(gid))!).toMatchObject({ ownerId: 'u-lena', scorerId: 'u-lena' });
+  });
+
+  it('aus der Serie genommen: die Partie verlässt sie auch hier', async () => {
+    const db = new PzDb('live-left');
+    await db.players.bulkPut([{ id: 'ich', name: 'Jakob', color: '#000', self: true, createdAt: t1, updatedAt: t1 }]);
+    const sid = '99999999-2222-4333-8444-555555555555';
+    await db.events.put({ id: sid, name: 'Liga', createdAt: t1, updatedAt: t1 });
+    const r = remote(12, t1);
+    await applyRemoteGame({ ...r, game: { ...r.game, status: 'finished', series_id: sid } }, 'u-me', db);
+    expect((await db.games.get(gid))!.eventId).toBe(sid);
+    await applyRemoteGame({ ...r, game: { ...r.game, status: 'finished', series_id: sid, updated_at: t2, settings: { rules, left: true } } }, 'u-me', db);
+    expect((await db.games.get(gid))!.eventId).toBeNull();
+  });
+
   it('ordnet Plätze zu, legt Fehlende an und übernimmt nur Neueres', async () => {
     const db = new PzDb('live-1');
     await db.players.bulkPut([

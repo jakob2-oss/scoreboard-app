@@ -55,6 +55,8 @@ export function useLive() {
   const { game } = useApp();
   const [me, setMe] = useState<string | null>(null);
   const [tick, setTick] = useState(0);
+  // Leitung der Serien vom Server bekannt: erst dann Serien senden
+  const [owners, setOwners] = useState(false);
   const pulling = useRef(false);
 
   // Anmeldung, Freunde als Spieler, Abholen und Live-Kanal
@@ -97,23 +99,47 @@ export function useLive() {
           await backup().catch(() => { failed = true; });
           // Neue Freunde auch ohne Neustart (etwa wenn jemand meinen Code eingegeben hat)
           await syncFriends();
-          const { pullSeries } = await import('./seriesSync');
+          const { pullSeries, loadOwners, sharedSeries } = await import('./seriesSync');
+          // Wem gehört welche Serie: vor allem anderen, sonst senden Partien ohne Serie und Mitglieder wie die Leitung
+          await loadOwners(); setOwners(true);
+          // Anfragen an die Leitung: eigene vorgemerkte senden, an mich gerichtete holen
+          const sr = await import('./seriesRemove');
+          await sr.flushAsks();
+          const asks = await sr.loadRequests(uid);
+          if (asks.length) {
+            const st0 = appState(), { toUuid: tu } = await import('./map');
+            const who = st0.players.find(p => p.linkedUserId === asks[0].user_id)?.name;
+            const ev = st0.events.find(e => tu(e.id) === asks[0].series_id);
+            if (who && ev) act().notify(tr(`${who} möchte eine Partie aus ${ev.name} nehmen`, `${who} wants to remove a game from ${ev.name}`));
+          }
+          const { recall, remember } = await import('./offline');
+          // Einmal alle Serien neu holen: Mitglieder hatten Änderungen, die nie bei der Leitung ankamen, und übergingen deren Stand
+          if (!recall('seriesPulled:2')) await outbox.setCursor('series', '1970-01-01T00:00:00Z');
           const st = appState();
           const { toUuid } = await import('./map');
           const fresh: string[] = [];
           for (const x of await pullSeries(uid, outbox, st.events, st.players)) { act().applySharedEvent(x.ev, x.created); if (x.fresh) fresh.push(toUuid(x.ev.id)); }
-          // Einmal alles neu holen: frühere Fassungen haben übertragene Partien mit altem Datum übergangen
-          const { recall, remember } = await import('./offline');
+          remember('seriesPulled:2', true);
           // Einmal die eigenen Partien neu aufsetzen (früher verwarf ein abgelehnter Eintrag ganze Pakete)
           if (!recall('pushedAll:1')) {
             await repushOwn(uid, appState().players, outbox).then(() => pushNow(outbox)).then(() => remember('pushedAll:1', true)).catch(() => undefined);
           }
-          // 2: Partien, die nur zum Teil ankamen, noch einmal ganz holen; 3: Kniffel-Zeilen ohne Kategorie
-          const all = !recall('pulledAll:3');
+          // 2: Partien, die nur zum Teil ankamen, noch einmal ganz holen; 3: Kniffel-Zeilen ohne Kategorie;
+          // 4: wer angelegt und eingetragen hat (Zurücknehmen, aus der Serie nehmen), verrutschte Runden
+          const all = !recall('pulledAll:4');
           for (const id of await live.pullShared(uid, outbox, { series: fresh, all })) await act().applyShared(id);
           // Verworfen, während ich zuschaue: hier auch weg
           for (const id of await live.dropGone(uid).catch(() => [] as string[])) await act().applyShared(id, true);
-          if (all) remember('pulledAll:3', true);
+          if (all) remember('pulledAll:4', true);
+          // Eigene Spiele anderer, bei denen ich mitgespielt habe, zu meinen eigenen Spielen
+          await act().adoptTemplates(uid).catch(() => 0);
+          // Einmal: Serienpartien, die hier eingetragen wurden und nie oben ankamen (früher kannte ein Mitglied nach
+          // einem Neustart seine Serien nicht und sendete sie ohne Serie oder gar nicht)
+          if (all === false && !recall('seriesGames:1')) {
+            const { queueGames } = await import('./share');
+            await queueGames(g => !g.ownerId && !!g.eventId && sharedSeries.has(toUuid(g.eventId)), appState().players, p => (p.self ? uid : p.linkedUserId ?? null), outbox);
+            await pushNow(outbox); remember('seriesGames:1', true);
+          }
           setTick(t => t + 1);
         }
         catch { failed = true; /* offline */ } finally { pulling.current = false; }
@@ -248,7 +274,7 @@ export function useLive() {
       } catch { /* offline: bleibt in der Warteschlange */ }
     }, 1000);
     return () => clearTimeout(t);
-  }, [me, evStamp]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [me, evStamp, owners]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return { me, tick };
 }

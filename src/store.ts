@@ -1,10 +1,11 @@
 import { plural, shown, tr } from './i18n';
-import { useSyncExternalStore } from 'react';
+import { useMemo, useSyncExternalStore } from 'react';
 import type { Category, End, GameEvent, PhotoCrop, Player, Result, Tally, Template } from './model/types';
 import { haptic } from './lib/device';
 import { singleHidden, entryMode, setEntryMode, playerPages, setPlayerPages, quipLevel, type EntryMode, type QuipLevel } from './lib/modes';
 import { quip, type QuipEvent } from './game/quips';
-import { addFixture, dropFixtureGame, leaguePlaces, leagueTable, migrateEvent, moveFixture, planDone, recordFixture, removeFixture, roundRobin, setFixture, setTwice, swapFixture, type League } from './game/league';
+import { roundIdOf, toUuid } from './sync/map';
+import { addFixture, dropFixtureGame, pickFixtureGame, leaguePlaces, leagueTable, migrateEvent, moveFixture, planDone, recordFixture, removeFixture, roundRobin, setFixture, setTwice, swapFixture, type League } from './game/league';
 import { champion, correctWinners, createBracket, findMatch, finished, matchOfGame, reconfigure, recordGame, removeGame, resetImpact, resetMatch, setPairResult, setWinners, swapPlayers, type Bracket, type BracketOpts, type BracketPatch } from './game/bracket';
 import { addMark, createTally, joinTally, leaveTally, noteLast, noteMark, removeMark, renameTally, settle, undoMark } from './game/tally';
 import { eventsOf, inEvent, type HistGame, type SeriesSort, type TimeFilter } from './game/stats';
@@ -81,6 +82,8 @@ export interface AppState {
   bidBar: string | null;
   toast: { text: string; n: number; otter?: boolean } | null;
   history: HistGame[];
+  /** Lokal gelöschte Partien, die in ihrer Serie weiter zählen (nur für Serienansichten) */
+  kept: HistGame[];
   profile: ProfileView | null;
   /** Spieler auf der Bearbeiten-Seite */
   editPlayer: string | null;
@@ -130,7 +133,7 @@ export interface AppState {
 const initial: AppState = {
   tokenTo: null, fireMode: false, chicMode: null, incoming: null, tallies: [], tally: null, pages: false, pendingMatch: null, favs: [], bidBar: null,
   ready: false, screen: 'home', editPlayer: null, players: [], template: null, pendingSave: false, templates: [], setup: defaultFreeConfig(), selected: [], game: null, undo: [],
-  page: -1, edit: null, pad: false, sheet: null, toast: null, history: [], profile: null, detail: null, front: null,
+  page: -1, edit: null, pad: false, sheet: null, toast: null, history: [], kept: [], profile: null, detail: null, front: null,
   events: [], histTab: 'games', series: null, editKey: null, setupTemplate: false, setupEditing: false, goneKeys: [], fromOverview: false, parked: [], teamMode: false, teamOf: {}, teamCount: 2, rankRef: null, formerPlayers: [], friendIds: []
 };
 
@@ -169,9 +172,15 @@ export function createStore(repo: Repo, clock: Clock = realClock, prefs: Prefs =
     // zweimal warten: erst rendert React die Seite, dann stehen die Höhen fest
     requestAnimationFrame(() => requestAnimationFrame(() => { const el = document.querySelector<HTMLElement>('.screen .scroll'); if (el) el.scrollTop = y; }));
   };
+  let keptAt = 0;
   const set = (patch: Partial<AppState>) => {
     const before = state;
     state = { ...state, ...patch };
+    // Verlauf neu: auch die in ihren Serien behaltenen Partien neu laden (gebündelt)
+    if ('history' in patch && !('kept' in patch)) {
+      const n = ++keptAt;
+      void Promise.resolve().then(() => repo.loadHistory(true)).then(l => { if (n === keptAt) set({ kept: named(l.filter(h => h.kept), state.templates) }); }).catch(() => undefined);
+    }
     if (!restoring && NAV_KEYS.some(k => k in patch)) track(before);
     listeners.forEach(l => l());
     // Ansicht für ein Neuladen merken (nur in diesem Tab)
@@ -328,7 +337,9 @@ export function createStore(repo: Repo, clock: Clock = realClock, prefs: Prefs =
         set({ ready: true, players, game: g, parked, templates, history: named(history, templates), events, goneKeys, formerPlayers, tallies, favs: prefs.getFavs?.() ?? [], pages: prefs.getPages?.() ?? false, ...(back && g ? { screen: 'game' as const } : {}) });
         // Kennzahlen älterer Partien (für Auszeichnungen) einmalig nachrechnen
         // Leere Zeilen für den Kniffel-Bonus aus früheren Partien weg (Bonus ist inzwischen nur noch auf Wunsch dabei)
-        Promise.resolve(repo.dropEmptyExtras?.(emptyExtras)).catch(() => 0).then(() => repo.refreshExtras?.(resultExtras, EXTRA_VERSION)).then(async n => { if (n) set({ history: named(await repo.loadHistory(), state.templates) }); }).catch(() => undefined);
+        // Einträge ohne Runde (früherer Abgleichfehler) wieder in ihre Zeile, dann das Endergebnis neu rechnen
+        Promise.resolve(repo.rehomeOrphans?.(roundIdOf)).then(ids => (ids?.length ? actions.settleRemote() : 0)).catch(() => 0)
+          .then(() => repo.dropEmptyExtras?.(emptyExtras)).catch(() => 0).then(() => repo.refreshExtras?.(resultExtras, EXTRA_VERSION)).then(async n => { if (n) set({ history: named(await repo.loadHistory(), state.templates) }); }).catch(() => undefined);
       } catch {
         set({ ready: true });
         toast(tr('Gerätespeicher nicht verfügbar, Daten gehen beim Schließen verloren', 'Device storage unavailable, data will be lost when closing'));
@@ -522,7 +533,9 @@ export function createStore(repo: Repo, clock: Clock = realClock, prefs: Prefs =
         ? Array.from({ length: state.teamCount }, (_, k) => ({ members: chosen.filter(p => (state.teamOf[p.id] ?? 0) === k) })).filter(x => x.members.length)
         : null;
       if (teams && teams.length < 2) return;
-      const g0 = teams ? createTeamGame(t, teams, clock) : createGame(t, chosen, clock);
+      // Einmal-Partie ohne gespeicherte Vorlage: Mitspieler übernehmen sie nicht in ihre eigenen Spiele
+      const tg = known || state.pendingSave || !t.custom ? t : { ...t, saved: false };
+      const g0 = teams ? createTeamGame(tg, teams, clock) : createGame(tg, chosen, clock);
       // Turnier: die Partie zählt für den gewählten Tisch
       const pm = state.pendingMatch, g = pm ? { ...g0, game: { ...g0.game, eventId: pm.eventId, ...(pm.matchId ? { matchId: pm.matchId } : {}) } } : g0;
       set({ bidBar: null, game: g, undo: [], screen: 'game', page: -1, edit: null, pad: false, sheet: null, pendingMatch: null });
@@ -1360,6 +1373,12 @@ export function createStore(repo: Repo, clock: Clock = realClock, prefs: Prefs =
       const e = state.events.find(x => x.id === eventId); if (!e?.league) return;
       const l = recordFixture(e.league, fixtureId, h.id, h.results.map(r => ({ playerId: r.playerId, place: r.place }))); if (l === e.league) return;
       actions.saveLeague(e, l);
+      // Weitere Partie für ein schon entschiedenes Duell: die Leitung wählt auf der Serienseite
+      const f = l.schedule?.find(x => x.id === fixtureId);
+      if (f?.alt?.includes(h.id)) {
+        const n = (id: string) => state.players.find(p => p.id === id)?.name ?? '?';
+        toast(tr(`Zweite Partie für ${n(f.a)} gegen ${n(f.b)}`, `Second game for ${n(f.a)} vs. ${n(f.b)}`));
+      }
     },
     saveLeague(e: GameEvent, l: League) {
       const next = { ...e, league: l, updatedAt: clock.now() };
@@ -1416,6 +1435,49 @@ export function createStore(repo: Repo, clock: Clock = realClock, prefs: Prefs =
       set({ history: state.history.map(h => (drop.has(h.id) ? { ...h, eventId: null, occasion: null } : h)) });
       for (const id of drop) repo.setGameEvent(id, null, clock.now()).catch(() => undefined);
     },
+    /** Partie aus einer Serie nehmen (bleibt im Verlauf). Als Leitung einer gemeinsamen Serie mit Vermerk in der Serie,
+     *  damit sie auf allen Geräten herausfällt; wer sie eingetragen hat, vermerkt es an der Partie (leftFrom). */
+    async removeFromSeries(gameId: string, eventId: string, how: 'local' | 'lead' | 'scorer'): Promise<void> {
+      const e = state.events.find(x => x.id === eventId);
+      if (how === 'lead' && e) {
+        const id = toUuid(gameId);
+        if (!e.removed?.includes(id)) actions.updateEventRaw({ ...state.events.find(x => x.id === eventId)!, removed: [...(e.removed ?? []), id], updatedAt: clock.now() });
+      }
+      if (how === 'scorer') await repo.setLeftFrom?.(gameId, toUuid(eventId), clock.now()).catch(() => undefined);
+      await actions.unlinkFrom(gameId, eventId);
+    },
+    /** Partie gehört nicht mehr zu dieser Serie: Duell oder Tisch wieder offen, weitere Serien bleiben */
+    async unlinkFrom(gameId: string, eventId: string): Promise<void> {
+      const h = [...state.history, ...state.kept].find(x => x.id === gameId); if (!h || !inEvent(h, eventId)) return;
+      const e = state.events.find(x => x.id === eventId);
+      if (e?.league?.schedule) { const l = dropFixtureGame(e.league, gameId); if (l !== e.league) actions.saveLeague(e, l); }
+      if (h.eventId === eventId) actions.leaveBracket(gameId);
+      const rest = eventsOf(h).filter(x => x !== eventId);
+      const patch = (x: HistGame): HistGame => { const { alsoIn: _a, ...r } = x; void _a; return { ...r, eventId: rest[0] ?? null, occasion: rest[0] ? state.events.find(v => v.id === rest[0])?.name ?? null : null, ...(rest.length > 1 ? { alsoIn: rest.slice(1) } : {}) }; };
+      set({ history: state.history.map(x => (x.id === gameId ? patch(x) : x)), kept: state.kept.filter(x => x.id !== gameId) });
+      await repo.setGameEvent(gameId, rest[0] ?? null, clock.now(), rest.slice(1)).catch(() => undefined);
+    },
+    /** Eigene Spiele anderer, bei denen ich mitgespielt habe, kommen zu meinen eigenen Spielen (außer ich habe sie gelöscht) */
+    async adoptTemplates(me: string): Promise<number> {
+      // Nur Partien anderer (vom Server, angelegt von einem anderen Konto); eigene Einmal-Partien bleiben Einmal-Partien
+      const rules = (await repo.gameRules?.(me).catch(() => [] as Template[])) ?? [];
+      const have = new Set([...state.templates.map(t => t.key), ...state.goneKeys]);
+      const now = clock.now(), add: Template[] = [];
+      for (const r of rules) {
+        if (!r?.custom || r.saved === false || have.has(r.key) || gameDef(r.key)) continue;
+        const { saved: _s, ...t } = structuredClone(r); void _s;
+        add.push({ ...t, createdAt: now, updatedAt: now, lastUsedAt: null }); have.add(r.key);
+      }
+      for (const t of add) saveTemplate(t);
+      return add.length;
+    },
+    /** Liga: Leitung wählt, welche von mehreren Partien für das Duell zählt */
+    leaguePick(eventId: string, fixtureId: string, gameId: string) {
+      const e = state.events.find(x => x.id === eventId); if (!e?.league) return;
+      const h = withKept(state).find(x => x.id === gameId); if (!h) return;
+      const l = pickFixtureGame(e.league, fixtureId, gameId, h.results.map(r => ({ playerId: r.playerId, place: r.place })));
+      if (l !== e.league) { actions.saveLeague(e, l); haptic(); }
+    },
     /** Partie verlässt ihr Turnier (gelöscht oder umgehängt): Tisch neu rechnen, Abhängiges fällt weg */
     leaveBracket(gameId: string) {
       const h = state.history.find(x => x.id === gameId), e = h?.eventId ? state.events.find(x => x.id === h.eventId) : undefined;
@@ -1435,16 +1497,17 @@ export function createStore(repo: Repo, clock: Clock = realClock, prefs: Prefs =
       set({ history: state.history.map(h => { if (h.id !== gameId) return h; const { alsoIn: _x, ...rest } = h; void _x; return { ...rest, eventId: ev?.id ?? null, occasion: ev?.name ?? null, ...(more.length ? { alsoIn: more } : {}) }; }) });
       repo.setGameEvent(gameId, ev?.id ?? null, clock.now(), more).catch(() => toast(tr('Speichern auf dem Gerät nicht möglich', 'Could not save on this device')));
     },
-    /** Partie aus dem Verlauf löschen; Statistik rechnet ohne sie */
-    deleteHistoryGame(id: string) { actions.deleteHistoryGames([id]); },
+    /** Partie aus dem Verlauf löschen; Statistik rechnet ohne sie. keep: zählt weiter in ihrer Serie */
+    deleteHistoryGame(id: string, keep = false) { actions.deleteHistoryGames([id], keep); },
     /** Mehrere Partien löschen (Auswahl im Verlauf); sie landen im Papierkorb */
-    deleteHistoryGames(ids: string[]) {
+    deleteHistoryGames(ids: string[], keep = false) {
       const gone = state.history.filter(x => ids.includes(x.id)); if (!gone.length) return;
-      for (const h of gone) actions.leaveBracket(h.id);
+      // Bleibt sie in der Serie, bleibt auch ihr Ergebnis dort (Liga, Turnier)
+      for (const h of gone) if (!keep || !h.eventId) actions.leaveBracket(h.id);
       set({ history: state.history.filter(x => !ids.includes(x.id)), detail: null });
       const t = clock.now();
       // Nach dem Speichern den Verlauf neu setzen: der Papierkorb lädt dann die frisch gelöschten mit
-      Promise.all(gone.map(h => repo.deleteGame(h.id, t))).then(() => set({ history: state.history.slice() })).catch(() => toast(tr('Speichern auf dem Gerät nicht möglich', 'Could not save on this device')));
+      Promise.all(gone.map(h => repo.deleteGame(h.id, t, keep && !!(h.eventId || h.alsoIn?.length)))).then(() => set({ history: state.history.slice() })).catch(() => toast(tr('Speichern auf dem Gerät nicht möglich', 'Could not save on this device')));
       toast(gone.length === 1 ? tr(`${gone[0].name} gelöscht`, `${gone[0].name} deleted`) : tr(`${gone.length} Partien gelöscht`, `${gone.length} games deleted`));
     },
     /** Gelöschte Partien (Papierkorb) */
@@ -1565,6 +1628,12 @@ export function createStore(repo: Repo, clock: Clock = realClock, prefs: Prefs =
         const h = state.history.find(x => x.id === gameId), ev = h?.matchId ? state.events.find(e => e.id === h.eventId) : undefined;
         if (h?.matchId && ev?.kind === 'turnier' && ev.bracket) actions.bracketRecord(ev.id, h.matchId, h);
         if (h?.matchId && ev?.league?.schedule) actions.leagueRecord(ev.id, h.matchId, h);
+        // Aus der Serie genommen (von wer eingetragen hat oder von der Leitung): ihr Duell ist wieder offen
+        const hk = h ?? state.kept.find(x => x.id === gameId);
+        for (const e of state.events) {
+          if (!hk || !e.league?.schedule?.some(f => f.games?.includes(gameId) || f.alt?.includes(gameId)) || inEvent(hk, e.id)) continue;
+          const l = dropFixtureGame(e.league, gameId); if (l !== e.league) actions.saveLeague(e, l);
+        }
         return;
       }
       if (state.game?.game.id === gameId) set({ players, game: gs });
@@ -1618,6 +1687,9 @@ export function createStore(repo: Repo, clock: Clock = realClock, prefs: Prefs =
         events: known ? state.events.map(x => (x.id === e.id ? e : x)) : [...state.events, e] });
       created.forEach(p => repo.savePlayer(p).catch(() => undefined));
       repo.saveEvent(e).catch(() => toast(tr('Speichern auf dem Gerät nicht möglich', 'Could not save on this device')));
+      // Von der Leitung aus der Serie genommen: hier auch lösen (bleibt im Verlauf)
+      const out = new Set(e.removed ?? []);
+      if (out.size) for (const h of [...state.history, ...state.kept]) if (inEvent(h, e.id) && out.has(toUuid(h.id))) actions.unlinkFrom(h.id, e.id);
     },
     /** Lokalen Spieler mit dem Konto eines Freundes verbinden (Community, docs/KONTO.md) */
     linkPlayer(id: string, userId: string | null) {
@@ -1676,6 +1748,17 @@ export function useApp(): AppState {
   return useSyncExternalStore(s.subscribe, s.get);
 }
 export const act = () => current!.actions;
+/** Verlauf für Serienansichten: samt lokal gelöschter Partien, die in ihrer Serie weiter zählen
+ *  (außer die Leitung hat sie inzwischen aus der Serie genommen) */
+export function withKept(s: Pick<AppState, 'history' | 'kept' | 'events'>): HistGame[] {
+  if (!s.kept.length) return s.history;
+  const out = s.kept.filter(k => !s.events.some(e => inEvent(k, e.id) && e.removed?.includes(toUuid(k.id))));
+  return out.length ? [...s.history, ...out].sort((a, b) => b.finishedAt.localeCompare(a.finishedAt)) : s.history;
+}
+export function useSeriesHistory(): HistGame[] {
+  const s = useApp();
+  return useMemo(() => withKept(s), [s.history, s.kept, s.events]); // eslint-disable-line react-hooks/exhaustive-deps
+}
 /** Aktueller Zustand außerhalb von React (Community-Abgleich) */
 export const appState = () => current!.get();
 

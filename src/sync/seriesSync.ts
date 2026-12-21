@@ -10,6 +10,23 @@ import { eventToRemote, membersOf, peopleOf, remoteToEvent, type RemoteSeries, t
 /** Serien auf dem Server: ID → Leitung (owner_id). Erst wenn eine Serie dort steht, bekommen Partien ihre series_id. */
 export const sharedSeries = new Map<string, string | null>();
 const sent = new Map<string, string>();
+const OWNERS = 'seriesOwners';
+// Stand der letzten Sitzung, bis der Server antwortet (offline gestartet: Mitglied bleibt Mitglied)
+for (const [id, owner] of Object.entries(recall<Record<string, string | null>>(OWNERS) ?? {})) sharedSeries.set(id, owner);
+let ownersLoaded = false;
+/** Nur für Tests: Leitung als bekannt markieren oder vergessen */
+export function setOwnersLoaded(v: boolean) { ownersLoaded = v; }
+
+/** Alle Serien, die ich sehen darf, samt Leitung. Erst danach ist klar, ob eine Serie auf dem Server steht und wem
+ *  sie gehört; vorher sendet das Gerät keine Serie (sonst hielte sich ein Mitglied nach einem Neustart für die Leitung). */
+export async function loadOwners(): Promise<void> {
+  const c = await (await import('./client')).getClient();
+  const { data, error } = await c.from('series').select('id, owner_id');
+  if (error) throw new Error(error.message);
+  for (const r of (data ?? []) as { id: string; owner_id: string | null }[]) sharedSeries.set(r.id, r.owner_id ?? null);
+  ownersLoaded = true;
+  remember(OWNERS, Object.fromEntries(sharedSeries));
+}
 
 /** Gemeinsam ist eine Serie, sobald ein Freund mitspielt. */
 /** Gemeinsam ist eine Serie, sobald ein Freund mit Konto dazugehört, in der Serie selbst oder in einer ihrer Partien */
@@ -19,6 +36,7 @@ export const isSharedEvent = (ev: GameEvent, players: Player[], history: HistGam
 /** Gemeinsame Serien vormerken, die ich leite (oder die noch nicht auf dem Server stehen). Liefert die Anzahl. */
 export async function queueSeries(events: GameEvent[], players: Player[], me: string, outbox: Outbox, history: HistGame[] = []): Promise<number> {
   let n = 0;
+  if (!ownersLoaded) return 0;
   for (const ev of events) {
     if (ev.deletedAt || !isSharedEvent(ev, players, history)) continue;
     const id = toUuid(ev.id), owner = sharedSeries.get(id);
@@ -49,6 +67,7 @@ async function smallBanner(photo: string): Promise<string | null> {
 /** Nach erfolgreichem Senden: Serien gelten als geteilt, ich leite sie. */
 export function markSent(events: GameEvent[], me: string) {
   for (const ev of events) { const id = toUuid(ev.id); if (sent.has(id) && !sharedSeries.has(id)) sharedSeries.set(id, me); }
+  remember(OWNERS, Object.fromEntries(sharedSeries));
 }
 
 /** Geänderte Serien holen. Liefert die neue Fassung und neu angelegte Spieler für den Store. */
@@ -64,7 +83,8 @@ export async function pullSeries(me: string, outbox: Outbox, events: GameEvent[]
     sharedSeries.set(r.id, r.owner_id ?? null);
     const old = events.find(e => toUuid(e.id) === r.id);
     if (r.owner_id === me && old) continue; // meine eigene Serie: das Gerät ist die Quelle
-    if (old && old.updatedAt >= r.updated_at) continue;
+    // Als Mitglied gilt immer der Stand der Leitung, auch wenn hier inzwischen etwas geändert wurde (das kam nie an)
+    if (old && old.updatedAt === r.updated_at) continue;
     const res = applyRemoteSeries(r, me, players, old);
     out.push(old ? res : { ...res, fresh: true });
     players = [...players, ...res.created];
