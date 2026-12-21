@@ -88,7 +88,7 @@ export interface Repo {
   /** Strichlisten (ohne gelöschte) */
   loadTallies?(): Promise<Tally[]>;
   /** Kennzahlen älterer Ergebnisse nachberechnen (fehlt die aktuelle Version). Liefert die Zahl geänderter Partien. */
-  /** Leere Zeilen für Extra-Kniffel aus beendeten Partien entfernen; liefert die Zahl geänderter Partien */
+  /** Leere Zeilen für den Kniffel-Bonus aus beendeten Partien entfernen; liefert die Zahl geänderter Partien */
   dropEmptyExtras?(find: (s: GameState) => string[]): Promise<number>;
   refreshExtras?(compute: (s: GameState) => Record<string, Record<string, number | boolean>>, version: number): Promise<number>;
   saveTally?(t: Tally): Promise<void>;

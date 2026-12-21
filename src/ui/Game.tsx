@@ -149,6 +149,29 @@ export function GameScreen() {
 
 // ---------------------------------------------------------------- Überblick (Spielbrett)
 
+/** Kniffel: So wird gezählt, im Wortlaut der gedruckten Blöcke (deutsch und Milton Bradley) */
+const HOW: Record<string, [string, string]> = {
+  Einser: ['nur Einser zählen', 'Count and add only aces'], Zweier: ['nur Zweier zählen', 'Count and add only twos'],
+  Dreier: ['nur Dreier zählen', 'Count and add only threes'], Vierer: ['nur Vierer zählen', 'Count and add only fours'],
+  'Fünfer': ['nur Fünfer zählen', 'Count and add only fives'], Sechser: ['nur Sechser zählen', 'Count and add only sixes'],
+  Dreierpasch: ['alle Augen zählen', 'Add total of all dice'], Viererpasch: ['alle Augen zählen', 'Add total of all dice'],
+  'Full House': ['25 Punkte', 'Score 25'], 'Kleine Straße': ['30 Punkte', 'Sequence of 4, score 30'],
+  'Große Straße': ['40 Punkte', 'Sequence of 5, score 40'], Kniffel: ['50 Punkte', '5 of a kind, score 50'],
+  Chance: ['alle Augen zählen', 'Add total of all dice'],
+  'Kniffel-Bonus': ['100 Punkte je weiterem Kniffel', 'Score 100 per extra Yahtzee'], 'Yahtzee Bonus': ['100 Punkte je weiterem Kniffel', 'Score 100 per extra Yahtzee']
+};
+const howTo = (c: { label: string; fixed?: number; range?: [number, number] }) => {
+  const h = HOW[c.label];
+  if (h) return tr(h[0], h[1]);
+  if (c.fixed) return tr(`${c.fixed} Punkte`, `Score ${c.fixed}`);
+  return c.range ? tr('alle Augen zählen', 'Add total of all dice') : null;
+};
+/** Kleiner, leicht schräger Würfel mit fünf Augen für die Ecke des Kniffel-Zettels (wie die Karten bei Wizard) */
+function MiniDie() {
+  return <span className="kn-die" aria-hidden="true">{[0, 1, 2, 3, 4].map(i => <i key={i} />)}</span>;
+}
+const readHow = () => { try { return localStorage.getItem('pz:howto') === '1'; } catch { return false; } };
+
 function Board({ g, edit }: { g: GameState; edit: Edit | null }) {
   // Beim Bearbeiten das aktive Feld sichtbar halten
   const tableRef = useRef<HTMLTableElement>(null);
@@ -168,6 +191,11 @@ function Board({ g, edit }: { g: GameState; edit: Edit | null }) {
   // Kniffel: Spalte dessen, der dran ist, leise hervorheben
   const catStep = isCats(g) ? nextStep(g) : null;
   const catTurnId = catStep && catStep.kind !== 'result' ? players[catStep.playerIndex].id : null;
+  // Kniffel: So wird gezählt, aufklappbar über das Fragezeichen oder eine Kategorie; gemerkt auf dem Gerät
+  const [how, setHow] = useState(readHow);
+  const flipHow = () => setHow(v => { try { localStorage.setItem('pz:howto', v ? '0' : '1'); } catch { /* privater Modus */ } return !v; });
+  const bonus = g.game.rules.params?.bonus, hc = isCats(g) && how;
+  const howCell = (txt: string | null = null) => hc ? <td className="how-col">{txt}</td> : null;
   // Während der Ansagen: die Zelle dessen, der dran ist, in den sichtbaren Bereich holen
   const turnId = bar ? bidTurn(g, bar) : null;
   useEffect(() => {
@@ -183,7 +211,9 @@ function Board({ g, edit }: { g: GameState; edit: Edit | null }) {
       <table className={'grid' + (isCats(g) ? ' cats' : '')} ref={tableRef}>
         <thead>
           <tr>
-            <th className="corner">{blockMode ? <MiniHand cards={handCards(g)} /> : (g.game.rules.params?.base ?? g.game.rules.key) === 'binokel' ? <BinokelMark /> : '#'}</th>
+            <th className="corner">{blockMode ? <MiniHand cards={handCards(g)} /> : (g.game.rules.params?.base ?? g.game.rules.key) === 'binokel' ? <BinokelMark />
+              : isCats(g) ? <span className="kn-corner"><MiniDie /><button className={'how-btn' + (how ? ' on' : '')} id="how-to" aria-pressed={how} aria-label={tr('So wird gezählt', 'How to score')} onClick={flipHow}>?</button></span> : '#'}</th>
+            {hc && <th className="how-col">{tr('So wird gezählt', 'How to score')}</th>}
             {players.map((p, i) => (
               <th key={p.id} onClick={isCats(g) ? undefined : () => act().goPage(i)}><div className="pn"><Avatar p={p} /><span>{p.name}</span>{hasPhases(g) && <small className="ph-n">Phase {Math.min(phasesDone(g, p.id) + 1, 10)}</small>}{dealer?.id === p.id && <i className="dealer-tag" role="img" aria-label={tr(`${p.name} gibt`, `${p.name} deals`)} />}</div></th>
             ))}
@@ -192,8 +222,9 @@ function Board({ g, edit }: { g: GameState; edit: Edit | null }) {
         <tbody>
           {rounds.map((r, ri) => (<Fragment key={r.id}>
             <tr key={r.id} className={isBids(g) && ri === currentRoundIndex(g) ? 'cur' : ''}>
-              {r.cat ? <th className="cat">{shown(r.cat.label ?? '')}{r.cat.fixed ? <small>{r.cat.fixed} {tr('Punkte', 'points')}</small> : null}</th>
+              {r.cat ? <th className="cat">{shown(r.cat.label ?? '')}{!hc && r.cat.fixed ? <small>{r.cat.fixed} {tr('Punkte', 'points')}</small> : null}</th>
                 : <th className="rn">{ri + 1}{players.some(p => fieldOf(g, r.id, p.id, 'bock') === 1) && <small className="bk">Bock</small>}{players.some(p => fieldOf(g, r.id, p.id, 'restRound') === 1) && <small className="rest">Rest</small>}</th>}
+              {r.cat && howCell(howTo(r.cat))}
               {players.map(p => {
                 const v = scoreOf(g, r.id, p.id);
                 const active = !!edit && edit.ref === r.id && edit.playerId === p.id;
@@ -250,11 +281,11 @@ function Board({ g, edit }: { g: GameState; edit: Edit | null }) {
               })}
             </tr>
             {r.cat?.section === 'up' && rounds[ri + 1]?.cat?.section !== 'up' && g.game.rules.params?.bonus && (<>
-              <tr className="calc"><th className="cat">{tr('Summe oben', 'Upper total')}</th>{players.map(p => { const u = upperSum(g, p.id); return <td key={p.id} className={u.bonus ? 'hit' : ''}>{u.sum}</td>; })}</tr>
-              <tr className="calc bonus"><th className="cat">Bonus</th>{players.map(p => <td key={p.id}><BonusMark g={g} pid={p.id} /></td>)}</tr>
+              <tr className="calc"><th className="cat">{tr('Summe oben', 'Upper total')}</th>{howCell()}{players.map(p => { const u = upperSum(g, p.id); return <td key={p.id} className={u.bonus ? 'hit' : ''}>{u.sum}</td>; })}</tr>
+              <tr className="calc bonus"><th className="cat">Bonus</th>{howCell(bonus ? tr(`plus ${bonus.value} bei ${bonus.at} oder mehr`, `Score ${bonus.value} if ${bonus.at} or over`) : null)}{players.map(p => <td key={p.id}><BonusMark g={g} pid={p.id} /></td>)}</tr>
             </>)}
             {r.cat && r.cat.section !== 'up' && ri === rounds.length - 1 && rounds.some(x => x.cat?.section === 'up') && (
-              <tr className="calc"><th className="cat">{tr('Summe unten', 'Lower total')}</th>{players.map(p => <td key={p.id}>{lowerSum(g, p.id)}</td>)}</tr>
+              <tr className="calc"><th className="cat">{tr('Summe unten', 'Lower total')}</th>{howCell()}{players.map(p => <td key={p.id}>{lowerSum(g, p.id)}</td>)}</tr>
             )}
           </Fragment>))}
           {!isBids(g) && !isResultOnly(g) && canAddRound(g) && rounds.length > 0 && roundFull(g, rounds[rounds.length - 1].id) && (
@@ -270,6 +301,7 @@ function Board({ g, edit }: { g: GameState; edit: Edit | null }) {
         <tfoot>
           <tr>
             <th>Σ</th>
+            {hc && <th className="how-col" />}
             {players.map(p => {
               const x = rk.find(y => y.player.id === p.id)!;
               let meta = started ? tr(`${x.place}. Platz`, `${ordinal(x.place)} place`) : ' ';

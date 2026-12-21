@@ -312,8 +312,8 @@ export function phaseIn(s: GameState, roundId: string, playerId: string): boolea
 /** Zusatzzeile ohne eigenen Zug (ältere Partien erkennt man am Namen) */
 export const isExtraCat = (r: Round) => !!r.cat?.extra || r.cat?.label === 'Yahtzee Bonus';
 /** Kniffel: Zeile für weitere Kniffel (je 100 Punkte), nur wenn auf der Spielseite oder in der Partie eingeschaltet */
-export const EXTRA_CAT: Category = { label: 'Extra-Kniffel', section: 'low', quick: [100, 200, 300, 400, 500], extra: true };
-/** Zeilen für Extra-Kniffel, in denen niemand Punkte stehen hat */
+export const EXTRA_CAT: Category = { label: 'Kniffel-Bonus', section: 'low', quick: [100, 200, 300, 400, 500], extra: true };
+/** Zeilen für den Kniffel-Bonus, in denen niemand Punkte stehen hat */
 export const emptyExtras = (s: GameState) => liveRounds(s).filter(r => isExtraCat(r) && !seated(s).some(p => (scoreOf(s, r.id, p.id) ?? 0) > 0)).map(r => r.id);
 export function catTurn(s: GameState): number {
   const rounds = liveRounds(s).filter(r => !isExtraCat(r));

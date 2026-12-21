@@ -19,7 +19,7 @@ const players: Player[] = [
 ];
 
 describe('Lokale Datenbank', () => {
-  it('frühere Kniffel-Partien: leere Extra-Kniffel-Zeile verschwindet, eine mit Punkten bleibt', async () => {
+  it('frühere Kniffel-Partien: leere Kniffel-Bonus-Zeile verschwindet, eine mit Punkten bleibt', async () => {
     const repo = freshRepo(); const c = testClock();
     for (const p of players) await repo.savePlayer(p);
     const kn = gameDef('kniffel')!.template;

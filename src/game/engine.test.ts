@@ -228,13 +228,13 @@ describe('Kniffel, Phase 10 und Nullsumme', () => {
     expect(endState(s)?.done).toBe(true);
     expect(totals(s).p0).toBe(100);
   });
-  it('Extra-Kniffel nur auf Wunsch: ohne Schalter keine Zeile, mit Schalter am Ende; leere Zeile wird erkannt', () => {
+  it('Kniffel-Bonus nur auf Wunsch: ohne Schalter keine Zeile, mit Schalter am Ende; leere Zeile wird erkannt', () => {
     const c = testClock();
     expect(liveRounds(createGame(kn(), players('Ann'), c)).some(isExtraCat)).toBe(false);
     let s = createGame({ ...kn(), params: { ...kn().params, xk: true } }, players('Ann', 'Ben'), c);
     expect(liveRounds(s)).toHaveLength(14);
     const extra = liveRounds(s).slice(-1)[0];
-    expect(extra.cat).toMatchObject({ label: 'Extra-Kniffel', extra: true });
+    expect(extra.cat).toMatchObject({ label: 'Kniffel-Bonus', extra: true });
     expect(emptyExtras(s)).toEqual([extra.id]);
     s = setScore(s, extra.id, 'p1', 0, c).state;
     expect(emptyExtras(s)).toEqual([extra.id]);

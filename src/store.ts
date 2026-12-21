@@ -325,7 +325,7 @@ export function createStore(repo: Repo, clock: Clock = realClock, prefs: Prefs =
         let back = false; try { back = sessionStorage.getItem('pz:resumeGame') === '1'; sessionStorage.removeItem('pz:resumeGame'); } catch { /* egal */ }
         set({ ready: true, players, game: g, parked, templates, history: named(history, templates), events, goneKeys, formerPlayers, tallies, favs: prefs.getFavs?.() ?? [], pages: prefs.getPages?.() ?? false, ...(back && g ? { screen: 'game' as const } : {}) });
         // Kennzahlen älterer Partien (für Auszeichnungen) einmalig nachrechnen
-        // Leere Zeilen für Extra-Kniffel aus früheren Partien weg (Bonus ist inzwischen nur noch auf Wunsch dabei)
+        // Leere Zeilen für den Kniffel-Bonus aus früheren Partien weg (Bonus ist inzwischen nur noch auf Wunsch dabei)
         Promise.resolve(repo.dropEmptyExtras?.(emptyExtras)).catch(() => 0).then(() => repo.refreshExtras?.(resultExtras, EXTRA_VERSION)).then(async n => { if (n) set({ history: named(await repo.loadHistory(), state.templates) }); }).catch(() => undefined);
       } catch {
         set({ ready: true });

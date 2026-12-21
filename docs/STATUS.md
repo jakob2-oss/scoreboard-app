@@ -3,10 +3,13 @@
 Wird am Ende jeder Arbeitseinheit aktualisiert. Stand: 21.12.2026 (Version 1.0.0 im App Store, Deutsch und Englisch)
 
 ## Für das nächste Update: Version 1.1.0 (nach 1.0.0)
-- **Kniffel: Extra-Kniffel nur auf Wunsch (21.12., Jakob):** Die Zeile „Extra-Kniffel“ (englisch „Yahtzee Bonus“, je 100)
+- **Kniffel: So wird gezählt (21.12., Jakob):** Fragezeichen oben links neben einem kleinen schrägen Würfel klappt eine
+  eigene Spalte rechts neben den Kategorien auf, Wortlaut der gedruckten Blöcke (deutsch „nur Einser zählen“, englisch
+  Milton Bradley „Count and add only aces“). Gemerkt auf dem Gerät (`pz:howto`).
+- **Kniffel: Kniffel-Bonus nur auf Wunsch (21.12., Jakob):** Die Zeile „Kniffel-Bonus“ (englisch „Yahtzee Bonus“, je 100)
   gibt es in beiden Sprachen nur noch per Schalter auf der Spielseite (`params.xk`) oder im Blatt „Kategorien“ der Partie.
-  Frühere Partien: leere Extra-Kniffel-Zeilen werden beim Start einmal entfernt, die Kennzahlen neu gerechnet (Version 4),
-  damit gelten wieder die Schwellen ohne Extra-Kniffel (Simons 317 ist Würfelkönig statt Glückswürfel).
+  Frühere Partien: leere Bonus-Zeilen werden beim Start einmal entfernt, die Kennzahlen neu gerechnet (Version 4),
+  damit gelten wieder die Schwellen ohne Bonus (Simons 317 ist Würfelkönig statt Glückswürfel).
 - **Kniffel bei Freunden ohne Bonus (21.12., gefunden bei Simon):** Beendete Kniffel-Partien kamen ohne Kategorien an,
   dadurch fehlten oben die 35 Bonuspunkte (Simon 282 statt 317, Jakob 273 statt 308). Kategorien kommen jetzt aus der
   Vorlage der Partie, alles wird einmal neu geholt und das Endergebnis neu gerechnet.
