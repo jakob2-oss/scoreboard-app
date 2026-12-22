@@ -128,7 +128,7 @@ Einladungslink und QR-Codes (auch „Mitspielen“) öffnen die Web-Version, die
 
 **Vor dem App Store (1.2):** Beim Konto löschen das Apple-Token widerrufen (Apple-Vorgabe für Sign in with Apple),
 Datenschutzseite und App-Store-Angaben, Einladungslinks direkt in die App (Universal Links oder `oinano://`),
-QR-Codes in der App scannen.
+QR-Codes in der App scannen. Erledigt bis 22.12. (Einladungen und Benutzername: `docs/ARCHITEKTUR.md`).
 
 ## Folgen für die Veröffentlichung
 - Datenschutzseite und App-Store-Angabe neu („Keine Daten erhoben“ fällt weg: Name, Partien, Kennzahlen).

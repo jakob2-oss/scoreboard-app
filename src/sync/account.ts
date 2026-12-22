@@ -10,7 +10,7 @@ export function normalizeCode(input: string): string | null {
   return c.length === 7 && [...c].every(ch => CODE_ALPHABET.includes(ch)) ? c : null;
 }
 /** Link zum Teilen (WhatsApp usw.) und im QR-Code: eine Seite mit „In der App öffnen“ (oinano://) und „Im Browser öffnen“ */
-export const inviteLink = (token: string) => `https://jakob2-oss.github.io/scoreboard-app/einladung.html#${token}`;
+export const inviteLink = (token: string, code?: string) => `https://jakob2-oss.github.io/scoreboard-app/einladung.html#${token}${code ? `/${code}` : ''}`;
 /** Code aus allen Formen des Links: Einladungsseite, Web-Version (#/einladung/), App (oinano://einladung/) */
 export function tokenFromLink(url: string): string | null {
   const m = /(?:#\/einladung\/|oinano:\/\/einladung\/|einladung\.html#)([0-9a-f]{64})\b/.exec(url);
@@ -67,15 +67,27 @@ export function accountApi(c: SupabaseClient) {
     /** Mit Apple angemeldet? Dann muss beim Löschen widerrufen werden. */
     async isApple() { return (await sessionUser(c))?.app_metadata?.provider === 'apple'; },
 
-    async createFriendInvite(): Promise<{ token: string; code: string; link: string; expiresAt: string }> {
-      const row = check(await c.from('invites').insert({ kind: 'friend' }).select('token, short_code, expires_at').single()) as
-        { token: string; short_code: string; expires_at: string };
-      return { token: row.token, code: formatCode(row.short_code), link: inviteLink(row.token), expiresAt: row.expires_at };
+    /** Fester Freundeslink (Migration 013): die vorhandene Einladung für viele, sonst eine neue. `renew` ersetzt sie. */
+    async createFriendInvite(renew = false): Promise<{ token: string; code: string; link: string; expiresAt: string }> {
+      type Row = { token: string; short_code: string; expires_at: string };
+      const out = (r: Row) => ({ token: r.token, code: formatCode(r.short_code), link: inviteLink(r.token, r.short_code), expiresAt: r.expires_at });
+      const cols = 'token, short_code, expires_at';
+      if (renew) check(await c.from('invites').delete().eq('kind', 'friend').eq('multi', true));
+      else {
+        const got = await c.from('invites').select(cols).eq('kind', 'friend').eq('multi', true)
+          .gt('expires_at', new Date().toISOString()).order('created_at', { ascending: false }).limit(1);
+        if (!got.error && got.data?.length) return out(got.data[0] as Row);
+      }
+      const until = new Date(Date.now() + 10 * 365 * 864e5).toISOString();
+      const made = await c.from('invites').insert({ kind: 'friend', multi: true, expires_at: until }).select(cols).single();
+      // Server noch ohne Migration 013: einmalige Einladung wie bisher
+      if (made.error) return out(check(await c.from('invites').insert({ kind: 'friend' }).select(cols).single()) as Row);
+      return out(made.data as Row);
     },
     async createSeatInvite(seatId: string) {
       const row = check(await c.from('invites').insert({ kind: 'seat', seat_id: seatId }).select('token, short_code').single()) as
         { token: string; short_code: string };
-      return { token: row.token, code: formatCode(row.short_code), link: inviteLink(row.token) };
+      return { token: row.token, code: formatCode(row.short_code), link: inviteLink(row.token, row.short_code) };
     },
     /** Link-Code oder kurzer Code. Liefert den neuen Freund und gegebenenfalls Partie und Platz. */
     async acceptInvite(codeOrToken: string) {

@@ -49,11 +49,14 @@ export function nativeStatusBar(dark: boolean) {
   if (isNative()) StatusBar.setStyle({ style: dark ? Style.Dark : Style.Light }).catch(() => undefined);
 }
 
-/** iPhone-App über einen eigenen Link geöffnet (oinano://…), beim Start oder später; liefert eine Abmeldung */
+/** Links, die die App öffnet: eigenes Schema und Universal Links auf die Einladungsseite */
+export const isAppLink = (url: string) => url.startsWith('oinano:') || /^https:\/\/jakob2-oss\.github\.io\/scoreboard-app\/einladung\.html/.test(url);
+
+/** iPhone-App über einen eigenen Link geöffnet (oinano://… oder Universal Link), beim Start oder später; liefert eine Abmeldung */
 export function onOpenLink(cb: (url: string) => void): () => void {
   if (!isNative()) return () => undefined;
   let seen = '';
-  const read = (url?: string) => { if (url && url !== seen && url.startsWith('oinano:')) { seen = url; cb(url); } };
+  const read = (url?: string) => { if (url && url !== seen && isAppLink(url)) { seen = url; cb(url); } };
   App.getLaunchUrl().then(u => read(u?.url)).catch(() => undefined);
   const handle = App.addListener('appUrlOpen', e => read(e.url));
   return () => { handle.then(h => h.remove()).catch(() => undefined); };

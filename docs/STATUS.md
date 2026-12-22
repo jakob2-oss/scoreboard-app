@@ -3,10 +3,12 @@
 Wird am Ende jeder Arbeitseinheit aktualisiert. Stand: 21.12.2026 (Version 1.0.0 im App Store, Deutsch und Englisch)
 
 ## Für das nächste Update: Version 1.1.0 (nach 1.0.0)
-- **Vorgemerkt für 1.1 (22.12., Jakob): Anmeldung mit Benutzername und Passwort** statt des versteckten Test-Logins
-  (fünfmal auf „Konto“ tippen, nach Apple-Regel 2.3.1 eine versteckte Funktion). Link unter dem Apple-Knopf. Supabase mit
-  erfundener Adresse `name@nutzer.oinano.app`, E-Mail-Bestätigung aus, kein Mailversand; dazu „Passwort ändern“.
-  Kein „Passwort vergessen“. Später möglich: Code per E-Mail (braucht eigene Domain und Mailversand wie Resend).
+- **Anmeldung mit Benutzername (22.12., Jakob):** „Mit Benutzername anmelden“ unter dem Apple-Knopf, Konto anlegen,
+  „Passwort ändern“. Ersetzt den versteckten Test-Login (Apple-Regel 2.3.1). Mit dem Server geprüft.
+- **Freunde per Link (22.12., Jakob):** fester Freundeslink für viele (auch Gruppen), „Neuen Link erstellen“, Einladungsseite
+  mit Code und „Oina no? laden“, Universal Links direkt in die App, QR-Scanner in der App. Freundesbilder kommen beim
+  Zurückkehren in die App an. **Offen:** Migration 013 auf den Server, Repo `jakob2-oss.github.io` mit der Apple-Datei,
+  bei Apple „Associated Domains“ für `de.oinano.app` einschalten, auf dem iPhone prüfen.
 - **Serien mit mehreren Konten (21.12., Jakob, „1 vs. 1“ kam von Gaven nicht an):** Ursache: Nach einem Neustart wusste
   ein Gerät nicht mehr, wem eine Serie gehört. Gaven galt dann als Leitung, seine Ergebnisse blieben auf seinem Handy,
   Partien gingen ohne Serie raus. Jetzt holt jedes Abholen zuerst die Leitung aller Serien. Mitglieder sehen den Stand
