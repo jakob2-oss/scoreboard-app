@@ -10,8 +10,8 @@ Wird am Ende jeder Arbeitseinheit aktualisiert. Stand: 21.12.2026 (Version 1.0.0
   Zurücknehmen nur Leitung oder wer eingetragen hat. Einzelheiten in `docs/ARCHITEKTUR.md`, „Serien mit mehreren Konten“.
 - **Löschen und Serie (21.12., Jakob):** Gelöschte Serienpartien bleiben in ihrer Serie. Beim Löschen kommt die Frage
   „Auch aus … nehmen?“: als Leitung oder wer eingetragen hat sofort, sonst als Anfrage an die Leitung (oben auf der
-  Serienseite: Entfernen oder Behalten). **Braucht die Migration `012_serien_anfragen.sql` auf dem Server** (noch nicht
-  eingespielt, ohne sie bleiben Anfragen auf dem Handy vorgemerkt).
+  Serienseite: Entfernen oder Behalten). Migration `012_serien_anfragen.sql` ist auf dem
+  Server (22.12.).
 - **Freund entfernen (21.12.):** im Freundesprofil ganz unten, gilt für beide.
 - **Eigene Spiele von Mitspielern (21.12., Jakob):** Spielt man ein eigenes Spiel eines Freundes mit, steht es danach
   bei den eigenen Spielen. Einmal-Partien ohne gespeicherte Vorlage nicht.
@@ -36,7 +36,7 @@ Wird am Ende jeder Arbeitseinheit aktualisiert. Stand: 21.12.2026 (Version 1.0.0
   (zwei Runden auf derselben Nummer, alte Version). Fehlende Runde als letzte Runde eingetragen, Stand wie auf Jakobs Handy.
   Auf Jakobs Handy fehlt die Zeile noch auf dem Zettel (Punkte ohne Runde), Endstand stimmt.
 - **Offen:** lokal gelöschte Partien bleiben nach dem Teilen unsichtbar (Lösch-Markierung bleibt beim Zusammenführen
-  stehen), Migration 012 einspielen.
+  stehen).
 - **Freund eines früheren Kontos löschbar (20.12., Jakob):** Nach dem Wechsel aufs Testkonto ließ sich Simon nicht löschen.
   Gesperrt ist ein Spieler mit Konto jetzt nur, solange er mit dem angemeldeten Konto befreundet ist.
 - **Testkonto für das zweite Handy (20.12., Jakob):** fünfmal auf „Konto“ tippen, dann Anmeldung mit E-Mail und Passwort.
