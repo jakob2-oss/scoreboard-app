@@ -3,6 +3,10 @@
 Wird am Ende jeder Arbeitseinheit aktualisiert. Stand: 21.12.2026 (Version 1.0.0 im App Store, Deutsch und Englisch)
 
 ## Für das nächste Update: Version 1.1.0 (nach 1.0.0)
+- **Vorgemerkt für 1.1 (22.12., Jakob): Anmeldung mit Benutzername und Passwort** statt des versteckten Test-Logins
+  (fünfmal auf „Konto“ tippen, nach Apple-Regel 2.3.1 eine versteckte Funktion). Link unter dem Apple-Knopf. Supabase mit
+  erfundener Adresse `name@nutzer.oinano.app`, E-Mail-Bestätigung aus, kein Mailversand; dazu „Passwort ändern“.
+  Kein „Passwort vergessen“. Später möglich: Code per E-Mail (braucht eigene Domain und Mailversand wie Resend).
 - **Serien mit mehreren Konten (21.12., Jakob, „1 vs. 1“ kam von Gaven nicht an):** Ursache: Nach einem Neustart wusste
   ein Gerät nicht mehr, wem eine Serie gehört. Gaven galt dann als Leitung, seine Ergebnisse blieben auf seinem Handy,
   Partien gingen ohne Serie raus. Jetzt holt jedes Abholen zuerst die Leitung aller Serien. Mitglieder sehen den Stand
@@ -207,11 +211,6 @@ Wird am Ende jeder Arbeitseinheit aktualisiert. Stand: 21.12.2026 (Version 1.0.0
   (der Knopf auf der Startseite ist seit 17.12. entfernt).
 
 ## Vorgemerkt für spätere Updates
-- **Anmeldung ohne Apple (22.12., Jakob):** Der Test-Login (fünfmal auf „Konto“ tippen) ist nach Apple-Regel 2.3.1 eine
-  versteckte Funktion. Für 1.1 in den Prüfhinweisen offenlegen. Später sichtbar machen, zwei Wege:
-  Code per E-Mail (Supabase `signInWithOtp`, braucht eigene Domain und Mailversand wie Resend, etwa ein halber Tag) oder
-  Benutzername und Passwort (Supabase mit erfundener Adresse `name@nutzer.oinano.app`, Bestätigung aus, kein Mailversand,
-  aber kein „Passwort vergessen“).
 - **Sportspiele:** Darts, Billard und ähnliche. Darts braucht eine eigene Eingabe (Würfe je Aufnahme, Doppel und Triple, Checkout von 501/301).
 
 ## Fertig
