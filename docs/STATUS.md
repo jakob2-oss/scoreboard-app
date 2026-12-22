@@ -207,6 +207,11 @@ Wird am Ende jeder Arbeitseinheit aktualisiert. Stand: 21.12.2026 (Version 1.0.0
   (der Knopf auf der Startseite ist seit 17.12. entfernt).
 
 ## Vorgemerkt für spätere Updates
+- **Anmeldung ohne Apple (22.12., Jakob):** Der Test-Login (fünfmal auf „Konto“ tippen) ist nach Apple-Regel 2.3.1 eine
+  versteckte Funktion. Für 1.1 in den Prüfhinweisen offenlegen. Später sichtbar machen, zwei Wege:
+  Code per E-Mail (Supabase `signInWithOtp`, braucht eigene Domain und Mailversand wie Resend, etwa ein halber Tag) oder
+  Benutzername und Passwort (Supabase mit erfundener Adresse `name@nutzer.oinano.app`, Bestätigung aus, kein Mailversand,
+  aber kein „Passwort vergessen“).
 - **Sportspiele:** Darts, Billard und ähnliche. Darts braucht eine eigene Eingabe (Würfe je Aufnahme, Doppel und Triple, Checkout von 501/301).
 
 ## Fertig
