@@ -28,8 +28,43 @@ export function syncWhen(iso: string, now = new Date()): string {
   return tr(`${dateShort(iso)} um ${time}`, `${dateShort(iso)} at ${time}`);
 }
 
-/** Konto in den Einstellungen. Ohne Schalter: nichts. */
-export function AccountSection() {
+/** Konto als eine Zeile, in den Einstellungen und im eigenen Profil. Antippen öffnet das Konto-Blatt. Ohne Schalter: nichts. */
+export function AccountSection({ id = 'account' }: { id?: string }) {
+  const on = communityEnabled() || isDemo();
+  const uid = useCommunity().userId;
+  const [open, setOpen] = useState(false);
+  const [name, setName] = useState<string | null>(() => isDemo() ? 'alex' : null);
+  const synced = useSyncState().lastAt, lastAt = isDemo() ? new Date().toISOString() : synced;
+  useEffect(() => {
+    if (!on || isDemo() || !uid) { if (!isDemo()) setName(null); return; }
+    let alive = true;
+    (async () => {
+      const c = await (await import('./client')).getClient();
+      const user = await (await import('./account')).sessionUser(c);
+      if (alive) setName(emailToName(user?.email) ?? tr('Apple-Konto', 'Apple account'));
+    })().catch(() => undefined);
+    return () => { alive = false; };
+  }, [on, uid]);
+  if (!on) return null;
+  const signedIn = isDemo() || !!uid;
+  return (
+    <div className="group" id={id}>
+      <div className="eyebrow">{tr('Konto', 'Account')}</div>
+      <div className="list">
+        <button className="row" id={id + '-open'} onClick={() => setOpen(true)}>
+          {signedIn
+            ? <span className="t"><b>{name ?? tr('Angemeldet', 'Signed in')}</b>
+                <small>{lastAt ? tr(`Abgeglichen ${syncWhen(lastAt)}`, `Synced ${syncWhen(lastAt)}`) : tr('Noch nicht abgeglichen', 'Not synced yet')}</small></span>
+            : <span className="t"><b>{tr('Anmelden', 'Sign in')}</b></span>}
+        </button>
+      </div>
+      {open && <AccountSheet close={() => setOpen(false)} />}
+    </div>
+  );
+}
+
+/** Blatt „Anmelden“ oder „Konto“ */
+function AccountSheet({ close }: { close: () => void }) {
   const on = communityEnabled() || isDemo();
   // Letzter bekannter Stand sofort, damit nichts zwischen angemeldet und abgemeldet springt
   const [st, setSt] = useState<State>(() => on && !isDemo() ? { userId: communitySnap().userId, share: communitySnap().share ?? true } : null);
@@ -38,11 +73,10 @@ export function AccountSection() {
   const [who, setWho] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
   const hasSelf = useApp().players.some(p => p.self);
-  const synced = useSyncState().lastAt, lastAt = isDemo() ? new Date().toISOString() : synced;
   // Vor jedem frühen return: React verlangt immer dieselben Hooks
   const [backup, setBackup] = useState(backupOn);
   // Benutzername und Passwort (docs/KONTO.md): erfundene Adresse unter nutzer.oinano.app, Testkonto mit @
-  const [named, setNamed] = useState(false);
+  const [named, setNamed] = useState(false), [create, setCreate] = useState(false);
   const [mail, setMail] = useState(''), [pw, setPw] = useState('');
   const [pwNew, setPwNew] = useState<string | null>(null);
   useEffect(() => {
@@ -155,32 +189,36 @@ export function AccountSection() {
     finally { setBusy(false); }
   };
   return (
-    <div className="group" id="account">
-      <div className="eyebrow" id="account-title">{tr('Konto', 'Account')}</div>
+    <>
+    <div className="scrim" onClick={close} />
+    <div className="bsheet" id="account-sheet" role="dialog" aria-label={st.userId ? tr('Konto', 'Account') : tr('Anmelden', 'Sign in')}><div className="grab" />
+    <div className="sheet-body">
+      <h3>{st.userId ? tr('Konto', 'Account') : tr('Anmelden', 'Sign in')}</h3>
       {!st.userId
         ? <div className="account-login">
-            <button className="login-btn apple" id="login-apple" onClick={() => signIn('apple')}><AppleLogo />{tr('Mit Apple anmelden', 'Sign in with Apple')}</button>
-            {/* Google ist pausiert (docs/KONTO.md); in der iPhone-App bräuchte es außerdem den Rückweg über oinano:// */}
-            {GOOGLE_ON && !isNativeIos() && <button className="login-btn google" id="login-google" onClick={() => signIn('google')}><GoogleLogo />{tr('Mit Google anmelden', 'Sign in with Google')}</button>}
             {!named
-              ? <button className="login-alt" id="login-name" onClick={() => { setNamed(true); setMsg(null); }}>{tr('Mit Benutzername anmelden', 'Sign in with username')}</button>
-              : <form className="test-login" id="name-login" onSubmit={e => { e.preventDefault(); void nameSignIn(false); }}>
+              ? <>
+                  <button className="login-btn apple" id="login-apple" onClick={() => signIn('apple')}><AppleLogo />{tr('Mit Apple anmelden', 'Sign in with Apple')}</button>
+                  {/* Google ist pausiert (docs/KONTO.md); in der iPhone-App bräuchte es außerdem den Rückweg über oinano:// */}
+                  {GOOGLE_ON && !isNativeIos() && <button className="login-btn google" id="login-google" onClick={() => signIn('google')}><GoogleLogo />{tr('Mit Google anmelden', 'Sign in with Google')}</button>}
+                  <button className="login-btn google" id="login-name" onClick={() => { setNamed(true); setMsg(null); }}><UserGlyph />{tr('Mit Benutzername anmelden', 'Sign in with username')}</button>
+                </>
+              : <form className="test-login" id="name-login" onSubmit={e => { e.preventDefault(); void nameSignIn(create); }}>
+                  <div className="seg" id="name-mode">
+                    <button type="button" aria-pressed={!create} onClick={() => { setCreate(false); setMsg(null); }}>{tr('Anmelden', 'Sign in')}</button>
+                    <button type="button" id="name-new" aria-pressed={create} onClick={() => { setCreate(true); setMsg(null); }}>{tr('Neues Konto', 'New account')}</button>
+                  </div>
                   <input className="test-in" id="name-user" autoComplete="username" autoCapitalize="none" autoCorrect="off" spellCheck={false}
                     placeholder={tr('Benutzername', 'Username')} value={mail} onChange={e => { setMail(e.target.value); setMsg(null); }} />
-                  <input className="test-in" id="name-pw" type="password" autoComplete="current-password" placeholder={tr('Passwort', 'Password')}
+                  <input className="test-in" id="name-pw" type="password" autoComplete={create ? 'new-password' : 'current-password'} placeholder={tr('Passwort', 'Password')}
                     value={pw} onChange={e => { setPw(e.target.value); setMsg(null); }} />
-                  <div className="name-row">
-                    <button type="button" className="login-btn google" id="name-signup" disabled={busy || !validName(mail) || !pw} onClick={() => void nameSignIn(true)}>{tr('Konto anlegen', 'Create account')}</button>
-                    <button type="submit" className="login-btn primary" id="name-go" disabled={busy || !validName(mail) || !pw}>{tr('Anmelden', 'Sign in')}</button>
-                  </div>
+                  <button type="submit" className="login-btn primary" id="name-go" disabled={busy || !validName(mail) || !pw}>
+                    {create ? tr('Konto anlegen', 'Create account') : tr('Anmelden', 'Sign in')}</button>
+                  <button type="button" className="login-alt" id="name-back" onClick={() => { setNamed(false); setMsg(null); }}>{tr('Mit Apple anmelden', 'Sign in with Apple')}</button>
                 </form>}
             {msg && <p className="invite-msg" role="status">{msg}</p>}
           </div>
         : <>
-            <div className="list" id="account-info">
-              <div className="row"><span className="t"><b>{emailToName(st.email) || tr('Mit Apple angemeldet', 'Signed in with Apple')}</b>
-                <small id="account-synced">{lastAt ? tr(`Abgeglichen ${syncWhen(lastAt)}`, `Synced ${syncWhen(lastAt)}`) : tr('Noch nicht abgeglichen', 'Not synced yet')}</small></span></div>
-            </div>
             {!hasSelf && <div className="menu-list">
               <button className="row" id="account-whoami" onClick={() => setWho(true)}><span className="t"><b>{tr('Wer bist du?', 'Who are you?')}</b></span></button>
             </div>}
@@ -193,11 +231,7 @@ export function AccountSection() {
               <input type="checkbox" id="account-backup" checked={backup} onChange={e => toggleBackup(e.target.checked)} />
               <span className="t"><b>{tr('Alles mit meinem Konto sichern', 'Back up everything to my account')}</b></span>
             </label>
-            {pwNew === null
-              ? st.byPassword && <div className="menu-list">
-                  <button className="row" id="pw-change" onClick={() => { setPwNew(''); setMsg(null); }}><span className="t"><b>{tr('Passwort ändern', 'Change password')}</b></span></button>
-                </div>
-              : <form className="test-login" id="pw-form" onSubmit={e => { e.preventDefault(); void changePassword(); }}>
+            {pwNew !== null && <form className="test-login" id="pw-form" onSubmit={e => { e.preventDefault(); void changePassword(); }}>
                   <input className="test-in" id="pw-new" type="password" autoComplete="new-password" placeholder={tr('Neues Passwort', 'New password')}
                     value={pwNew} onChange={e => { setPwNew(e.target.value); setMsg(null); }} />
                   <div className="name-row">
@@ -206,6 +240,7 @@ export function AccountSection() {
                   </div>
                 </form>}
             <div className="menu-list">
+              {st.byPassword && pwNew === null && <button className="row" id="pw-change" onClick={() => { setPwNew(''); setMsg(null); }}><span className="t"><b>{tr('Passwort ändern', 'Change password')}</b></span></button>}
               <button className="row" id="sign-out" onClick={signOut}><span className="t"><b>{tr('Abmelden', 'Sign out')}</b></span></button>
             </div>
             <div className="menu-list pf-del">
@@ -217,7 +252,14 @@ export function AccountSection() {
             {msg && <p className="invite-msg" role="status">{msg}</p>}
           </>}
     </div>
+    </div>
+    </>
   );
+}
+
+/** Person als Zeichen für die Anmeldung mit Benutzername, gleiche Größe wie das Apple-Logo */
+function UserGlyph() {
+  return <svg viewBox="0 0 24 24" aria-hidden="true" className="login-logo"><circle cx="12" cy="8" r="4.2" fill="currentColor" /><path fill="currentColor" d="M3.5 21c.6-4.6 4.2-7.4 8.5-7.4s7.9 2.8 8.5 7.4z" /></svg>;
 }
 
 /** Logos nach den Vorgaben von Apple und Google für Anmeldeknöpfe */
