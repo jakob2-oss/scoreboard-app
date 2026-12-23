@@ -20,6 +20,8 @@
   .app { background: var(--acc); color: var(--on); }
   .web { background: var(--card); color: var(--fg); }
   p { color: var(--muted); margin: 0; }
+  .code { font-size: 30px; font-weight: 600; letter-spacing: .14em; margin: -12px 0 24px; font-variant-numeric: tabular-nums; }
+  a.link { display: block; color: var(--muted); margin-top: 18px; text-decoration: none; }
   @media (prefers-color-scheme: dark) { img { box-shadow: 0 0 0 1.5px rgba(243,234,214,.14), 0 10px 28px rgba(0,0,0,.35); } }
   [hidden] { display: none !important; }
 </style>
@@ -29,8 +31,10 @@
   <img src="icon-192.png" alt="" />
   <h1 id="title">Einladung zu Oina no?</h1>
   <div id="ok">
+    <div class="code" id="code" hidden></div>
     <a class="btn app" id="open-app" href="#">In der App öffnen</a>
-    <a class="btn web" id="open-web" href="./">Im Browser öffnen</a>
+    <a class="btn web" id="get-app" href="https://apps.apple.com/app/id6845351969">Oina no? laden</a>
+    <a class="link" id="open-web" href="./">Im Browser öffnen</a>
   </div>
   <p id="bad" hidden>Einladung ungültig</p>
 </main>
@@ -38,12 +42,16 @@
   (function () {
     var en = !/^de\b/i.test(navigator.language || 'de');
     var tok = (/([0-9a-f]{64})/.exec(location.hash) || [])[1];
+    // Fester Freundeslink: #<token>/<Code>. Der Code steht da, damit man ihn nach dem Laden der App eintippen kann
+    var code = (/\/([A-Z0-9]{7})\b/.exec(location.hash) || [])[1];
+    if (code) { var el = document.getElementById('code'); el.textContent = code.slice(0, 3) + ' ' + code.slice(3); el.hidden = false; }
     if (en) {
       document.documentElement.lang = 'en';
       document.title = 'Invitation – Oina no?';
       document.getElementById('title').textContent = 'Invitation to Oina no?';
       document.getElementById('open-app').textContent = 'Open in the app';
       document.getElementById('open-web').textContent = 'Open in the browser';
+      document.getElementById('get-app').textContent = 'Get Oina no?';
       document.getElementById('bad').textContent = 'Invalid invitation';
     }
     if (!tok) { document.getElementById('ok').hidden = true; document.getElementById('bad').hidden = false; return; }

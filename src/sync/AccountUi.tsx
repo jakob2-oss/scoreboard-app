@@ -5,17 +5,18 @@ import { dateShort } from '../ui/lookup';
 import { communityEnabled } from './config';
 import { communitySnap, isDemo, setSnap, useCommunity } from './useCommunity';
 import { isNativeIos } from './nativeApple';
-import { isNetError, recall, remember } from './offline';
+import { isNetError } from './offline';
 import { backupOn, setBackupOn } from './backup';
 import { useApp } from '../store';
 import { WhoAmI } from '../ui/People';
+import { MIN_PASSWORD, emailToName, nameToEmail, validName } from './username';
 
 /** Google-Anmeldung pausiert, bis sie in der Google Cloud Console und in Supabase eingerichtet ist */
 const GOOGLE_ON = false;
 
 const NO_NET = () => tr('Gerade keine Verbindung', 'No connection right now');
 
-type State = { userId: string | null; share: boolean; email?: string | null } | null;
+type State = { userId: string | null; share: boolean; email?: string | null; byPassword?: boolean } | null;
 
 /** Zeitpunkt des letzten Abgleichs: heute, gestern oder Datum, jeweils mit Uhrzeit */
 export function syncWhen(iso: string, now = new Date()): string {
@@ -27,8 +28,43 @@ export function syncWhen(iso: string, now = new Date()): string {
   return tr(`${dateShort(iso)} um ${time}`, `${dateShort(iso)} at ${time}`);
 }
 
-/** Konto in den Einstellungen. Ohne Schalter: nichts. */
-export function AccountSection() {
+/** Konto als eine Zeile, in den Einstellungen und im eigenen Profil. Antippen öffnet das Konto-Blatt. Ohne Schalter: nichts. */
+export function AccountSection({ id = 'account' }: { id?: string }) {
+  const on = communityEnabled() || isDemo();
+  const uid = useCommunity().userId;
+  const [open, setOpen] = useState(false);
+  const [name, setName] = useState<string | null>(() => isDemo() ? 'alex' : null);
+  const synced = useSyncState().lastAt, lastAt = isDemo() ? new Date().toISOString() : synced;
+  useEffect(() => {
+    if (!on || isDemo() || !uid) { if (!isDemo()) setName(null); return; }
+    let alive = true;
+    (async () => {
+      const c = await (await import('./client')).getClient();
+      const user = await (await import('./account')).sessionUser(c);
+      if (alive) setName(emailToName(user?.email) ?? tr('Apple-Konto', 'Apple account'));
+    })().catch(() => undefined);
+    return () => { alive = false; };
+  }, [on, uid]);
+  if (!on) return null;
+  const signedIn = isDemo() || !!uid;
+  return (
+    <div className="group" id={id}>
+      <div className="eyebrow">{tr('Konto', 'Account')}</div>
+      <div className="list">
+        <button className="row" id={id + '-open'} onClick={() => setOpen(true)}>
+          {signedIn
+            ? <span className="t"><b>{name ?? tr('Angemeldet', 'Signed in')}</b>
+                <small>{lastAt ? tr(`Abgeglichen ${syncWhen(lastAt)}`, `Synced ${syncWhen(lastAt)}`) : tr('Noch nicht abgeglichen', 'Not synced yet')}</small></span>
+            : <span className="t"><b>{tr('Anmelden', 'Sign in')}</b></span>}
+        </button>
+      </div>
+      {open && <AccountSheet close={() => setOpen(false)} />}
+    </div>
+  );
+}
+
+/** Blatt „Anmelden“ oder „Konto“ */
+function AccountSheet({ close }: { close: () => void }) {
   const on = communityEnabled() || isDemo();
   // Letzter bekannter Stand sofort, damit nichts zwischen angemeldet und abgemeldet springt
   const [st, setSt] = useState<State>(() => on && !isDemo() ? { userId: communitySnap().userId, share: communitySnap().share ?? true } : null);
@@ -37,14 +73,12 @@ export function AccountSection() {
   const [who, setWho] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
   const hasSelf = useApp().players.some(p => p.self);
-  const synced = useSyncState().lastAt, lastAt = isDemo() ? new Date().toISOString() : synced;
   // Vor jedem frühen return: React verlangt immer dieselben Hooks
   const [backup, setBackup] = useState(backupOn);
-  // Testkonto (E-Mail und Passwort, in Supabase angelegt) für ein zweites Handy ohne zweite Apple-ID.
-  // Versteckt: fünfmal auf „Konto“ tippen. Zugangsdaten stehen nirgends im Code.
-  const [test, setTest] = useState(() => !!recall<boolean>('testLogin'));
-  const [taps, setTaps] = useState(0);
+  // Benutzername und Passwort (docs/KONTO.md): erfundene Adresse unter nutzer.oinano.app, Testkonto mit @
+  const [named, setNamed] = useState(false), [create, setCreate] = useState(false);
   const [mail, setMail] = useState(''), [pw, setPw] = useState('');
+  const [pwNew, setPwNew] = useState<string | null>(null);
   useEffect(() => {
     if (!on) return;
     if (isDemo()) { setSt({ userId: 'demo-ich', share: true, email: 'alex@example.com' }); return; }
@@ -53,10 +87,10 @@ export function AccountSection() {
       const c = await (await import('./client')).getClient();
       const user = await (await import('./account')).sessionUser(c), uid = user?.id ?? null;
       if (!alive) return;
-      setSt(x => ({ userId: uid, share: x?.share ?? true, email: user?.email ?? null }));
+      setSt(x => ({ userId: uid, share: x?.share ?? true, email: user?.email ?? null, byPassword: user?.app_metadata?.provider === 'email' }));
       if (!uid) return;
       const row = (await c.from('profiles').select('share_stats').eq('id', uid).maybeSingle()).data as { share_stats: boolean } | null;
-      if (row && alive) { setSt(x => ({ userId: uid, share: row.share_stats, email: x?.email })); setSnap({ ...communitySnap(), share: row.share_stats }); }
+      if (row && alive) { setSt(x => ({ ...x, userId: uid, share: row.share_stats })); setSnap({ ...communitySnap(), share: row.share_stats }); }
     })().catch(() => { /* offline: Stand bleibt */ });
     return () => { alive = false; };
   }, [on]);
@@ -78,15 +112,35 @@ export function AccountSection() {
       await (await client()).auth.signInWithOAuth({ provider, options: { redirectTo: location.href.split('#')[0] } });
     } catch (e) { setMsg(isNetError(e) ? NO_NET() : tr('Anmeldung fehlgeschlagen', 'Sign-in failed')); }
   };
-  const tapTitle = () => { const n = taps + 1; setTaps(n); if (n >= 5 && !test) { setTest(true); remember('testLogin', true); } };
-  const testSignIn = async () => {
-    if (isDemo() || !mail.trim() || !pw) return;
+  const nameSignIn = async (create: boolean) => {
+    if (isDemo() || !validName(mail)) return;
+    if (pw.length < MIN_PASSWORD) { setMsg(tr(`Passwort mit mindestens ${MIN_PASSWORD} Zeichen`, `Password with at least ${MIN_PASSWORD} characters`)); return; }
     setMsg(null); setBusy(true);
     try {
-      const { error } = await (await client()).auth.signInWithPassword({ email: mail.trim(), password: pw });
+      const auth = (await client()).auth, email = nameToEmail(mail);
+      const { data, error } = create ? await auth.signUp({ email, password: pw }) : await auth.signInWithPassword({ email, password: pw });
       if (error) throw error;
+      if (!data.session) throw new Error('keine Sitzung');
       location.reload();
-    } catch (e) { setMsg(isNetError(e) ? NO_NET() : tr('Anmeldung fehlgeschlagen', 'Sign-in failed')); }
+    } catch (e) {
+      const code = (e as { code?: string })?.code;
+      setMsg(isNetError(e) ? NO_NET()
+        : code === 'user_already_exists' ? tr('Benutzername schon vergeben', 'Username already taken')
+        : code === 'invalid_credentials' ? tr('Benutzername oder Passwort falsch', 'Wrong username or password')
+        : code === 'weak_password' ? tr(`Passwort mit mindestens ${MIN_PASSWORD} Zeichen`, `Password with at least ${MIN_PASSWORD} characters`)
+        : tr('Anmeldung fehlgeschlagen', 'Sign-in failed'));
+    }
+    finally { setBusy(false); }
+  };
+  const changePassword = async () => {
+    if (isDemo() || pwNew === null) return;
+    if (pwNew.length < MIN_PASSWORD) { setMsg(tr(`Passwort mit mindestens ${MIN_PASSWORD} Zeichen`, `Password with at least ${MIN_PASSWORD} characters`)); return; }
+    setMsg(null); setBusy(true);
+    try {
+      const { error } = await (await client()).auth.updateUser({ password: pwNew });
+      if (error) throw error;
+      setPwNew(null); setMsg(tr('Passwort geändert', 'Password changed'));
+    } catch (e) { setMsg(isNetError(e) ? NO_NET() : tr('Passwort nicht geändert', 'Password not changed')); }
     finally { setBusy(false); }
   };
   const setShare = async (share: boolean) => {
@@ -135,25 +189,36 @@ export function AccountSection() {
     finally { setBusy(false); }
   };
   return (
-    <div className="group" id="account">
-      <div className="eyebrow" id="account-title" onClick={tapTitle}>{tr('Konto', 'Account')}</div>
+    <>
+    <div className="scrim" onClick={close} />
+    <div className="bsheet" id="account-sheet" role="dialog" aria-label={st.userId ? tr('Konto', 'Account') : tr('Anmelden', 'Sign in')}><div className="grab" />
+    <div className="sheet-body">
+      <h3>{st.userId ? tr('Konto', 'Account') : tr('Anmelden', 'Sign in')}</h3>
       {!st.userId
         ? <div className="account-login">
-            <button className="login-btn apple" id="login-apple" onClick={() => signIn('apple')}><AppleLogo />{tr('Mit Apple anmelden', 'Sign in with Apple')}</button>
-            {/* Google ist pausiert (docs/KONTO.md); in der iPhone-App bräuchte es außerdem den Rückweg über oinano:// */}
-            {GOOGLE_ON && !isNativeIos() && <button className="login-btn google" id="login-google" onClick={() => signIn('google')}><GoogleLogo />{tr('Mit Google anmelden', 'Sign in with Google')}</button>}
-            {test && <form className="test-login" id="test-login" onSubmit={e => { e.preventDefault(); void testSignIn(); }}>
-              <input className="test-in" id="test-mail" type="email" autoComplete="username" placeholder={tr('E-Mail', 'Email')} value={mail} onChange={e => setMail(e.target.value)} />
-              <input className="test-in" id="test-pw" type="password" autoComplete="current-password" placeholder={tr('Passwort', 'Password')} value={pw} onChange={e => setPw(e.target.value)} />
-              <button className="login-btn google" id="test-login-go" type="submit" disabled={busy || !mail.trim() || !pw}>{tr('Mit Testkonto anmelden', 'Sign in with test account')}</button>
-            </form>}
+            {!named
+              ? <>
+                  <button className="login-btn apple" id="login-apple" onClick={() => signIn('apple')}><AppleLogo />{tr('Mit Apple anmelden', 'Sign in with Apple')}</button>
+                  {/* Google ist pausiert (docs/KONTO.md); in der iPhone-App bräuchte es außerdem den Rückweg über oinano:// */}
+                  {GOOGLE_ON && !isNativeIos() && <button className="login-btn google" id="login-google" onClick={() => signIn('google')}><GoogleLogo />{tr('Mit Google anmelden', 'Sign in with Google')}</button>}
+                  <button className="login-btn google" id="login-name" onClick={() => { setNamed(true); setMsg(null); }}><UserGlyph />{tr('Mit Benutzername anmelden', 'Sign in with username')}</button>
+                </>
+              : <form className="test-login" id="name-login" onSubmit={e => { e.preventDefault(); void nameSignIn(create); }}>
+                  <div className="seg" id="name-mode">
+                    <button type="button" aria-pressed={!create} onClick={() => { setCreate(false); setMsg(null); }}>{tr('Anmelden', 'Sign in')}</button>
+                    <button type="button" id="name-new" aria-pressed={create} onClick={() => { setCreate(true); setMsg(null); }}>{tr('Neues Konto', 'New account')}</button>
+                  </div>
+                  <input className="test-in" id="name-user" autoComplete="username" autoCapitalize="none" autoCorrect="off" spellCheck={false}
+                    placeholder={tr('Benutzername', 'Username')} value={mail} onChange={e => { setMail(e.target.value); setMsg(null); }} />
+                  <input className="test-in" id="name-pw" type="password" autoComplete={create ? 'new-password' : 'current-password'} placeholder={tr('Passwort', 'Password')}
+                    value={pw} onChange={e => { setPw(e.target.value); setMsg(null); }} />
+                  <button type="submit" className="login-btn primary" id="name-go" disabled={busy || !validName(mail) || !pw}>
+                    {create ? tr('Konto anlegen', 'Create account') : tr('Anmelden', 'Sign in')}</button>
+                  <button type="button" className="login-alt" id="name-back" onClick={() => { setNamed(false); setMsg(null); }}>{tr('Mit Apple anmelden', 'Sign in with Apple')}</button>
+                </form>}
             {msg && <p className="invite-msg" role="status">{msg}</p>}
           </div>
         : <>
-            <div className="list" id="account-info">
-              <div className="row"><span className="t"><b>{st.email || tr('Mit Apple angemeldet', 'Signed in with Apple')}</b>
-                <small id="account-synced">{lastAt ? tr(`Abgeglichen ${syncWhen(lastAt)}`, `Synced ${syncWhen(lastAt)}`) : tr('Noch nicht abgeglichen', 'Not synced yet')}</small></span></div>
-            </div>
             {!hasSelf && <div className="menu-list">
               <button className="row" id="account-whoami" onClick={() => setWho(true)}><span className="t"><b>{tr('Wer bist du?', 'Who are you?')}</b></span></button>
             </div>}
@@ -166,7 +231,16 @@ export function AccountSection() {
               <input type="checkbox" id="account-backup" checked={backup} onChange={e => toggleBackup(e.target.checked)} />
               <span className="t"><b>{tr('Alles mit meinem Konto sichern', 'Back up everything to my account')}</b></span>
             </label>
+            {pwNew !== null && <form className="test-login" id="pw-form" onSubmit={e => { e.preventDefault(); void changePassword(); }}>
+                  <input className="test-in" id="pw-new" type="password" autoComplete="new-password" placeholder={tr('Neues Passwort', 'New password')}
+                    value={pwNew} onChange={e => { setPwNew(e.target.value); setMsg(null); }} />
+                  <div className="name-row">
+                    <button type="button" className="login-btn google" onClick={() => setPwNew(null)}>{tr('Abbrechen', 'Cancel')}</button>
+                    <button type="submit" className="login-btn primary" id="pw-save" disabled={busy || !pwNew}>{tr('Speichern', 'Save')}</button>
+                  </div>
+                </form>}
             <div className="menu-list">
+              {st.byPassword && pwNew === null && <button className="row" id="pw-change" onClick={() => { setPwNew(''); setMsg(null); }}><span className="t"><b>{tr('Passwort ändern', 'Change password')}</b></span></button>}
               <button className="row" id="sign-out" onClick={signOut}><span className="t"><b>{tr('Abmelden', 'Sign out')}</b></span></button>
             </div>
             <div className="menu-list pf-del">
@@ -178,7 +252,14 @@ export function AccountSection() {
             {msg && <p className="invite-msg" role="status">{msg}</p>}
           </>}
     </div>
+    </div>
+    </>
   );
+}
+
+/** Person als Zeichen für die Anmeldung mit Benutzername, gleiche Größe wie das Apple-Logo */
+function UserGlyph() {
+  return <svg viewBox="0 0 24 24" aria-hidden="true" className="login-logo"><circle cx="12" cy="8" r="4.2" fill="currentColor" /><path fill="currentColor" d="M3.5 21c.6-4.6 4.2-7.4 8.5-7.4s7.9 2.8 8.5 7.4z" /></svg>;
 }
 
 /** Logos nach den Vorgaben von Apple und Google für Anmeldeknöpfe */

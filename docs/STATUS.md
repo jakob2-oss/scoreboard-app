@@ -3,6 +3,12 @@
 Wird am Ende jeder Arbeitseinheit aktualisiert. Stand: 21.12.2026 (Version 1.0.0 im App Store, Deutsch und Englisch)
 
 ## Für das nächste Update: Version 1.1.0 (nach 1.0.0)
+- **Anmeldung mit Benutzername (22.12., Jakob):** „Mit Benutzername anmelden“ unter dem Apple-Knopf, Konto anlegen,
+  „Passwort ändern“. Ersetzt den versteckten Test-Login (Apple-Regel 2.3.1). Mit dem Server geprüft.
+- **Freunde per Link (22.12., Jakob):** fester Freundeslink für viele (auch Gruppen), „Neuen Link erstellen“, Einladungsseite
+  mit Code und „Oina no? laden“, Universal Links direkt in die App, QR-Scanner in der App. Freundesbilder kommen beim
+  Zurückkehren in die App an. Migration 013 ist auf dem Server. **Offen:** Repo `jakob2-oss.github.io` mit der Apple-Datei,
+  bei Apple „Associated Domains“ für `de.oinano.app` einschalten, auf dem iPhone prüfen.
 - **Serien mit mehreren Konten (21.12., Jakob, „1 vs. 1“ kam von Gaven nicht an):** Ursache: Nach einem Neustart wusste
   ein Gerät nicht mehr, wem eine Serie gehört. Gaven galt dann als Leitung, seine Ergebnisse blieben auf seinem Handy,
   Partien gingen ohne Serie raus. Jetzt holt jedes Abholen zuerst die Leitung aller Serien. Mitglieder sehen den Stand
@@ -10,8 +16,8 @@ Wird am Ende jeder Arbeitseinheit aktualisiert. Stand: 21.12.2026 (Version 1.0.0
   Zurücknehmen nur Leitung oder wer eingetragen hat. Einzelheiten in `docs/ARCHITEKTUR.md`, „Serien mit mehreren Konten“.
 - **Löschen und Serie (21.12., Jakob):** Gelöschte Serienpartien bleiben in ihrer Serie. Beim Löschen kommt die Frage
   „Auch aus … nehmen?“: als Leitung oder wer eingetragen hat sofort, sonst als Anfrage an die Leitung (oben auf der
-  Serienseite: Entfernen oder Behalten). **Braucht die Migration `012_serien_anfragen.sql` auf dem Server** (noch nicht
-  eingespielt, ohne sie bleiben Anfragen auf dem Handy vorgemerkt).
+  Serienseite: Entfernen oder Behalten). Migration `012_serien_anfragen.sql` ist auf dem
+  Server (22.12.).
 - **Freund entfernen (21.12.):** im Freundesprofil ganz unten, gilt für beide.
 - **Eigene Spiele von Mitspielern (21.12., Jakob):** Spielt man ein eigenes Spiel eines Freundes mit, steht es danach
   bei den eigenen Spielen. Einmal-Partien ohne gespeicherte Vorlage nicht.
@@ -36,7 +42,7 @@ Wird am Ende jeder Arbeitseinheit aktualisiert. Stand: 21.12.2026 (Version 1.0.0
   (zwei Runden auf derselben Nummer, alte Version). Fehlende Runde als letzte Runde eingetragen, Stand wie auf Jakobs Handy.
   Auf Jakobs Handy fehlt die Zeile noch auf dem Zettel (Punkte ohne Runde), Endstand stimmt.
 - **Offen:** lokal gelöschte Partien bleiben nach dem Teilen unsichtbar (Lösch-Markierung bleibt beim Zusammenführen
-  stehen), Migration 012 einspielen.
+  stehen).
 - **Freund eines früheren Kontos löschbar (20.12., Jakob):** Nach dem Wechsel aufs Testkonto ließ sich Simon nicht löschen.
   Gesperrt ist ein Spieler mit Konto jetzt nur, solange er mit dem angemeldeten Konto befreundet ist.
 - **Testkonto für das zweite Handy (20.12., Jakob):** fünfmal auf „Konto“ tippen, dann Anmeldung mit E-Mail und Passwort.
@@ -136,7 +142,7 @@ Wird am Ende jeder Arbeitseinheit aktualisiert. Stand: 21.12.2026 (Version 1.0.0
   Konto löschen widerruft in der iPhone-App die Apple-Anmeldung (Edge Function `supabase/functions/delete-account`, auf dem Server aktiv).
   Datenschutzseiten Deutsch und Englisch neu, Angaben für „App-Datenschutz“ und Hinweise für die Prüfung in `docs/APPSTORE.md`.
   **Offen bei Jakob:** Secret `APPLE_PRIVATE_KEY` (Inhalt der .p8-Datei) in Supabase unter Edge Functions, Secrets eintragen.
-  Verantwortlichen (Name und Kontakt) in die Datenschutzseite. App-Datenschutz in App Store Connect ändern.
+  Verantwortlicher steht seit 22.12. in der Datenschutzseite. App-Datenschutz in App Store Connect ändern.
   Erledigt: Apple-Schlüssel in Supabase (geprüft), TestFlight-Build 1.1.0 vom `main` erfolgreich (18.12.).
 - **Widgets statt Listen (19.12.):** Spielerauswahl als Kacheln mit Platznummer, ich zuerst mit „Ich“, die häufigsten Mitspieler vorn,
   der Rest hinter „+n“. Spielerseite bleibt eine Liste, oben Filter Alle, Freunde, Lokal. Keine Pfeile mehr, zugeklappte Gruppen sind Kacheln.

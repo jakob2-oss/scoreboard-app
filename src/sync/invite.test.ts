@@ -39,6 +39,12 @@ describe('Einladungslink', () => {
     expect(tokenFromLink(`https://jakob2-oss.github.io/scoreboard-app/#/einladung/${tok}`)).toBe(tok);
     expect(tokenFromLink(`oinano://einladung/${tok}`)).toBe(tok);
     expect(tokenFromLink('oinano://einladung/kurz')).toBeNull();
+    // Fester Freundeslink mit Code hinter dem Token
+    expect(inviteLink(tok, 'K7M4QPX')).toBe(`https://jakob2-oss.github.io/scoreboard-app/einladung.html#${tok}/K7M4QPX`);
+    expect(tokenFromLink(inviteLink(tok, 'K7M4QPX'))).toBe(tok);
+    expect(rememberInvite(inviteLink(tok, 'K7M4QPX'))).toBe(true);
+    expect(pendingInvite()).toBe(tok);
+    localStorage.removeItem('oinano.invite');
   });
   it('App über oinano:// geöffnet: Token gemerkt', () => {
     expect(rememberInvite('oinano://andere/sache')).toBe(false);

@@ -887,3 +887,7 @@ Im Einstellungsblatt nur Hell und Dunkel. Ohne eigene Wahl folgt die App weiter 
   lässt Serienpartien in ihrer Serie.
 - Eigene Spiele, die man bei anderen mitgespielt hat, kommen automatisch zu den eigenen Spielen (21.12., Jakob).
   Einmal-Partien ohne gespeicherte Vorlage nicht, gelöschte eigene Spiele kommen nicht wieder.
+- Anmeldung ohne Apple mit Benutzername und Passwort statt des versteckten Test-Logins (22.12., Jakob). Versteckte
+  Funktionen verbietet Apple (2.3.1). Kein Mailversand, deshalb kein „Passwort vergessen“; Code per E-Mail bleibt vorgemerkt.
+- Freundeslink fest und für viele (22.12., Jakob): auch in Gruppen nutzbar, erneuerbar. Universal Links über ein eigenes
+  Repo `jakob2-oss.github.io` statt eigener Domain, dazu ein QR-Scanner in der App.

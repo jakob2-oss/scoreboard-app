@@ -20,6 +20,7 @@ import { Fold, GamesByMonth } from './GameList';
 import { Awards, ClassBadge, RemoteAwards } from './Medals';
 import { classPoints } from '../game/awards';
 import { useFriendStats } from '../sync/useFriendStats';
+import { AccountSection } from '../sync/AccountUi';
 
 const css = (v: Record<string, string>) => v as React.CSSProperties;
 const same = (a: TimeFilter, b: TimeFilter) => JSON.stringify(a) === JSON.stringify(b);
@@ -191,6 +192,7 @@ export function Profile() {
           {!mine.length && <TournamentRecord pid={profile.id} />}
           {!mine.length && <TallyBalance pid={profile.id} />}
           {(() => { const u = players.find(p => p.id === profile.id)?.linkedUserId; return u && friendIds.includes(u) && !isDemo() ? <Unfriend userId={u} name={me.name} /> : null; })()}
+          {me.self && <AccountSection id="pf-account" />}
         </div>
       </div>
       {shown?.pid === profile.id && (() => { const g = history.find(h => h.id === shown.id); return g ? <GameDetail h={g} onClose={() => setShown(null)} /> : null; })()}

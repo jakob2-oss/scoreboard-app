@@ -1404,6 +1404,10 @@ html, body { overscroll-behavior: none; }
 .test-in { width: 100%; height: 50px; border: 0; border-radius: var(--r); background: var(--surface); color: var(--fg); padding: 0 18px; font: inherit; font-size: 17px; box-shadow: var(--soft); }
 .test-in::placeholder { color: var(--muted); opacity: .7; }
 .test-login .login-btn:disabled { opacity: .45; }
+.login-alt { min-height: 44px; color: var(--muted); font-size: 16px; text-align: center; }
+.name-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.name-row .login-btn:disabled { opacity: .45; }
+#pw-form { margin: 0 0 10px; }
 .login-btn { min-height: 50px; border-radius: 999px; font-weight: 500; font-size: 17px; display: flex; align-items: center; justify-content: center; gap: 10px; }
 .login-logo { width: 20px; height: 20px; flex: none; }
 .login-btn.apple { background: #000; color: #fff; }

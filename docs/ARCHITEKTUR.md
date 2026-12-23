@@ -38,7 +38,7 @@ Migrationen in `supabase/migrations/`, Regelprüfung in `supabase/tests/regeln.s
 | profiles | Name, Farbe, Bild, Kennzahlen teilen |
 | profile_stats | Kennzahlen je Zeitraum, Auszeichnungen, Klasse |
 | friends | Freundschaft als Paar (user_a < user_b) |
-| invites | Einladung: Freund oder Platz (QR) |
+| invites | Einladung: Freund (fester Link, `multi`) oder Platz (QR, einmalig) |
 | games | gemeinsame Partie: Besitzer, Eintragende, Status |
 | seats | Plätze, mit oder ohne Konto |
 | entries | ein Feld je Platz, Runde und Kategorie |
@@ -46,10 +46,19 @@ Migrationen in `supabase/migrations/`, Regelprüfung in `supabase/tests/regeln.s
 | series_requests | Anfrage eines Mitglieds an die Leitung: Partie aus der Serie nehmen (Migration 012) |
 | user_backup | Kontosicherung, ein Datensatz je Zeile |
 
-**Anmeldung:** Apple (iPhone nativ, im Web über Supabase). Zum Testen mit zwei Handys gibt es ein Testkonto mit
-E-Mail und Passwort, angelegt im Supabase-Dashboard (Authentication, Users, Add user, Auto Confirm).
-In der App versteckt: fünfmal auf „Konto“ in den Einstellungen tippen (`AccountUi.tsx`, Merker `testLogin`).
-Zugangsdaten stehen nirgends im Code.
+**Anmeldung:** Apple (iPhone nativ, im Web über Supabase) oder Benutzername und Passwort (seit 22.12.,
+„Mit Benutzername anmelden“ unter dem Apple-Knopf). Supabase braucht eine Adresse, deshalb wird aus dem Namen
+`name@nutzer.oinano.app` (`src/sync/username.ts`). E-Mail-Bestätigung ist in Supabase aus (`mailer_autoconfirm`),
+es wird nie eine Mail verschickt; kein „Passwort vergessen“, dafür „Passwort ändern“. Mit @ im Namen gilt die Eingabe als
+Adresse (Testkonto). Zugangsdaten stehen nirgends im Code.
+
+**Einladungen:** Der Freundeslink ist fest (Migration 013, `invites.multi`): viele Leute können ihn annehmen, er gilt,
+bis man „Neuen Link erstellen“ tippt. Link `einladung.html#<token>/<Code>`; die Seite zeigt den Code und „Oina no? laden“.
+In der iPhone-App öffnet der Link per Universal Link direkt die App (Berechtigung `applinks:jakob2-oss.github.io`, die Datei
+`apple-app-site-association` liegt im Repo `jakob2-oss.github.io`, Vorlage in `docs/universal-links/`).
+`onOpenLink` (`src/lib/native.ts`) nimmt `oinano://` und diese Links. QR-Codes scannt die App selbst (`src/lib/scan.ts`,
+Plugin `@capacitor/barcode-scanner`). Ohne Migration 013 legt die App wie früher einmalige Einladungen an.
+Zurück in der App lädt `useLive` höchstens einmal je Minute die Freunde neu, damit geänderte Profilbilder ankommen.
 
 **Freunde auf dem Gerät:** Ein Spieler mit Konto (`linkedUserId`) ist nur gesperrt (Name, Farbe, Bild, Löschen), solange er
 mit dem angemeldeten Konto befreundet ist (`isLockedFriend`, Liste `friendIds` im Store aus `ensureFriendPlayers`).

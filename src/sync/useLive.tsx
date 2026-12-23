@@ -148,7 +148,12 @@ export function useLive() {
       };
       await pull();
       timer = setInterval(pull, 15000);
-      const offReconnect = onReconnect(() => { setSync({ busy: true }); void pull(); });
+      // Zurück in der App: auch Freunde neu laden, sonst bliebe ein geändertes Profilbild bis zum Neustart alt (höchstens einmal je Minute)
+      let friendsAt = Date.now();
+      const offReconnect = onReconnect(() => {
+        setSync({ busy: true }); void pull();
+        if (Date.now() - friendsAt > 60e3) { friendsAt = Date.now(); void syncFriends().catch(() => undefined); void loadCommunity(); }
+      });
       const offChanged = live.onGameChanged(id => { void act().applyShared(id); });
       // Schneller Weg: Meldet der Server eine Änderung an einer Partie, nur diese holen und spiegeln (gebündelt).
       // Das volle Abholen (Sicherung, Serien, Freunde) bleibt beim Takt und bei Löschungen.
