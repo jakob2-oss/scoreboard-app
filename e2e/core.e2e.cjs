@@ -40,6 +40,8 @@ const check = (name, ok, detail = '') => { console.log((ok ? '✓ ' : '✗ ') + 
       for (const el of document.querySelectorAll('button, a[href], input, select, textarea, [role=button], [onclick]')) {
         const r = el.getBoundingClientRect();
         if (!r.width || !r.height) continue;
+        // Titelbild über die ganze Breite bis unter die Statusleiste: Fläche, kein Bedienelement am Rand
+        if (el.closest('[data-bleed]')) continue;
         const cs = getComputedStyle(el); if (cs.visibility === 'hidden' || cs.pointerEvents === 'none' || +cs.opacity === 0) continue;
         // nur sichtbare, nicht weggescrollte Elemente: Mittelpunkt muss das Element selbst treffen
         const cx = Math.min(Math.max(r.left + r.width / 2, 1), innerWidth - 1);
@@ -189,6 +191,7 @@ const check = (name, ok, detail = '') => { console.log((ok ? '✓ ' : '✗ ') + 
   // Speicherung: neu laden
   await p.reload(); await p.waitForSelector('.wordmark');
   check('nach Neuladen: laufende Partie angeboten', await p.isVisible('.resume'));
+  check('Startseite nennt die nächste Runde wie der Knopf', (await raw('.resume small')).startsWith('Runde 2 mit'), await raw('.resume small'));
   await p.click('.resume'); await p.waitForTimeout(300);
   check('nach Neuladen: Werte erhalten', (await text('tbody tr:nth-child(1)')) === '1 12 7 15');
 

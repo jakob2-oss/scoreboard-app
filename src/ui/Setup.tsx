@@ -32,8 +32,10 @@ function pointsOf(t: Template): [string, string][] {
   if (t.scoring === 'lives') return [[tr('Ohne Leben', 'No lives left'), t.params?.swim === false ? tr('ist man raus', 'and you are out') : tr('schwimmt man, danach ist man raus', 'you swim, then you are out')], [tr('Gewinner', 'Winner'), tr('wer als Letzter übrig bleibt', 'the last player left')]];
   if (t.scoring === 'tokens') {
     const h = t.params?.halves ?? 2;
-    if (t.params?.phase2 === 'return') return [[tr('Verteilen', 'Deal out'), tr('Verlierer nehmen Deckel aus der Mitte', 'losers take lids from the middle')],
-      [tr('Zurück', 'Give back'), tr('Sieger spielen Deckel zurück in die Mitte, ohne Deckel ist man raus', 'winners return lids to the middle, no lids and you are out')],
+    // Chic: jedes Antippen bewegt genau einen Deckel
+    const one = !!t.params?.chic;
+    if (t.params?.phase2 === 'return') return [[tr('Verteilen', 'Deal out'), one ? tr('wer die Runde verliert, nimmt einen Deckel aus der Mitte', 'whoever loses the round takes one lid from the middle') : tr('Verlierer nehmen Deckel aus der Mitte', 'losers take lids from the middle')],
+      [tr('Zurück', 'Give back'), one ? tr('wer die Runde gewinnt, spielt einen Deckel zurück, ohne Deckel ist man raus', 'whoever wins the round gives one lid back, no lids and you are out') : tr('Sieger spielen Deckel zurück in die Mitte, ohne Deckel ist man raus', 'winners return lids to the middle, no lids and you are out')],
       ...(h > 1 ? [[tr('Durchgang', 'Half'), tr('verliert, wer zuletzt noch Deckel hat', 'lost by whoever still has lids last')], [tr('Verlierer', 'Loser'), tr(`wer ${h} Durchgänge verliert`, `whoever loses ${h} halves`)]] as [string, string][] : [[tr('Verlierer', 'Loser'), tr('wer zuletzt noch Deckel hat', 'whoever still has lids last')]] as [string, string][])];
     return [[tr('Durchgang', 'Half'), tr('verliert, wer alle Deckel hat', 'lost by whoever has all the lids')],
       [tr('Verlierer', 'Loser'), h === 1 ? tr('wer den ersten Durchgang verliert', 'whoever loses the first half') : tr(`wer ${h} Durchgänge verliert${h === 2 ? ', sonst entscheidet das Finale' : ''}`, `whoever loses ${h} halves${h === 2 ? ', otherwise the final decides' : ''}`)]];
