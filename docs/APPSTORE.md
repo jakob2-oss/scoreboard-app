@@ -68,6 +68,10 @@ turnier,turnierplan,liga,kartenspiel,würfel,wizard,kniffel,schafkopf,doppelkopf
 **Support-URL:** https://jakob2-oss.github.io/scoreboard-app/hilfe.html
 **Datenschutz-URL:** https://jakob2-oss.github.io/scoreboard-app/datenschutz.html
 
+**App Store Connect am iPhone (23.12., Jakob):** Direktlinks wie `…/apps/6845351969/distribution/privacy` öffnen nicht.
+Weg dorthin: appstoreconnect.apple.com/apps/6845351969 öffnen, in Safari „aA“, „Desktop-Website anfordern“, dann links in der
+Seitenleiste „App-Datenschutz“.
+
 **App-Datenschutz:** seit 1.1 mit Konto (vorher „Keine Daten erhoben“). In App Store Connect unter „App-Datenschutz“:
 - Datenerhebung: **Ja**. Tracking: **Nein**. Alle Typen „mit der Identität verknüpft“, Zweck jeweils nur **App-Funktionalität**.
 - **Kontaktinformationen:** Name, E-Mail-Adresse (Apple gibt sie teils als Weiterleitung heraus)
