@@ -142,7 +142,7 @@ Wird am Ende jeder Arbeitseinheit aktualisiert. Stand: 21.12.2026 (Version 1.0.0
   Konto löschen widerruft in der iPhone-App die Apple-Anmeldung (Edge Function `supabase/functions/delete-account`, auf dem Server aktiv).
   Datenschutzseiten Deutsch und Englisch neu, Angaben für „App-Datenschutz“ und Hinweise für die Prüfung in `docs/APPSTORE.md`.
   **Offen bei Jakob:** Secret `APPLE_PRIVATE_KEY` (Inhalt der .p8-Datei) in Supabase unter Edge Functions, Secrets eintragen.
-  Verantwortlichen (Name und Kontakt) in die Datenschutzseite. App-Datenschutz in App Store Connect ändern.
+  Verantwortlicher steht seit 22.12. in der Datenschutzseite. App-Datenschutz in App Store Connect ändern.
   Erledigt: Apple-Schlüssel in Supabase (geprüft), TestFlight-Build 1.1.0 vom `main` erfolgreich (18.12.).
 - **Widgets statt Listen (19.12.):** Spielerauswahl als Kacheln mit Platznummer, ich zuerst mit „Ich“, die häufigsten Mitspieler vorn,
   der Rest hinter „+n“. Spielerseite bleibt eine Liste, oben Filter Alle, Freunde, Lokal. Keine Pfeile mehr, zugeklappte Gruppen sind Kacheln.
