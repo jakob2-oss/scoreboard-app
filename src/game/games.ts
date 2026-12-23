@@ -178,7 +178,7 @@ GAMES.push({
 // Chic: wie Schocken, in der zweiten Phase gehen Deckel zurück in die Mitte; rausschicken und Chic aus dem Rohr
 GAMES.push({
   template: { key: 'chic', version: 1, name: 'Chic', scoring: 'tokens', win: 'low', end: { type: 'none' }, players: { min: 2, max: 10 }, params: { tokens: 13, phase2: 'return', chic: true, halves: 1 } },
-  points: [[tr('Erste Phase', 'First phase'), tr('Verlierer nehmen Deckel aus der Mitte', 'losers take lids from the middle')], [tr('Zweite Phase', 'Second phase'), tr('Sieger spielen Deckel zurück, wer keine mehr hat, ist raus', 'winners give lids back, no lids left and you are out')],
+  points: [[tr('Erste Phase', 'First phase'), tr('wer die Runde verliert, nimmt einen Deckel aus der Mitte', 'whoever loses the round takes one lid from the middle')], [tr('Zweite Phase', 'Second phase'), tr('wer die Runde gewinnt, spielt einen Deckel zurück, wer keine mehr hat, ist raus', 'whoever wins the round gives one lid back, no lids left and you are out')],
     [tr('Rausschicken', 'Sending out'), tr('wer sich rausschickt, ist mit allen Deckeln raus und kann nicht mehr verlieren', 'whoever sends themselves out is out with all lids and can no longer lose')], ['Chic aus dem Rohr', tr('verliert sofort und zahlt die Runde, gespielt wird weiter', 'loses at once and pays the round, play goes on')],
     [tr('Verloren', 'Lost'), tr('wer am Ende als Einziger noch Deckel hat, zahlt', 'the last one still holding lids pays')]],
   acc: '#d9634a', tint: '#fde6df', text: ''

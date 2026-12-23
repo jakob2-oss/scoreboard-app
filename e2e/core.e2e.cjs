@@ -40,6 +40,8 @@ const check = (name, ok, detail = '') => { console.log((ok ? '✓ ' : '✗ ') + 
       for (const el of document.querySelectorAll('button, a[href], input, select, textarea, [role=button], [onclick]')) {
         const r = el.getBoundingClientRect();
         if (!r.width || !r.height) continue;
+        // Titelbild über die ganze Breite bis unter die Statusleiste: Fläche, kein Bedienelement am Rand
+        if (el.closest('[data-bleed]')) continue;
         const cs = getComputedStyle(el); if (cs.visibility === 'hidden' || cs.pointerEvents === 'none' || +cs.opacity === 0) continue;
         // nur sichtbare, nicht weggescrollte Elemente: Mittelpunkt muss das Element selbst treffen
         const cx = Math.min(Math.max(r.left + r.width / 2, 1), innerWidth - 1);
