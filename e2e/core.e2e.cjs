@@ -191,6 +191,7 @@ const check = (name, ok, detail = '') => { console.log((ok ? '✓ ' : '✗ ') + 
   // Speicherung: neu laden
   await p.reload(); await p.waitForSelector('.wordmark');
   check('nach Neuladen: laufende Partie angeboten', await p.isVisible('.resume'));
+  check('Startseite nennt die nächste Runde wie der Knopf', (await raw('.resume small')).startsWith('Runde 2 mit'), await raw('.resume small'));
   await p.click('.resume'); await p.waitForTimeout(300);
   check('nach Neuladen: Werte erhalten', (await text('tbody tr:nth-child(1)')) === '1 12 7 15');
 
