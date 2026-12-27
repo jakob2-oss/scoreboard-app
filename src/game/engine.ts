@@ -405,6 +405,9 @@ export function scoreOf(s: GameState, roundId: string, playerId: string): number
   }
   const sh = sheetOf(s);
   if (sh) {
+    // Endstand direkt als Punkte eingetragen (statt Kreuze zu zählen)
+    const direct = fieldOf(s, roundId, playerId, 'pts');
+    if (direct !== null) return direct;
     const ns = sh.map(r => fieldOf(s, roundId, playerId, r.key));
     return ns.every(n => n === null) ? null : sh.reduce((a, r, i) => a + sheetPoints(r, ns[i] ?? 0), 0);
   }

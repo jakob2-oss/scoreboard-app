@@ -1,0 +1,241 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=390">
+<title>Qwixx: Entwurf ganzer Zettel</title>
+<!-- Entwurf (27.12.2026): Qwixx ganz in der App spielen oder nur den Endstand eintragen.
+     Aufruf: entwurf.html?s=<Ansicht>&t=dark. Ansichten: spielseite, zettel, schliessen, ueberblick, kreuze, punkte -->
+<style>
+@font-face { font-family: Jost; font-weight: 400; src: url(../../node_modules/@fontsource/jost/files/jost-latin-400-normal.woff2); }
+@font-face { font-family: Jost; font-weight: 500; src: url(../../node_modules/@fontsource/jost/files/jost-latin-500-normal.woff2); }
+@font-face { font-family: Jost; font-weight: 600; src: url(../../node_modules/@fontsource/jost/files/jost-latin-600-normal.woff2); }
+:root { --bg:#f3f0ea; --surface:#fff; --fill:rgba(46,43,79,.05); --fill2:rgba(46,43,79,.10); --fg:#2e2b4f; --muted:#7c7896; --faint:#d6d2e0;
+  --primary:#4644a6; --on-primary:#fff; --sun:#f5c25b; --danger:#d9534a; --good:#2f9a6f;
+  --soft:0 1px 2px rgba(46,43,79,.05),0 8px 22px -10px rgba(46,43,79,.22); --seg:rgba(46,43,79,.09); --seg-on:#fff;
+  --rot:#ef7a5c; --gelb:#f0b13e; --gruen:#5fbf8f; --blau:#6ea3e0; --grau:#8f8aa8; --tint:22%; --zelle:#fff; }
+[data-t=dark] { --bg:#272748; --surface:#33335c; --fill:rgba(255,255,255,.07); --fill2:rgba(255,255,255,.13); --fg:#f7eedc; --muted:#a9a6c8; --faint:#4f4e7c;
+  --primary:#f07a4f; --sun:#f3b847; --danger:#ff8a7a; --good:#6fcf97; --soft:0 1px 2px rgba(0,0,0,.15),0 10px 24px -12px rgba(0,0,0,.55);
+  --seg:rgba(0,0,0,.18); --seg-on:#50508f; --tint:30%; --zelle:rgba(255,255,255,.10); }
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--bg); color: var(--fg); font: 400 15px/1.35 Jost, sans-serif; font-variant-numeric: tabular-nums; }
+.phone { width: 390px; height: 844px; position: relative; overflow: hidden; background: var(--bg); }
+.bar { height: 56px; display: flex; align-items: center; padding: 0 16px; gap: 10px; }
+.bar b { font-weight: 500; font-size: 19px; flex: 1; }
+.bar .back { font-size: 26px; line-height: 1; margin-top: -3px; }
+.bar .link { color: var(--primary); font-weight: 500; }
+.bar .dots { letter-spacing: 1px; font-weight: 600; }
+.eyebrow { font-size: 12px; letter-spacing: .16em; text-transform: uppercase; color: var(--muted); font-weight: 500; margin: 14px 4px 8px; }
+.wrap { padding: 0 16px; }
+.card { background: var(--surface); border-radius: 18px; box-shadow: var(--soft); }
+.dock { position: absolute; left: 0; right: 0; bottom: 0; padding: 12px 16px 30px; display: flex; gap: 10px; background: linear-gradient(transparent, var(--bg) 30%); }
+.btn { flex: 1; height: 52px; border-radius: 26px; border: 0; font: 500 15px Jost; letter-spacing: .1em; text-transform: uppercase; background: var(--primary); color: var(--on-primary); box-shadow: var(--soft); }
+.btn.sec { flex: none; padding: 0 20px; background: var(--surface); color: var(--fg); text-transform: none; letter-spacing: 0; font-size: 16px; }
+.btn.round { flex: none; width: 52px; padding: 0; font-size: 22px; letter-spacing: 0; }
+.seg { display: flex; background: var(--seg); border-radius: 14px; padding: 3px; }
+.seg span { flex: 1; text-align: center; padding: 9px 4px; border-radius: 11px; font-weight: 500; color: var(--muted); }
+.seg span.on { background: var(--seg-on); color: var(--fg); box-shadow: var(--soft); }
+.av { width: 30px; height: 30px; border-radius: 50%; display: inline-grid; place-items: center; font-weight: 600; font-size: 13px; color: #fff; flex: none; position: relative; }
+.me { position: absolute; bottom: -6px; left: 50%; transform: translateX(-50%); font-size: 9px; background: var(--primary); color: #fff; border-radius: 6px; padding: 0 4px; font-weight: 500; }
+.toast { position: absolute; top: 60px; left: 50%; transform: translateX(-50%); background: var(--surface); box-shadow: var(--soft); border-radius: 20px; padding: 7px 16px; font-weight: 500; z-index: 5; white-space: nowrap; }
+
+/* Spielerleiste über dem Zettel */
+.who { display: flex; gap: 8px; padding: 2px 16px 6px; }
+.who .p { flex: 1; display: flex; align-items: center; gap: 8px; padding: 7px 10px 7px 7px; border-radius: 16px; background: var(--fill); }
+.who .p.on { background: var(--surface); box-shadow: var(--soft); }
+.who .p small { color: var(--muted); font-size: 12px; display: block; line-height: 1.1; }
+.who .p b { font-weight: 600; font-size: 17px; display: block; line-height: 1.1; }
+
+/* Zettel */
+.row { border-radius: 16px; padding: 7px 7px 7px; margin-bottom: 9px; background: color-mix(in srgb, var(--c) var(--tint), var(--surface)); position: relative; }
+.row .h { display: flex; justify-content: space-between; align-items: baseline; padding: 0 4px 5px; font-weight: 500; font-size: 14px; }
+.row .h .pts { font-weight: 600; font-size: 16px; }
+.row .h .pts i { font-style: normal; color: var(--muted); font-weight: 400; font-size: 13px; margin-right: 6px; }
+.cells { display: grid; grid-template-columns: repeat(12, 1fr); gap: 3px; }
+.cell { height: 34px; border-radius: 9px; background: var(--zelle); display: grid; place-items: center; font-weight: 600; font-size: 14px; color: color-mix(in srgb, var(--c) 75%, var(--fg)); position: relative; }
+.cell.x { background: var(--c); color: #fff; }
+.cell.x::after { content: ""; position: absolute; inset: 7px; background:
+  linear-gradient(45deg, transparent 44%, rgba(255,255,255,.95) 44% 56%, transparent 56%),
+  linear-gradient(-45deg, transparent 44%, rgba(255,255,255,.95) 44% 56%, transparent 56%); }
+.cell.x span { opacity: .0; }
+.cell.gone { opacity: .32; }
+.cell.lock { border-radius: 50%; width: 30px; height: 30px; margin: auto; }
+.cell.lock svg { width: 15px; height: 15px; }
+.cell.lock.x::after { inset: 6px; }
+.cell.lock.x svg { display: none; }
+.row.closed { --c: var(--grau); }
+.row.closed .cell:not(.x) { opacity: .35; }
+.row .tag { position: absolute; right: 10px; top: 6px; font-size: 12px; color: var(--muted); font-weight: 500; }
+.row.done { background: color-mix(in srgb, var(--c) 42%, var(--surface)); }
+.fehl { display: flex; align-items: center; justify-content: space-between; padding: 10px 12px; border-radius: 16px; background: var(--fill); margin-bottom: 9px; }
+.fehl .boxes { display: flex; gap: 6px; }
+.fehl .boxes i { width: 26px; height: 26px; border-radius: 8px; background: var(--zelle); box-shadow: inset 0 0 0 1.5px var(--faint); position: relative; }
+.fehl .boxes i.x { background: var(--grau); box-shadow: none; }
+.fehl .boxes i.x::after { content: ""; position: absolute; inset: 6px; background:
+  linear-gradient(45deg, transparent 42%, #fff 42% 58%, transparent 58%), linear-gradient(-45deg, transparent 42%, #fff 42% 58%, transparent 58%); }
+.sum { display: flex; align-items: center; justify-content: space-between; gap: 4px; padding: 10px 12px; }
+.sum .t { width: 40px; height: 34px; border-radius: 10px; display: grid; place-items: center; font-weight: 600; background: color-mix(in srgb, var(--c) var(--tint), var(--surface)); }
+.sum .op { color: var(--muted); font-weight: 500; }
+.sum .tot { width: 58px; height: 40px; border-radius: 12px; display: grid; place-items: center; font-weight: 600; font-size: 20px; background: var(--sun); color: #2e2b4f; }
+
+/* Überblick */
+.tbl { padding: 6px 8px; }
+.tbl .tr { display: grid; grid-template-columns: 1fr repeat(5, 30px) 40px; align-items: center; gap: 2px; padding: 9px 6px; }
+.tbl .tr + .tr { border-top: 1px solid var(--fill2); }
+.tbl .hd { font-size: 12px; color: var(--muted); padding: 4px 6px 2px; }
+.tbl .hd i { width: 14px; height: 14px; border-radius: 5px; background: var(--c); display: block; margin: auto; position: relative; }
+.tbl .hd i.lk { border-radius: 50%; }
+.tbl .hd i.lk::after { content: ""; position: absolute; inset: 3px; background:
+  linear-gradient(45deg, transparent 40%, #fff 40% 60%, transparent 60%), linear-gradient(-45deg, transparent 40%, #fff 40% 60%, transparent 60%); }
+.tbl .n { text-align: center; font-weight: 500; }
+.tbl .n.neg { color: var(--danger); }
+.tbl .s { text-align: right; font-weight: 600; font-size: 18px; }
+.tbl .nm { display: flex; align-items: center; gap: 9px; }
+.tbl .nm small { display: block; color: var(--muted); font-size: 12px; line-height: 1.1; }
+.tbl .nm b { font-weight: 500; display: block; line-height: 1.15; }
+.state { display: flex; gap: 8px; flex-wrap: wrap; padding: 4px 4px 0; }
+.state span { padding: 6px 12px; border-radius: 14px; background: var(--fill); font-weight: 500; font-size: 14px; }
+
+/* Endstand */
+.sheet { position: absolute; left: 0; right: 0; bottom: 0; top: 120px; background: var(--surface); border-radius: 26px 26px 0 0; box-shadow: var(--soft); padding: 10px 16px; }
+.grab { width: 40px; height: 5px; border-radius: 3px; background: var(--faint); margin: 0 auto 12px; }
+.shead { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+.shead b { flex: 1; font-weight: 500; font-size: 17px; }
+.shead .big { min-width: 76px; height: 54px; padding: 0 12px; border-radius: 16px; background: var(--fill); display: grid; place-items: center; font-weight: 600; font-size: 30px; }
+.crow { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 14px; margin-bottom: 7px; background: color-mix(in srgb, var(--c) 14%, var(--surface)); }
+.crow .bar2 { width: 6px; height: 26px; border-radius: 3px; background: var(--c); }
+.crow b { flex: 1; font-weight: 500; }
+.step { display: flex; align-items: center; gap: 6px; }
+.step i { width: 30px; height: 30px; border-radius: 50%; background: var(--fill2); display: grid; place-items: center; font-style: normal; font-weight: 500; }
+.step span { width: 40px; height: 34px; border-radius: 10px; background: var(--surface); display: grid; place-items: center; font-weight: 600; font-size: 18px; box-shadow: var(--soft); }
+.crow .p { width: 40px; text-align: right; font-weight: 500; color: var(--muted); }
+.keys { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 10px; }
+.keys span { height: 54px; border-radius: 16px; background: var(--fill); display: grid; place-items: center; font-weight: 500; font-size: 22px; }
+
+/* Spielseite */
+.hero { height: 250px; background: #fbe3d3; position: relative; overflow: hidden; }
+[data-t=dark] .hero { background: #3a3366; }
+.hero .stripe { position: absolute; left: 110px; height: 22px; border-radius: 11px; width: 170px; }
+.hero .round { position: absolute; left: 160px; top: 200px; width: 72px; height: 72px; border-radius: 50%; background: var(--bg); display: grid; place-items: center; box-shadow: var(--soft); }
+.title { text-align: center; font-weight: 500; letter-spacing: .14em; font-size: 30px; margin: 34px 0 10px; }
+.rules { padding: 12px 14px; }
+.rules p { margin: 0; color: var(--fg); }
+.rules b { font-weight: 500; background: linear-gradient(transparent 55%, color-mix(in srgb, var(--rot) 30%, transparent) 55%); }
+.live { position: absolute; left: 16px; right: 16px; bottom: 26px; padding: 15px 18px; border-radius: 18px; background: var(--surface); box-shadow: var(--soft); display: flex; align-items: center; gap: 10px; }
+.live::before { content: ""; width: 9px; height: 9px; border-radius: 50%; background: var(--gruen); }
+</style>
+</head>
+<body>
+<div class="phone" id="app"></div>
+<script>
+const q = new URLSearchParams(location.search), S = q.get('s') || 'zettel';
+document.documentElement.dataset.t = q.get('t') || 'light';
+const app = document.getElementById('app');
+const COL = { rot: 'var(--rot)', gelb: 'var(--gelb)', gruen: 'var(--gruen)', blau: 'var(--blau)' };
+const NAME = { rot: 'Rot', gelb: 'Gelb', gruen: 'Grün', blau: 'Blau' };
+const up = [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], down = [...up].reverse();
+const tri = n => n * (n + 1) / 2;
+const lockSvg = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="7" width="10" height="7" rx="2" fill="currentColor" stroke="none"/><path d="M5.5 7V5a2.5 2.5 0 0 1 5 0"/></svg>';
+const P = { anna: ['Anna', '#ef7a5c'], ben: ['Ben', '#3fb39b'], cleo: ['Cleo', '#9a7ad6'] };
+const av = (k, me) => `<span class="av" style="background:${P[k][1]}">${P[k][0][0]}${me ? '<span class="me">Ich</span>' : ''}</span>`;
+
+/** Eine Reihe: crossed = Zahlen mit Kreuz, lock = Schloss angekreuzt, closed = von jemand anderem geschlossen */
+function row(key, crossed, { lock = false, closed = '' } = {}) {
+  const nums = key === 'gruen' || key === 'blau' ? down : up;
+  const last = Math.max(-1, ...nums.map((n, i) => crossed.includes(n) ? i : -1));
+  const count = crossed.length + (lock ? 1 : 0);
+  const cells = nums.map((n, i) => {
+    const x = crossed.includes(n), gone = !x && i < last;
+    return `<div class="cell${x ? ' x' : ''}${gone ? ' gone' : ''}"><span>${n}</span>${x ? '' : ''}</div>`;
+  }).join('') + `<div class="cell lock${lock ? ' x' : ''}">${lockSvg}</div>`;
+  const cls = closed ? ' closed' : lock ? ' done' : '';
+  return `<div class="row${cls}" style="--c:${COL[key]}"><div class="h"><span>${NAME[key]}</span><span class="pts">${closed ? `<i>Geschlossen von ${closed}</i>` : `<i>${count}×</i>`}${tri(count)}</span></div><div class="cells">${cells}</div></div>`;
+}
+const fehl = n => `<div class="fehl"><span style="font-weight:500">Fehlwürfe</span><div class="boxes">${[0, 1, 2, 3].map(i => `<i class="${i < n ? 'x' : ''}"></i>`).join('')}</div><span style="font-weight:600;color:var(--danger)">${n ? '−' + n * 5 : '0'}</span></div>`;
+const sum = (r, g, gr, b, f) => `<div class="card sum"><span class="t" style="--c:var(--rot)">${r}</span><span class="op">+</span><span class="t" style="--c:var(--gelb)">${g}</span><span class="op">+</span><span class="t" style="--c:var(--gruen)">${gr}</span><span class="op">+</span><span class="t" style="--c:var(--blau)">${b}</span><span class="op">−</span><span class="t" style="--c:var(--grau)">${f}</span><span class="op">=</span><span class="tot">${r + g + gr + b - f}</span></div>`;
+const bar = `<div class="bar"><span class="back">‹</span><b>Qwixx</b><span class="link">Beenden</span><span class="dots">•••</span></div>`;
+const who = (sel, a, b, c) => `<div class="who">${[['anna', a, 'Ich'], ['ben', b, 'eigenes Handy'], ['cleo', c, '']].map(([k, v, s], i) =>
+  `<div class="p${k === sel ? ' on' : ''}">${av(k, i === 0)}<span><small>${P[k][0]}</small><b>${v}</b></span></div>`).join('')}</div>`;
+
+const V = {
+  spielseite: () => `
+    <div class="hero">
+      <div class="stripe" style="top:46px;background:var(--rot);transform:rotate(-8deg)"></div>
+      <div class="stripe" style="top:82px;background:var(--gelb);transform:rotate(-8deg);width:120px"></div>
+      <div class="stripe" style="top:118px;background:var(--gruen);transform:rotate(-8deg);width:200px"></div>
+      <div class="stripe" style="top:154px;background:var(--blau);transform:rotate(-8deg);width:140px"></div>
+      <div class="round"><svg width="34" height="34" viewBox="0 0 34 34"><rect x="3" y="5" width="28" height="5" rx="2.5" fill="#ef7a5c"/><rect x="3" y="12" width="20" height="5" rx="2.5" fill="#f0b13e"/><rect x="3" y="19" width="26" height="5" rx="2.5" fill="#5fbf8f"/><rect x="3" y="26" width="16" height="5" rx="2.5" fill="#6ea3e0"/></svg></div>
+    </div>
+    <div class="title">QWIXX</div>
+    <div class="wrap">
+      <div class="card rules"><p>Alle dürfen die <b>Summe der weißen Würfel</b> ankreuzen, wer am Zug ist, zusätzlich einen weißen mit einem farbigen Würfel. Kreuze nur von <b>links nach rechts</b>, Übersprungenes ist weg. Eine Reihe <b>schließen</b> geht ab fünf Kreuzen. Vier Fehlwürfe oder zwei geschlossene Reihen beenden das Spiel.</p></div>
+      <div class="eyebrow">Eintragen</div>
+      <div class="seg"><span class="on">Ganzer Zettel</span><span>Nur Endstand</span></div>
+    </div>
+    <div class="dock"><button class="btn sec">Spieler</button><button class="btn">Los mit 3 Spielern</button></div>`,
+
+  zettel: () => `${bar}${who('anna', 34, 41, 22)}
+    <div class="wrap" style="margin-top:6px">
+      ${row('rot', [2, 3, 5, 6, 8])}
+      ${row('gelb', [3, 4, 6], { closed: 'Ben' })}
+      ${row('gruen', [12, 11, 9, 8, 7])}
+      ${row('blau', [10, 9])}
+      ${fehl(1)}
+      ${sum(15, 6, 15, 3, 5)}
+    </div>
+    <div class="dock"><button class="btn sec round">↶</button><button class="btn">Fehlwurf</button></div>`,
+
+  schliessen: () => `${bar}<div class="toast">Rot geschlossen</div>${who('anna', 55, 41, 22)}
+    <div class="wrap" style="margin-top:6px">
+      ${row('rot', [2, 3, 5, 6, 8, 10, 12], { lock: true })}
+      ${row('gelb', [3, 4, 6], { closed: 'Ben' })}
+      ${row('gruen', [12, 11, 9, 8, 7])}
+      ${row('blau', [10, 9])}
+      ${fehl(1)}
+      ${sum(36, 6, 15, 3, 5)}
+    </div>
+    <div class="dock"><button class="btn sec round">↶</button><button class="btn">Auswerten</button></div>`,
+
+  ansehen: () => `${bar}${who('ben', 34, 47, 22)}
+    <div class="wrap" style="margin-top:6px">
+      ${row('rot', [2, 4, 6, 8])}
+      ${row('gelb', [2, 4, 5, 7, 9, 12], { lock: true })}
+      ${row('gruen', [11, 10, 8])}
+      ${row('blau', [10, 9])}
+      ${fehl(0)}
+      ${sum(10, 28, 6, 3, 0)}
+    </div>
+    <div class="live"><b>Ben trägt selbst ein</b></div>`,
+
+  ueberblick: () => `${bar}
+    <div class="wrap">
+      <div class="state"><span>Rot geschlossen</span><span>Gelb geschlossen</span></div>
+      <div class="eyebrow">Zettel</div>
+      <div class="card tbl">
+        <div class="tr hd"><span></span>${['rot', 'gelb', 'gruen', 'blau'].map(k => `<i class="${k === 'rot' || k === 'gelb' ? 'lk' : ''}" style="--c:${COL[k]}"></i>`).join('')}<i style="--c:var(--grau)"></i><span style="text-align:right">Σ</span></div>
+        ${[['anna', '', 36, 6, 15, 3, 5], ['ben', 'trägt selbst ein', 10, 28, 6, 3, 0], ['cleo', '', 6, 10, 3, 3, 0]].map(([k, s, r, g, gr, b, f]) =>
+          `<div class="tr"><span class="nm">${av(k, k === 'anna')}<span><b>${P[k][0]}</b><small>${s}</small></span></span><span class="n">${r}</span><span class="n">${g}</span><span class="n">${gr}</span><span class="n">${b}</span><span class="n${f ? ' neg' : ''}">${f ? '−' + f : '0'}</span><span class="s">${r + g + gr + b - f}</span></div>`).join('')}
+      </div>
+    </div>
+    <div class="dock"><button class="btn sec round">↶</button><button class="btn">Auswerten</button></div>`,
+
+  kreuze: () => `${bar}<div class="sheet"><div class="grab"></div>
+      <div class="seg" style="margin-bottom:14px"><span class="on">Kreuze</span><span>Punkte</span></div>
+      <div class="shead">${av('ben')}<b>Ben</b><span class="big">47</span></div>
+      ${[['rot', 4, 10], ['gelb', 7, 28], ['gruen', 3, 6], ['blau', 2, 3]].map(([k, n, p]) =>
+        `<div class="crow" style="--c:${COL[k]}"><span class="bar2"></span><b>${NAME[k]}</b><span class="step"><i>−</i><span>${n}</span><i>+</i></span><span class="p">${p}</span></div>`).join('')}
+      <div class="crow" style="--c:var(--grau)"><span class="bar2"></span><b>Fehlwürfe</b><span class="step"><i>−</i><span>0</span><i>+</i></span><span class="p">0</span></div>
+    </div>
+    <div class="dock"><button class="btn">Weiter zu Cleo</button></div>`,
+
+  punkte: () => `${bar}<div class="sheet"><div class="grab"></div>
+      <div class="seg" style="margin-bottom:14px"><span>Kreuze</span><span class="on">Punkte</span></div>
+      <div class="shead">${av('cleo')}<b>Cleo</b><span class="big">22</span></div>
+      <div class="keys">${['1', '2', '3', '4', '5', '6', '7', '8', '9', '−', '0', '⌫'].map(k => `<span>${k}</span>`).join('')}</div>
+    </div>
+    <div class="dock"><button class="btn">Fertig</button></div>`
+};
+app.innerHTML = (V[S] || V.zettel)();
+</script>
+</body>
+</html>

@@ -1038,6 +1038,8 @@ const check = (name, ok, detail = '') => { console.log((ok ? '✓ ' : '✗ ') + 
   await p.goto(URL); await p.waitForSelector('.wordmark');
   await p.click('[data-game="qwixx"]'); await p.waitForTimeout(200);
   check('Qwixx: Spielseite mit Regeln', (await raw('#s-gamepage .rule-points')).includes('zwölf Kreuze bringen 78'));
+  check('Qwixx: ganzer Zettel ist Standard', (await p.getAttribute('#qx-full', 'aria-pressed')) === 'true');
+  await p.click('#qx-end');
   if (await p.isVisible('#quick-start')) await p.click('#quick-start'); else { await p.click('#to-players'); await p.click('#start-btn'); }
   await p.waitForTimeout(300);
   const qxFirst = await p.getAttribute('.res-row >> nth=0', 'data-player');
@@ -1054,6 +1056,25 @@ const check = (name, ok, detail = '') => { console.log((ok ? '✓ ' : '✗ ') + 
   check('Qwixx: Ergebnis in der Liste', (await raw(`.res-row[data-player="${qxFirst}"]`)).includes('60'), await raw('.res-list'));
   await p.click('#evaluate'); await p.click('.bsheet .pad-actions .primary'); await p.waitForTimeout(300);
   check('Qwixx: Partie gespeichert', (await text('.toast')) === 'Partie gespeichert');
+
+  // Qwixx nur Endstand mit Punkten direkt: Minus und Löschen, zurück zu Kreuzen rechnet wieder
+  await p.goto(URL); await p.waitForSelector('.wordmark');
+  await p.click('[data-game="qwixx"]'); await p.waitForTimeout(200);
+  await p.click('#qx-end');
+  if (await p.isVisible('#quick-start')) await p.click('#quick-start'); else { await p.click('#to-players'); await p.click('#start-btn'); }
+  await p.waitForTimeout(300);
+  await p.click('.res-row >> nth=0'); await p.waitForTimeout(200);
+  await p.click('#xs-points');
+  for (const k of ['1', '2', '3', 'Löschen', 'Minus']) await p.click(`.xs-keys [aria-label="${k}"]`);
+  check('Qwixx: Punkte direkt mit Minus', (await text('#xsheet .pad-display')) === '−12', await text('#xsheet .pad-display'));
+  await p.click('#xs-crosses');
+  check('Qwixx: zurück zu Kreuzen rechnet aus den Kreuzen', (await text('#xsheet .pad-display')) !== '−12', await text('#xsheet .pad-display'));
+  await p.click('#xs-points'); await p.click('.xs-keys [aria-label="5"]');
+  await p.click('#xsheet-next'); await p.waitForTimeout(200);
+  if (await p.isVisible('#xsheet')) { await p.click('#xsheet [aria-label="Schließen"]'); await p.waitForTimeout(300); }
+  check('Qwixx: direkte Punkte in der Liste', (await raw('.res-list')).includes('5'), await raw('.res-list'));
+  await p.click('#s-game [aria-label="Menü"]'); await p.click('.menu-list .warn'); await p.click('.confirm-row .yes'); await p.waitForTimeout(300);
+  await p.goto(URL); await p.waitForSelector('.wordmark');
 
   // Eigene Endwertung erstellen
   await p.click('#new-own'); await p.click('#mode-result'); await p.fill('#setup-name', 'Azul'); await p.click('#unit-place');

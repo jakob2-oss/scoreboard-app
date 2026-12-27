@@ -3,6 +3,16 @@
 Wird am Ende jeder Arbeitseinheit aktualisiert. Stand: 23.12.2026 (Version 1.0.0 im App Store, Deutsch und Englisch)
 
 ## Für das nächste Update: Version 1.1.0 (nach 1.0.0)
+- **Qwixx ganz in der App (27.12., Jakob):** Stufe 1 umgesetzt, Entwurf mit Bildern in `docs/qwixx/`.
+  - „Ganzer Zettel“ ist Standard: vier Reihen mit Schloss, Kreuze nur nach rechts, Übersprungenes verblasst.
+    Die letzte Zahl geht erst ab fünf Kreuzen und kreuzt das Schloss mit. Die Reihe ist dann für alle zu.
+  - Fehlwürfe, Summenzeile, Rückgängig. Leiste oben zum Wechseln, dazu Wischen. Der gezeigte Zettel ist in der
+    Leiste in der Farbe des Spielers gefüllt, der Zettel selbst ist in dieser Farbe hinterlegt.
+  - Vierter Fehlwurf oder zwei geschlossene Reihen: „Auswerten“.
+  - „Nur Endstand“ auf der Spielseite: Kreuze zählen wie bisher oder „Punkte“ direkt eintippen (Feld `pts`).
+  - Logik in `src/game/qwixx.ts` mit Tests, Klicktests in `core` und `games`.
+  - **Offen, Stufe 2:** jeder kreuzt auf dem eigenen Handy. Braucht eine Migration (Einträge des eigenen Platzes
+    darf dessen Konto schreiben) und Jakobs Freigabe. Bis dahin trägt ein Handy alle Zettel, andere sehen live zu.
 - **Prüfrunde 23.12. (Jakob offline):** Regeltexte aller 17 Spiele durchgesehen, passen. Chic: „einen Deckel“ steht jetzt
   ausdrücklich in den Regeln (jedes Antippen bewegte schon immer genau einen). Neu ein Zufallstest
   (`src/game/bracket.fuzz.test.ts`): 600 Turniere aller Formen und 300 Ligen komplett durchgespielt. Er fand zwei Fehler:

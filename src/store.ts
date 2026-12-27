@@ -5,6 +5,7 @@ import { haptic } from './lib/device';
 import { singleHidden, entryMode, setEntryMode, playerPages, setPlayerPages, quipLevel, type EntryMode, type QuipLevel } from './lib/modes';
 import { quip, type QuipEvent } from './game/quips';
 import { roundIdOf, toUuid } from './sync/map';
+import { closedRows, isQxFull, qxFehl, qxSettle, qxTap } from './game/qwixx';
 import { addFixture, dropFixtureGame, pickFixtureGame, leaguePlaces, leagueTable, migrateEvent, moveFixture, planDone, recordFixture, removeFixture, roundRobin, setFixture, setTwice, swapFixture, type League } from './game/league';
 import { champion, correctWinners, createBracket, findMatch, finished, matchOfGame, reconfigure, recordGame, removeGame, resetImpact, resetMatch, setPairResult, setWinners, swapPlayers, type Bracket, type BracketOpts, type BracketPatch } from './game/bracket';
 import { addMark, createTally, joinTally, leaveTally, noteLast, noteMark, removeMark, renameTally, settle, undoMark } from './game/tally';
@@ -68,6 +69,8 @@ export interface AppState {
   undo: GameState[];
   /** -1 = Überblick, sonst Index des Spielers */
   page: number;
+  /** Qwixx mit ganzem Zettel: welcher Zettel zu sehen ist */
+  qxAt: number;
   edit: Edit | null;
   pad: boolean;
   sheet: 'menu' | 'result' | 'cats' | 'notes' | 'ranks' | 'winner' | 'tokens' | 'tricks' | 'catpick' | 'bidder' | 'ender' | 'deal' | 'skat' | 'rest' | 'xsheet' | 'catturn' | 'seats' | null;
@@ -133,7 +136,7 @@ export interface AppState {
 const initial: AppState = {
   tokenTo: null, fireMode: false, chicMode: null, incoming: null, tallies: [], tally: null, pages: false, pendingMatch: null, favs: [], bidBar: null,
   ready: false, screen: 'home', editPlayer: null, players: [], template: null, pendingSave: false, templates: [], setup: defaultFreeConfig(), selected: [], game: null, undo: [],
-  page: -1, edit: null, pad: false, sheet: null, toast: null, history: [], kept: [], profile: null, detail: null, front: null,
+  page: -1, qxAt: 0, edit: null, pad: false, sheet: null, toast: null, history: [], kept: [], profile: null, detail: null, front: null,
   events: [], histTab: 'games', series: null, editKey: null, setupTemplate: false, setupEditing: false, goneKeys: [], fromOverview: false, parked: [], teamMode: false, teamOf: {}, teamCount: 2, rankRef: null, formerPlayers: [], friendIds: []
 };
 
@@ -538,7 +541,7 @@ export function createStore(repo: Repo, clock: Clock = realClock, prefs: Prefs =
       const g0 = teams ? createTeamGame(tg, teams, clock) : createGame(tg, chosen, clock);
       // Turnier: die Partie zählt für den gewählten Tisch
       const pm = state.pendingMatch, g = pm ? { ...g0, game: { ...g0.game, eventId: pm.eventId, ...(pm.matchId ? { matchId: pm.matchId } : {}) } } : g0;
-      set({ bidBar: null, game: g, undo: [], screen: 'game', page: -1, edit: null, pad: false, sheet: null, pendingMatch: null });
+      set({ bidBar: null, game: g, undo: [], screen: 'game', page: -1, qxAt: 0, edit: null, pad: false, sheet: null, pendingMatch: null });
       persist(g);
     },
     /** Partie fortsetzen; ohne ID die aktive, sonst eine geparkte (die aktive wird dafür geparkt) */
@@ -548,7 +551,7 @@ export function createStore(repo: Repo, clock: Clock = realClock, prefs: Prefs =
         const parked = [...(state.game ? [state.game] : []), ...state.parked.filter(x => x !== target)];
         set({ bidBar: null, game: target, parked, undo: [] });
       }
-      if (state.game) set({ bidBar: null, screen: 'game', page: -1, edit: null, pad: false, sheet: null });
+      if (state.game) set({ bidBar: null, screen: 'game', page: -1, qxAt: 0, edit: null, pad: false, sheet: null });
     },
 
     // ---------- Navigation in der Partie
@@ -708,8 +711,35 @@ export function createStore(repo: Repo, clock: Clock = realClock, prefs: Prefs =
       const row = sheetOf(g)?.find(r => r.key === key); if (!row) return;
       haptic('tap');
       let ng = setField(g, e.ref, e.playerId, key, Math.max(0, Math.min(row.max, n)), clock);
+      // Wer Kreuze zählt, rechnet nicht mehr mit direkt eingetragenen Punkten
+      if (fieldOf(ng, e.ref, e.playerId, 'pts') !== null) ng = setField(ng, e.ref, e.playerId, 'pts', null, clock);
       // Die anderen Reihen zählen ab der ersten Eingabe als 0, damit das Ergebnis vollständig ist
       for (const r of sheetOf(g)!) if (fieldOf(ng, e.ref, e.playerId, r.key) === null) ng = setField(ng, e.ref, e.playerId, r.key, 0, clock);
+      set({ game: ng, undo: [...state.undo.slice(-99), g] });
+      persist(ng);
+    },
+    /** Qwixx mit ganzem Zettel: anderen Zettel zeigen */
+    qxGo(i: number) { if (i !== state.qxAt) set({ qxAt: i }); },
+    /** Qwixx mit ganzem Zettel: Feld ankreuzen oder das letzte Kreuz der Reihe wieder wegnehmen */
+    qxTap(playerId: string, row: string, i: number) {
+      const g = state.game; if (!g) return;
+      // Keine Meldung beim Schließen: sie läge über der Leiste, und die Reihe zeigt es selbst
+      const ng = qxTap(g, playerId, row, i, clock); if (ng === g) return;
+      haptic(closedRows(ng).length > closedRows(g).length ? 'success' : 'tap');
+      set({ game: ng, undo: [...state.undo.slice(-99), g] }); persist(ng);
+    },
+    /** Qwixx mit ganzem Zettel: Fehlwurf dazu (+1) oder weg (−1) */
+    qxFehl(playerId: string, d: 1 | -1) {
+      const g = state.game; if (!g) return;
+      const ng = qxFehl(g, playerId, d, clock); if (ng === g) return;
+      haptic('tap');
+      set({ game: ng, undo: [...state.undo.slice(-99), g] }); persist(ng);
+    },
+    /** Qwixx, nur Endstand: Punkte direkt eintragen (null: wieder aus den Kreuzen rechnen) */
+    setSheetPts(n: number | null) {
+      const g = state.game, e = state.edit; if (!g || !e || e.ref === 'new') return;
+      haptic('tap');
+      const ng = setField(g, e.ref, e.playerId, 'pts', n, clock);
       set({ game: ng, undo: [...state.undo.slice(-99), g] });
       persist(ng);
     },
@@ -1214,6 +1244,8 @@ export function createStore(repo: Repo, clock: Clock = realClock, prefs: Prefs =
 
     // ---------- Menü & Ergebnis
     openSheet(sheet: 'menu' | 'result' | 'cats' | 'notes' | 'ranks' | 'winner' | 'rest' | 'seats') {
+      // Qwixx mit ganzem Zettel: wer noch nichts angekreuzt hat, steht beim Auswerten mit 0 da
+      if (sheet === 'result' && state.game && isQxFull(state.game)) { const ng = qxSettle(state.game, clock); if (ng !== state.game) { set({ game: ng }); persist(ng); } }
       // Auf der Siegerseite spricht der Otter selbst; ein noch sichtbarer Spruch der letzten Runde verschwindet
       set({ sheet, pad: false, fireMode: false, chicMode: null, ...(sheet === 'result' && state.toast?.otter ? { toast: null } : {}) });
     },

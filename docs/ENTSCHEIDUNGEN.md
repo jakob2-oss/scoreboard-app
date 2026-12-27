@@ -891,6 +891,10 @@ Im Einstellungsblatt nur Hell und Dunkel. Ohne eigene Wahl folgt die App weiter 
   Funktionen verbietet Apple (2.3.1). Kein Mailversand, deshalb kein „Passwort vergessen“; Code per E-Mail bleibt vorgemerkt.
 - Freundeslink fest und für viele (22.12., Jakob): auch in Gruppen nutzbar, erneuerbar. Universal Links über ein eigenes
   Repo `jakob2-oss.github.io` statt eigener Domain, dazu ein QR-Scanner in der App.
+- Qwixx speichert den ganzen Zettel als Bitmaske je Reihe (Feld `rotX` usw., Bit 11 das Schloss) neben der Zahl der
+  Kreuze (27.12., Jakob: „setz das so um“). So rechnen Punkte, Bestenlisten und Abgleich unverändert. Nur das letzte
+  Kreuz einer Reihe lässt sich wieder wegnehmen, alles andere geht über Rückgängig. Direkt eingetragene Punkte
+  (Feld `pts`) gehen vor den Kreuzen.
 - Liga „Gegner tauschen“ (23.12.): Nach dem Tausch werden die offenen Duelle der anderen Spieltage so neu verteilt, dass
   niemand an einem Tag zweimal spielt; jedes Duell bleibt möglichst auf seinem Tag. Ausgleich nur, wenn beide neuen
   Paarungen noch offen anstehen. War eine neue Paarung schon gespielt, wird sie eben ein Rückspiel.

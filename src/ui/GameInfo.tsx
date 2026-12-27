@@ -71,6 +71,13 @@ export function GameInfo() {
         <input type="checkbox" id="seeger-on" checked={!!template.params?.seeger} onChange={e => a.setTemplateParam('seeger', e.target.checked || undefined)} />
         <span className="t"><b>Seeger-Fabian</b></span>
       </label>}
+      {template.key === 'qwixx' && <div className="field qx-mode">
+        <label>{tr('Eintragen', 'Scoring')}</label>
+        <div className="seg">
+          <button id="qx-full" aria-pressed={!!template.params?.full} onClick={() => a.setTemplateParam('full', true)}>{tr('Ganzer Zettel', 'Full sheet')}</button>
+          <button id="qx-end" aria-pressed={!template.params?.full} onClick={() => a.setTemplateParam('full', undefined)}>{tr('Nur Endstand', 'Final score')}</button>
+        </div>
+      </div>}
       {template.key === 'kniffel' && <label className="switch-row">
         <input type="checkbox" id="xk-on" checked={!!template.params?.xk} onChange={e => a.setTemplateParam('xk', e.target.checked || undefined)} />
         <span className="t"><b>{tr('Kniffel-Bonus', 'Yahtzee Bonus')}</b></span>
