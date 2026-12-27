@@ -4,7 +4,7 @@ import { act, useApp } from '../store';
 import type { GameState } from '../game/engine';
 import { liveRounds, scoreOf, seated, sheetOf, sheetPoints } from '../game/engine';
 import { canCross, canUncross, closedBy, crossCount, fehlOf, has, LOCK, maskOf, qxName, qxNumbers, qxOver, QX_ROWS } from '../game/qwixx';
-import { fmt } from '../lib/color';
+import { fmt, onColor } from '../lib/color';
 import { Avatar } from './Avatar';
 import { IconUndo } from './icons';
 
@@ -86,14 +86,14 @@ export function QwixxBoard({ g }: { g: GameState }) {
         {players.map((p, i) => {
           const v = r ? scoreOf(g, r.id, p.id) : null;
           return (
-            <button key={p.id} role="tab" className="qx-p" aria-current={i === at} aria-label={p.name} onClick={() => act().qxGo(i)}>
+            <button key={p.id} role="tab" className="qx-p" aria-current={i === at} aria-label={p.name} style={css({ '--c': p.color, '--on': onColor(p.color) })} onClick={() => act().qxGo(i)}>
               <Avatar p={p} /><span className="t"><small>{p.name}</small><b>{fmt(v ?? 0)}</b></span>
             </button>
           );
         })}
       </div>
       <div className="qx-swipe" ref={swipe} onScroll={onScroll}>
-        {players.map(p => <section key={p.id} className="qx-page gutter" aria-label={p.name}><Sheet g={g} pid={p.id} /></section>)}
+        {players.map(p => <section key={p.id} className="qx-page gutter" aria-label={p.name} style={css({ '--pc': p.color })}><div className="qx-paper"><Sheet g={g} pid={p.id} /></div></section>)}
       </div>
     </div>
   );

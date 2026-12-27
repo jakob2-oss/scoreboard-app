@@ -5,7 +5,7 @@ import { haptic } from './lib/device';
 import { singleHidden, entryMode, setEntryMode, playerPages, setPlayerPages, quipLevel, type EntryMode, type QuipLevel } from './lib/modes';
 import { quip, type QuipEvent } from './game/quips';
 import { roundIdOf, toUuid } from './sync/map';
-import { closedRows, fehlOf, isQxFull, qxFehl, qxName, qxOver, qxSettle, qxTap } from './game/qwixx';
+import { closedRows, isQxFull, qxFehl, qxSettle, qxTap } from './game/qwixx';
 import { addFixture, dropFixtureGame, pickFixtureGame, leaguePlaces, leagueTable, migrateEvent, moveFixture, planDone, recordFixture, removeFixture, roundRobin, setFixture, setTwice, swapFixture, type League } from './game/league';
 import { champion, correctWinners, createBracket, findMatch, finished, matchOfGame, reconfigure, recordGame, removeGame, resetImpact, resetMatch, setPairResult, setWinners, swapPlayers, type Bracket, type BracketOpts, type BracketPatch } from './game/bracket';
 import { addMark, createTally, joinTally, leaveTally, noteLast, noteMark, removeMark, renameTally, settle, undoMark } from './game/tally';
@@ -723,13 +723,10 @@ export function createStore(repo: Repo, clock: Clock = realClock, prefs: Prefs =
     /** Qwixx mit ganzem Zettel: Feld ankreuzen oder das letzte Kreuz der Reihe wieder wegnehmen */
     qxTap(playerId: string, row: string, i: number) {
       const g = state.game; if (!g) return;
-      const before = closedRows(g), wasOver = qxOver(g);
+      // Keine Meldung beim Schließen: sie läge über der Leiste, und die Reihe zeigt es selbst
       const ng = qxTap(g, playerId, row, i, clock); if (ng === g) return;
-      haptic('tap');
+      haptic(closedRows(ng).length > closedRows(g).length ? 'success' : 'tap');
       set({ game: ng, undo: [...state.undo.slice(-99), g] }); persist(ng);
-      const closed = closedRows(ng).find(r => !before.includes(r));
-      if (closed) toast(tr(`${qxName(closed)} geschlossen`, `${qxName(closed)} locked`));
-      if (!wasOver && qxOver(ng)) toast(tr('Zwei Reihen geschlossen', 'Two rows locked'));
     },
     /** Qwixx mit ganzem Zettel: Fehlwurf dazu (+1) oder weg (−1) */
     qxFehl(playerId: string, d: 1 | -1) {
@@ -737,7 +734,6 @@ export function createStore(repo: Repo, clock: Clock = realClock, prefs: Prefs =
       const ng = qxFehl(g, playerId, d, clock); if (ng === g) return;
       haptic('tap');
       set({ game: ng, undo: [...state.undo.slice(-99), g] }); persist(ng);
-      if (fehlOf(ng, playerId) >= 4 && d > 0) toast(tr('Vierter Fehlwurf', 'Fourth penalty'));
     },
     /** Qwixx, nur Endstand: Punkte direkt eintragen (null: wieder aus den Kreuzen rechnen) */
     setSheetPts(n: number | null) {

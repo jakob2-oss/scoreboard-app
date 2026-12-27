@@ -157,7 +157,7 @@ damit ältere App-Versionen mitlesen; gelesen wird sie nur bei Partien ohne Zett
 **Qwixx-Zettel:** Die Kreuze stehen als Bitmaske in den Werten des Eintrags (`rotX`, `gelbX`, `gruenX`, `blauX`), die Zahl der
 Kreuze weiter in `rot`, `gelb` usw., direkt eingetragene Punkte in `pts`. Damit reisen sie im Zettel mit, ohne Änderung am
 Server. Die Store-Aktionen `qxTap`, `qxFehl`, `qxGo` und `setSheetPts` ändern nur den Stand auf diesem Gerät; wer zusieht,
-kann wechseln und wischen, aber nichts ankreuzen.
+kann wechseln und wischen, aber nichts ankreuzen. Beim Schließen einer Reihe gibt es keine Meldung, nur eine Vibration.
 
 **Senden:** Nur die Eintragende, 700 ms nach jeder Änderung (`queueGameState`), auch beim Schließen (Beenden).
 Laufende Partien gehen nur so raus, nie über den Sammelversand `queueGames` (der hat keinen Zettel).

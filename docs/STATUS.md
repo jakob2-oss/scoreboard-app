@@ -6,7 +6,8 @@ Wird am Ende jeder Arbeitseinheit aktualisiert. Stand: 21.12.2026 (Version 1.0.0
 - **Qwixx ganz in der App (27.12., Jakob):** Stufe 1 umgesetzt, Entwurf mit Bildern in `docs/qwixx/`.
   - „Ganzer Zettel“ ist Standard: vier Reihen mit Schloss, Kreuze nur nach rechts, Übersprungenes verblasst.
     Die letzte Zahl geht erst ab fünf Kreuzen und kreuzt das Schloss mit. Die Reihe ist dann für alle zu.
-  - Fehlwürfe, Summenzeile, Rückgängig. Leiste oben zum Wechseln, dazu Wischen.
+  - Fehlwürfe, Summenzeile, Rückgängig. Leiste oben zum Wechseln, dazu Wischen. Der gezeigte Zettel ist in der
+    Leiste in der Farbe des Spielers gefüllt, der Zettel selbst ist in dieser Farbe hinterlegt.
   - Vierter Fehlwurf oder zwei geschlossene Reihen: „Auswerten“.
   - „Nur Endstand“ auf der Spielseite: Kreuze zählen wie bisher oder „Punkte“ direkt eintippen (Feld `pts`).
   - Logik in `src/game/qwixx.ts` mit Tests, Klicktests in `core` und `games`.
