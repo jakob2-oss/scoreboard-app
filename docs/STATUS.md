@@ -1,6 +1,6 @@
 # Status
 
-Wird am Ende jeder Arbeitseinheit aktualisiert. Stand: 21.12.2026 (Version 1.0.0 im App Store, Deutsch und Englisch)
+Wird am Ende jeder Arbeitseinheit aktualisiert. Stand: 23.12.2026 (Version 1.0.0 im App Store, Deutsch und Englisch)
 
 ## Für das nächste Update: Version 1.1.0 (nach 1.0.0)
 - **Qwixx ganz in der App (27.12., Jakob):** Stufe 1 umgesetzt, Entwurf mit Bildern in `docs/qwixx/`.
@@ -13,6 +13,16 @@ Wird am Ende jeder Arbeitseinheit aktualisiert. Stand: 21.12.2026 (Version 1.0.0
   - Logik in `src/game/qwixx.ts` mit Tests, Klicktests in `core` und `games`.
   - **Offen, Stufe 2:** jeder kreuzt auf dem eigenen Handy. Braucht eine Migration (Einträge des eigenen Platzes
     darf dessen Konto schreiben) und Jakobs Freigabe. Bis dahin trägt ein Handy alle Zettel, andere sehen live zu.
+- **Prüfrunde 23.12. (Jakob offline):** Regeltexte aller 17 Spiele durchgesehen, passen. Chic: „einen Deckel“ steht jetzt
+  ausdrücklich in den Regeln (jedes Antippen bewegte schon immer genau einen). Neu ein Zufallstest
+  (`src/game/bracket.fuzz.test.ts`): 600 Turniere aller Formen und 300 Ligen komplett durchgespielt. Er fand zwei Fehler:
+  **Liga „Gegner tauschen“** ließ ab 5 Spielern fast immer jemanden an einem späteren Spieltag doppelt spielen, nach dem
+  Verlegen war sogar ein Tausch mit sich selbst möglich. Jetzt werden die späteren offenen Duelle neu auf die Spieltage
+  verteilt. **Turnier mit Gruppen und Duellen:** Tausch zwischen Gruppen ließ die Duelle beim alten Namen, die Gruppe
+  ließ sich nicht fertigspielen. Startseite nennt bei laufenden Partien die nächste Runde („Runde 3 mit …“ wie der
+  Knopf, vorher die letzte). Großer Punkteverlauf und Serienbanner mit iPhone-Rändern geprüft. Live mit drei
+  Wegwerfkonten gegen den Server: Benutzername-Konto, Freundescode (derselbe feste Code für zwei Personen), gemeinsame
+  Partie live beim Freund, Verlauf, Serie beim Mitglied. Konten und ihre Partien danach gelöscht.
 - **Anmeldung mit Benutzername (22.12., Jakob):** „Mit Benutzername anmelden“ unter dem Apple-Knopf, Konto anlegen,
   „Passwort ändern“. Ersetzt den versteckten Test-Login (Apple-Regel 2.3.1). Mit dem Server geprüft.
 - **Freunde per Link (22.12., Jakob):** fester Freundeslink für viele (auch Gruppen), „Neuen Link erstellen“, Einladungsseite

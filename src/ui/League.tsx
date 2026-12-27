@@ -192,7 +192,7 @@ function FixtureSheet({ ev, f, onClose, onGame }: { ev: GameEvent; f: Fixture; o
             {swaps.length > 0 && <>
               <div className="eyebrow">{tr('Gegner tauschen', 'Swap opponents')}</div>
               <div className="chips" id="lg-swap-from">{[f.a, f.b].map(id => <button key={id} className="chip" aria-pressed={who === id} onClick={() => setWho(who === id ? null : id)}>{playerOf(players, id).name}</button>)}</div>
-              {who && <div className="chips" id="lg-swap-to">{swaps.map(id => <button key={id} className="chip" aria-label={tr(`${playerOf(players, who).name} tauscht mit ${playerOf(players, id).name}`, `${playerOf(players, who).name} swaps with ${playerOf(players, id).name}`)} onClick={() => { act().leagueSwap(ev.id, f.id, who, id); onClose(); }}>{playerOf(players, id).name}</button>)}</div>}
+              {who && <div className="chips" id="lg-swap-to">{swapTargets(l, f.id, who).map(id => <button key={id} className="chip" aria-label={tr(`${playerOf(players, who).name} tauscht mit ${playerOf(players, id).name}`, `${playerOf(players, who).name} swaps with ${playerOf(players, id).name}`)} onClick={() => { act().leagueSwap(ev.id, f.id, who, id); onClose(); }}>{playerOf(players, id).name}</button>)}</div>}
             </>}
             {targets.length > 0 && <>
               <div className="eyebrow">{tr('Verlegen auf', 'Move to')}</div>
