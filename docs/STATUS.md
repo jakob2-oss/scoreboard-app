@@ -3,6 +3,8 @@
 Wird am Ende jeder Arbeitseinheit aktualisiert. Stand: 21.12.2026 (Version 1.0.0 im App Store, Deutsch und Englisch)
 
 ## Für das nächste Update: Version 1.1.0 (nach 1.0.0)
+- **Qwixx ganz in der App (27.12., Jakob, Entwurf):** echter Zettel je Spieler, jeder kreuzt auf dem eigenen Handy,
+  daneben „Nur Endstand“ mit Kreuzen oder Punkten. Bilder und Ablauf in `docs/qwixx/`. Noch nicht umgesetzt, wartet auf Jakobs OK.
 - **Anmeldung mit Benutzername (22.12., Jakob):** „Mit Benutzername anmelden“ unter dem Apple-Knopf, Konto anlegen,
   „Passwort ändern“. Ersetzt den versteckten Test-Login (Apple-Regel 2.3.1). Mit dem Server geprüft.
 - **Freunde per Link (22.12., Jakob):** fester Freundeslink für viele (auch Gruppen), „Neuen Link erstellen“, Einladungsseite
