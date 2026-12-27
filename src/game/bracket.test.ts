@@ -378,4 +378,17 @@ describe('Vorgezeichnete Platzbereiche', () => {
     expect(r.bracket.rounds).toHaveLength(1);
     expect(removeGame(b, 'xx', id => pl[id], uid).bracket).toBe(b);
   });
+  it('Tausch zwischen Gruppen mit Duellen: die Paarungen wandern mit', () => {
+    const uid = uidGen();
+    let b = createBracket(['a', 'b', 'c', 'd', 'e', 'f'], { size: 2, advance: 1, bestOf: 1, groups: { count: 2, games: 1, advance: 1, duels: true } }, uid);
+    const [g1, g2] = b.rounds[0].matches;
+    const x = g1.players[0], y = g2.players[0];
+    b = swapPlayers(b, g1.id, x, y);
+    const [h1, h2] = b.rounds[0].matches;
+    expect(h1.pairs!.every(p => h1.players.includes(p.a) && h1.players.includes(p.b))).toBe(true);
+    expect(h2.pairs!.every(p => h2.players.includes(p.a) && h2.players.includes(p.b))).toBe(true);
+    // die Gruppe lässt sich mit den neuen Spielern zu Ende spielen
+    for (const p of h1.pairs!) b = recordGame(b, h1.id, 'g' + p.a + p.b, win(p.a, p.b), uid);
+    expect(findMatch(b, h1.id)!.winners).toHaveLength(1);
+  });
 });

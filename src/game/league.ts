@@ -153,19 +153,55 @@ const same = (f: Fixture, x: string, y: string) => (f.a === x && f.b === y) || (
  */
 export function swapFixture(l: League, fixtureId: string, x: string, y: string): League {
   const s = legs(l), f1 = s.find(f => f.id === fixtureId);
-  const f2 = f1 && s.find(f => f.id !== f1.id && f.day === f1.day && !f.result && (f.a === y || f.b === y));
-  if (!f1 || !f2 || f1.result || ![f1.a, f1.b].includes(x) || x === y) return l;
+  const f2 = f1 && s.find(f => f.id !== f1.id && f.day === f1.day && !f.result && (f.a === y || f.b === y) && f.a !== x && f.b !== x);
+  if (!f1 || !f2 || f1.result || ![f1.a, f1.b].includes(x) || [f1.a, f1.b].includes(y)) return l;
   const a = f1.a === x ? f1.b : f1.a, b = f2.a === y ? f2.b : f2.a;
   const sw = (f: Fixture, from: string, to: string): Fixture => ({ ...f, a: f.a === from ? to : f.a, b: f.b === from ? to : f.b });
-  const leg = f1.leg ?? 1, later = (f: Fixture) => !f.result && (f.leg ?? 1) === leg && f.id !== f1.id && f.id !== f2.id;
-  // Neu: y gegen a, x gegen b. Wo die schon später stehen, kommen dort die alten hin: x gegen a, y gegen b
-  const g1 = s.find(f => later(f) && same(f, y, a)), g2 = s.find(f => later(f) && same(f, x, b) && f.id !== g1?.id);
-  return { ...l, schedule: s.map(f => f.id === f1.id ? sw(f1, x, y) : f.id === f2.id ? sw(f2, y, x) : f.id === g1?.id ? sw(f, y, x) : f.id === g2?.id ? sw(f, x, y) : f) };
+  const leg = f1.leg ?? 1, other = (f: Fixture) => !f.result && f.day !== f1.day && (f.leg ?? 1) === leg && f.id !== f1.id && f.id !== f2.id;
+  // Neu: y gegen a, x gegen b. Wo die noch offen stehen (später oder als Nachholspiel), kommen dort die alten hin: x gegen a, y gegen b
+  const find = (p: string, q: string, not?: string) => s.filter(f => other(f) && same(f, p, q) && f.id !== not).sort((u, v) => (u.day > f1.day ? 0 : 1) - (v.day > f1.day ? 0 : 1) || u.day - v.day)[0];
+  const g1 = find(y, a), g2 = find(x, b, g1?.id);
+  // Nur beide zusammen, sonst hätte einer später ein Duell zu viel; stand eine neue Paarung schon früher, wird sie eben ein Rückspiel
+  const both = !!g1 && !!g2;
+  const next = s.map(f => f.id === f1.id ? sw(f1, x, y) : f.id === f2.id ? sw(f2, y, x) : both && f.id === g1.id ? sw(f, y, x) : both && f.id === g2.id ? sw(f, x, y) : f);
+  return { ...l, schedule: both ? spread(next, f1.day) : next };
 }
-/** Wen x im Duell tauschen kann: Spieler der anderen offenen Duelle desselben Spieltags */
-export function swapTargets(l: League, fixtureId: string): string[] {
+
+/**
+ * Offene Duelle (außer an Spieltag `keep`) so auf die Spieltage mit offenen Duellen verteilen, dass niemand an einem Tag
+ * zweimal spielt. Jedes Duell bleibt möglichst auf seinem Tag; findet sich keine Verteilung, bleibt der Plan, wie er ist.
+ */
+function spread(s: Fixture[], keep: number): Fixture[] {
+  const open = s.filter(f => f.day !== keep && !f.result);
+  const days = [...new Set(open.map(f => f.day))].sort((p, q) => p - q);
+  const busy = new Map(days.map(d => [d, new Set(s.filter(f => f.day === d && f.result).flatMap(f => [f.a, f.b]))]));
+  const clash = (d: number) => { const ids = s.filter(f => f.day === d).flatMap(f => [f.a, f.b]); return new Set(ids).size !== ids.length; };
+  if (!days.some(clash)) return s;
+  const at: Record<string, number> = {};
+  let budget = 50000;
+  const opts = (f: Fixture) => [f.day, ...days.filter(k => k !== f.day)].filter(d => !busy.get(d)!.has(f.a) && !busy.get(d)!.has(f.b));
+  // Immer das Duell mit den wenigsten freien Tagen zuerst, sonst sucht es sich bei vielen Spielern tot
+  const place = (left: Fixture[]): boolean => {
+    if (!left.length) return true;
+    if (--budget < 0) return false;
+    let best = left[0], bo = opts(best);
+    for (const f of left) { const o = opts(f); if (o.length < bo.length) { best = f; bo = o; if (!o.length) return false; } }
+    const rest = left.filter(f => f !== best);
+    for (const d of bo) {
+      const b = busy.get(d)!; b.add(best.a); b.add(best.b); at[best.id] = d;
+      if (place(rest)) return true;
+      b.delete(best.a); b.delete(best.b);
+    }
+    return false;
+  };
+  return place(open) ? s.map(f => (f.id in at ? { ...f, day: at[f.id] } : f)) : s;
+}
+/** Wen x im Duell tauschen kann: Spieler der anderen offenen Duelle desselben Spieltags (ohne x: mit irgendwem aus dem Duell) */
+export function swapTargets(l: League, fixtureId: string, x?: string): string[] {
   const s = l.schedule ?? [], f1 = s.find(f => f.id === fixtureId); if (!f1 || f1.result) return [];
-  return s.filter(f => f.id !== f1.id && f.day === f1.day && !f.result).flatMap(f => [f.a, f.b]);
+  // nach dem Verlegen kann jemand an einem Tag zweimal spielen: nie mit sich selbst oder dem eigenen Gegner tauschen
+  const fs = s.filter(f => f.id !== f1.id && f.day === f1.day && !f.result && (!x || (f.a !== x && f.b !== x)));
+  return [...new Set(fs.flatMap(f => [f.a, f.b]))].filter(id => id !== f1.a && id !== f1.b);
 }
 /** Offenes Duell aus dem Spielplan nehmen; leere Spieltage fallen weg */
 export function removeFixture(l: League, fixtureId: string): League {

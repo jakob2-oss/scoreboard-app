@@ -9,7 +9,10 @@ import { Fragment, useLayoutEffect, useRef, useState } from 'react';
 import { act, useApp } from '../store';
 import { describeTemplate } from '../game/templates';
 import type { Template } from '../model/types';
-import { currentRoundIndex, seated, isCats, isResultOnly } from '../game/engine';
+import { nextStep, liveRounds, seated, isCats, isResultOnly, type GameState } from '../game/engine';
+
+/** Runde, die als Nächstes eingetragen wird (wie der Knopf in der Partie) */
+const roundOf = (g: GameState) => { const n = nextStep(g); return n.kind === 'round' ? n.roundNo : liveRounds(g).length; };
 import { IconGear } from './icons';
 import { SettingsSheet } from './Settings';
 import { TabBar } from './TabBar';
@@ -90,7 +93,7 @@ export function Home() {
                     <button key={g.game.id} className="resume" onClick={() => act().resume(g.game.id)}>
                       <span className="t">
                         <b>{shown(g.game.rules.name)}</b>
-                        <small>{isCats(g) || isResultOnly(g) ? tr('Mit', 'With') : tr(`Runde ${currentRoundIndex(g) + 1} mit`, `Round ${currentRoundIndex(g) + 1} with`)} {names(seated(g).map(p => p.name))}</small>
+                        <small>{isCats(g) || isResultOnly(g) ? tr('Mit', 'With') : tr(`Runde ${roundOf(g)} mit`, `Round ${roundOf(g)} with`)} {names(seated(g).map(p => p.name))}</small>
                       </span>
                       <span className="go-pill">{tr('Weiter', 'Resume')}</span>
                     </button>
