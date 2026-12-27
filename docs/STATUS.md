@@ -3,8 +3,15 @@
 Wird am Ende jeder Arbeitseinheit aktualisiert. Stand: 21.12.2026 (Version 1.0.0 im App Store, Deutsch und Englisch)
 
 ## Für das nächste Update: Version 1.1.0 (nach 1.0.0)
-- **Qwixx ganz in der App (27.12., Jakob, Entwurf):** echter Zettel je Spieler, jeder kreuzt auf dem eigenen Handy,
-  daneben „Nur Endstand“ mit Kreuzen oder Punkten. Bilder und Ablauf in `docs/qwixx/`. Noch nicht umgesetzt, wartet auf Jakobs OK.
+- **Qwixx ganz in der App (27.12., Jakob):** Stufe 1 umgesetzt, Entwurf mit Bildern in `docs/qwixx/`.
+  - „Ganzer Zettel“ ist Standard: vier Reihen mit Schloss, Kreuze nur nach rechts, Übersprungenes verblasst.
+    Die letzte Zahl geht erst ab fünf Kreuzen und kreuzt das Schloss mit. Die Reihe ist dann für alle zu.
+  - Fehlwürfe, Summenzeile, Rückgängig. Leiste oben zum Wechseln, dazu Wischen.
+  - Vierter Fehlwurf oder zwei geschlossene Reihen: „Auswerten“.
+  - „Nur Endstand“ auf der Spielseite: Kreuze zählen wie bisher oder „Punkte“ direkt eintippen (Feld `pts`).
+  - Logik in `src/game/qwixx.ts` mit Tests, Klicktests in `core` und `games`.
+  - **Offen, Stufe 2:** jeder kreuzt auf dem eigenen Handy. Braucht eine Migration (Einträge des eigenen Platzes
+    darf dessen Konto schreiben) und Jakobs Freigabe. Bis dahin trägt ein Handy alle Zettel, andere sehen live zu.
 - **Anmeldung mit Benutzername (22.12., Jakob):** „Mit Benutzername anmelden“ unter dem Apple-Knopf, Konto anlegen,
   „Passwort ändern“. Ersetzt den versteckten Test-Login (Apple-Regel 2.3.1). Mit dem Server geprüft.
 - **Freunde per Link (22.12., Jakob):** fester Freundeslink für viele (auch Gruppen), „Neuen Link erstellen“, Einladungsseite

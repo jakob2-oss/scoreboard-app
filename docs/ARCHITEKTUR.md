@@ -154,6 +154,11 @@ und alle Felder (Eintrag-ID, Platz, Runde, Kategorie, Werte), dazu `rev` (Fassun
 Fehler in der Cambio-Partie vom 20.12.). Keine Datenbank-Änderung nötig. Die Tabelle `entries` wird weiter mitgeschrieben,
 damit ältere App-Versionen mitlesen; gelesen wird sie nur bei Partien ohne Zettel.
 
+**Qwixx-Zettel:** Die Kreuze stehen als Bitmaske in den Werten des Eintrags (`rotX`, `gelbX`, `gruenX`, `blauX`), die Zahl der
+Kreuze weiter in `rot`, `gelb` usw., direkt eingetragene Punkte in `pts`. Damit reisen sie im Zettel mit, ohne Änderung am
+Server. Die Store-Aktionen `qxTap`, `qxFehl`, `qxGo` und `setSheetPts` ändern nur den Stand auf diesem Gerät; wer zusieht,
+kann wechseln und wischen, aber nichts ankreuzen.
+
 **Senden:** Nur die Eintragende, 700 ms nach jeder Änderung (`queueGameState`), auch beim Schließen (Beenden).
 Laufende Partien gehen nur so raus, nie über den Sammelversand `queueGames` (der hat keinen Zettel).
 

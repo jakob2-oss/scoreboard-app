@@ -1652,3 +1652,50 @@ button.award.on { box-shadow: inset 0 0 0 2px var(--primary); transform: transla
 .ser-asks { margin: 0 16px 14px; padding: 12px 14px; border-radius: 16px; background: var(--fill); }
 .ser-asks p { margin: 0 0 8px; font-size: 15px; }
 .ser-asks .confirm-row { padding: 0 0 6px; }
+
+/* Qwixx mit ganzem Zettel: Spielerleiste, Zettel zum Wischen, Reihen mit Schloss */
+.qx { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.qx-who { display: flex; gap: 8px; padding-top: 2px; padding-bottom: 8px; overflow-x: auto; scrollbar-width: none; }
+.qx-p { flex: 1 0 auto; min-width: 96px; display: flex; align-items: center; gap: 8px; padding: 7px 10px 7px 7px; border: 0; border-radius: 16px; background: var(--fill); color: var(--fg); font: inherit; text-align: left; }
+.qx-p[aria-current="true"] { background: var(--surface); box-shadow: var(--soft); }
+.qx-p .t { display: flex; flex-direction: column; line-height: 1.1; }
+.qx-p small { color: var(--muted); font-size: 12px; }
+.qx-p b { font-weight: 600; font-size: 17px; font-variant-numeric: tabular-nums; }
+.qx-swipe { flex: 1; min-height: 0; display: flex; overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory; scrollbar-width: none; overscroll-behavior-x: contain; }
+.qx-swipe::-webkit-scrollbar, .qx-who::-webkit-scrollbar { display: none; }
+.qx-page { flex: 0 0 100%; scroll-snap-align: start; scroll-snap-stop: always; overflow-y: auto; padding-bottom: 110px; }
+.qx-row { border-radius: 16px; padding: 7px; margin-bottom: 9px; background: color-mix(in srgb, var(--c) 22%, var(--surface)); }
+.qx-row.done { background: color-mix(in srgb, var(--c) 42%, var(--surface)); }
+.qx-row.closed { filter: grayscale(1); opacity: .75; }
+.qx-h { display: flex; justify-content: space-between; align-items: baseline; padding: 0 4px 5px; font-weight: 500; font-size: 14px; }
+.qx-pts { font-weight: 600; font-size: 16px; font-variant-numeric: tabular-nums; }
+.qx-pts i { font-style: normal; color: var(--muted); font-weight: 400; font-size: 13px; margin-right: 6px; }
+.qx-cells { display: grid; grid-template-columns: repeat(12, 1fr); gap: 3px; }
+.qx-cell { height: 36px; min-width: 0; padding: 0; border: 0; border-radius: 9px; background: var(--surface); display: grid; place-items: center; font: 600 14px var(--f-num); color: color-mix(in srgb, var(--c) 72%, var(--fg)); position: relative; }
+.qx-cell:disabled { opacity: 1; }
+.qx-cell.x { background: var(--c); color: transparent; }
+.qx-cell.x::after, .qx-box.x::after { content: ""; position: absolute; inset: 8px; background:
+  linear-gradient(45deg, transparent 43%, #fff 43% 57%, transparent 57%), linear-gradient(-45deg, transparent 43%, #fff 43% 57%, transparent 57%); }
+.qx-cell.gone { opacity: .3; }
+.qx-cell.lock { width: 30px; height: 30px; border-radius: 50%; margin: auto; }
+.qx-cell.lock svg { width: 15px; height: 15px; fill: currentColor; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+.qx-cell.lock.x svg { display: none; }
+.qx-cell.lock.x::after { inset: 7px; }
+.qx-fehl { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 12px; border-radius: 16px; background: var(--fill); margin-bottom: 9px; }
+.qx-fl { font-weight: 500; }
+.qx-boxes { display: flex; gap: 6px; }
+.qx-box { width: 30px; height: 30px; border: 0; padding: 0; border-radius: 8px; background: var(--surface); box-shadow: inset 0 0 0 1.5px var(--faint); position: relative; }
+.qx-box:disabled { opacity: 1; }
+.qx-box.x { background: #8f8aa8; box-shadow: none; }
+.qx-fv { font-weight: 600; min-width: 28px; text-align: right; font-variant-numeric: tabular-nums; }
+.qx-fv.neg { color: var(--danger); }
+.qx-sum { display: flex; align-items: center; justify-content: space-between; gap: 3px; padding: 10px 10px; border-radius: 18px; background: var(--surface); box-shadow: var(--soft); }
+.qx-t { min-width: 38px; height: 34px; border-radius: 10px; display: grid; place-items: center; font-weight: 600; font-variant-numeric: tabular-nums; background: color-mix(in srgb, var(--c) 24%, var(--surface)); }
+.qx-op { color: var(--muted); font-weight: 500; }
+.qx-tot { min-width: 54px; height: 40px; padding: 0 6px; border-radius: 12px; display: grid; place-items: center; font-weight: 600; font-size: 20px; background: var(--sun); color: var(--on-sun); font-variant-numeric: tabular-nums; }
+body.watching #s-game .qx-cells, body.watching #s-game .qx-boxes { pointer-events: none; }
+.xs-mode { margin: 4px 0 12px; }
+.xs-keys { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px; }
+.xs-keys .key { height: 54px; border: 0; border-radius: 16px; background: var(--fill); color: var(--fg); font: 500 22px var(--f-num); display: grid; place-items: center; }
+.xs-keys .key svg { width: 24px; height: 24px; }
+.qx-mode { margin-top: 14px; }

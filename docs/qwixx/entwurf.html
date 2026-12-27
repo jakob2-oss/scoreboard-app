@@ -121,6 +121,8 @@ html, body { margin: 0; background: var(--bg); color: var(--fg); font: 400 15px/
 .rules { padding: 12px 14px; }
 .rules p { margin: 0; color: var(--fg); }
 .rules b { font-weight: 500; background: linear-gradient(transparent 55%, color-mix(in srgb, var(--rot) 30%, transparent) 55%); }
+.live { position: absolute; left: 16px; right: 16px; bottom: 26px; padding: 15px 18px; border-radius: 18px; background: var(--surface); box-shadow: var(--soft); display: flex; align-items: center; gap: 10px; }
+.live::before { content: ""; width: 9px; height: 9px; border-radius: 50%; background: var(--gruen); }
 </style>
 </head>
 <body>
@@ -193,6 +195,17 @@ const V = {
       ${sum(36, 6, 15, 3, 5)}
     </div>
     <div class="dock"><button class="btn sec round">↶</button><button class="btn">Auswerten</button></div>`,
+
+  ansehen: () => `${bar}${who('ben', 34, 47, 22)}
+    <div class="wrap" style="margin-top:6px">
+      ${row('rot', [2, 4, 6, 8])}
+      ${row('gelb', [2, 4, 5, 7, 9, 12], { lock: true })}
+      ${row('gruen', [11, 10, 8])}
+      ${row('blau', [10, 9])}
+      ${fehl(0)}
+      ${sum(10, 28, 6, 3, 0)}
+    </div>
+    <div class="live"><b>Ben trägt selbst ein</b></div>`,
 
   ueberblick: () => `${bar}
     <div class="wrap">

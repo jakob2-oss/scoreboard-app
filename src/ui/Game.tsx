@@ -20,6 +20,8 @@ import { BidBar, MiniHand, TricksSheet } from './Wizard';
 import { singleHidden, entryMode } from '../lib/modes';
 import { accentStyle } from './accent';
 import { useReorder } from './PlayerSelect';
+import { QwixxBoard, QwixxDock } from './Qwixx';
+import { isQxFull } from '../game/qwixx';
 
 const css = (vars: Record<string, string>) => vars as React.CSSProperties;
 const numOf = (buf: string) => (buf === '' || buf === '-' ? null : parseInt(buf, 10));
@@ -88,7 +90,7 @@ export function GameScreen() {
         <button className="icon-btn" onClick={() => act().openSheet('menu')} aria-label={tr('Menü', 'Menu')}><IconDots /></button>
       </div>
 
-      {isTable(g) ? <TableView g={g} /> : isResultOnly(g) ? <ResultBoard g={g} edit={s.pad ? s.edit : null} /> : <div className="sheet-wrap pp-mode">
+      {isTable(g) ? <TableView g={g} /> : isResultOnly(g) ? (isQxFull(g) ? <QwixxBoard g={g} /> : <ResultBoard g={g} edit={s.pad ? s.edit : null} />) : <div className="sheet-wrap pp-mode">
         {pages && <div className="pp-tabs gutter" role="tablist">
           <button className="pp-tab" role="tab" aria-label={tr('Überblick', 'Overview')} aria-current={s.page === -1} onClick={() => act().goPage(-1)}><IconGrid /></button>
           {players.map((p, i) => (
@@ -118,6 +120,7 @@ export function GameScreen() {
         <div className="dock gutter">
           {isTable(g) ? <TableDock g={g} canUndo={s.undo.length > 0} />
             : wizBlock && s.bidBar && s.page < 0 ? <BidBar g={g} roundId={s.bidBar} />
+            : isQxFull(g) ? <QwixxDock g={g} canUndo={s.undo.length > 0} />
             : s.page < 0 || isRanks(g) ? <OverviewDock g={g} canUndo={s.undo.length > 0} />
             : s.edit && (isCats(g) && s.edit.ref !== 'new' && catChoices(g.rounds.find(r => r.id === s.edit!.ref)?.cat)
               ? <CatPicker g={g} edit={s.edit} canUndo={s.undo.length > 0} />
@@ -695,6 +698,17 @@ function XSheet({ g, edit }: { g: GameState; edit: Edit }) {
   const total = scoreOf(g, ref, p.id);
   const next = [...players.slice(players.indexOf(p) + 1), ...players.slice(0, players.indexOf(p))].find(x => scoreOf(g, ref, x.id) === null);
   const a = act();
+  // Kreuze zählen oder Punkte direkt; direkt eingetragene Punkte zeigen gleich „Punkte“
+  const direct = fieldOf(g, ref, p.id, 'pts');
+  const [mode, setMode] = useState<'x' | 'pts'>(direct !== null ? 'pts' : 'x');
+  useEffect(() => { setMode(fieldOf(g, ref, p.id, 'pts') !== null ? 'pts' : 'x'); }, [p.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  const key = (k: string) => {
+    const cur = direct ?? 0, neg = cur < 0, abs = String(Math.abs(cur));
+    if (k === '−') { a.setSheetPts(cur ? -cur : 0); return; }
+    const digits = k === '⌫' ? abs.slice(0, -1) : (abs === '0' ? '' : abs) + k;
+    const v = Math.min(999, parseInt(digits || '0', 10));
+    a.setSheetPts(neg ? -v : v);
+  };
   return (
     <>
       <div className="scrim" onClick={() => a.closeSheet()} />
@@ -707,6 +721,13 @@ function XSheet({ g, edit }: { g: GameState; edit: Edit }) {
             <div className="pad-display"><span className={'val' + (total === null ? ' ph' : '')}>{fmt(total ?? 0)}</span></div>
             <button className="icon-btn" onClick={() => a.closeSheet()} aria-label={tr('Schließen', 'Close')}><IconClose /></button>
           </div>
+          <div className="seg xs-mode">
+            <button id="xs-crosses" aria-pressed={mode === 'x'} onClick={() => { setMode('x'); if (direct !== null) a.setSheetPts(null); }}>{tr('Kreuze', 'Crosses')}</button>
+            <button id="xs-points" aria-pressed={mode === 'pts'} onClick={() => { setMode('pts'); if (direct === null) a.setSheetPts(total ?? 0); }}>{tr('Punkte', 'Points')}</button>
+          </div>
+          {mode === 'pts' ? <div className="xs-keys">
+            {['1', '2', '3', '4', '5', '6', '7', '8', '9', '−', '0', '⌫'].map(k => <button key={k} className="key" aria-label={k === '⌫' ? tr('Löschen', 'Delete') : k === '−' ? tr('Minus', 'Minus') : k} onClick={() => key(k)}>{k === '⌫' ? <IconBackspace /> : k}</button>)}
+          </div> : <>
           <div className="xs-head" aria-hidden="true"><span /><span>{tr('Kreuze', 'Crosses')}</span><span>{tr('Punkte', 'Points')}</span></div>
           <div className="xs-rows">
             {rows.map(row => {
@@ -730,7 +751,7 @@ function XSheet({ g, edit }: { g: GameState; edit: Edit }) {
                 </div>
               );
             })}
-          </div>
+          </div></>}
           <div className="pad-actions">
             <button className="primary" id="xsheet-next" disabled={total === null} onClick={() => a.sheetNext()}>{next ? tr(`Weiter zu ${next.name}`, `Next: ${next.name}`) : tr('Fertig', 'Done')}</button>
           </div>

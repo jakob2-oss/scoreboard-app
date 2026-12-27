@@ -41,6 +41,9 @@ Bilder: `*-hell.png` und `*-dunkel.png` in diesem Ordner. Quelle: `entwurf.html?
 
 ## Technik (für die Umsetzung)
 
+**Stand 27.12.:** Stufe 1 (ein Handy für alle Zettel) ist umgesetzt, siehe `src/game/qwixx.ts` und `src/ui/Qwixx.tsx`.
+Stufe 2 (eigenes Handy je Spieler) wartet auf die Migration.
+
 - Neue Spielart in `engine.ts` mit Tests: Kreuze je Spieler und Reihe, Schloss, Fehlwürfe, geschlossene Reihen,
   Punkte, Spielende. Der bisherige Endstand (`sheet` mit Kreuzen je Farbe) bleibt als „Nur Endstand“.
 - Jeder Spieler schreibt nur seinen eigenen Zettel: Heute darf nur die Eintragende (`scorer_id`) eine Partie ändern.

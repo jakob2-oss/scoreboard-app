@@ -116,7 +116,7 @@ GAMES.push(
   {
     // Qwixx: jeder kreuzt auf dem eigenen Zettel, am Ende werden nur die Kreuze je Reihe und die Fehlwürfe eingetragen
     template: { key: 'qwixx', version: 1, name: 'Qwixx', scoring: 'rounds', win: 'high', end: { type: 'rounds', value: 1 }, players: { min: 1, max: 8 },
-      params: { resultOnly: true, unit: 'Punkte', sheet: [
+      params: { resultOnly: true, full: true, unit: 'Punkte', sheet: [
         { key: 'rot', label: 'Rot', color: '#ef7a5c', max: 12 }, { key: 'gelb', label: 'Gelb', color: '#f0b13e', max: 12 },
         { key: 'gruen', label: 'Grün', color: '#5fbf8f', max: 12 }, { key: 'blau', label: 'Blau', color: '#6ea3e0', max: 12 },
         { key: 'fehl', label: 'Fehlwürfe', color: '#8f8aa8', max: 4, per: -5 }] } },
