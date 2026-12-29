@@ -30,6 +30,17 @@ describe('Serien teilen', () => {
     expect((back as unknown as { bracket: unknown }).bracket).toEqual({ rounds: [[{ a: 'q-jakob', b: 'q-ich' }, { a: 'q-neu', b: null }]], note: 'p-ich spielt' });
     expect(back.id).toBe(ev.id);
     expect(back.bannerPhoto).toBeUndefined();
+    expect(back.active).toBe(true); // läuft auch bei Lena
+  });
+
+  it('nimmt „läuft“ von der Leitung, auch wenn die Serie hier schon lag', () => {
+    const r = eventToRemote(ev, players, () => null);
+    const withoutFlag = { ...ev, active: undefined } as unknown as GameEvent; // lag schon da, früher ohne „läuft“
+    expect(remoteToEvent(r, () => 'x', withoutFlag).active).toBe(true);
+    const paused = eventToRemote({ ...ev, active: false } as GameEvent, players, () => null);
+    expect(remoteToEvent(paused, () => 'x', ev).active).toBe(false);
+    const old = { ...r, settings: { ...r.settings, event: Object.fromEntries(Object.entries(r.settings.event).filter(([k]) => k !== 'active')) } };
+    expect(remoteToEvent(old, () => 'x', withoutFlag).active).toBeUndefined(); // ältere Fassung: eigener Stand
   });
 
   it('behält eigene Fotos beim Abholen', () => {
@@ -37,6 +48,33 @@ describe('Serien teilen', () => {
     const back = remoteToEvent(r, () => 'x', ev);
     expect(back.bannerPhoto).toBe(ev.bannerPhoto);
     expect(back.active).toBe(true);
+  });
+
+  it('läuft bei den anderen, solange die Leitung sie nicht beendet', () => {
+    const r = eventToRemote(ev, players, () => null);
+    const fresh = remoteToEvent(r, () => 'x');
+    expect(fresh.active).toBe(true); // neu empfangen: steht beim Beenden einer Partie zur Wahl
+    expect(remoteToEvent(r, () => 'x', { ...fresh, active: false }).active).toBe(false); // hier von Hand pausiert: bleibt so
+    const ended = eventToRemote({ ...ev, endedAt: t }, players, () => null);
+    expect(remoteToEvent(ended, () => 'x', fresh).active).toBe(false);
+    const back = remoteToEvent(r, () => 'x', { ...fresh, active: false, endedAt: t });
+    expect(back.active).toBe(true); // wieder geöffnet
+  });
+});
+
+describe('Titelbild der Serie', () => {
+  it('geht verkleinert an die Mitglieder, ohne Bild bleibt das eigene', () => {
+    const small = 'data:image/jpeg;base64,klein';
+    const r = eventToRemote(ev, players, () => null, [], small);
+    expect(JSON.stringify(r)).not.toContain('xyz'); // das Original bleibt auf dem Gerät
+    const back = remoteToEvent(r, () => 'x', { ...ev, bannerPhoto: 'data:image/jpeg;base64,alt', bannerCrop: { x: 0.5, y: 0.5, z: 1 } } as unknown as GameEvent);
+    expect(back.bannerPhoto).toBe(small);
+    expect(back.bannerCrop).toBeNull();
+    expect(back).not.toHaveProperty('sharedBanner');
+    // Leitung hat das Bild entfernt
+    expect(remoteToEvent(eventToRemote(ev, players, () => null, [], null), () => 'x', ev).bannerPhoto).toBeNull();
+    // ältere Fassung ohne Bild: eigenes bleibt
+    expect(remoteToEvent(eventToRemote(ev, players, () => null), () => 'x', ev).bannerPhoto).toBe(ev.bannerPhoto);
   });
 });
 

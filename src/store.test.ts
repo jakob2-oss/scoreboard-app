@@ -617,6 +617,22 @@ describe('Spieler löschen', () => {
   });
 });
 
+describe('Freund eines früheren Kontos', () => {
+  it('lässt sich löschen, ein Freund des angemeldeten Kontos nicht', async () => {
+    const { st, a } = await setup('free', ['Anna']);
+    await a.ensureFriendPlayers([{ id: 'u-simon', name: 'Simon', color: null }, { id: 'u-lena', name: 'Lena', color: null }]);
+    const id = (n: string) => st.get().players.find(p => p.name === n)!.id;
+    a.deletePlayer(id('Simon'));
+    expect(st.get().players.some(p => p.name === 'Simon')).toBe(true); // Freund: gesperrt
+    // anderes Konto: nur noch Lena ist befreundet
+    await a.ensureFriendPlayers([{ id: 'u-lena', name: 'Lena', color: null }]);
+    a.deletePlayer(id('Simon'));
+    expect(st.get().players.some(p => p.name === 'Simon')).toBe(false);
+    a.deletePlayer(id('Lena'));
+    expect(st.get().players.some(p => p.name === 'Lena')).toBe(true);
+  });
+});
+
 describe('Laufende Partie beim Neustart', () => {
   it('parkt die laufende Partie beim Neustart und setzt beide fort', async () => {
     const { st, a, mem } = await setup('free', ['A', 'B']);
@@ -1041,8 +1057,8 @@ describe('Verlauf und Statistik', () => {
     a.start(); a.roundGo(); a.pick(1); a.pick(0); a.pick(0); a.roundGo(); a.pick(1); a.pick(0); a.pick(1);
     a.finishGame();
     const ex = Object.fromEntries(mem.results.map(r => [r.playerId, r.extra]));
-    expect(ex.id2).toEqual({ v: 2, rounds: 1, hits: 1, rn: 1 });
-    expect(ex.id1).toEqual({ v: 2, rounds: 1, hits: 0, rn: 1 });
+    expect(ex.id2).toEqual({ v: 4, rounds: 1, hits: 1, rn: 1 });
+    expect(ex.id1).toEqual({ v: 4, rounds: 1, hits: 0, rn: 1 });
   });
   it('öffnet Profil und setzt Filter', async () => {
     const { st, a } = await setup('free', ['A', 'B']);

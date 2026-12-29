@@ -1,0 +1,10 @@
+{
+  "applinks": {
+    "details": [
+      {
+        "appIDs": ["9ADQ4TS5BQ.de.oinano.app"],
+        "components": [{ "/": "/scoreboard-app/einladung.html", "comment": "Einladungen öffnen die iPhone-App" }]
+      }
+    ]
+  }
+}

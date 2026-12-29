@@ -54,3 +54,15 @@ describe('Warteschlange für den Abgleich', () => {
     expect(await o.getCursor('entries')).toBe('2026-01-01T10:00:00Z');
   });
 });
+
+describe('Verworfene Partie', () => {
+  it('nimmt Partie, Plätze und Felder aus der Warteschlange, anderes bleibt', async () => {
+    const box = createOutbox(new SyncDb('outbox-verworfen'));
+    await box.put('games', 'g1', { id: 'g1' }, '2026-01-01T00:00:00.000Z');
+    await box.put('seats', 's1', { id: 's1', game_id: 'g1' }, '2026-01-01T00:00:00.000Z');
+    await box.put('entries', 'e1', { id: 'e1', game_id: 'g1' }, '2026-01-01T00:00:00.000Z');
+    await box.put('entries', 'e2', { id: 'e2', game_id: 'g2' }, '2026-01-01T00:00:00.000Z');
+    await box.dropGame('g1');
+    expect((await box.pending()).map(x => x.key)).toEqual(['entries:e2']);
+  });
+});

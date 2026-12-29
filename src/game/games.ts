@@ -1,5 +1,5 @@
 import type { End, Template } from '../model/types';
-import { isEn, tr } from '../i18n';
+import { tr } from '../i18n';
 
 /** Feste Spiele mit eigenen Regeln. Illustrationen dazu in src/ui/art.ts (gleicher Schlüssel). */
 export interface GameDef {
@@ -109,14 +109,14 @@ GAMES.push(
         { label: 'Vierer', section: 'up', quick: mult(4) }, { label: 'Fünfer', section: 'up', quick: mult(5) }, { label: 'Sechser', section: 'up', quick: mult(6) },
         { label: 'Dreierpasch', section: 'low', range: [5, 30] }, { label: 'Viererpasch', section: 'low', range: [5, 30] }, { label: 'Full House', section: 'low', fixed: 25 },
         { label: 'Kleine Straße', section: 'low', fixed: 30 }, { label: 'Große Straße', section: 'low', fixed: 40 }, { label: 'Kniffel', section: 'low', fixed: 50 },
-        { label: 'Chance', section: 'low', range: [5, 30] }, ...(isEn ? [{ label: 'Yahtzee Bonus', section: 'low' as const, quick: mult(100), extra: true }] : [])] } },
-    points: [[tr('Pro Zug', 'Each turn'), tr('bis zu drei Würfe, dann ein Feld ausfüllen', 'up to three rolls, then fill in one box')], [tr('Oben', 'Upper section'), tr('nur die passenden Augen zählen', 'only matching dice count')], [tr('Bonus', 'Bonus'), tr('35 Punkte ab 63 oben', '35 points for 63 or more in the upper section')], [tr('Kategorien', 'Categories'), tr('im Menü der Partie anpassbar', 'adjustable in the game menu')], ...(isEn ? [['Yahtzee Bonus', '100 for each extra Yahtzee'] as [string, string]] : [])],
+        { label: 'Chance', section: 'low', range: [5, 30] }] } },
+    points: [[tr('Pro Zug', 'Each turn'), tr('bis zu drei Würfe, dann ein Feld ausfüllen', 'up to three rolls, then fill in one box')], [tr('Oben', 'Upper section'), tr('nur die passenden Augen zählen', 'only matching dice count')], [tr('Bonus', 'Bonus'), tr('35 Punkte ab 63 oben', '35 points for 63 or more in the upper section')], [tr('Kategorien', 'Categories'), tr('im Menü der Partie anpassbar', 'adjustable in the game menu')]],
     acc: '#3fb39b', tint: '#dff1ee', text: '', example: [['3×', tr('Vierer', 'Fours')], ['12', tr('Punkte', 'points')], ['+35', tr('ab 63 oben', '63 or more upper')]]
   },
   {
     // Qwixx: jeder kreuzt auf dem eigenen Zettel, am Ende werden nur die Kreuze je Reihe und die Fehlwürfe eingetragen
     template: { key: 'qwixx', version: 1, name: 'Qwixx', scoring: 'rounds', win: 'high', end: { type: 'rounds', value: 1 }, players: { min: 1, max: 8 },
-      params: { resultOnly: true, unit: 'Punkte', sheet: [
+      params: { resultOnly: true, full: true, unit: 'Punkte', sheet: [
         { key: 'rot', label: 'Rot', color: '#ef7a5c', max: 12 }, { key: 'gelb', label: 'Gelb', color: '#f0b13e', max: 12 },
         { key: 'gruen', label: 'Grün', color: '#5fbf8f', max: 12 }, { key: 'blau', label: 'Blau', color: '#6ea3e0', max: 12 },
         { key: 'fehl', label: 'Fehlwürfe', color: '#8f8aa8', max: 4, per: -5 }] } },
@@ -178,7 +178,7 @@ GAMES.push({
 // Chic: wie Schocken, in der zweiten Phase gehen Deckel zurück in die Mitte; rausschicken und Chic aus dem Rohr
 GAMES.push({
   template: { key: 'chic', version: 1, name: 'Chic', scoring: 'tokens', win: 'low', end: { type: 'none' }, players: { min: 2, max: 10 }, params: { tokens: 13, phase2: 'return', chic: true, halves: 1 } },
-  points: [[tr('Erste Phase', 'First phase'), tr('Verlierer nehmen Deckel aus der Mitte', 'losers take lids from the middle')], [tr('Zweite Phase', 'Second phase'), tr('Sieger spielen Deckel zurück, wer keine mehr hat, ist raus', 'winners give lids back, no lids left and you are out')],
+  points: [[tr('Erste Phase', 'First phase'), tr('wer die Runde verliert, nimmt einen Deckel aus der Mitte', 'whoever loses the round takes one lid from the middle')], [tr('Zweite Phase', 'Second phase'), tr('wer die Runde gewinnt, spielt einen Deckel zurück, wer keine mehr hat, ist raus', 'whoever wins the round gives one lid back, no lids left and you are out')],
     [tr('Rausschicken', 'Sending out'), tr('wer sich rausschickt, ist mit allen Deckeln raus und kann nicht mehr verlieren', 'whoever sends themselves out is out with all lids and can no longer lose')], ['Chic aus dem Rohr', tr('verliert sofort und zahlt die Runde, gespielt wird weiter', 'loses at once and pays the round, play goes on')],
     [tr('Verloren', 'Lost'), tr('wer am Ende als Einziger noch Deckel hat, zahlt', 'the last one still holding lids pays')]],
   acc: '#d9634a', tint: '#fde6df', text: ''

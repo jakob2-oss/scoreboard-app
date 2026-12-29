@@ -8,7 +8,11 @@ export interface HistGame { id: string; key: string; name: string; finishedAt: s
   /** Tisch im Turnier oder Begegnung in der Liga, zu der die Partie gehört */
   matchId?: string | null; results: HistResult[];
   /** Nur im Papierkorb: wann gelöscht */
-  deletedAt?: string | null }
+  deletedAt?: string | null;
+  /** Empfangene Partie: Konto, das eingetragen hat (fehlt: auf diesem Gerät eingetragen) */
+  scorer?: string | null;
+  /** Lokal gelöscht, zählt aber weiter in ihrer Serie */
+  kept?: boolean }
 
 /** Gehört die Partie zu dieser Serie (als erste oder weitere)? */
 export const inEvent = (g: { eventId?: string | null; alsoIn?: string[] | null }, id: string) => g.eventId === id || !!g.alsoIn?.includes(id);
@@ -306,10 +310,29 @@ export function seriesAwards(list: HistGame[], minGames = 0): Award[] {
   return out;
 }
 
+/** Rangliste zu einer Auszeichnung: die ersten fünf mit ihrem Wert (Pechvogel: die wenigsten Siege zuerst) */
+export interface AwardRank { who: string; n: number; played?: number }
+export function seriesAwardTop(list: HistGame[], minGames = 0, size = 5): Partial<Record<Award['key'], AwardRank[]>> {
+  const games = [...list].sort((a, b) => a.finishedAt.localeCompare(b.finishedAt)).filter(g => g.results.length > 1);
+  const ids = [...new Set(games.flatMap(g => g.results.map(r => r.playerId)))];
+  const played = (id: string) => games.filter(g => !!resultOf(g, id)).length;
+  const won = (id: string) => games.filter(g => isWin(g, id)).length;
+  const streak = (id: string) => { let c = 0, m = 0; for (const g of games) { const r = resultOf(g, id); c = r?.place === 1 ? c + 1 : 0; m = Math.max(m, c); } return m; };
+  const kinds = (id: string) => new Set(games.filter(g => isWin(g, id)).map(g => g.key)).size;
+  const top = (score: (id: string) => number, pool = ids, low = false) => pool.map(who => ({ who, n: score(who), played: played(who) }))
+    .filter(r => low || r.n > 0)
+    .sort((a, b) => (low ? a.n - b.n || b.played - a.played : b.n - a.n || a.played - b.played))
+    .slice(0, size);
+  const out: Partial<Record<Award['key'], AwardRank[]>> = { siege: top(won), serie: top(streak), allround: top(kinds) };
+  const pool = ids.filter(id => played(id) >= Math.max(2, minGames));
+  if (pool.length > 1) out.pech = top(won, pool, true);
+  return out;
+}
+
 // ---------------------------------------------------------------- Rekorde je Spiel
 
 export interface GameRecord {
-  key: 'best' | 'margin' | 'long' | 'short' | 'avg' | 'rate' | 'target';
+  key: 'best' | 'margin' | 'long' | 'short' | 'avg' | 'rate' | 'target' | 'bidRate';
   label: string; n: number; unit: string;
   who: string[];
   /** Partie, in der der Rekord fiel */
@@ -326,61 +349,82 @@ export interface RecordOpts { win: 'high' | 'low'; points: boolean; zeroWins?: b
 /** Schnitt und Siegquote zählen erst ab so vielen Runden in einer Partie */
 export const RATE_MIN_ROUNDS = 7;
 
-export function gameRecords(list: HistGame[], opts: RecordOpts): GameRecord[] {
+/** Ein Platz in der Rangliste eines Rekords */
+export interface RecordEntry { n: number; who: string[]; gameId: string; at: string }
+const TOP = 5;
+
+export function gameRecords(list: HistGame[], opts: RecordOpts, tops?: Partial<Record<GameRecord['key'], RecordEntry[]>>): GameRecord[] {
   const games = [...list].sort((a, b) => a.finishedAt.localeCompare(b.finishedAt)).filter(g => g.results.length > 0);
   const out: GameRecord[] = [];
-  const pick = (score: (g: HistGame) => number | null, better: (a: number, b: number) => boolean) => {
-    let best: { n: number; g: HistGame } | null = null;
-    for (const g of games) { const v = score(g); if (v !== null && (!best || better(v, best.n))) best = { n: v, g }; }
-    return best;
+  // Rangliste: bessere Werte zuerst, bei Gleichstand die ältere Partie (stabil sortiert)
+  const rank = <T extends { n: number }>(xs: T[], better: (a: number, b: number) => boolean) =>
+    xs.sort((a, b) => (better(a.n, b.n) ? -1 : better(b.n, a.n) ? 1 : 0));
+  const pick = (score: (g: HistGame) => number | null, better: (a: number, b: number) => boolean, from = games) => {
+    const xs: { n: number; g: HistGame }[] = [];
+    for (const g of from) { const v = score(g); if (v !== null) xs.push({ n: v, g }); }
+    return rank(xs, better);
   };
   const winners = (g: HistGame) => g.results.filter(r => r.place === 1).map(r => r.playerId);
-  // Je Spieler einer Partie (Rommé): bester Wert über alle Ergebnisse, gleichauf zählen alle mit diesem Wert
+  // Je Spieler einer Partie (Rommé): jedes Ergebnis zählt, gleichauf in derselben Partie zählen alle mit diesem Wert
   const pickResult = (score: (r: HistResult, rn: number) => number | null, better: (a: number, b: number) => boolean) => {
-    let best: { n: number; g: HistGame; who: string[] } | null = null;
+    const xs: { n: number; g: HistGame; who: string[] }[] = [];
     for (const g of games) {
       const rn = Number(g.results[0]?.extra?.rn || 0); if (rn < RATE_MIN_ROUNDS) continue;
       for (const r of g.results) {
         const v = score(r, rn); if (v === null) continue;
-        if (!best || better(v, best.n)) best = { n: v, g, who: [r.playerId] };
-        else if (v === best.n && best.g === g && !best.who.includes(r.playerId)) best.who.push(r.playerId);
+        const same = xs.find(x => x.g === g && x.n === v);
+        if (same) { if (!same.who.includes(r.playerId)) same.who.push(r.playerId); } else xs.push({ n: v, g, who: [r.playerId] });
       }
     }
-    return best;
+    return rank(xs, better);
+  };
+  const keep = <T extends { n: number; g: HistGame; who?: string[] }>(key: GameRecord['key'], xs: T[], ok: (n: number) => boolean = () => true): T | null => {
+    if (tops) tops[key] = xs.filter(x => ok(x.n)).slice(0, TOP).map(x => ({ n: x.n, who: x.who ?? winners(x.g), gameId: x.g.id, at: x.g.finishedAt }));
+    return xs[0] ?? null;
   };
   if (opts.points && opts.zeroWins) {
-    const avg = pickResult((r, rn) => Math.round((r.total / rn) * 10) / 10, (a, b) => a < b);
+    const avg = keep('avg', pickResult((r, rn) => Math.round((r.total / rn) * 10) / 10, (a, b) => a < b));
     if (avg) out.push({ key: 'avg', label: tr('Niedrigster Schnitt', 'Lowest average'), n: avg.n, unit: tr('je Runde', 'per round'), who: avg.who, gameId: avg.g.id });
   }
   if (opts.points && !opts.zeroWins) {
-    const top = pick(g => { const w = g.results.find(r => r.place === 1); return w ? w.total : null; }, opts.win === 'high' ? (a, b) => a > b : (a, b) => a < b);
-    if (top && (opts.win === 'low' || top.n > 0)) out.push({ key: 'best', label: opts.win === 'high' ? tr('Höchste Punktzahl', 'Highest score') : tr('Niedrigste Punktzahl', 'Lowest score'), n: top.n, unit: '', who: winners(top.g), gameId: top.g.id });
+    const ok = (n: number) => opts.win === 'low' || n > 0;
+    const top = keep('best', pick(g => { const w = g.results.find(r => r.place === 1); return w ? w.total : null; }, opts.win === 'high' ? (a, b) => a > b : (a, b) => a < b), ok);
+    if (top && ok(top.n)) out.push({ key: 'best', label: opts.win === 'high' ? tr('Höchste Punktzahl', 'Highest score') : tr('Niedrigste Punktzahl', 'Lowest score'), n: top.n, unit: '', who: winners(top.g), gameId: top.g.id });
   }
   if (opts.points) {
-    const gap = pick(g => { const s = [...g.results].sort((a, b) => a.place - b.place); const w = s[0], r2 = s.find(r => r.place > w.place); return r2 ? Math.abs(w.total - r2.total) : null; }, (a, b) => a > b);
+    const gap = keep('margin', pick(g => { const s = [...g.results].sort((a, b) => a.place - b.place); const w = s[0], r2 = s.find(r => r.place > w.place); return r2 ? Math.abs(w.total - r2.total) : null; }, (a, b) => a > b), n => n > 0);
     if (gap && gap.n > 0) out.push({ key: 'margin', label: tr('Größter Vorsprung', 'Biggest margin'), n: gap.n, unit: tr('Punkte', 'points'), who: winners(gap.g), gameId: gap.g.id });
   }
   const rn = (g: HistGame) => { const v = Number(g.results[0]?.extra?.rn || 0); return v > 0 ? v : null; };
-  const long = opts.fixedRounds ? null : pick(rn, (a, b) => a > b);
+  const long = opts.fixedRounds ? null : keep('long', pick(rn, (a, b) => a > b));
   if (long) out.push({ key: 'long', label: tr('Längste Partie', 'Longest game'), n: long.n, unit: long.n === 1 ? tr('Runde', 'round') : tr('Runden', 'rounds'), who: winners(long.g), gameId: long.g.id });
   if (opts.zeroWins) {
-    const rate = pickResult((r, rn) => (r.extra?.wins === undefined ? null : Math.round((Number(r.extra.wins) / rn) * 100)), (a, b) => a > b);
+    const rate = keep('rate', pickResult((r, rn) => (r.extra?.wins === undefined ? null : Math.round((Number(r.extra.wins) / rn) * 100)), (a, b) => a > b), n => n > 0);
     if (rate && rate.n > 0) out.push({ key: 'rate', label: tr('Höchste Siegquote', 'Best win rate'), n: rate.n, unit: '%', who: rate.who, gameId: rate.g.id });
   }
+  // Ansagen-Spiele (Wizard): beste Trefferquote einer Partie
+  const bids = keep('bidRate', pickResult((r, rn) => (r.extra?.hits === undefined ? null : Math.round((Number(r.extra.hits) / (Number(r.extra.rounds) || rn)) * 100)), (a, b) => a > b), n => n > 0);
+  if (bids && bids.n > 0) out.push({ key: 'bidRate', label: tr('Beste Ansagen', 'Best bidding'), n: bids.n, unit: '%', who: bids.who, gameId: bids.g.id });
   // Spiele mit Ziel (Uno 500, Binokel 1000 …): wer es in den wenigsten Runden schafft, je Zielwert der letzten Partie
   const tgt = (g: HistGame) => Number(g.results[0]?.extra?.tgt || 0);
   const lastTgt = [...games].reverse().map(tgt).find(v => v > 0);
   if (opts.win === 'high' && lastTgt) {
     const games0 = games.filter(g => tgt(g) === lastTgt && g.results.some(r => r.place === 1 && r.total >= lastTgt));
-    let fast: { n: number; g: HistGame } | null = null;
-    for (const g of games0) { const v = rn(g); if (v !== null && (!fast || v < fast.n)) fast = { n: v, g }; }
+    const fast = keep('target', pick(rn, (a, b) => a < b, games0));
     if (fast) out.push({ key: 'target', label: tr(`Am schnellsten auf ${fmtN(lastTgt)}`, `Fastest to ${fmtN(lastTgt)}`), n: fast.n, unit: fast.n === 1 ? tr('Runde', 'round') : tr('Runden', 'rounds'), who: winners(fast.g), gameId: fast.g.id });
   }
   if (!opts.points) {
-    const short = pick(rn, (a, b) => a < b);
+    const short = keep('short', pick(rn, (a, b) => a < b));
     if (short && short.g !== long?.g) out.push({ key: 'short', label: tr('Schnellster Sieg', 'Fastest win'), n: short.n, unit: short.n === 1 ? tr('Runde', 'round') : tr('Runden', 'rounds'), who: winners(short.g), gameId: short.g.id });
   }
   return out;
+}
+
+/** Die ersten fünf je Rekord eines Spiels */
+export function gameRecordTop(list: HistGame[], opts: RecordOpts): Partial<Record<GameRecord['key'], RecordEntry[]>> {
+  const tops: Partial<Record<GameRecord['key'], RecordEntry[]>> = {};
+  gameRecords(list, opts, tops);
+  return tops;
 }
 
 /** Rekorde, die eine neue Partie aufstellt (nur wenn es vorher schon Partien dieses Spiels gab) */

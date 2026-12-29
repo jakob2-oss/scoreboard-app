@@ -40,6 +40,8 @@ const check = (name, ok, detail = '') => { console.log((ok ? '✓ ' : '✗ ') + 
       for (const el of document.querySelectorAll('button, a[href], input, select, textarea, [role=button], [onclick]')) {
         const r = el.getBoundingClientRect();
         if (!r.width || !r.height) continue;
+        // Titelbild über die ganze Breite bis unter die Statusleiste: Fläche, kein Bedienelement am Rand
+        if (el.closest('[data-bleed]')) continue;
         const cs = getComputedStyle(el); if (cs.visibility === 'hidden' || cs.pointerEvents === 'none' || +cs.opacity === 0) continue;
         // nur sichtbare, nicht weggescrollte Elemente: Mittelpunkt muss das Element selbst treffen
         const cx = Math.min(Math.max(r.left + r.width / 2, 1), innerWidth - 1);
@@ -189,6 +191,7 @@ const check = (name, ok, detail = '') => { console.log((ok ? '✓ ' : '✗ ') + 
   // Speicherung: neu laden
   await p.reload(); await p.waitForSelector('.wordmark');
   check('nach Neuladen: laufende Partie angeboten', await p.isVisible('.resume'));
+  check('Startseite nennt die nächste Runde wie der Knopf', (await raw('.resume small')).startsWith('Runde 2 mit'), await raw('.resume small'));
   await p.click('.resume'); await p.waitForTimeout(300);
   check('nach Neuladen: Werte erhalten', (await text('tbody tr:nth-child(1)')) === '1 12 7 15');
 
@@ -561,6 +564,11 @@ const check = (name, ok, detail = '') => { console.log((ok ? '✓ ' : '✗ ') + 
   await p.click('[data-game="skat"]'); await p.waitForTimeout(200);
   check('Skat: Rekorde auf der Spielseite', await p.isVisible('.records') && (await raw('.records')).includes('Längste Partie'));
   await p.evaluate(() => document.querySelector('.records').scrollIntoView({ block: 'center' })); await shot('36i-skat-records');
+  if (await p.locator('.records [data-record]').count()) {
+    await p.click('.records [data-record] >> nth=0'); await p.waitForTimeout(150);
+    check('Rekord aufgeklappt: Rangliste', (await p.locator('#record-top .award-rank').count()) >= 2);
+    await p.click('.records [data-record] >> nth=0'); await p.waitForTimeout(100);
+  }
   {
     const n = await p.locator('#s-gamepage #past-games').count();
     if (n) { await p.click('#past-games'); await p.waitForTimeout(150); }
@@ -896,11 +904,18 @@ const check = (name, ok, detail = '') => { console.log((ok ? '✓ ' : '✗ ') + 
   await p.click('#series-end'); await p.waitForTimeout(250);
   check('Serie beendet: Siegerbild oben statt Banner, Sieger und Auszeichnungen', await p.isVisible('#series-champ-top svg') && !(await p.isVisible('.ser-champ-card .ser-trophy')) && (await raw('.ser-champ')).endsWith('die Serie') && (await raw('.ser-awards')).includes('Meiste Siege'));
   {
-    const [dl] = await Promise.all([p.waitForEvent('download', { timeout: 8000 }).catch(() => null), p.click('#series-share-img')]);
+    const [dl] = await Promise.all([p.waitForEvent('download', { timeout: 8000 }).catch(() => null), p.click('#series-send').then(() => p.click('#share-finale'))]);
     const f = dl && await dl.path(), size = f ? require('fs').statSync(f).size : 0;
     check('Abschlussbild als PNG', !!dl && /\.png$/.test(dl.suggestedFilename()) && size > 20000, (dl ? dl.suggestedFilename() : '-') + ' ' + size);
+    await p.click('#series-send');
+    check('Teilen: Abschlussbild und Datei', await p.isVisible('#share-finale') && await p.isVisible('#share-file'));
+    await p.click('.scrim'); await p.waitForTimeout(150);
   }
   await shot('42c-series-done'); await p.evaluate(() => document.querySelector('.ser-awards').scrollIntoView({ block: 'center' })); await shot('42d-series-awards');
+  await p.click('.ser-awards .award[data-award="siege"]'); await p.waitForTimeout(150);
+  check('Serie: Auszeichnung zeigt die ersten fünf', (await p.locator('#award-top .award-rank').count()) >= 2 && (await p.locator('#award-top .award-rank').count()) <= 5);
+  await p.click('.ser-awards .award[data-award="siege"]'); await p.waitForTimeout(100);
+  check('Serie: Rangliste klappt wieder zu', !(await p.isVisible('#award-top')));
   check('Serie: Punkteverlauf mit allen Teilnehmern', (await p.locator('#series-race path.ln').count()) === (await p.locator('#series-people .ser-person').count()));
   await p.evaluate(() => document.querySelector('#series-race').scrollIntoView({ block: 'center' })); await shot('42e-series-race');
   await p.evaluate(() => { document.documentElement.dataset.theme = 'light'; }); await shot('42e-series-race-light'); await p.evaluate(() => { document.documentElement.dataset.theme = 'dark'; });
@@ -993,7 +1008,7 @@ const check = (name, ok, detail = '') => { console.log((ok ? '✓ ' : '✗ ') + 
   check('zurück zur Seite des Originals', await p.isVisible('#s-gamepage'));
   await p.click('#s-gamepage [aria-label="Zurück"]'); await p.waitForTimeout(150);
   check('Kopie steht bei den Kartenspielen, Original unverändert', (await raw('[data-panel="karten"]')).includes('Rommé Hausregel') && (await raw('[data-game="romme"]')).includes('Rommé'));
-  check('Kopie steht auch unter Eigenes Spiel', (await raw('#my-games')).includes('Rommé Hausregel'));
+  check('Kopie steht auch unter Eigene Spiele', (await raw('#my-games')).includes('Rommé Hausregel'));
   await p.click('.row[data-own] >> text=Rommé Hausregel'); await p.click('#tpl-delete'); await p.click('#tpl-delete-yes'); await p.waitForTimeout(200);
 
   // Kniffel anpassen: Kategorien, Punkte und Bonus im eigenen Zettel
@@ -1023,6 +1038,8 @@ const check = (name, ok, detail = '') => { console.log((ok ? '✓ ' : '✗ ') + 
   await p.goto(URL); await p.waitForSelector('.wordmark');
   await p.click('[data-game="qwixx"]'); await p.waitForTimeout(200);
   check('Qwixx: Spielseite mit Regeln', (await raw('#s-gamepage .rule-points')).includes('zwölf Kreuze bringen 78'));
+  check('Qwixx: ganzer Zettel ist Standard', (await p.getAttribute('#qx-full', 'aria-pressed')) === 'true');
+  await p.click('#qx-end');
   if (await p.isVisible('#quick-start')) await p.click('#quick-start'); else { await p.click('#to-players'); await p.click('#start-btn'); }
   await p.waitForTimeout(300);
   const qxFirst = await p.getAttribute('.res-row >> nth=0', 'data-player');
@@ -1039,6 +1056,25 @@ const check = (name, ok, detail = '') => { console.log((ok ? '✓ ' : '✗ ') + 
   check('Qwixx: Ergebnis in der Liste', (await raw(`.res-row[data-player="${qxFirst}"]`)).includes('60'), await raw('.res-list'));
   await p.click('#evaluate'); await p.click('.bsheet .pad-actions .primary'); await p.waitForTimeout(300);
   check('Qwixx: Partie gespeichert', (await text('.toast')) === 'Partie gespeichert');
+
+  // Qwixx nur Endstand mit Punkten direkt: Minus und Löschen, zurück zu Kreuzen rechnet wieder
+  await p.goto(URL); await p.waitForSelector('.wordmark');
+  await p.click('[data-game="qwixx"]'); await p.waitForTimeout(200);
+  await p.click('#qx-end');
+  if (await p.isVisible('#quick-start')) await p.click('#quick-start'); else { await p.click('#to-players'); await p.click('#start-btn'); }
+  await p.waitForTimeout(300);
+  await p.click('.res-row >> nth=0'); await p.waitForTimeout(200);
+  await p.click('#xs-points');
+  for (const k of ['1', '2', '3', 'Löschen', 'Minus']) await p.click(`.xs-keys [aria-label="${k}"]`);
+  check('Qwixx: Punkte direkt mit Minus', (await text('#xsheet .pad-display')) === '−12', await text('#xsheet .pad-display'));
+  await p.click('#xs-crosses');
+  check('Qwixx: zurück zu Kreuzen rechnet aus den Kreuzen', (await text('#xsheet .pad-display')) !== '−12', await text('#xsheet .pad-display'));
+  await p.click('#xs-points'); await p.click('.xs-keys [aria-label="5"]');
+  await p.click('#xsheet-next'); await p.waitForTimeout(200);
+  if (await p.isVisible('#xsheet')) { await p.click('#xsheet [aria-label="Schließen"]'); await p.waitForTimeout(300); }
+  check('Qwixx: direkte Punkte in der Liste', (await raw('.res-list')).includes('5'), await raw('.res-list'));
+  await p.click('#s-game [aria-label="Menü"]'); await p.click('.menu-list .warn'); await p.click('.confirm-row .yes'); await p.waitForTimeout(300);
+  await p.goto(URL); await p.waitForSelector('.wordmark');
 
   // Eigene Endwertung erstellen
   await p.click('#new-own'); await p.click('#mode-result'); await p.fill('#setup-name', 'Azul'); await p.click('#unit-place');
@@ -1061,7 +1097,7 @@ const check = (name, ok, detail = '') => { console.log((ok ? '✓ ' : '✗ ') + 
   await p.reload(); await p.waitForSelector('.wordmark'); await p.click('#tab-history');
   check('bleibt nach Neuladen gelöscht', (await p.locator('.hist-row').count()) === nHist - 1);
   // Papierkorb: zurückholen; Auswahl: mehrere auf einmal löschen
-  check('Papierkorb mit der gelöschten Partie', await p.isVisible('#hist-trash'));
+  check('Papierkorb mit der gelöschten Partie', await p.waitForSelector('#hist-trash', { timeout: 4000 }).then(() => true, () => false));
   await p.click('#hist-trash'); await p.click('#trash-list .restore >> nth=0'); await p.waitForTimeout(400);
   check('Partie zurückgeholt', (await p.locator('#s-history .hist-row:not(.gone)').count()) === nHist);
   await p.click('#hist-select'); await p.click('.hist-row >> nth=0'); await p.click('.hist-row >> nth=1');
@@ -1204,6 +1240,28 @@ const check = (name, ok, detail = '') => { console.log((ok ? '✓ ' : '✗ ') + 
   await p.click('#tab-history'); await p.click('.hist-row >> nth=0'); await p.waitForTimeout(200);
   check('Name bleibt im Verlauf', (await text('.bsheet .podium')).includes('Clara M'));
   await p.mouse.click(30, 40); await p.click('#tab-people');
+  // Zusammenführen: der erste Spieler, für den es geht, geht in einem anderen auf
+  {
+    const before = await p.locator('.person-row').count(); let merged = false;
+    for (let i = 0; i < before && !merged; i++) {
+      await p.click(`#s-people .person-row >> nth=${i}`); await p.click('#pf-edit'); await p.waitForTimeout(150);
+      if (await p.isVisible('#pe-merge')) {
+        const name = await p.inputValue('#pe-name');
+        await p.click('#pe-merge'); await p.waitForTimeout(150);
+        check('Zusammenführen: Auswahl ohne den Spieler selbst', await p.isVisible('#merge') && !(await text('#merge .merge-list')).includes(name) && await p.isDisabled('#merge-go'));
+        await p.click('#merge .person-row >> nth=0'); await p.waitForTimeout(100);
+        check('Zusammenführen: Hinweis, wohin die Partien gehen', (await text('#merge .transfer-note')).includes('zählen dann für'));
+        await shot('51b-merge');
+        await p.click('#merge-go'); await p.waitForTimeout(500);
+        check('Zusammenführen: Profil des Bleibenden, Toast', await p.isVisible('#s-profile') && ((await p.textContent('.toast')) || '').includes('gehört jetzt zu'), await p.textContent('.toast'));
+        await p.click('[aria-label="Zurück"]'); await p.waitForTimeout(150);
+        if (!(await p.isVisible('#s-people'))) { await p.click('#tab-people'); await p.waitForTimeout(150); }
+        check('Zusammenführen: einer weniger in der Liste', (await p.locator('.person-row').count()) === before - 1 && !(await text('#s-people')).includes(name));
+        merged = true;
+      } else { await p.click('[aria-label="Zurück"]'); await p.waitForTimeout(100); await p.click('[aria-label="Zurück"]'); await p.waitForTimeout(100); }
+    }
+    check('Zusammenführen: ausprobiert', merged);
+  }
   await p.click('#tab-home');
 
   await p.click('#my-games .row[data-own] >> nth=0'); await p.click('#quick-start');
@@ -1335,7 +1393,8 @@ const check = (name, ok, detail = '') => { console.log((ok ? '✓ ' : '✗ ') + 
   await p.click('#hist-delete'); await p.waitForTimeout(100);
   check('Löschen: Erinnerung nennt Gruppe A', (await text('#tn-loss')).includes('Gruppe A'), await text('#tn-loss').catch(() => ''));
   await shot('52r-tn-delete-game');
-  await p.click('.hist-del .confirm-row .no'); await p.waitForTimeout(100);
+  check('Löschen: Frage nach der Serie', await p.isVisible('#hist-q') && await p.isVisible('#hist-keep'));
+  await p.click('#hist-cancel'); await p.waitForTimeout(100);
   // Andere Serie: erst nach Rückfrage, dann ist das Duell wieder offen
   await p.click('.bsheet .field button >> text=Keine'); await p.waitForTimeout(150);
   check('Verschieben: Erinnerung vor dem Wechsel', await p.isVisible('#hist-move-yes') && (await text('#tn-loss')).includes('Gruppe A'));
@@ -1486,8 +1545,11 @@ const check = (name, ok, detail = '') => { console.log((ok ? '✓ ' : '✗ ') + 
       await p.click('#lg-all'); await p.click('#lg-schedule .lg-fix.done >> nth=0'); await p.waitForTimeout(150);
       check('Liga: gespieltes Duell zeigt seine Partie', (await p.locator('#lg-played .ser-game').count()) === 1);
       await p.click('#lg-played .ser-game'); await p.waitForTimeout(250);
-      await p.click('#hist-delete'); await p.click('.hist-del .confirm-row .yes'); await p.waitForTimeout(300);
-      check('Liga: gelöschte Partie öffnet das Duell wieder', (await p.locator('#lg-schedule .lg-fix.done').count()) === 0);
+      await p.click('#hist-delete'); await p.waitForTimeout(100);
+      check('Liga: Löschen fragt nach der Serie', (await text('#hist-q')).includes('nehmen?'), await text('#hist-q').catch(() => ''));
+      await shot('53l-lg-delete-ask');
+      await p.click('.hist-del .confirm-row .yes'); await p.waitForTimeout(300);
+      check('Liga: aus der Serie genommene Partie öffnet das Duell wieder', (await p.locator('#lg-schedule .lg-fix.done').count()) === 0);
       // Partie verwerfen führt ebenfalls zurück in die Liga
       await p.evaluate(() => window.scrollTo(0, 0));
       await p.click('#lg-schedule .lg-fix:not(.done) >> nth=0'); await p.waitForTimeout(150);

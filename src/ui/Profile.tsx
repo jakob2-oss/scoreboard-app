@@ -1,6 +1,7 @@
 import { LOCALE, plural, tr } from '../i18n';
-import { act, isFriendP, useApp } from '../store';
+import { act, isFriendP, isLockedFriend, useApp } from '../store';
 import { useState } from 'react';
+import { isDemo } from '../sync/useCommunity';
 import { TallyBalance } from './Tally';
 import { tournamentLines } from '../game/bracket';
 import { leaguePlaces, leagueTable } from '../game/league';
@@ -17,14 +18,16 @@ import { dateShort, fmtPerf, iconFor, playerOf } from './lookup';
 import { GameDetail } from './History';
 import { Fold, GamesByMonth } from './GameList';
 import { Awards, ClassBadge, RemoteAwards } from './Medals';
+import { classPoints } from '../game/awards';
 import { useFriendStats } from '../sync/useFriendStats';
+import { AccountSection } from '../sync/AccountUi';
 
 const css = (v: Record<string, string>) => v as React.CSSProperties;
 const same = (a: TimeFilter, b: TimeFilter) => JSON.stringify(a) === JSON.stringify(b);
 
 /** Spielerprofil: Kopf mit Titeln, Filter, Kennzahlen, Spiele und Form, beste Spiele, Rivale, letzte Partien */
 export function Profile() {
-  const { profile, players, history, events, templates } = useApp();
+  const { profile, players, history, events, templates, friendIds } = useApp();
   const [allTop, setAllTop] = useState(false);
   const [pick, setPick] = useState(false);
   const [cmp, setCmp] = useState(false);
@@ -34,9 +37,15 @@ export function Profile() {
   const pl = profile ? players.find(p => p.id === profile.id) : undefined;
   const remote = useFriendStats(pl && isFriendP(pl) ? pl.linkedUserId ?? null : null);
   if (!profile) return null;
-  const rAll = remote.rows?.find(r => r.period === 'all');
   const me = playerOf(players, profile.id), a = act();
   const mine = filterGames(history, profile.id, 'all', null);
+  // Serverstand nur, wenn er mehr weiß als dieses Gerät: ältere App-Versionen luden ohne Auszeichnungen und Klasse hoch,
+  // und ein Freund, der lange nicht in der App war, kennt die gemeinsamen Partien hier noch nicht
+  const rAll0 = remote.rows?.find(r => r.period === 'all');
+  const rAll = rAll0?.klass && rAll0.klass.points >= classPoints(mine, profile.id) ? rAll0 : undefined;
+  // Freund ohne Spiel- oder Serienfilter: seine eigenen Kennzahlen aus allen seinen Partien, nicht nur den gemeinsamen
+  const period = profile.key === null && typeof profile.time === 'string' ? ({ all: 'all', '30': '30d', year: 'year' } as const)[profile.time] : null;
+  const rp = rAll && period ? remote.rows?.find(r => r.period === period && r.performance !== null && r.played !== undefined) ?? null : null;
   const list = filterGames(history, profile.id, profile.time, profile.key);
   const s = summary(list, profile.id);
   const keys = [...new Map(mine.map(g => [g.key, g.name])).entries()];
@@ -67,7 +76,7 @@ export function Profile() {
       <div className="top gutter">
         <button className="icon-btn" onClick={() => a.goBack(() => a.openTab('people'))} aria-label={tr('Zurück', 'Back')}><IconBack /></button>
         <div className="grow"><h2>{me.self ? tr('Dein Profil', 'Your profile') : tr('Profil', 'Profile')}</h2></div>
-        {players.some(p => p.id === profile.id && !isFriendP(p)) && <button className="text-btn" id="pf-edit" onClick={() => a.openPlayerEdit(profile.id)}>{tr('Bearbeiten', 'Edit')}</button>}
+        {players.some(p => p.id === profile.id && !isLockedFriend(p, friendIds)) && <button className="text-btn" id="pf-edit" onClick={() => a.openPlayerEdit(profile.id)}>{tr('Bearbeiten', 'Edit')}</button>}
       </div>
       <div className="scroll">
         <div className="gutter pf-body">
@@ -76,7 +85,7 @@ export function Profile() {
             <div className="pf-id"><h1 id="pf-name">{me.name}</h1>{rAll?.klass ? <ClassBadge klass={rAll.klass} /> : mine.length ? <ClassBadge list={mine} pid={profile.id} /> : <small>{tr('Noch keine Partie', 'No games yet')}</small>}</div>
             {rAll ? <RemoteAwards earned={rAll.awards ?? []} /> : <Awards list={mine} pid={profile.id} titles={titles} onGame={id => setShown({ pid: profile.id, id })} />}
           </div>
-          {mine.length > 0 && <>
+          {(mine.length > 0 || rp) && <>
             <div className="fchips">
               {chip(tr('Immer', 'All time'), same(profile.time, 'all'), () => a.setProfile({ time: 'all' }))}
               {chip(tr('30 Tage', '30 days'), same(profile.time, '30'), () => a.setProfile({ time: '30' }))}
@@ -88,12 +97,15 @@ export function Profile() {
               {keys.map(([k, n]) => chip(n, profile.key === k, () => a.setProfile({ key: k }), k))}
             </div>
             <div className="tiles">
-              <div className="tile accent" id="perf-tile" style={css({ '--c': me.color, '--on': onColor(me.color) })}><small>{tr('Leistung', 'Performance')}</small><b>{fmtPerf(performance(list, profile.id).score)}</b><span>{tr('vom Schnitt', 'of average')}</span></div>
-              <div className="tile"><small>{tr('Siege', 'Wins')}</small><b>{s.wins}</b><span>{tr('von', 'of')} {s.played}</span></div>
-              <div className="tile"><small>{tr('Ø Platz', 'Avg. place')}</small><b>{list.length ? (list.reduce((x, g) => x + resultOf(g, profile.id)!.place, 0) / list.length).toLocaleString(LOCALE, { maximumFractionDigits: 1 }) : '–'}</b><span>&nbsp;</span></div>
+              <div className="tile accent" id="perf-tile" style={css({ '--c': me.color, '--on': onColor(me.color) })}><small>{tr('Leistung', 'Performance')}</small><b>{fmtPerf(rp ? rp.performance! : performance(list, profile.id).score)}</b><span>{tr('vom Schnitt', 'of average')}</span></div>
+              <div className="tile"><small>{tr('Siege', 'Wins')}</small><b>{rp ? rp.wins : s.wins}</b><span>{tr('von', 'of')} {rp ? rp.played : s.played}</span></div>
+              <div className="tile"><small>{tr('Ø Platz', 'Avg. place')}</small><b>{rp ? rp.avg_place!.toLocaleString(LOCALE, { maximumFractionDigits: 1 }) : list.length ? (list.reduce((x, g) => x + resultOf(g, profile.id)!.place, 0) / list.length).toLocaleString(LOCALE, { maximumFractionDigits: 1 }) : '–'}</b><span>&nbsp;</span></div>
             </div>
-            {list.length > 0 && <div className={'pf-charts' + (profile.key !== null ? ' one' : '')}>
-              {profile.key === null && <GamesPie list={list} />}
+            {rp ? <div className="pf-charts" id="pf-remote">
+              <GamesPie parts={rp.game_shares.map(x => ({ name: x.game === 'andere' ? tr('Andere', 'Other') : x.name, n: Math.round(x.share * rp.played!) }))} total={rp.played} />
+              <FormLine vals={rp.form} color={me.color} />
+            </div> : list.length > 0 && <div className={'pf-charts' + (profile.key !== null ? ' one' : '')}>
+              {profile.key === null && <GamesPie parts={pieParts(list)} />}
               <FormLine list={list} pid={profile.id} color={me.color} />
             </div>}
             {profile.key !== null && list.length > 0 && (
@@ -179,6 +191,8 @@ export function Profile() {
           </>}
           {!mine.length && <TournamentRecord pid={profile.id} />}
           {!mine.length && <TallyBalance pid={profile.id} />}
+          {(() => { const u = players.find(p => p.id === profile.id)?.linkedUserId; return u && friendIds.includes(u) && !isDemo() ? <Unfriend userId={u} name={me.name} /> : null; })()}
+          {me.self && <AccountSection id="pf-account" />}
         </div>
       </div>
       {shown?.pid === profile.id && (() => { const g = history.find(h => h.id === shown.id); return g ? <GameDetail h={g} onClose={() => setShown(null)} /> : null; })()}
@@ -190,18 +204,21 @@ export function Profile() {
 const PIE = ['var(--pie-1)', 'var(--pie-2)', 'var(--pie-3)', 'var(--pie-4)'];
 
 /** Gespielte Partien je Spiel als Ring, die vier häufigsten mit Farbe, der Rest als „Andere“ */
-function GamesPie({ list }: { list: HistGame[] }) {
+function pieParts(list: HistGame[]) {
   const counts = [...list.reduce((m, g) => m.set(g.key, { name: g.name, n: (m.get(g.key)?.n ?? 0) + 1 }), new Map<string, { name: string; n: number }>()).values()].sort((x, y) => y.n - x.n);
-  const parts = counts.length > 4 ? [...counts.slice(0, 3), { name: tr('Andere', 'Other'), n: counts.slice(3).reduce((x, y) => x + y.n, 0) }] : counts;
-  const total = list.length, R = 42, C = 2 * Math.PI * R;
+  return counts.length > 4 ? [...counts.slice(0, 3), { name: tr('Andere', 'Other'), n: counts.slice(3).reduce((x, y) => x + y.n, 0), rest: true }] : counts;
+}
+function GamesPie({ parts: all, total: given }: { parts: { name: string; n: number; rest?: boolean }[]; total?: number }) {
+  const parts = all.filter(p => p.n > 0).map(p => ({ ...p, rest: p.rest || p.name === tr('Andere', 'Other') }));
+  const sum = parts.reduce((x, p) => x + p.n, 0), total = given ?? sum, R = 42, C = 2 * Math.PI * R;
   let at = 0;
   return (
     <div className="pf-chart" id="pf-pie">
       <div className="eyebrow">{tr('Gespielt', 'Played')}</div>
       <svg viewBox="0 0 100 100" role="img" aria-label={`${tr('Gespielt', 'Played')}: ${parts.map(p => `${p.name} ${p.n}`).join(', ')}`}>
         {parts.map((p, i) => {
-          const len = (p.n / total) * C, gap = parts.length > 1 ? 1.5 : 0;
-          const el = <circle key={p.name} cx="50" cy="50" r={R} className="slice" style={{ stroke: counts.length > 4 && i === 3 ? 'var(--pie-rest)' : PIE[i] }}
+          const len = (p.n / (sum || 1)) * C, gap = parts.length > 1 ? 1.5 : 0;
+          const el = <circle key={p.name} cx="50" cy="50" r={R} className="slice" style={{ stroke: p.rest ? 'var(--pie-rest)' : PIE[i] }}
             strokeDasharray={`${Math.max(0.1, len - gap)} ${C}`} strokeDashoffset={-at} transform="rotate(-90 50 50)" />;
           at += len; return el;
         })}
@@ -209,27 +226,28 @@ function GamesPie({ list }: { list: HistGame[] }) {
         <text x="50" y="64" className="mid-s">{total === 1 ? tr('Partie', 'game') : tr('Partien', 'games')}</text>
       </svg>
       <div className="pie-legend">
-        {parts.map((p, i) => <span key={p.name}><i style={{ background: counts.length > 4 && i === 3 ? 'var(--pie-rest)' : PIE[i] }} /><em>{p.name}</em><b>{p.n}</b></span>)}
+        {parts.map((p, i) => <span key={p.name}><i style={{ background: p.rest ? 'var(--pie-rest)' : PIE[i] }} /><em>{p.name}</em><b>{p.n}</b></span>)}
       </div>
     </div>
   );
 }
 
 /** Form: Leistung in den letzten zehn Partien, gestrichelt der Schnitt */
-function FormLine({ list, pid, color }: { list: HistGame[]; pid: string; color: string }) {
+function FormLine({ list, pid, color, vals: given }: { list?: HistGame[]; pid?: string; color: string; vals?: number[] }) {
   const [sel, setSel] = useState<number | null>(null);
-  const games = list.filter(g => g.results.length > 1).slice(0, 10).reverse();
-  if (games.length < 2) return null;
-  const vals = games.map(g => performance([g], pid).score);
+  const games = list ? list.filter(g => g.results.length > 1).slice(0, 10).reverse() : [];
+  // Vom Server: nur die Werte, ohne einzelne Partien
+  const vals = given ?? games.map(g => performance([g], pid!).score);
+  if (vals.length < 2) return null;
   const W = 160, H = 170, padX = 8, padL = 22, padT = 10, padB = 10;
   const hi = Math.max(2, ...vals);
-  const x = (k: number) => padL + (k / (games.length - 1)) * (W - padL - padX);
+  const x = (k: number) => padL + (k / (vals.length - 1)) * (W - padL - padX);
   const y = (v: number) => padT + (1 - v / hi) * (H - padT - padB);
   const d = vals.map((v, k) => `${k ? 'L' : 'M'}${x(k).toFixed(1)} ${y(v).toFixed(1)}`).join('');
-  const g = sel !== null ? games[sel] : null, r = g ? resultOf(g, pid) : null;
+  const g = sel !== null ? games[sel] ?? null : null, r = g ? resultOf(g, pid!) : null;
   return (
     <div className="pf-chart" id="pf-form">
-      <div className="eyebrow">{tr(`Letzte ${games.length}`, `Last ${games.length}`)}</div>
+      <div className="eyebrow">{tr(`Letzte ${vals.length}`, `Last ${vals.length}`)}</div>
       <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`${tr('Leistung', 'Performance')}: ${vals.map(fmtPerf).join(', ')}`}>
         {/* Leicht vorgezeichnet: 0×, 1× (Schnitt) und 2× zum Einordnen */}
         {[0, 1, 2].map(v => <g key={v}><line className={v === 1 ? 'avg' : 'guide'} x1={padL} x2={W - padX} y1={y(v)} y2={y(v)} /><text className="avg-t" x={0} y={y(v) + 3}>{v}×</text></g>)}
@@ -353,4 +371,26 @@ function TournamentRecord({ pid }: { pid: string }) {
   );
 }
 
-
+/** Freundschaft lösen: gilt für beide, die Partien bleiben. Der Spieler bleibt, ist danach wieder frei bearbeitbar. */
+function Unfriend({ userId, name }: { userId: string; name: string }) {
+  const [sure, setSure] = useState(false), [busy, setBusy] = useState(false);
+  const go = async () => {
+    setBusy(true);
+    try {
+      const { getClient } = await import('../sync/client'), { accountApi } = await import('../sync/account');
+      const api = accountApi(await getClient());
+      await api.unfriend(userId);
+      await act().ensureFriendPlayers(await api.friends());
+      const { loadCommunity } = await import('../sync/useCommunity'); void loadCommunity();
+      act().notify(tr(`${name} ist nicht mehr dein Freund`, `${name} is no longer your friend`));
+    } catch { act().notify(tr('Gerade keine Verbindung', 'No connection right now')); }
+    setBusy(false); setSure(false);
+  };
+  return (
+    <div className="menu-list hist-del" id="pf-unfriend">
+      {!sure
+        ? <button className="warn" id="pf-unfriend-btn" onClick={() => setSure(true)}>{tr('Freund entfernen', 'Remove friend')}</button>
+        : <div className="confirm-row"><button className="no" onClick={() => setSure(false)}>{tr('Abbrechen', 'Cancel')}</button><button className="yes" id="pf-unfriend-yes" disabled={busy} onClick={go}>{tr('Entfernen', 'Remove')}</button></div>}
+    </div>
+  );
+}

@@ -67,7 +67,7 @@ const getApi = () => apiP ??= (async () => {
 })();
 /** Knöpfe funktionieren sofort, auch bevor Supabase geladen ist */
 const lazyApi: NonNullable<Community['api']> = {
-  createFriendInvite: async () => (await getApi()).createFriendInvite(),
+  createFriendInvite: async (renew?: boolean) => (await getApi()).createFriendInvite(renew),
   acceptInvite: async t => (await getApi()).acceptInvite(t),
   friends: async () => (await getApi()).friends()
 };
@@ -112,7 +112,7 @@ export function useInviteLinks(notify: (text: string) => void) {
       if (!(await api.userId())) return; // nach der Anmeldung erneut
       const name = await acceptPendingInvite(t => api.acceptInvite(t), async id =>
         ((await c.from('profiles').select('name').eq('id', id).maybeSingle()).data as { name: string } | null)?.name ?? null);
-      if (name) notify(`Mit ${name} befreundet`);
+      if (name) { notify(`Mit ${name} befreundet`); void loadCommunity(); }
     };
     (async () => {
       const inv = await import('./invite');

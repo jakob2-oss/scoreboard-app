@@ -17,6 +17,7 @@ export function SettingsSheet({ onClose }: { onClose: () => void }) {
         <div className="grab" />
         <div className="sheet-body">
           <h3>{tr('Einstellungen', 'Settings')}</h3>
+          <AccountSection />
           <div className="group">
             <div className="eyebrow">{tr('Darstellung', 'Appearance')}</div>
             <div className="seg" id="theme-seg">
@@ -31,7 +32,6 @@ export function SettingsSheet({ onClose }: { onClose: () => void }) {
               <button aria-pressed={LANG === 'en'} onClick={() => LANG !== 'en' && setLang('en')}>English</button>
             </div>
           </div>
-          <AccountSection />
           <Backup />
           <Preview />
         </div>

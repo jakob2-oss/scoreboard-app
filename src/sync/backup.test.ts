@@ -1,6 +1,6 @@
 import 'fake-indexeddb/auto';
 import { describe, expect, it } from 'vitest';
-import { PzDb } from '../db';
+import { PzDb, createRepo } from '../db';
 import { mergeDuplicates, slim, stampOf, syncBackup } from './backup';
 import type { Game, Player } from '../model/types';
 import { seatIdOf } from './map';
@@ -100,5 +100,21 @@ describe('Kontosicherung', () => {
     expect(stampOf({ updatedAt: '2026-01-01', lastUsedAt: '2026-04-01' })).toBe('2026-04-01');
     const big = { id: 'x', photo: 'p', photoSrc: 'x'.repeat(1_000_000) };
     expect(slim(big)).toEqual({ id: 'x', photo: 'p' });
+  });
+});
+
+describe('Spieler von Hand zusammenführen', () => {
+  it('Partien, Eingaben und Ergebnisse von „Anni“ zählen danach für „Anna“', async () => {
+    const db = new PzDb('merge-hand');
+    await db.players.bulkPut([P('anna', 'Anna', '2026-01-01'), P('anni', 'Anni', '2026-02-01', { photo: 'x' }), P('ben', 'Ben', '2026-01-02')]);
+    await db.games.put(G('g1', ['anni', 'ben'], '2026-03-01'));
+    await db.entries.put({ id: 'e1', gameId: 'g1', playerId: 'anni', values: {}, createdAt: '2026-03-01', updatedAt: '2026-03-01' } as never);
+    await db.results.put({ id: 'r1', gameId: 'g1', playerId: 'anni', place: 1, total: 10, createdAt: '2026-03-01', updatedAt: '2026-03-01' } as never);
+    await createRepo(db).mergePlayers!('anni', 'anna', '2026-04-01');
+    expect((await db.players.get('anni'))).toMatchObject({ deletedAt: '2026-04-01', mergedIntoId: 'anna' });
+    expect((await db.players.get('anna'))).toMatchObject({ aliases: ['anni'], photo: 'x' });
+    expect((await db.games.get('g1'))!.seats.map(x => x.playerId)).toEqual(['anna', 'ben']);
+    expect((await db.entries.get('e1'))!.playerId).toBe('anna');
+    expect((await db.results.get('r1'))!.playerId).toBe('anna');
   });
 });

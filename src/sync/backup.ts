@@ -1,3 +1,4 @@
+import { isLive } from './live';
 import type { PzDb } from '../db';
 import type { Game, Player } from '../model/types';
 import { seatIdOf } from './map';
@@ -44,6 +45,9 @@ export async function pullBackup(c: Client, db: PzDb, uid: string, meta: Meta): 
     await db.transaction('rw', KINDS.map(k => db.table(k)), async () => {
       for (const r of rows) {
         if (!KINDS.includes(r.kind) || !r.data || typeof r.data !== 'object') continue;
+        // Live-Partien kommen über den Zettel (live.ts), nicht über die Sicherung
+        const gameOf = r.kind === 'games' ? r.row_id : r.kind === 'rounds' || r.kind === 'entries' ? (r.data as Row).gameId : null;
+        if (typeof gameOf === 'string' && isLive(gameOf)) continue;
         const old = await db.table(r.kind).get(r.row_id) as Row | undefined;
         const stamp = stampOf(r.data);
         if (old && stampOf(old) >= stamp) continue;

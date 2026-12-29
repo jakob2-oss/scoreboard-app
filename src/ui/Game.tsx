@@ -6,7 +6,7 @@ import { act, useApp, type Edit } from '../store';
 import {
   anyScore, hasPhases, isCats, phaseIn, phasesDone, upperSum, roundFull, canAddRound, bidPhase, isResultOnly, sheetOf, sheetPoints, unitOf, fieldOf, inputOrder, isBids, defaultRef, endState, liveRounds, nextStep, ranking, roundNumber, scoreOf, seated, totals,
   currentRoundIndex, bidTurn, roundLow, isDoubled, SKAT_GAMES, skatValue, schafkopfValue, bockLeft, blockEntry, zeroWins, runningTotals, phaseAt, lowerSum, gebotOf, outOf, dealerOf, isTable, isRanks, rankIn, roleOf, fieldsOf, fieldLabel, isSplit, catChoices, notesOf, noteKey, isNoteField, isOutKey, someoneOut, type GameState, type RoundRef,
-  needsPages,
+  needsPages, isExtraCat, EXTRA_CAT,
 } from '../game/engine';
 import { fmt, onColor } from '../lib/color';
 import { stepsOf } from '../game/templates';
@@ -20,6 +20,8 @@ import { BidBar, MiniHand, TricksSheet } from './Wizard';
 import { singleHidden, entryMode } from '../lib/modes';
 import { accentStyle } from './accent';
 import { useReorder } from './PlayerSelect';
+import { QwixxBoard } from './Qwixx';
+import { isQxFull } from '../game/qwixx';
 
 const css = (vars: Record<string, string>) => vars as React.CSSProperties;
 const numOf = (buf: string) => (buf === '' || buf === '-' ? null : parseInt(buf, 10));
@@ -78,17 +80,19 @@ export function GameScreen() {
 
   const end = endState(g);
   // Spielerseiten nur auf Wunsch (oder wo das Spiel sie braucht); sonst wird direkt im Zettel eingetragen
+  const qxFull = isQxFull(g);
+  const back = !g.game.matchId ? tr('Zum Start', 'Home') : s.events.some(e => e.id === g.game.eventId && e.bracket) ? tr('Zum Turnier', 'To tournament') : tr('Zur Serie', 'To series');
   const pages = !singleHidden() && !isCats(g) && (s.pages || needsPages(g));
   return (
     <section className={'screen' + (s.pad ? ' pad-open' : '') + (wizBlock ? ' wz' : '') + (wizBlock && s.bidBar ? ' bidding' : '')} id="s-game" ref={screenRef} style={accentStyle(g.game.rules.key)}>
-      <div className="top gutter">
-        <button className="icon-btn" onClick={() => act().leaveGame()} aria-label={!g.game.matchId ? tr('Zum Start', 'Home') : s.events.some(e => e.id === g.game.eventId && e.bracket) ? tr('Zum Turnier', 'To tournament') : tr('Zur Serie', 'To series')}><IconBack /></button>
+      {!qxFull && <div className="top gutter">
+        <button className="icon-btn" onClick={() => act().leaveGame()} aria-label={back}><IconBack /></button>
         <div className="grow"><h2>{shown(g.game.rules.name)}<SyncDot /></h2></div>
         <button className="text-btn" onClick={() => act().openSheet('result')}>{tr('Beenden', 'Finish')}</button>
         <button className="icon-btn" onClick={() => act().openSheet('menu')} aria-label={tr('Menü', 'Menu')}><IconDots /></button>
-      </div>
+      </div>}
 
-      {isTable(g) ? <TableView g={g} /> : isResultOnly(g) ? <ResultBoard g={g} edit={s.pad ? s.edit : null} /> : <div className="sheet-wrap pp-mode">
+      {isTable(g) ? <TableView g={g} /> : isResultOnly(g) ? (qxFull ? <QwixxBoard g={g} back={back} canUndo={s.undo.length > 0} /> : <ResultBoard g={g} edit={s.pad ? s.edit : null} />) : <div className="sheet-wrap pp-mode">
         {pages && <div className="pp-tabs gutter" role="tablist">
           <button className="pp-tab" role="tab" aria-label={tr('Überblick', 'Overview')} aria-current={s.page === -1} onClick={() => act().goPage(-1)}><IconGrid /></button>
           {players.map((p, i) => (
@@ -114,7 +118,7 @@ export function GameScreen() {
         </div>
       )}
 
-      {!s.pad && (
+      {!s.pad && !qxFull && (
         <div className="dock gutter">
           {isTable(g) ? <TableDock g={g} canUndo={s.undo.length > 0} />
             : wizBlock && s.bidBar && s.page < 0 ? <BidBar g={g} roundId={s.bidBar} />
@@ -149,6 +153,29 @@ export function GameScreen() {
 
 // ---------------------------------------------------------------- Überblick (Spielbrett)
 
+/** Kniffel: So wird gezählt, im Wortlaut der gedruckten Blöcke (deutsch und Milton Bradley) */
+const HOW: Record<string, [string, string]> = {
+  Einser: ['nur Einser zählen', 'Count and add only aces'], Zweier: ['nur Zweier zählen', 'Count and add only twos'],
+  Dreier: ['nur Dreier zählen', 'Count and add only threes'], Vierer: ['nur Vierer zählen', 'Count and add only fours'],
+  'Fünfer': ['nur Fünfer zählen', 'Count and add only fives'], Sechser: ['nur Sechser zählen', 'Count and add only sixes'],
+  Dreierpasch: ['alle Augen zählen', 'Add total of all dice'], Viererpasch: ['alle Augen zählen', 'Add total of all dice'],
+  'Full House': ['25 Punkte', 'Score 25'], 'Kleine Straße': ['30 Punkte', 'Sequence of 4, score 30'],
+  'Große Straße': ['40 Punkte', 'Sequence of 5, score 40'], Kniffel: ['50 Punkte', '5 of a kind, score 50'],
+  Chance: ['alle Augen zählen', 'Add total of all dice'],
+  'Kniffel-Bonus': ['100 Punkte je weiterem Kniffel', 'Score 100 per extra Yahtzee'], 'Yahtzee Bonus': ['100 Punkte je weiterem Kniffel', 'Score 100 per extra Yahtzee']
+};
+const howTo = (c: { label: string; fixed?: number; range?: [number, number] }) => {
+  const h = HOW[c.label];
+  if (h) return tr(h[0], h[1]);
+  if (c.fixed) return tr(`${c.fixed} Punkte`, `Score ${c.fixed}`);
+  return c.range ? tr('alle Augen zählen', 'Add total of all dice') : null;
+};
+/** Kleiner, leicht schräger Würfel mit fünf Augen für die Ecke des Kniffel-Zettels (wie die Karten bei Wizard) */
+function MiniDie() {
+  return <span className="kn-die" aria-hidden="true">{[0, 1, 2, 3, 4].map(i => <i key={i} />)}</span>;
+}
+const readHow = () => { try { return localStorage.getItem('pz:howto') === '1'; } catch { return false; } };
+
 function Board({ g, edit }: { g: GameState; edit: Edit | null }) {
   // Beim Bearbeiten das aktive Feld sichtbar halten
   const tableRef = useRef<HTMLTableElement>(null);
@@ -168,6 +195,11 @@ function Board({ g, edit }: { g: GameState; edit: Edit | null }) {
   // Kniffel: Spalte dessen, der dran ist, leise hervorheben
   const catStep = isCats(g) ? nextStep(g) : null;
   const catTurnId = catStep && catStep.kind !== 'result' ? players[catStep.playerIndex].id : null;
+  // Kniffel: So wird gezählt, aufklappbar über das Fragezeichen oder eine Kategorie; gemerkt auf dem Gerät
+  const [how, setHow] = useState(readHow);
+  const flipHow = () => setHow(v => { try { localStorage.setItem('pz:howto', v ? '0' : '1'); } catch { /* privater Modus */ } return !v; });
+  const bonus = g.game.rules.params?.bonus, hc = isCats(g) && how;
+  const howCell = (txt: string | null = null) => hc ? <td className="how-col">{txt}</td> : null;
   // Während der Ansagen: die Zelle dessen, der dran ist, in den sichtbaren Bereich holen
   const turnId = bar ? bidTurn(g, bar) : null;
   useEffect(() => {
@@ -183,7 +215,9 @@ function Board({ g, edit }: { g: GameState; edit: Edit | null }) {
       <table className={'grid' + (isCats(g) ? ' cats' : '')} ref={tableRef}>
         <thead>
           <tr>
-            <th className="corner">{blockMode ? <MiniHand cards={handCards(g)} /> : (g.game.rules.params?.base ?? g.game.rules.key) === 'binokel' ? <BinokelMark /> : '#'}</th>
+            <th className="corner">{blockMode ? <MiniHand cards={handCards(g)} /> : (g.game.rules.params?.base ?? g.game.rules.key) === 'binokel' ? <BinokelMark />
+              : isCats(g) ? <span className="kn-corner"><MiniDie /><button className={'how-btn' + (how ? ' on' : '')} id="how-to" aria-pressed={how} aria-label={tr('So wird gezählt', 'How to score')} onClick={flipHow}>?</button></span> : '#'}</th>
+            {hc && <th className="how-col">{tr('So wird gezählt', 'How to score')}</th>}
             {players.map((p, i) => (
               <th key={p.id} onClick={isCats(g) ? undefined : () => act().goPage(i)}><div className="pn"><Avatar p={p} /><span>{p.name}</span>{hasPhases(g) && <small className="ph-n">Phase {Math.min(phasesDone(g, p.id) + 1, 10)}</small>}{dealer?.id === p.id && <i className="dealer-tag" role="img" aria-label={tr(`${p.name} gibt`, `${p.name} deals`)} />}</div></th>
             ))}
@@ -192,8 +226,9 @@ function Board({ g, edit }: { g: GameState; edit: Edit | null }) {
         <tbody>
           {rounds.map((r, ri) => (<Fragment key={r.id}>
             <tr key={r.id} className={isBids(g) && ri === currentRoundIndex(g) ? 'cur' : ''}>
-              {r.cat ? <th className="cat">{shown(r.cat.label ?? '')}{r.cat.fixed ? <small>{r.cat.fixed} {tr('Punkte', 'points')}</small> : null}</th>
+              {r.cat ? <th className="cat">{shown(r.cat.label ?? '')}{!hc && r.cat.fixed ? <small>{r.cat.fixed} {tr('Punkte', 'points')}</small> : null}</th>
                 : <th className="rn">{ri + 1}{players.some(p => fieldOf(g, r.id, p.id, 'bock') === 1) && <small className="bk">Bock</small>}{players.some(p => fieldOf(g, r.id, p.id, 'restRound') === 1) && <small className="rest">Rest</small>}</th>}
+              {r.cat && howCell(howTo(r.cat))}
               {players.map(p => {
                 const v = scoreOf(g, r.id, p.id);
                 const active = !!edit && edit.ref === r.id && edit.playerId === p.id;
@@ -250,11 +285,11 @@ function Board({ g, edit }: { g: GameState; edit: Edit | null }) {
               })}
             </tr>
             {r.cat?.section === 'up' && rounds[ri + 1]?.cat?.section !== 'up' && g.game.rules.params?.bonus && (<>
-              <tr className="calc"><th className="cat">{tr('Summe oben', 'Upper total')}</th>{players.map(p => { const u = upperSum(g, p.id); return <td key={p.id} className={u.bonus ? 'hit' : ''}>{u.sum}</td>; })}</tr>
-              <tr className="calc bonus"><th className="cat">Bonus</th>{players.map(p => <td key={p.id}><BonusMark g={g} pid={p.id} /></td>)}</tr>
+              <tr className="calc"><th className="cat">{tr('Summe oben', 'Upper total')}</th>{howCell()}{players.map(p => { const u = upperSum(g, p.id); return <td key={p.id} className={u.bonus ? 'hit' : ''}>{u.sum}</td>; })}</tr>
+              <tr className="calc bonus"><th className="cat">Bonus</th>{howCell(bonus ? tr(`plus ${bonus.value} bei ${bonus.at} oder mehr`, `Score ${bonus.value} if ${bonus.at} or over`) : null)}{players.map(p => <td key={p.id}><BonusMark g={g} pid={p.id} /></td>)}</tr>
             </>)}
             {r.cat && r.cat.section !== 'up' && ri === rounds.length - 1 && rounds.some(x => x.cat?.section === 'up') && (
-              <tr className="calc"><th className="cat">{tr('Summe unten', 'Lower total')}</th>{players.map(p => <td key={p.id}>{lowerSum(g, p.id)}</td>)}</tr>
+              <tr className="calc"><th className="cat">{tr('Summe unten', 'Lower total')}</th>{howCell()}{players.map(p => <td key={p.id}>{lowerSum(g, p.id)}</td>)}</tr>
             )}
           </Fragment>))}
           {!isBids(g) && !isResultOnly(g) && canAddRound(g) && rounds.length > 0 && roundFull(g, rounds[rounds.length - 1].id) && (
@@ -270,6 +305,7 @@ function Board({ g, edit }: { g: GameState; edit: Edit | null }) {
         <tfoot>
           <tr>
             <th>Σ</th>
+            {hc && <th className="how-col" />}
             {players.map(p => {
               const x = rk.find(y => y.player.id === p.id)!;
               let meta = started ? tr(`${x.place}. Platz`, `${ordinal(x.place)} place`) : ' ';
@@ -663,6 +699,17 @@ function XSheet({ g, edit }: { g: GameState; edit: Edit }) {
   const total = scoreOf(g, ref, p.id);
   const next = [...players.slice(players.indexOf(p) + 1), ...players.slice(0, players.indexOf(p))].find(x => scoreOf(g, ref, x.id) === null);
   const a = act();
+  // Kreuze zählen oder Punkte direkt; direkt eingetragene Punkte zeigen gleich „Punkte“
+  const direct = fieldOf(g, ref, p.id, 'pts');
+  const [mode, setMode] = useState<'x' | 'pts'>(direct !== null ? 'pts' : 'x');
+  useEffect(() => { setMode(fieldOf(g, ref, p.id, 'pts') !== null ? 'pts' : 'x'); }, [p.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  const key = (k: string) => {
+    const cur = direct ?? 0, neg = cur < 0, abs = String(Math.abs(cur));
+    if (k === '−') { a.setSheetPts(cur ? -cur : 0); return; }
+    const digits = k === '⌫' ? abs.slice(0, -1) : (abs === '0' ? '' : abs) + k;
+    const v = Math.min(999, parseInt(digits || '0', 10));
+    a.setSheetPts(neg ? -v : v);
+  };
   return (
     <>
       <div className="scrim" onClick={() => a.closeSheet()} />
@@ -675,6 +722,13 @@ function XSheet({ g, edit }: { g: GameState; edit: Edit }) {
             <div className="pad-display"><span className={'val' + (total === null ? ' ph' : '')}>{fmt(total ?? 0)}</span></div>
             <button className="icon-btn" onClick={() => a.closeSheet()} aria-label={tr('Schließen', 'Close')}><IconClose /></button>
           </div>
+          <div className="seg xs-mode">
+            <button id="xs-crosses" aria-pressed={mode === 'x'} onClick={() => { setMode('x'); if (direct !== null) a.setSheetPts(null); }}>{tr('Kreuze', 'Crosses')}</button>
+            <button id="xs-points" aria-pressed={mode === 'pts'} onClick={() => { setMode('pts'); if (direct === null) a.setSheetPts(total ?? 0); }}>{tr('Punkte', 'Points')}</button>
+          </div>
+          {mode === 'pts' ? <div className="xs-keys">
+            {['1', '2', '3', '4', '5', '6', '7', '8', '9', '−', '0', '⌫'].map(k => <button key={k} className="key" aria-label={k === '⌫' ? tr('Löschen', 'Delete') : k === '−' ? tr('Minus', 'Minus') : k} onClick={() => key(k)}>{k === '⌫' ? <IconBackspace /> : k}</button>)}
+          </div> : <>
           <div className="xs-head" aria-hidden="true"><span /><span>{tr('Kreuze', 'Crosses')}</span><span>{tr('Punkte', 'Points')}</span></div>
           <div className="xs-rows">
             {rows.map(row => {
@@ -698,7 +752,7 @@ function XSheet({ g, edit }: { g: GameState; edit: Edit }) {
                 </div>
               );
             })}
-          </div>
+          </div></>}
           <div className="pad-actions">
             <button className="primary" id="xsheet-next" disabled={total === null} onClick={() => a.sheetNext()}>{next ? tr(`Weiter zu ${next.name}`, `Next: ${next.name}`) : tr('Fertig', 'Done')}</button>
           </div>
@@ -991,7 +1045,7 @@ function CatSheet({ g }: { g: GameState }) {
   const [label, setLabel] = useState('');
   const [section, setSection] = useState<'up' | 'low'>('low');
   const [fixed, setFixed] = useState('');
-  const rounds = liveRounds(g);
+  const rounds = liveRounds(g), extra = rounds.find(isExtraCat);
   const add = (e: React.FormEvent) => {
     e.preventDefault();
     act().addCategory({ label, section, ...(parseInt(fixed, 10) > 0 ? { fixed: parseInt(fixed, 10) } : {}) });
@@ -1004,8 +1058,12 @@ function CatSheet({ g }: { g: GameState }) {
         <div className="grab" />
         <div className="sheet-body">
           <h3>{tr('Kategorien', 'Categories')}</h3>
+          <label className="switch-row">
+            <input type="checkbox" id="xk-game" checked={!!extra} onChange={e => (e.target.checked ? act().addCategory(EXTRA_CAT) : extra && act().removeCategory(extra.id))} />
+            <span className="t"><b>{shown(EXTRA_CAT.label)}</b></span>
+          </label>
           <div className="menu-list cat-edit">
-            {rounds.map(r => (
+            {rounds.filter(r => r !== extra).map(r => (
               <div key={r.id} className="cat-row"><span>{shown(r.cat?.label ?? '')}</span><small>{r.cat?.section === 'up' ? tr('oben', 'upper') : tr('unten', 'lower')}</small>
                 <button aria-label={tr(`${shown(r.cat?.label ?? '')} entfernen`, `Remove ${shown(r.cat?.label ?? '')}`)} onClick={() => act().removeCategory(r.id)}>✕</button></div>
             ))}

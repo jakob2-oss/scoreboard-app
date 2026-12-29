@@ -1,8 +1,129 @@
 # Status
 
-Wird am Ende jeder Arbeitseinheit aktualisiert. Stand: 19.12.2026 (Version 1.0.0 im App Store, Deutsch und Englisch)
+Wird am Ende jeder Arbeitseinheit aktualisiert. Stand: 23.12.2026 (Version 1.0.0 im App Store, Deutsch und Englisch)
 
 ## Für das nächste Update: Version 1.1.0 (nach 1.0.0)
+- **Qwixx ganz in der App (27.12., Jakob):** Stufe 1 umgesetzt, Entwurf mit Bildern in `docs/qwixx/`.
+  - „Ganzer Zettel“ ist Standard und liegt immer quer (29.12., Jakob). Hochkant gehalten ist er um 90 Grad gedreht,
+    man dreht das Handy. Vier Reihen mit Schloss, Kreuze nur nach rechts, Übersprungenes verblasst.
+  - Die letzte Zahl (12 bzw. 2) lässt sich immer ankreuzen. Erst ab fünf Kreuzen davor kommt das Schloss dazu und
+    die Reihe ist für alle zu (29.12., Jakob).
+  - Fehlwürfe und Rückgängig unten, Punkte je Reihe links, Summe in der Leiste. Leiste oben zum Wechseln, dazu Wischen.
+    Der gezeigte Spieler ist in der Leiste in seiner Farbe gefüllt, der Zettel in dieser Farbe hinterlegt. Wechsel
+    ohne Zwischenstopp (vorher sprang die Leiste beim weichen Blättern kurz über andere Spieler).
+  - Vierter Fehlwurf oder zwei geschlossene Reihen: „Auswerten“.
+  - „Nur Endstand“ auf der Spielseite: Kreuze zählen wie bisher oder „Punkte“ direkt eintippen (Feld `pts`).
+  - Logik in `src/game/qwixx.ts` mit Tests, Klicktests in `core` und `games`.
+  - **Offen, Stufe 2:** jeder kreuzt auf dem eigenen Handy. Braucht eine Migration (Einträge des eigenen Platzes
+    darf dessen Konto schreiben) und Jakobs Freigabe. Bis dahin trägt ein Handy alle Zettel, andere sehen live zu.
+- **Prüfrunde 23.12. (Jakob offline):** Regeltexte aller 17 Spiele durchgesehen, passen. Chic: „einen Deckel“ steht jetzt
+  ausdrücklich in den Regeln (jedes Antippen bewegte schon immer genau einen). Neu ein Zufallstest
+  (`src/game/bracket.fuzz.test.ts`): 600 Turniere aller Formen und 300 Ligen komplett durchgespielt. Er fand zwei Fehler:
+  **Liga „Gegner tauschen“** ließ ab 5 Spielern fast immer jemanden an einem späteren Spieltag doppelt spielen, nach dem
+  Verlegen war sogar ein Tausch mit sich selbst möglich. Jetzt werden die späteren offenen Duelle neu auf die Spieltage
+  verteilt. **Turnier mit Gruppen und Duellen:** Tausch zwischen Gruppen ließ die Duelle beim alten Namen, die Gruppe
+  ließ sich nicht fertigspielen. Startseite nennt bei laufenden Partien die nächste Runde („Runde 3 mit …“ wie der
+  Knopf, vorher die letzte). Großer Punkteverlauf und Serienbanner mit iPhone-Rändern geprüft. Live mit drei
+  Wegwerfkonten gegen den Server: Benutzername-Konto, Freundescode (derselbe feste Code für zwei Personen), gemeinsame
+  Partie live beim Freund, Verlauf, Serie beim Mitglied. Konten und ihre Partien danach gelöscht.
+- **Anmeldung mit Benutzername (22.12., Jakob):** „Mit Benutzername anmelden“ unter dem Apple-Knopf, Konto anlegen,
+  „Passwort ändern“. Ersetzt den versteckten Test-Login (Apple-Regel 2.3.1). Mit dem Server geprüft.
+- **Freunde per Link (22.12., Jakob):** fester Freundeslink für viele (auch Gruppen), „Neuen Link erstellen“, Einladungsseite
+  mit Code und „Oina no? laden“, Universal Links direkt in die App, QR-Scanner in der App. Freundesbilder kommen beim
+  Zurückkehren in die App an. Migration 013 ist auf dem Server. **Offen:** Repo `jakob2-oss.github.io` mit der Apple-Datei,
+  bei Apple „Associated Domains“ für `de.oinano.app` einschalten, auf dem iPhone prüfen.
+- **Serien mit mehreren Konten (21.12., Jakob, „1 vs. 1“ kam von Gaven nicht an):** Ursache: Nach einem Neustart wusste
+  ein Gerät nicht mehr, wem eine Serie gehört. Gaven galt dann als Leitung, seine Ergebnisse blieben auf seinem Handy,
+  Partien gingen ohne Serie raus. Jetzt holt jedes Abholen zuerst die Leitung aller Serien. Mitglieder sehen den Stand
+  der Leitung, spielen Duelle, tragen aber nichts von Hand ein. Zwei Partien für ein Duell: die Leitung wählt.
+  Zurücknehmen nur Leitung oder wer eingetragen hat. Einzelheiten in `docs/ARCHITEKTUR.md`, „Serien mit mehreren Konten“.
+- **Löschen und Serie (21.12., Jakob):** Gelöschte Serienpartien bleiben in ihrer Serie. Beim Löschen kommt die Frage
+  „Auch aus … nehmen?“: als Leitung oder wer eingetragen hat sofort, sonst als Anfrage an die Leitung (oben auf der
+  Serienseite: Entfernen oder Behalten). Migration `012_serien_anfragen.sql` ist auf dem
+  Server (22.12.).
+- **Freund entfernen (21.12.):** im Freundesprofil ganz unten, gilt für beide.
+- **Eigene Spiele von Mitspielern (21.12., Jakob):** Spielt man ein eigenes Spiel eines Freundes mit, steht es danach
+  bei den eigenen Spielen. Einmal-Partien ohne gespeicherte Vorlage nicht.
+- **Cambio 20.12. und High Low Jack 19.12. wieder falsch (21.12.):** Die von Hand eingefügte letzte Runde war wieder
+  weg: Jakobs Handy hatte die Einträge ohne gültige Runde und `repushOwn` (lief nach dem Zurücksetzen erneut) hat sie
+  gelöscht bzw. auf Runde 1 verschoben. Server neu korrigiert (Cambio 46, 55, 66, 93; High Low Jack Simon 6, Jakob 4,
+  Holly 2). Code: Einträge ohne Runde kommen in ihre Zeile (`rehomeOrphans`, beim Holen), `repushOwn` löscht nur noch
+  wirklich gelöschte Einträge.
+- **Kniffel: So wird gezählt (21.12., Jakob):** Fragezeichen oben links neben einem kleinen schrägen Würfel klappt eine
+  eigene Spalte rechts neben den Kategorien auf, Wortlaut der gedruckten Blöcke (deutsch „nur Einser zählen“, englisch
+  Milton Bradley „Count and add only aces“). Gemerkt auf dem Gerät (`pz:howto`).
+- **Kniffel: Kniffel-Bonus nur auf Wunsch (21.12., Jakob):** Die Zeile „Kniffel-Bonus“ (englisch „Yahtzee Bonus“, je 100)
+  gibt es in beiden Sprachen nur noch per Schalter auf der Spielseite (`params.xk`) oder im Blatt „Kategorien“ der Partie.
+  Frühere Partien: leere Bonus-Zeilen werden beim Start einmal entfernt, die Kennzahlen neu gerechnet (Version 4),
+  damit gelten wieder die Schwellen ohne Bonus (Simons 317 ist Würfelkönig statt Glückswürfel).
+- **Kniffel bei Freunden ohne Bonus (21.12., gefunden bei Simon):** Beendete Kniffel-Partien kamen ohne Kategorien an,
+  dadurch fehlten oben die 35 Bonuspunkte (Simon 282 statt 317, Jakob 273 statt 308). Kategorien kommen jetzt aus der
+  Vorlage der Partie, alles wird einmal neu geholt und das Endergebnis neu gerechnet.
+- **Kontosicherung ohne Endergebnisse (21.12.):** Nachträglich gerechnete Ergebnisse trugen den alten Zeitpunkt der Partie
+  und wurden darum nie hochgeladen (Simons Sicherung hatte kein einziges gültiges Ergebnis). Jetzt mit Zeitstempel von jetzt.
+- **Server von Hand korrigiert (21.12.):** Cambio 20.12. und High Low Jack 19.12. hatten je eine Runde verloren
+  (zwei Runden auf derselben Nummer, alte Version). Fehlende Runde als letzte Runde eingetragen, Stand wie auf Jakobs Handy.
+  Auf Jakobs Handy fehlt die Zeile noch auf dem Zettel (Punkte ohne Runde), Endstand stimmt.
+- **Offen:** lokal gelöschte Partien bleiben nach dem Teilen unsichtbar (Lösch-Markierung bleibt beim Zusammenführen
+  stehen).
+- **Freund eines früheren Kontos löschbar (20.12., Jakob):** Nach dem Wechsel aufs Testkonto ließ sich Simon nicht löschen.
+  Gesperrt ist ein Spieler mit Konto jetzt nur, solange er mit dem angemeldeten Konto befreundet ist.
+- **Testkonto für das zweite Handy (20.12., Jakob):** fünfmal auf „Konto“ tippen, dann Anmeldung mit E-Mail und Passwort.
+  Das Konto legt Jakob im Supabase-Dashboard an (Authentication, Users, Add user, Auto Confirm User).
+- **Titelbild der Serie für Freunde (20.12., Jakob):** Die Leitung schickt das Titelbild verkleinert mit
+  (`shrinkPhoto`: höchstens 780 breit, JPEG, unter 200 000 Zeichen, sonst schmaler; Feld `sharedBanner` in `settings.event`).
+  Mitglieder übernehmen es, Ausschnitt-Daten bleiben bei der Leitung. Eine Serie geht nur neu raus, wenn sie sich ändert
+  (Merker `seriesSent:<id>` übersteht Neustarts), damit nicht bei jedem Start das Bild mitgeht.
+- **Abgleich repariert (20.12., Simon sah falsche Spielstände):** Ein Eintrag ohne gültige Runde landete in Runde 0,
+  stieß dort auf den echten (ein Feld je Platz und Runde), und das ganze Paket von 200 Einträgen scheiterte und wurde
+  nach 5 Versuchen verworfen. So fehlten auf dem Server 117 von 661 Einträgen über alle Spiele, und Simon holte Partien
+  nur zum Teil. Jetzt: solche Einträge gehen nicht mehr mit, abgelehnte werden einzeln nachgesendet (`syncOnce`),
+  ein Konflikt am selben Feld löscht den alten Server-Eintrag, nach den Einträgen wird die Partie angestoßen
+  (Warteschlange `touch`, Server-Zeit), damit andere Geräte sie ganz neu holen. Einmalig: eigene Partien und Partien
+  eigener gemeinsamer Serien neu senden (`repushOwn`, Merker `pushedAll:1`), alle Partien neu holen (`pulledAll:2`).
+  Kommt eine fertige Partie vollständiger an, wird ihr Endergebnis neu gerechnet (`resettle`).
+  Empfangene Runden mit gleicher Nummer werden nicht mehr doppelt angelegt.
+- **Serie „läuft“ geht mit (20.12.):** `active` wird übertragen, die Serie steht bei Freunden oben bei den laufenden.
+- **Freundesprofil (20.12.):** Ohne Spiel- oder Serienfilter zeigen Leistung, Siege, Ø Platz, „Gespielt“ und Form die
+  Werte des Freundes aus allen seinen Partien (profile_stats). Siege und Partien stecken in der Spalte `klass`.
+- **Zwei Stände (20.12., Jakob):** Laufen zwei Stände derselben Partie auseinander (offline weitergemacht, während jemand
+  übernommen hat, Senden abgelehnt, zwei eigene Geräte, eine Seite schon beendet), fragt die App mit dem Blatt „Zwei Stände“.
+  Beide Zettel lassen sich vorher ansehen, Abweichungen sind farbig. Wahl: anderen Stand übernehmen oder eigenen behalten.
+  Hat dort jemand beendet, wird das Ergebnis übernommen. Unterwegs behoben: Status wurde still überschrieben, zwei eigene
+  Geräte schickten sich endlos denselben Stand, Werte gingen verloren, wenn eine Partie vor ihren Plätzen ankam,
+  die Kontosicherung mischte Live-Partien, erster Eintrag nach „Weiter eintragen“ konnte überschrieben werden.
+  Live-Tests: sieben Reihen, 131 Prüfungen bestanden (neu lv6 und lv7 mit allen Fällen).
+- **Live-Partie spiegelt den ganzen Zettel (20.12., Jakob: „sehr robust“):** Wer einträgt, schickt den kompletten Stand
+  als ein Stück (`games.settings.sheet`), alle anderen spiegeln ihn genau. Schneller Weg bei Realtime (etwa 2 s statt bis 17 s),
+  frisches Holen beim Übernehmen, nie Zurückspiegeln älterer Antworten, Verwerfen ohne Wiederauferstehen.
+  Live-Tests: 83 Prüfungen in fünf Reihen bestanden, Cambio-Nachbau mit zwei Funklöchern 19 von 19.
+- **Cambio-Partie Jakob und Simon (20.12.):** In der alten TestFlight-Version kam nach Runde 1 nichts mehr an
+  (Server hatte nur Runde 1). Ursache: doppelte Runden beim Gastgeber, der Server lehnte ein Feld ab, und damit blieb jede
+  weitere Sendung hängen. Mit dem Nachbau (gleiche Vorlage, 12 Runden, Übernahmen, ältere Werte ändern) nachgestellt:
+  alte Version bleibt nach Runde 1 stehen, neue Version 17 von 17. Behoben schon mit den Live-Korrekturen vom 19.12.
+- **Große Testreihe mit Live-Konten (20.12., Jakob):** vier Testkonten, fünf Browser, 63 Prüfungen bestanden.
+  Behoben: Kennzahlen kamen seit der Version mit Auszeichnungen bei niemandem mehr an (Server lehnte das Paket ab,
+  darum fehlten Simons Awards). Neuer Freund erschien bei dem, der den Code zeigt, erst nach Neustart. Partie, die jemand
+  anderes beendet, landete nicht in der Serie. Abholen von vor einer Übernahme setzte die Leiste zurück.
+  Serien mit älterer ID: Partie kam beim Gastgeber ohne Serie zurück. „Auswählen“ im Verlauf ist ein Knopf.
+- **Live-Partien echt getestet (19.12. nachts, Jakob):** Drei Testkonten, drei Browser gegen Supabase: 36 Prüfungen bestanden
+  (Grundablauf, Sonderfälle, Mitspielen per QR). Gefunden und behoben: eigener Platz ging ohne Konto raus (Freunde bekamen
+  den Gastgeber als lokalen Spieler), doppelte Runden und Felder beim Gastgeber, offline Eingetragenes blieb nach Übernahme
+  abweichend, „Beenden“ nach Übernahme kam nicht an, Verwerfen blieb auf dem Server, Eintragende nach Neuladen unbekannt.
+  Neue Doku `docs/ARCHITEKTUR.md` (Gerät, Server, Abgleich, Live-Partie, Spieler zuordnen), wird bei jeder Änderung angepasst.
+- **Kniffel-Auszeichnungen (19.12., Jakob):** Extra-Kniffel zählen je Partie nur, wenn das Feld auch genutzt wurde
+  (`EXTRA_VERSION` 3 rechnet alles neu). Freundesprofil: Server-Kennzahlen nur, wenn sie nicht weniger Klassenpunkte ergeben als
+  die Partien im Gerät (Simons Serverstand kam von einer älteren App ohne Auszeichnungen).
+- **Rekorde aufklappbar (19.12., Jakob):** Auf der Spielseite zeigt ein Rekord beim Antippen die ersten fünf mit Datum (`gameRecordTop`); eine Zeile öffnet die Partie. Kachel „Eigene Spiele“ / „Own games“.
+- **Zusammenführen (19.12., Jakob):** Bearbeiten-Seite eines lokalen Spielers: „Mit anderem Spieler zusammenführen“.
+  Zur Wahl stehen lokale Spieler, die nie mit ihm in einer Partie saßen (auch „Das bin ich“). Partien, Eingaben, Ergebnisse,
+  Serien und Strichlisten zeigen danach auf den Bleibenden (`repo.mergePlayers`, nutzt `mergeDuplicates` über `mergedIntoId`,
+  so ziehen andere Geräte über die Kontosicherung nach). Titelbild der Serienübersicht bleibt ohne Übergang (bestätigt).
+- **Nachschlag (19.12. nachts):** Startseite: Spielkarten fliegen beim Aufklappen einzeln vom Stapel an ihren Platz
+  (Web Animations in `TilePanel`, aus bei reduzierter Bewegung), Favoriten tragen ein Herz in der Ecke.
+  Serie: Auszeichnung antippen zeigt die ersten fünf (`seriesAwardTop`). Wizard: Rekord „Beste Ansagen“ (Quote einer Partie).
+  Großes Verlaufsdiagramm liegt im Hochformat quer (`.race-big.turned`).
+  Spieler der Serie als Kartenfächer (Jakob), fächert sich beim Öffnen auf; ab 9 Leuten zwei Fächer übereinander.
 - **Große Rückmeldeliste (19.12. abends):**
   Turnier ohne Rote Laterne, „Fortsetzen“ als Zeile unten. Spielerseite mit „Serien und Turniere“ (Platz je Serie, Spielplan, Turnier)
   und „Lieblingsspiele“ nach Partien. Spieleseite: Beispiele ohne Punkte, keine „Längste Partie“ bei fester Rundenzahl.
@@ -13,9 +134,10 @@ Wird am Ende jeder Arbeitseinheit aktualisiert. Stand: 19.12.2026 (Version 1.0.0
   weiche Verlaufskurven, Abschlussbild zum Teilen (`seriesArt.ts`). Englisch: „By game“ statt doppeltem „Games“.
 - **Abmelde-Fehler behoben (19.12.):** Ohne Netz und mit abgelaufenem Zugang galt man als abgemeldet (`getSession` liefert dann
   keine Sitzung). Jetzt zählt die gespeicherte Sitzung (`sessionUser` in `account.ts`). Server zeigte Jakobs Sitzungen alle gültig.
-- **Offen, Jakob entscheidet:** Varianten (Bilder im Chat): Titelbild mit oder ohne Übergang (Standard ohne),
-  Listen der Startseite (Standard Kärtchen `lists-b`), Spieler in der Serie (Standard runder Tisch bis 8, sonst Kärtchen),
-  Auszeichnungen (Standard Liste). Nicht gewählte Varianten danach aus `app.css` entfernen.
+- **Varianten entschieden (19.12., Jakob):** Startseiten-Listen als Kärtchen, Spieler in der Serie als Spielkarten
+  (runder Tisch war zu groß; als Alternativen gezeigt: Kartenfächer, schmaler Tisch), Auszeichnungen als Leiste zum Wischen.
+  Titelseiten stehen in der Serie jetzt unten. Teilen-Symbol oben: bei beendeter Serie Auswahl „Abschlussbild“ oder „Datei exportieren“.
+  Profilkopf: Name über die volle Breite, Rang und Auszeichnungen darunter. Titelbild der Übersicht: ohne Übergang (noch nicht bestätigt).
   Lokale Spieler mit anderem Namen auf zwei Geräten: Vorschlag „Zusammenführen“ mit gemerktem Zweitnamen.
 - **Freundesprofil wie jede Spielerseite (19.12.):** `FriendBody`, `useFriendStats` und der offene Vergleich sind weg;
   Rivale ist bei Freunden zuerst „ich“. Plus oben auf der Spielerseite wie im Verlauf (`page-add`, weiß im Dunkeln).
@@ -43,7 +165,7 @@ Wird am Ende jeder Arbeitseinheit aktualisiert. Stand: 19.12.2026 (Version 1.0.0
   Konto löschen widerruft in der iPhone-App die Apple-Anmeldung (Edge Function `supabase/functions/delete-account`, auf dem Server aktiv).
   Datenschutzseiten Deutsch und Englisch neu, Angaben für „App-Datenschutz“ und Hinweise für die Prüfung in `docs/APPSTORE.md`.
   **Offen bei Jakob:** Secret `APPLE_PRIVATE_KEY` (Inhalt der .p8-Datei) in Supabase unter Edge Functions, Secrets eintragen.
-  Verantwortlichen (Name und Kontakt) in die Datenschutzseite. App-Datenschutz in App Store Connect ändern.
+  Verantwortlicher steht seit 22.12. in der Datenschutzseite. App-Datenschutz in App Store Connect ändern.
   Erledigt: Apple-Schlüssel in Supabase (geprüft), TestFlight-Build 1.1.0 vom `main` erfolgreich (18.12.).
 - **Widgets statt Listen (19.12.):** Spielerauswahl als Kacheln mit Platznummer, ich zuerst mit „Ich“, die häufigsten Mitspieler vorn,
   der Rest hinter „+n“. Spielerseite bleibt eine Liste, oben Filter Alle, Freunde, Lokal. Keine Pfeile mehr, zugeklappte Gruppen sind Kacheln.

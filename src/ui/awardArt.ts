@@ -1,5 +1,8 @@
 /** Kleine flache Abbildungen für Auszeichnungen und Rekorde (64×64), siehe docs/DESIGN.md */
 export const AWARD_ART: Record<string, string> = {
+  // Zielscheibe mit Pfeil: Ansagen getroffen
+  bidRate: `<svg viewBox="0 0 64 64"><circle cx="30" cy="34" r="20" fill="#c9c3ec"/><circle cx="30" cy="34" r="13" fill="#fffaf2"/><circle cx="30" cy="34" r="6" fill="#ef7a5c"/>
+    <path d="M30 34L50 14" stroke="#4644a6" stroke-width="4" stroke-linecap="round"/><path d="M46 10l8 0-2 6-6 2z" fill="#4644a6"/></svg>`,
   laterne: `<svg viewBox="0 0 64 64"><rect x="29" y="6" width="6" height="7" rx="2" fill="#7e5136"/><path d="M20 14h24l-3 5v22l3 5H20l3-5V19z" fill="#d9463a"/>
     <rect x="26" y="22" width="12" height="18" rx="5" fill="#ffd27a"/><rect x="17" y="46" width="30" height="7" rx="3.5" fill="#7e5136"/><circle cx="32" cy="31" r="3" fill="#fff6d8"/></svg>`,
   // Pokal mit Stern

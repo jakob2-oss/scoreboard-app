@@ -17,6 +17,7 @@
   },
   "dependencies": {
     "@capacitor/app": "8.1.2",
+    "@capacitor/barcode-scanner": "3.1.5",
     "@capacitor/core": "8.6.0",
     "@capacitor/filesystem": "8.1.5",
     "@capacitor/haptics": "8.0.2",

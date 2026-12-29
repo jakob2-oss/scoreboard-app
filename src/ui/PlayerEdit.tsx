@@ -7,6 +7,7 @@ import { PhotoCrop } from './PhotoCrop';
 import { Avatar } from './Avatar';
 import { IconBack } from './icons';
 import { TransferRow } from '../sync/TransferUi';
+import { MergeRow } from './MergeUi';
 
 /** Spieler bearbeiten: Foto, Name, Farbe, Das bin ich, Löschen */
 export function PlayerEdit() {
@@ -57,6 +58,7 @@ export function PlayerEdit() {
             <span className="t"><b>{tr('Das bin ich', 'This is me')}</b></span>
           </label>
           <TransferRow p={p} />
+          <MergeRow p={p} />
           <div className="menu-list pf-del">
             {!del
               ? <button className="warn" id="player-delete" onClick={() => setDel(true)}>{tr('Spieler löschen', 'Delete player')}</button>

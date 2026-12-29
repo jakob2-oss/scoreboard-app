@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { gameToRemote, remoteToGame, seatIdOf, toUuid, uuidFrom } from './map';
 import type { Entry, Game, Player, Round } from '../model/types';
 import { TPL } from '../test/fixtures';
+import { gameDef } from '../game/games';
 
 const t = '2026-01-01T10:00:00.000Z';
 const players: Player[] = [
@@ -27,6 +28,12 @@ describe('Umrechnung Partie und Server', () => {
     expect(toUuid('alt123')).toMatch(/^[0-9a-f-]{36}$/);
   });
 
+  it('ein Feld geht nur einmal raus, der neueste Wert gewinnt', () => {
+    const later = '2026-01-01T10:05:00.000Z';
+    const two: Entry[] = [entries[0], { ...entries[0], id: 'e9', values: { score: 15 }, updatedAt: later }];
+    const r = gameToRemote(game, rounds, two, players, p => p.linkedUserId ?? null);
+    expect(r.entries.map(e => [e.id, e.value])).toEqual([[toUuid('e9'), { score: 15 }]]);
+  });
   it('hin und zurück bleibt die Partie gleich', () => {
     const remote = gameToRemote(game, rounds, entries, players, p => p.linkedUserId ?? null);
     expect(remote.seats.map(s => s.user_id)).toEqual(['u-anna', null]);
@@ -38,5 +45,29 @@ describe('Umrechnung Partie und Server', () => {
     expect(back.entries[0]).toMatchObject({ playerId: 'lokal-anna', values: { score: 12 } });
     expect(back.rounds.map(r => r.index)).toEqual([1]);
     expect(back.seatPlayers[1]).toMatchObject({ name: 'Ben', userId: null });
+  });
+
+  it('Kniffel ohne Zettel: Zeilen bekommen ihre Kategorie aus der Vorlage (sonst fehlt der Bonus)', () => {
+    const kn = gameDef('kniffel')!.template as Game['rules'];
+    const remote = gameToRemote({ ...game, rules: kn }, [{ ...rounds[0], index: 5 }], entries, players, p => p.linkedUserId ?? null);
+    const back = remoteToGame(remote, () => 'x');
+    expect(back.rounds[0].cat).toMatchObject({ label: 'Sechser', section: 'up' });
+  });
+
+  it('Einträge ohne gültige Runde gehen nicht mit (blockierten sonst Runde 0)', () => {
+    const orphan: Entry = { id: 'e3', gameId: game.id, roundId: 'weg', playerId: 'p-ben', values: { score: 4 }, createdAt: t, updatedAt: t };
+    const remote = gameToRemote(game, rounds, [...entries, orphan], players, () => null);
+    expect(remote.entries.map(e => e.id)).toEqual([toUuid('e1')]);
+  });
+});
+
+describe('Partie aus der Serie genommen', () => {
+  it('behält ihre Serie auf dem Server und trägt den Vermerk', () => {
+    const sid = '99999999-2222-4333-8444-555555555555';
+    const r = gameToRemote({ ...game, leftFrom: sid }, [], [], players, () => null, null);
+    expect(r.game.series_id).toBe(sid);
+    expect((r.game.settings as { left?: boolean }).left).toBe(true);
+    const plain = gameToRemote(game, [], [], players, () => null, sid);
+    expect((plain.game.settings as { left?: boolean }).left).toBeUndefined();
   });
 });

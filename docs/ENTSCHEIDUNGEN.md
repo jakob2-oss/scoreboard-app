@@ -835,3 +835,70 @@ Im Einstellungsblatt nur Hell und Dunkel. Ohne eigene Wahl folgt die App weiter 
 - Auf der Startseite ist immer nur eine Kachel offen (19.12., Jakob).
 - Offline angemeldet bleiben (19.12.): Eine gespeicherte Sitzung gilt, bis der Server sie wirklich ablehnt; ein fehlgeschlagenes Erneuern ohne Netz meldet nicht ab.
 - Lieblingsspiele statt beste Spiele (19.12., Jakob): sortiert nach Zahl der Partien, Leistung klein darunter.
+- Großes Verlaufsdiagramm quer (19.12., Jakob: „seitlich aufklappen, mehr Platz“): Im Hochformat ist die Ansicht um 90 Grad gedreht, man dreht das Handy.
+- Auszeichnungen der Serie aufklappbar (19.12., Jakob): je Auszeichnung die ersten fünf, beim Pechvogel die wenigsten Siege zuerst, mit Zahl der Partien.
+- Spieler in der Serie als Kartenfächer statt ausgelegter Spielkarten (19.12., Jakob).
+- Ab 9 Leuten in der Serie zwei Fächer übereinander statt eines engen (19.12., Jakob).
+- Freundesprofil zeigt oben die eigenen Kennzahlen des Freundes, nicht die aus gemeinsamen Partien (20.12., Jakob). Mit Filter auf Spiel, Serie oder Vergleich bleiben es die gemeinsamen Partien. Siege und Zahl der Partien gehen dafür mit auf den Server.
+- Ob eine Serie läuft, gilt für alle Mitglieder, nicht mehr je Gerät (20.12., Jakob: Simon soll Latin Amerika sehen).
+- Server-Datenbank bleibt bei dieser Reparatur unverändert: Die Partie wird nach ihren Einträgen angestoßen, statt Einträgen eine eigene Server-Zeit zu geben.
+
+- Zusammenführen von Hand (19.12., Jakob): nur lokale Spieler, nur wenn beide nie zusammen gespielt haben; der gewählte bleibt.
+  Läuft über `mergedIntoId` wie das automatische Zusammenführen, damit alle Geräte zum selben Ergebnis kommen.
+- Titelbild der Serienübersicht ohne Übergang (19.12., Jakob bestätigt).
+- Extra-Kniffel zählen für die Kniffel-Schwellen nur in Partien, in denen jemand ein Extra-Feld gefüllt hat (19.12., Jakob):
+  Wer nur auf die Vorlage mit Extra-Feldern gestoßen ist, wird mit den normalen Schwellen bewertet.
+- Freundesprofil: Rang und Auszeichnungen vom Server nur, wenn sie mindestens so viele Klassenpunkte ergeben wie die Partien im Gerät (19.12.).
+  Ein Server-Stand von einer älteren App-Version verdeckt so nichts.
+- Live-Partie: Trägt jemand anderes ein, gilt der Serverstand ganz, auch gegen offline Eingetragenes (19.12.). Sonst hätten Geräte
+  dauerhaft verschiedene Ergebnisse.
+- Verwerfen einer gemeinsamen Partie löscht sie beim Besitzer auch auf dem Server, die anderen verwerfen sie dann mit (19.12.).
+  Verwirft jemand anderes, bleibt sie für die übrigen bestehen.
+- `docs/ARCHITEKTUR.md` beschreibt Gerät, Server und Abgleich und wird bei jeder Änderung daran mitgepflegt (19.12., Jakob).
+- Eine empfangene gemeinsame Serie läuft auf jedem Gerät, solange die Leitung sie nicht beendet (20.12.).
+  Sonst stand sie beim Beenden einer Partie nur beim Gastgeber zur Wahl.
+- Freundesliste wird mit jedem Abholen (alle 15 s) nachgesehen, statt nur beim Start (20.12.).
+- Live-Partie als Spiegel (20.12., Jakob): Die Eintragende schickt den ganzen Zettel in einem Stück, alle anderen übernehmen
+  ihn genau, statt Feld für Feld abzugleichen. Liegt in `games.settings` (keine Datenbank-Änderung); die Einzelfelder in
+  `entries` werden weiter geschrieben, damit ältere App-Versionen mitlesen.
+- Zwei Stände einer Live-Partie (20.12., Jakob): Statt still den Serverstand zu nehmen, fragt das Gerät, dessen Stand seit dem
+  letzten gemeinsamen abweicht. Wahl: fremden übernehmen oder eigenen behalten. Ohne eigene Änderung wird weiter still gespiegelt.
+  Löst die Regel vom 19.12. („Serverstand gilt ganz“) für diesen Fall ab.
+- Zwei Stände, Feinschliff (20.12., Jakob: „beide Stände ansehen“): Das Blatt zeigt beide Zettel zum Umschalten. Gefragt wird
+  nur, wenn auf diesem Gerät selbst etwas eingetragen wurde, das nie oben ankam. Hat dort jemand beendet und hier lief die
+  Partie noch, wird nur das Ergebnis angeboten (eine beendete Partie wird für andere nicht wieder geöffnet). War sie hier
+  beendet und dort läuft sie weiter, gibt es beide Wege.
+- Vor dem Senden wird geprüft, ob oben noch der gemeinsame Stand steht (Inhalt, nicht Fassungsnummer). Sonst wird gefragt
+  statt überschrieben.
+- Live-Partien laufen nur über den Zettel, nicht zusätzlich über die Kontosicherung (20.12.).
+- Titelbild der Serie geht verkleinert an alle Mitglieder (20.12., Jakob). Das Original bleibt auf dem Gerät der Leitung; ohne mitgeschicktes Bild (ältere Version) behält ein Mitglied sein eigenes.
+- Testkonto mit E-Mail und Passwort statt anonymer Anmeldung (20.12., Jakob wollte kein zweites Apple-Konto): keine neue Servereinstellung, niemand kann sich ohne die Zugangsdaten anmelden, nichts davon im Code.
+- Kniffel-Bonus (weitere Kniffel je 100) ist in beiden Sprachen aus, Schalter auf der Spielseite und in der Partie (21.12., Jakob: englische Partien
+  liefen mit der Zeile, ohne sie zu nutzen, und hoben so die Schwellen der Auszeichnungen). Leere Zeilen früherer Partien entfallen.
+- Kniffel „So wird gezählt“ als eigene, aufklappbare Spalte statt Text unter der Kategorie (21.12., Jakob). Ausdrücklich
+  gewünscht, daher Ausnahme von der Regel „keine Erklär-Hinweise“; standardmäßig zu.
+- Nur die Leitung ändert eine gemeinsame Serie (21.12., Jakob: „sauberer Flow“). Mitglieder spielen Duelle, ihre Partien
+  kommen über den Server zur Leitung, die sie einträgt. Kein Ergebnis von Hand für Mitglieder, weil es nie ankäme.
+- Zwei Partien für dasselbe Duell zählen nicht beide: die erste zählt vorläufig, die Leitung wählt (21.12., Jakob).
+- Zurücknehmen eines Duell-Ergebnisses nur durch Leitung oder wer die Partie eingetragen hat (21.12., Jakob).
+- Löschen nimmt eine Partie nicht aus ihrer Serie (21.12., Jakob). Aus der Serie nehmen ist eine eigene Frage beim Löschen:
+  sofort als Leitung oder wer eingetragen hat, sonst als Anfrage an die Leitung (neue Tabelle `series_requests`,
+  ohne Echtzeit, damit die Echtzeit-Anmeldung nicht an einer fehlenden Tabelle scheitert). Mehrfach-Löschen im Verlauf
+  lässt Serienpartien in ihrer Serie.
+- Eigene Spiele, die man bei anderen mitgespielt hat, kommen automatisch zu den eigenen Spielen (21.12., Jakob).
+  Einmal-Partien ohne gespeicherte Vorlage nicht, gelöschte eigene Spiele kommen nicht wieder.
+- Anmeldung ohne Apple mit Benutzername und Passwort statt des versteckten Test-Logins (22.12., Jakob). Versteckte
+  Funktionen verbietet Apple (2.3.1). Kein Mailversand, deshalb kein „Passwort vergessen“; Code per E-Mail bleibt vorgemerkt.
+- Freundeslink fest und für viele (22.12., Jakob): auch in Gruppen nutzbar, erneuerbar. Universal Links über ein eigenes
+  Repo `jakob2-oss.github.io` statt eigener Domain, dazu ein QR-Scanner in der App.
+- Qwixx speichert den ganzen Zettel als Bitmaske je Reihe (Feld `rotX` usw., Bit 11 das Schloss) neben der Zahl der
+  Kreuze (27.12., Jakob: „setz das so um“). So rechnen Punkte, Bestenlisten und Abgleich unverändert. Nur das letzte
+  Kreuz einer Reihe lässt sich wieder wegnehmen, alles andere geht über Rückgängig. Direkt eingetragene Punkte
+  (Feld `pts`) gehen vor den Kreuzen.
+- Liga „Gegner tauschen“ (23.12.): Nach dem Tausch werden die offenen Duelle der anderen Spieltage so neu verteilt, dass
+  niemand an einem Tag zweimal spielt; jedes Duell bleibt möglichst auf seinem Tag. Ausgleich nur, wenn beide neuen
+  Paarungen noch offen anstehen. War eine neue Paarung schon gespielt, wird sie eben ein Rückspiel.
+- Qwixx-Zettel immer quer, per Drehung um 90 Grad wie der große Punkteverlauf (29.12., Jakob). Die App bleibt hochkant,
+  keine neue Berechtigung, im Browser genauso. Die Summenzeile entfällt, weil Reihenpunkte und Summe schon sichtbar sind.
+- Qwixx: Die letzte Zahl einer Reihe darf man auch mit weniger als fünf Kreuzen ankreuzen, dann ohne Schloss und ohne
+  Schließen (29.12., Jakob, abweichend von der gedruckten Regel).

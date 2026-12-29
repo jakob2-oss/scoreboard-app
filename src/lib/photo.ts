@@ -77,3 +77,20 @@ export const PHOTO_FORMATS = {
   scene: { w: 780, h: 560, round: false }
 } as const;
 export type PhotoFormat = keyof typeof PHOTO_FORMATS;
+
+/** Verkleinert ein Foto (z. B. Serien-Titelbild für Freunde): höchstens maxW breit, JPEG.
+ *  Ohne Browser (Tests): kleine Bilder unverändert, große gar nicht. */
+export async function shrinkPhoto(src: string, maxW = 780, quality = 0.72, limit = 200000): Promise<string | null> {
+  if (typeof document === 'undefined') return src.length <= limit ? src : null;
+  const img = await imageFromUrl(src);
+  // Zu groß: schmaler und stärker komprimiert, bis es passt
+  for (const [w, q] of [[maxW, quality], [640, 0.62], [520, 0.55]] as const) {
+    const k = Math.min(1, w / img.naturalWidth);
+    const cv = document.createElement('canvas');
+    cv.width = Math.round(img.naturalWidth * k); cv.height = Math.round(img.naturalHeight * k);
+    cv.getContext('2d')!.drawImage(img, 0, 0, cv.width, cv.height);
+    const out = cv.toDataURL('image/jpeg', q);
+    if (out.length <= limit) return out;
+  }
+  return null;
+}

@@ -78,7 +78,7 @@ async function run(lang, only) {
   for (const [k, fn] of Object.entries(PLAYS)) {
     if (only && only !== k) continue;
     game = k; n = 0;
-    try { await fn({ ...ctx, start: (pl, o) => start(k, pl, o) }); }
+    try { await fn({ ...ctx, start: (pl, o) => start(o?.key ?? k, pl, o) }); }
     catch (e) { check(`[${lang}] ${k}: Ablauf`, false, e.message.split('\n')[0]); await snap('fehler'); }
   }
   if (lang === 'en') {
@@ -93,8 +93,22 @@ async function run(lang, only) {
 const PLAYS = {};
 
 // Kniffel: 13 Felder je Spieler, oben ab 63 Bonus 35; Full House 25, kleine Straße 30, große 40, Kniffel 50
-PLAYS.kniffel = async ({ p, start, click, snap, totals, finish, check }) => {
+PLAYS.kniffel = async ({ p, start, click, snap, totals, finish, check, menu, T }) => {
   await start(['Anna', 'Ben']);
+  // Kniffel-Bonus nur auf Wunsch: in der Partie ein- und wieder ausschalten
+  const bonus = () => p.locator('#s-game table', { hasText: T('Kniffel-Bonus', 'Yahtzee Bonus') }).count();
+  check('ohne Schalter keine Zeile Kniffel-Bonus', (await bonus()) === 0);
+  await menu(); await click('#open-cats', 300);
+  await click('#xk-game', 250); await snap('extra-kniffel');
+  check('Schalter in der Partie legt die Zeile an', (await p.locator('#xk-game').isChecked()) && (await bonus()) > 0);
+  await click('#xk-game', 250);
+  check('Schalter aus nimmt sie wieder weg', !(await p.locator('#xk-game').isChecked()) && (await bonus()) === 0);
+  await p.locator('.scrim').click({ position: { x: 20, y: 20 } }); await p.waitForTimeout(300);
+  // So wird gezählt: aufklappen, Wortlaut prüfen, wieder zu
+  await click('#how-to', 250); await snap('so-wird-gezaehlt');
+  check('So wird gezählt klappt auf', (await p.locator('#s-game table', { hasText: T('nur Einser zählen', 'Count and add only aces') }).count()) === 1);
+  await click('#how-to', 250);
+  check('und wieder zu', (await p.locator('#s-game table', { hasText: T('nur Einser zählen', 'Count and add only aces') }).count()) === 0);
   const anna = ['3', '6', '9', '12', '15', '18', '20', '18', '25', '30', '40', '50', '22'];
   for (let i = 0; i < 13; i++) for (const who of [0, 1]) {
     await click('#round-go', 250);
@@ -353,7 +367,35 @@ PLAYS.monopoly = async ({ p, start, click, snap, finish, check }) => {
 
 // Qwixx: je Farbreihe Kreuze zählen (1, 3, 6, 10 …), Fehlwürfe −5; viel gewinnt
 PLAYS.qwixx = async ({ p, start, click, snap, finish, check }) => {
+  // Ganzer Zettel (Standard), immer quer: Kreuze nach rechts, die 12 geht immer, schließt aber erst ab fünf Kreuzen
   await start(['Anna', 'Ben', 'Cleo']);
+  const show = async who => { if ((await p.getAttribute('.qx-p[aria-current="true"]', 'aria-label')) !== who) await click(`.qx-p[aria-label="${who}"]`, 150); };
+  const cell = (row, n) => `.qx-page .qx-row[data-row="${row}"] [aria-label$=" ${n}"]`;
+  const tap = async (who, row, n) => { await show(who); await click(cell(row, n), 60); };
+  const sums = async () => (await p.locator('.qx-p b').allTextContents()).map(t => t.replace('−', '-'));
+  check('Zettel liegt quer', await p.isVisible('#qx-land.turned'));
+  for (const n of [2, 3, 5, 6, 8]) await tap('Anna', 'rot', n);
+  for (const n of [12, 11, 9]) await tap('Anna', 'gruen', n);
+  await click('#qx-fehl', 100);
+  check('Zettel: Kreuze und Fehlwurf ergeben 16', (await sums())[0] === '16', (await sums()).join(' '));
+  check('Zettel: übersprungene Zahl lässt sich nicht mehr ankreuzen', await p.isDisabled(cell('rot', 4)));
+  await snap('zettel-anna');
+  await show('Ben');
+  check('Zettel: Leiste wechselt zu Ben', (await p.getAttribute('.qx-p[aria-current="true"]', 'aria-label')) === 'Ben' && await p.isVisible('.qx-page[aria-label="Ben"]'));
+  await tap('Ben', 'blau', 11); await tap('Ben', 'blau', 2);
+  check('Zettel: 2 in Blau ohne fünf Kreuze angekreuzt, Reihe bleibt offen', (await p.getAttribute(cell('blau', 2), 'aria-pressed')) === 'true' && !(await p.isVisible('.qx-row.done[data-row="blau"]')) && (await sums())[1] === '3', (await sums()).join(' '));
+  for (const n of [2, 4, 5, 7, 9, 12]) await tap('Ben', 'gelb', n);
+  await show('Anna');
+  check('Zettel: Gelb für alle geschlossen', await p.isDisabled(cell('gelb', 11)) && await p.isVisible('.qx-page .qx-row.closed[data-row="gelb"]'));
+  await snap('zettel-ben');
+  for (const n of [10, 12]) await tap('Anna', 'rot', n);
+  check('Zettel: zwei Reihen zu, Auswerten', await p.isVisible('#evaluate') && (await sums()).join(' ') === '37 31 0', (await sums()).join(' '));
+  check('Ergebnis: Anna gewinnt', (await finish()).includes('Anna'));
+};
+
+// Qwixx nur mit Endstand: Kreuze je Reihe zählen oder Punkte direkt
+PLAYS['qwixx-endstand'] = async ({ p, start, click, snap, finish, check }) => {
+  await start(['Anna', 'Ben', 'Cleo'], { key: 'qwixx', end: '#qx-end' });
   const marks = [[5, 3, 0, 2, 1], [7, 0, 4, 0, 0], [2, 2, 2, 2, 4]];
   const tri = n => n * (n + 1) / 2, exp = marks.map(m => m.slice(0, 4).reduce((a, n) => a + tri(n), 0) - 5 * m[4]);
   await click('.res-row >> nth=0', 250);

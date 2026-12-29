@@ -243,7 +243,8 @@ export function correctWinners(b: Bracket, matchId: string, winners: string[]): 
     if (x.id === matchId) return { ...x, winners: w };
     if (k <= ri || !x.players.some(id => map.has(id))) return x;
     const players = x.players.map(sw);
-    return { ...x, players, ...(x.bye ? { winners: players } : {}) };
+    // Gruppe mit Duellen: die Paarungen wandern mit, sonst stünde der Getauschte noch in der alten Gruppe
+    return { ...x, players, ...(x.bye ? { winners: players } : {}), ...(x.pairs ? { pairs: x.pairs.map(p => ({ ...p, a: sw(p.a), b: sw(p.b) })) } : {}) };
   }) }));
   const placed = b.places ? Object.fromEntries(Object.entries(b.placed ?? {}).map(([id, v]) => [sw(id), v])) : undefined;
   return { ...b, rounds, ...(placed ? { placed } : {}) };
@@ -266,7 +267,8 @@ export function swapPlayers(b: Bracket, matchId: string, a: string, c: string): 
   const rounds = b.rounds.map((r, k) => ({ matches: r.matches.map(x => {
     if (k !== ri || (!x.players.includes(a) && !x.players.includes(c))) return x;
     const players = x.players.map(sw);
-    return { ...x, players, ...(x.bye ? { winners: players } : {}) };
+    // Gruppe mit Duellen: die Paarungen wandern mit, sonst stünde der Getauschte noch in der alten Gruppe
+    return { ...x, players, ...(x.bye ? { winners: players } : {}), ...(x.pairs ? { pairs: x.pairs.map(p => ({ ...p, a: sw(p.a), b: sw(p.b) })) } : {}) };
   }) }));
   return { ...b, rounds };
 }

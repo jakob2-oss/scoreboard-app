@@ -68,7 +68,7 @@
 		<string>UIInterfaceOrientationLandscapeRight</string>
 	</array>
 	<key>NSCameraUsageDescription</key>
-	<string>Für ein Foto im Spielerprofil.</string>
+	<string>Für Fotos im Spielerprofil und zum Scannen von Einladungen.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>Für ein Foto im Spielerprofil.</string>
 	<key>ITSAppUsesNonExemptEncryption</key>

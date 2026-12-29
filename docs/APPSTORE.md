@@ -68,6 +68,10 @@ turnier,turnierplan,liga,kartenspiel,würfel,wizard,kniffel,schafkopf,doppelkopf
 **Support-URL:** https://jakob2-oss.github.io/scoreboard-app/hilfe.html
 **Datenschutz-URL:** https://jakob2-oss.github.io/scoreboard-app/datenschutz.html
 
+**App Store Connect am iPhone (23.12., Jakob):** Direktlinks wie `…/apps/6845351969/distribution/privacy` öffnen nicht.
+Weg dorthin: appstoreconnect.apple.com/apps/6845351969 öffnen, in Safari „aA“, „Desktop-Website anfordern“, dann links in der
+Seitenleiste „App-Datenschutz“.
+
 **App-Datenschutz:** seit 1.1 mit Konto (vorher „Keine Daten erhoben“). In App Store Connect unter „App-Datenschutz“:
 - Datenerhebung: **Ja**. Tracking: **Nein**. Alle Typen „mit der Identität verknüpft“, Zweck jeweils nur **App-Funktionalität**.
 - **Kontaktinformationen:** Name, E-Mail-Adresse (Apple gibt sie teils als Weiterleitung heraus)
@@ -75,9 +79,11 @@ turnier,turnierplan,liga,kartenspiel,würfel,wizard,kniffel,schafkopf,doppelkopf
 - **Nutzerinhalte:** Spielinhalte (Partien, Punkte, Serien), Fotos oder Videos (kleines Profilbild, falls gewählt, und Fotos von Spielern, Serien und eigenen Spielen in der Kontosicherung)
 - **Andere Daten:** keine. Keine Nutzungsdaten, keine Diagnose, kein Standort.
 
-**Hinweise für die Prüfung (1.1):** „Sign in with Apple is optional (Settings, Account). All features work offline without an
-account. With an account users add friends by code or QR, play live games together and share series. Account deletion is in
-Settings, Account, Delete account; it deletes server data and revokes the Apple token.“
+**Hinweise für die Prüfung (1.1):** „An account is optional (Settings, Account): Sign in with Apple or a username and password.
+All features work offline without an account. With an account users add friends by link, code or QR, play live games together
+and share series. Demo account: username test@oinano.app, password in the review notes field. Account deletion is in
+Settings, Account, Delete account; it deletes server data and revokes the Apple token.“ Das Passwort des Testkontos nur in
+App Store Connect eintragen, nie hier. Kamera: Profilfotos und QR-Codes von Einladungen.
 
 **Altersfreigabe:** „Vulgäre Sprache oder derber Humor“ und „Alkohol, Tabak, Drogen (Hinweise)“ jeweils **selten oder schwach**
 (Spiel „Arschloch“, freche Otter-Sprüche, Trinkspiele Schocken und Chic). Alles andere „Nein“ bzw. „Keine“: kein Glücksspiel

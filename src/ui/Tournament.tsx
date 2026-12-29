@@ -1,7 +1,7 @@
 import { shown, tr } from '../i18n';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { PickCards } from './PlayerSelect';
-import { act, useApp } from '../store';
+import { act, useApp, useSeriesHistory } from '../store';
 import { advanceOf, canCorrect, canReset, groupGames, groupPlayed, pairDone, resetImpact, resetLoses, champion, createBracket, finished, swapCandidates, groupLetter, groupTable, placeTreeName, placeTrees, plannedPlaceRanges, plannedRounds, roundName, standings, tierName, winsNeeded, type Bracket, type BracketOpts, type Match } from '../game/bracket';
 import { GAMES } from '../game/games';
 import type { GameEvent, Template } from '../model/types';
@@ -188,7 +188,7 @@ function Arrange({ start, cap, min, label, onClose, onDone }: { start: string[][
 
 /** Turnierbaum: Runden nebeneinander, Tische mit Spielern und Siegen; offene Tische lassen sich spielen oder von Hand entscheiden */
 export function TournamentView({ ev }: { ev: GameEvent }) {
-  const { history } = useApp();
+  const history = useSeriesHistory();
   const tree = useRef<HTMLDivElement>(null);
   // Der Baum steht auf der Runde, in der gerade gespielt wird
   const cur = ev.bracket ? Math.max(0, ev.bracket.rounds.findIndex(r => r.matches.some(x => !x.winners && !x.bye))) : 0;
@@ -290,7 +290,7 @@ function MatchCard({ b, m, label, onOpen }: { b: Bracket; m: Match; label?: stri
 
 /** Ein Tisch: Spiel wählen und starten, oder Sieger von Hand eintragen. In der Gruppe mit Duellen erst die Paarung wählen */
 function MatchSheet({ ev, b, m, title, onClose, onGame }: { ev: GameEvent; b: Bracket; m: Match; title: string; onClose: () => void; onGame: (id: string) => void }) {
-  const { players, templates, history } = useApp();
+  const { players, templates } = useApp(); const history = useSeriesHistory();
   const played = m.games.map(id => history.find(h => h.id === id)).filter((h): h is NonNullable<typeof h> => !!h);
   const need = advanceOf(b, m);
   const [win, setWin] = useState<string[]>(m.winners ?? []);
@@ -396,7 +396,7 @@ export function DefaultGamePicker({ ev }: { ev: GameEvent }) {
 
 /** Abgeschlossenes Turnier: Podest für die ersten drei, darunter der Endstand mit erreichter Runde */
 export function TournamentStandings({ ev }: { ev: GameEvent }) {
-  const { players, history } = useApp();
+  const { players } = useApp(); const history = useSeriesHistory();
   // Leistung über alle Turnierpartien (wie in der Serie); bei Ergebnissen von Hand bleibt sie leer
   const perf = Object.fromEntries(seriesTable(history.filter(h => h.eventId === ev.id), DEFAULT_POINTS, 'perf').map(r => [r.playerId, r]));
   const b = ev.bracket; if (!b || !finished(b)) return null;

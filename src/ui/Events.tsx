@@ -2,7 +2,7 @@ import { leagueEnds, leagueStatus } from './League';
 import { NewSeries } from './NewSeries';
 import { plural, tr } from '../i18n';
 import { useState } from 'react';
-import { act, useApp } from '../store';
+import { act, useApp, useSeriesHistory } from '../store';
 import { DEFAULT_POINTS, inEvent, seriesOpts, seriesPlaces, seriesTable } from '../game/stats';
 import { champion } from '../game/bracket';
 import type { GameEvent } from '../model/types';
@@ -14,7 +14,7 @@ import { bannerHtml } from './banners';
 
 /** Laufende Serie als Karte: Name, Partien und wer führt (Startseite und Reiter Serien) */
 export function LiveSeries({ ev, first = true, compact = false }: { ev: GameEvent; first?: boolean; compact?: boolean }) {
-  const { history, players } = useApp();
+  const { players } = useApp(); const history = useSeriesHistory();
   const games = history.filter(h => inEvent(h, ev.id));
   const lg = ev.league?.players.length ? leagueEnds(ev) : null;
   const table = lg ? lg.rows.map(r => r.playerId) : seriesTable(games, ev.points ?? DEFAULT_POINTS, 'perf', seriesOpts(ev)).map(r => r.playerId);
@@ -34,7 +34,7 @@ export function LiveSeries({ ev, first = true, compact = false }: { ev: GameEven
 
 /** Reiter Serien: Spieleabende, Urlaube, Turniere. Laufende groß mit Titelbild, frühere als Bildkacheln. */
 export function Events() {
-  const { events, history, players } = useApp();
+  const { events, players } = useApp(); const history = useSeriesHistory();
   const lives = events.filter(e => e.active);
   const [adding, setAdding] = useState(false);
   const others = recentEvents(events, history).filter(e => !e.active);

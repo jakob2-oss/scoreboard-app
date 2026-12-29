@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { addFixture, currentDay, dropFixtureGame, leagueMoves, leagueTable, migrateEvent, moveFixture, moveTargets, planDone, recordFixture, removeFixture, restDay, roundRobin, scheduleDays, setFixture, setTwice, swapFixture, swapTargets, type League } from './league';
+import { addFixture, currentDay, dropFixtureGame, pickFixtureGame, leagueMoves, leagueTable, migrateEvent, moveFixture, moveTargets, planDone, recordFixture, removeFixture, restDay, roundRobin, scheduleDays, setFixture, setTwice, swapFixture, swapTargets, type League } from './league';
 
 const uidGen = () => { let n = 0; return () => 'f' + (++n); };
 
@@ -125,5 +125,48 @@ describe('Partie fällt weg', () => {
     expect(d.schedule!.find(f => f.id === f1.id)!.result).toBeNull();
     expect(d.schedule!.find(f => f.id === f2.id)!.result).toBe('b');
     expect(dropFixtureGame(l, 'gx')).toBe(l);
+  });
+});
+
+describe('Mehrere Partien für ein Duell', () => {
+  const win = (x: string, y: string) => [{ playerId: x, place: 1 }, { playerId: y, place: 2 }];
+  it('eine zweite Partie zählt nicht von selbst, die Leitung wählt; Wegfallen der wartenden lässt das Ergebnis', () => {
+    let l: League = { players: ['a', 'b'], schedule: [{ id: 'f1', a: 'a', b: 'b', day: 1 }] };
+    l = recordFixture(l, 'f1', 'g1', win('a', 'b'));
+    l = recordFixture(l, 'f1', 'g2', win('b', 'a'));
+    expect(l.schedule![0]).toMatchObject({ result: 'a', games: ['g1'], alt: ['g2'] });
+    // dieselbe Partie noch einmal: nichts ändert sich
+    expect(recordFixture(l, 'f1', 'g2', win('b', 'a'))).toBe(l);
+    const picked = pickFixtureGame(l, 'f1', 'g2', win('b', 'a'));
+    expect(picked.schedule![0]).toMatchObject({ result: 'b', games: ['g2'], alt: [] });
+    const dropped = dropFixtureGame(l, 'g2');
+    expect(dropped.schedule![0]).toMatchObject({ result: 'a', games: ['g1'], alt: [] });
+  });
+  it('von Hand entschieden: eine Partie wartet auf die Wahl, statt verloren zu gehen', () => {
+    let l: League = { players: ['a', 'b'], schedule: [{ id: 'f1', a: 'a', b: 'b', day: 1 }] };
+    l = setFixture(l, 'f1', 'a');
+    l = recordFixture(l, 'f1', 'g1', win('b', 'a'));
+    expect(l.schedule![0]).toMatchObject({ result: 'a', alt: ['g1'] });
+    expect(setFixture(l, 'f1', null).schedule![0]).toMatchObject({ result: null, games: [], alt: [] });
+  });
+  it('Gegner tauschen bei sechs Spielern: jede Paarung einmal, niemand zweimal am selben Spieltag', () => {
+    const ids = ['a', 'b', 'c', 'd', 'e', 'f'];
+    const base: League = { players: ids, schedule: roundRobin(ids, false, uidGen()) };
+    for (const f of base.schedule!.filter(x => x.day === 1)) for (const x of [f.a, f.b]) for (const y of swapTargets(base, f.id, x)) {
+      const l = swapFixture(base, f.id, x, y), s = l.schedule!;
+      expect(new Set(s.map(z => [z.a, z.b].sort().join())).size).toBe(15);
+      for (let d = 1; d <= 5; d++) { const p = s.filter(z => z.day === d).flatMap(z => [z.a, z.b]); expect(new Set(p).size).toBe(p.length); }
+    }
+  });
+  it('nach dem Verlegen: kein Tausch mit sich selbst oder dem eigenen Gegner', () => {
+    let l: League = { players: ['a', 'b', 'c', 'd'], schedule: [
+      { id: 'f1', a: 'a', b: 'b', day: 1 }, { id: 'f2', a: 'b', b: 'c', day: 1 }, { id: 'f3', a: 'c', b: 'd', day: 1 }] };
+    // b spielt an Tag 1 zweimal: a darf nicht mit seinem eigenen Gegner b tauschen
+    expect(swapTargets(l, 'f1', 'a')).toEqual(['c', 'd']);
+    expect(swapFixture(l, 'f1', 'a', 'b')).toBe(l);
+    // b tauscht mit c: das Duell, in dem b selbst steht, kommt dafür nicht in Frage
+    expect(swapTargets(l, 'f1', 'b')).toEqual(['c', 'd']);
+    l = swapFixture(l, 'f1', 'b', 'c');
+    expect(l.schedule!.map(f => f.a + f.b)).toEqual(['ac', 'bc', 'bd']);
   });
 });
