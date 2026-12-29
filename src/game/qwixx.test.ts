@@ -27,12 +27,17 @@ describe('Qwixx mit ganzem Zettel', () => {
     expect(canCross(s, 'p0', 'gruen', idx('gruen', 11))).toBe(false);
     expect(scoreOf(s, r, 'p0')).toBe(15 + 3 - 5);
   });
-  it('die letzte Zahl erst ab fünf Kreuzen, mit ihr kommt das Schloss und die Reihe ist für alle zu', () => {
+  it('die letzte Zahl geht immer, schließt aber erst ab fünf Kreuzen; mit ihr kommt das Schloss, die Reihe ist für alle zu', () => {
     let { s, c } = start();
+    for (const n of [2, 3, 4]) s = qxTap(s, 'p1', 'gelb', idx('gelb', n), c);
+    expect(canCross(s, 'p1', 'gelb', 10)).toBe(true);
+    s = qxTap(s, 'p1', 'gelb', 10, c);
+    expect(has(maskOf(s, 'p1', 'gelb'), 10)).toBe(true);
+    expect(has(maskOf(s, 'p1', 'gelb'), LOCK)).toBe(false);
+    expect(closedRows(s)).toEqual([]);
+    expect(scoreOf(s, liveRounds(s)[0].id, 'p1')).toBe(10);
     for (const n of [2, 3, 4, 5]) s = qxTap(s, 'p0', 'rot', idx('rot', n), c);
-    expect(canCross(s, 'p0', 'rot', 10)).toBe(false);
     s = qxTap(s, 'p0', 'rot', idx('rot', 6), c);
-    expect(canCross(s, 'p0', 'rot', 10)).toBe(true);
     s = qxTap(s, 'p0', 'rot', 10, c);
     expect(has(maskOf(s, 'p0', 'rot'), LOCK)).toBe(true);
     expect(crossCount(maskOf(s, 'p0', 'rot'))).toBe(7); // sechs Zahlen und das Schloss
