@@ -49,6 +49,21 @@ describe('Qwixx mit ganzem Zettel', () => {
     expect(closedRows(s)).toEqual([]);
     expect(crossCount(maskOf(s, 'p0', 'rot'))).toBe(5);
   });
+  it('zwei schließen dieselbe Reihe gleichzeitig: mitschließen nur mit der letzten Zahl und ab fünf Kreuzen', () => {
+    let { s, c } = start();
+    for (const n of [2, 3, 4, 5, 6]) s = qxTap(s, 'p0', 'gelb', idx('gelb', n), c);
+    for (const n of [3, 5, 7, 8, 9]) s = qxTap(s, 'p1', 'gelb', idx('gelb', n), c);
+    for (const n of [2, 4]) s = qxTap(s, 'p2', 'gelb', idx('gelb', n), c);
+    s = qxTap(s, 'p0', 'gelb', 10, c);
+    expect(closedBy(s, 'gelb')).toEqual(['p0']);
+    expect(canCross(s, 'p1', 'gelb', idx('gelb', 10))).toBe(false); // normale Zahl in geschlossener Reihe
+    expect(canCross(s, 'p2', 'gelb', 10)).toBe(false); // nur zwei Kreuze
+    expect(canCross(s, 'p1', 'gelb', 10)).toBe(true);
+    s = qxTap(s, 'p1', 'gelb', 10, c);
+    expect(closedBy(s, 'gelb')).toEqual(['p0', 'p1']);
+    expect(closedRows(s)).toEqual(['gelb']);
+    expect(scoreOf(s, liveRounds(s)[0].id, 'p1')).toBe(28);
+  });
   it('nur das letzte Kreuz lässt sich wegnehmen', () => {
     let { s, c } = start();
     s = qxTap(s, 'p1', 'blau', idx('blau', 11), c); s = qxTap(s, 'p1', 'blau', idx('blau', 7), c);
