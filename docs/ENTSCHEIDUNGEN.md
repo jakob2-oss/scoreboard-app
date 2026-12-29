@@ -902,3 +902,5 @@ Im Einstellungsblatt nur Hell und Dunkel. Ohne eigene Wahl folgt die App weiter 
   keine neue Berechtigung, im Browser genauso. Die Summenzeile entfällt, weil Reihenpunkte und Summe schon sichtbar sind.
 - Qwixx: Die letzte Zahl einer Reihe darf man auch mit weniger als fünf Kreuzen ankreuzen, dann ohne Schloss und ohne
   Schließen (29.12., Jakob, abweichend von der gedruckten Regel).
+- Qwixx: Eine Reihe können mehrere gleichzeitig schließen (29.12., Jakob). Ohne Wurf-Reihenfolge in der App gilt: In
+  einer von anderen geschlossenen Reihe ist nur noch die letzte Zahl frei, und nur mit fünf Kreuzen davor.

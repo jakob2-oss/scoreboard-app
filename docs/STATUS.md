@@ -8,6 +8,8 @@ Wird am Ende jeder Arbeitseinheit aktualisiert. Stand: 23.12.2026 (Version 1.0.0
     man dreht das Handy. Vier Reihen mit Schloss, Kreuze nur nach rechts, Übersprungenes verblasst.
   - Die letzte Zahl (12 bzw. 2) lässt sich immer ankreuzen. Erst ab fünf Kreuzen davor kommt das Schloss dazu und
     die Reihe ist für alle zu (29.12., Jakob).
+  - Gleichzeitig schließen (29.12., Jakob): Hat jemand eine Reihe geschlossen, darf ein anderer sie mit der letzten
+    Zahl mitschließen, wenn er dort fünf Kreuze hat. Die Reihe zeigt dann „Geschlossen von Anna und Ben“.
   - Fehlwürfe und Rückgängig unten, Punkte je Reihe links, Summe in der Leiste. Leiste oben zum Wechseln, dazu Wischen.
     Der gezeigte Spieler ist in der Leiste in seiner Farbe gefüllt, der Zettel in dieser Farbe hinterlegt. Wechsel
     ohne Zwischenstopp (vorher sprang die Leiste beim weichen Blättern kurz über andere Spieler).
