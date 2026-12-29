@@ -50,7 +50,7 @@ describe('Partien vom Server holen', () => {
     const box = memOutbox();
     await pullShared('u-me', box).catch(() => []);
     expect(box.m.get('games')).toBe('2026-01-01T00:00:00.0999Z');
-  });
+  }, 20000); // viele Seiten: auf langsamen Rechnern (Intel-Mac bei GitHub) dauert das über 5 Sekunden
   it('Partie einer gemeinsamen Serie gilt als gemeinsam, auch ohne Freund am Tisch', () => {
     const gs = { game: { eventId: 'ev-1' }, players: [{ id: 'a', self: true }] } as unknown as Parameters<typeof isShared>[0];
     expect(isShared(gs, 'u-me')).toBe(false);
