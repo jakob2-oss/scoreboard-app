@@ -898,3 +898,7 @@ Im Einstellungsblatt nur Hell und Dunkel. Ohne eigene Wahl folgt die App weiter 
 - Liga „Gegner tauschen“ (23.12.): Nach dem Tausch werden die offenen Duelle der anderen Spieltage so neu verteilt, dass
   niemand an einem Tag zweimal spielt; jedes Duell bleibt möglichst auf seinem Tag. Ausgleich nur, wenn beide neuen
   Paarungen noch offen anstehen. War eine neue Paarung schon gespielt, wird sie eben ein Rückspiel.
+- Qwixx-Zettel immer quer, per Drehung um 90 Grad wie der große Punkteverlauf (29.12., Jakob). Die App bleibt hochkant,
+  keine neue Berechtigung, im Browser genauso. Die Summenzeile entfällt, weil Reihenpunkte und Summe schon sichtbar sind.
+- Qwixx: Die letzte Zahl einer Reihe darf man auch mit weniger als fünf Kreuzen ankreuzen, dann ohne Schloss und ohne
+  Schließen (29.12., Jakob, abweichend von der gedruckten Regel).

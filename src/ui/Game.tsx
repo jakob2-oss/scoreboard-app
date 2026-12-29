@@ -20,7 +20,7 @@ import { BidBar, MiniHand, TricksSheet } from './Wizard';
 import { singleHidden, entryMode } from '../lib/modes';
 import { accentStyle } from './accent';
 import { useReorder } from './PlayerSelect';
-import { QwixxBoard, QwixxDock } from './Qwixx';
+import { QwixxBoard } from './Qwixx';
 import { isQxFull } from '../game/qwixx';
 
 const css = (vars: Record<string, string>) => vars as React.CSSProperties;
@@ -80,17 +80,19 @@ export function GameScreen() {
 
   const end = endState(g);
   // Spielerseiten nur auf Wunsch (oder wo das Spiel sie braucht); sonst wird direkt im Zettel eingetragen
+  const qxFull = isQxFull(g);
+  const back = !g.game.matchId ? tr('Zum Start', 'Home') : s.events.some(e => e.id === g.game.eventId && e.bracket) ? tr('Zum Turnier', 'To tournament') : tr('Zur Serie', 'To series');
   const pages = !singleHidden() && !isCats(g) && (s.pages || needsPages(g));
   return (
     <section className={'screen' + (s.pad ? ' pad-open' : '') + (wizBlock ? ' wz' : '') + (wizBlock && s.bidBar ? ' bidding' : '')} id="s-game" ref={screenRef} style={accentStyle(g.game.rules.key)}>
-      <div className="top gutter">
-        <button className="icon-btn" onClick={() => act().leaveGame()} aria-label={!g.game.matchId ? tr('Zum Start', 'Home') : s.events.some(e => e.id === g.game.eventId && e.bracket) ? tr('Zum Turnier', 'To tournament') : tr('Zur Serie', 'To series')}><IconBack /></button>
+      {!qxFull && <div className="top gutter">
+        <button className="icon-btn" onClick={() => act().leaveGame()} aria-label={back}><IconBack /></button>
         <div className="grow"><h2>{shown(g.game.rules.name)}<SyncDot /></h2></div>
         <button className="text-btn" onClick={() => act().openSheet('result')}>{tr('Beenden', 'Finish')}</button>
         <button className="icon-btn" onClick={() => act().openSheet('menu')} aria-label={tr('Menü', 'Menu')}><IconDots /></button>
-      </div>
+      </div>}
 
-      {isTable(g) ? <TableView g={g} /> : isResultOnly(g) ? (isQxFull(g) ? <QwixxBoard g={g} /> : <ResultBoard g={g} edit={s.pad ? s.edit : null} />) : <div className="sheet-wrap pp-mode">
+      {isTable(g) ? <TableView g={g} /> : isResultOnly(g) ? (qxFull ? <QwixxBoard g={g} back={back} canUndo={s.undo.length > 0} /> : <ResultBoard g={g} edit={s.pad ? s.edit : null} />) : <div className="sheet-wrap pp-mode">
         {pages && <div className="pp-tabs gutter" role="tablist">
           <button className="pp-tab" role="tab" aria-label={tr('Überblick', 'Overview')} aria-current={s.page === -1} onClick={() => act().goPage(-1)}><IconGrid /></button>
           {players.map((p, i) => (
@@ -116,11 +118,10 @@ export function GameScreen() {
         </div>
       )}
 
-      {!s.pad && (
+      {!s.pad && !qxFull && (
         <div className="dock gutter">
           {isTable(g) ? <TableDock g={g} canUndo={s.undo.length > 0} />
             : wizBlock && s.bidBar && s.page < 0 ? <BidBar g={g} roundId={s.bidBar} />
-            : isQxFull(g) ? <QwixxDock g={g} canUndo={s.undo.length > 0} />
             : s.page < 0 || isRanks(g) ? <OverviewDock g={g} canUndo={s.undo.length > 0} />
             : s.edit && (isCats(g) && s.edit.ref !== 'new' && catChoices(g.rounds.find(r => r.id === s.edit!.ref)?.cat)
               ? <CatPicker g={g} edit={s.edit} canUndo={s.undo.length > 0} />

@@ -367,26 +367,29 @@ PLAYS.monopoly = async ({ p, start, click, snap, finish, check }) => {
 
 // Qwixx: je Farbreihe Kreuze zählen (1, 3, 6, 10 …), Fehlwürfe −5; viel gewinnt
 PLAYS.qwixx = async ({ p, start, click, snap, finish, check }) => {
-  // Ganzer Zettel (Standard): Kreuze nach rechts, Schloss ab fünf Kreuzen, zwei geschlossene Reihen beenden
+  // Ganzer Zettel (Standard), immer quer: Kreuze nach rechts, die 12 geht immer, schließt aber erst ab fünf Kreuzen
   await start(['Anna', 'Ben', 'Cleo']);
-  const tap = async (who, row, n) => click(`.qx-page[aria-label="${who}"] .qx-row[data-row="${row}"] [aria-label$=" ${n}"]`, 60);
+  const show = async who => { if ((await p.getAttribute('.qx-p[aria-current="true"]', 'aria-label')) !== who) await click(`.qx-p[aria-label="${who}"]`, 150); };
+  const cell = (row, n) => `.qx-page .qx-row[data-row="${row}"] [aria-label$=" ${n}"]`;
+  const tap = async (who, row, n) => { await show(who); await click(cell(row, n), 60); };
   const sums = async () => (await p.locator('.qx-p b').allTextContents()).map(t => t.replace('−', '-'));
+  check('Zettel liegt quer', await p.isVisible('#qx-land.turned'));
   for (const n of [2, 3, 5, 6, 8]) await tap('Anna', 'rot', n);
   for (const n of [12, 11, 9]) await tap('Anna', 'gruen', n);
   await click('#qx-fehl', 100);
   check('Zettel: Kreuze und Fehlwurf ergeben 16', (await sums())[0] === '16', (await sums()).join(' '));
-  check('Zettel: übersprungene Zahl lässt sich nicht mehr ankreuzen', await p.isDisabled('.qx-page[aria-label="Anna"] .qx-row[data-row="rot"] [aria-label$=" 4"]'));
+  check('Zettel: übersprungene Zahl lässt sich nicht mehr ankreuzen', await p.isDisabled(cell('rot', 4)));
   await snap('zettel-anna');
-  await click('.qx-p[aria-label="Ben"]', 600);
-  check('Zettel: Leiste wechselt zu Ben', (await p.getAttribute('.qx-p[aria-current="true"]', 'aria-label')) === 'Ben');
-  check('Zettel: 12 erst ab fünf Kreuzen', await p.isDisabled('.qx-page[aria-label="Ben"] .qx-row[data-row="gelb"] [aria-label$=" 12"]'));
+  await show('Ben');
+  check('Zettel: Leiste wechselt zu Ben', (await p.getAttribute('.qx-p[aria-current="true"]', 'aria-label')) === 'Ben' && await p.isVisible('.qx-page[aria-label="Ben"]'));
+  await tap('Ben', 'blau', 11); await tap('Ben', 'blau', 2);
+  check('Zettel: 2 in Blau ohne fünf Kreuze angekreuzt, Reihe bleibt offen', (await p.getAttribute(cell('blau', 2), 'aria-pressed')) === 'true' && !(await p.isVisible('.qx-row.done[data-row="blau"]')) && (await sums())[1] === '3', (await sums()).join(' '));
   for (const n of [2, 4, 5, 7, 9, 12]) await tap('Ben', 'gelb', n);
-  check('Zettel: Gelb für alle geschlossen', await p.isDisabled('.qx-page[aria-label="Anna"] .qx-row[data-row="gelb"] [aria-label$=" 11"]') && await p.isVisible('.qx-page[aria-label="Anna"] .qx-row.closed[data-row="gelb"]'));
+  await show('Anna');
+  check('Zettel: Gelb für alle geschlossen', await p.isDisabled(cell('gelb', 11)) && await p.isVisible('.qx-page .qx-row.closed[data-row="gelb"]'));
   await snap('zettel-ben');
-  await p.evaluate(() => document.querySelector('.qx-swipe').scrollTo({ left: 0 })); await p.waitForTimeout(600);
-  check('Zettel: Wischen zeigt wieder Anna', (await p.getAttribute('.qx-p[aria-current="true"]', 'aria-label')) === 'Anna');
   for (const n of [10, 12]) await tap('Anna', 'rot', n);
-  check('Zettel: zwei Reihen zu, Auswerten', await p.isVisible('#evaluate') && (await sums()).join(' ') === '37 28 0', (await sums()).join(' '));
+  check('Zettel: zwei Reihen zu, Auswerten', await p.isVisible('#evaluate') && (await sums()).join(' ') === '37 31 0', (await sums()).join(' '));
   check('Ergebnis: Anna gewinnt', (await finish()).includes('Anna'));
 };
 

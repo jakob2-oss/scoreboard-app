@@ -31,12 +31,14 @@ export const fehlOf = (s: GameState, pid: string) => { const r = ref(s); return 
 export const closedBy = (s: GameState, row: string) => seated(s).filter(p => has(maskOf(s, p.id, row), LOCK)).map(p => p.id);
 export const closedRows = (s: GameState) => QX_ROWS.filter(r => closedBy(s, r).length > 0);
 
-/** Lässt sich Feld i ankreuzen? Nur rechts vom letzten Kreuz, Reihe offen, die letzte Zahl erst ab fünf Kreuzen */
+/** Lässt sich Feld i ankreuzen? Nur rechts vom letzten Kreuz und solange die Reihe offen ist. Die letzte Zahl geht
+ *  immer, schließt die Reihe aber nur ab fünf Kreuzen davor (dann kommt das Schloss dazu). */
 export function canCross(s: GameState, pid: string, row: string, i: number): boolean {
   const m = maskOf(s, pid, row);
-  if (i < 0 || i > 10 || has(m, i) || i <= lastCross(m) || closedBy(s, row).length) return false;
-  return i < 10 || crossCount(m) >= 5;
+  return i >= 0 && i <= 10 && !has(m, i) && i > lastCross(m) && !closedBy(s, row).length;
 }
+/** Schließt das Kreuz auf der letzten Zahl die Reihe? Erst ab fünf Kreuzen in der Reihe */
+export const canLock = (s: GameState, pid: string, row: string) => crossCount(maskOf(s, pid, row) & ((1 << LOCK) - 1)) >= 5;
 /** Feld i lässt sich wieder wegnehmen, wenn es das letzte Kreuz der Reihe ist */
 export const canUncross = (s: GameState, pid: string, row: string, i: number) => { const m = maskOf(s, pid, row); return has(m, i) && lastCross(m) === i; };
 
@@ -58,7 +60,7 @@ export function qxTap(s: GameState, pid: string, row: string, i: number, clock: 
   const m = maskOf(s, pid, row);
   if (canUncross(s, pid, row, i)) return complete(write(s, r, pid, row, m & ~(1 << i) & ~(i === 10 ? 1 << LOCK : 0), clock), r, pid, clock);
   if (!canCross(s, pid, row, i)) return s;
-  return complete(write(s, r, pid, row, m | (1 << i) | (i === 10 ? 1 << LOCK : 0), clock), r, pid, clock);
+  return complete(write(s, r, pid, row, m | (1 << i) | (i === 10 && canLock(s, pid, row) ? 1 << LOCK : 0), clock), r, pid, clock);
 }
 
 /** Fehlwurf dazu (höchstens vier) oder mit −1 wieder weg */
