@@ -8,6 +8,7 @@ import { Avatar } from './Avatar';
 import { IconBack } from './icons';
 import { TransferRow } from '../sync/TransferUi';
 import { MergeRow } from './MergeUi';
+import { ANIMALS, NO_ANIMAL, animalName, animalOf, animalSvg } from './animals';
 
 /** Spieler bearbeiten: Foto, Name, Farbe, Das bin ich, Löschen */
 export function PlayerEdit() {
@@ -53,6 +54,15 @@ export function PlayerEdit() {
               {PLAYER_COLORS.map(c => <button key={c} role="radio" aria-checked={p.color === c} aria-label={tr('Farbe ', 'Color ') + c} style={{ background: c }} onClick={() => a.setPlayerColor(p.id, c)} />)}
             </div>
           </div>
+          {!p.photo && <div className="field">
+            <label>{tr('Tier', 'Animal')}</label>
+            <div className="pe-animals" role="radiogroup" aria-label={tr('Tier', 'Animal')}>
+              <button role="radio" id="pe-animal-none" aria-checked={!animalOf(p)} aria-label={tr('Anfangsbuchstabe', 'Initial')} style={{ background: p.color }}
+                onClick={() => a.setPlayerAnimal(p.id, NO_ANIMAL)}><span>{(p.name.trim()[0] || '?').toUpperCase()}</span></button>
+              {ANIMALS.map(k => <button key={k} role="radio" aria-checked={animalOf(p) === k} aria-label={animalName(k)} style={{ background: p.color }}
+                onClick={() => a.setPlayerAnimal(p.id, k)} dangerouslySetInnerHTML={{ __html: animalSvg(k, p.color) }} />)}
+            </div>
+          </div>}
           <label className="switch-row">
             <input type="checkbox" id="pe-self" checked={!!p.self} onChange={e => a.setSelf(e.target.checked ? p.id : null)} />
             <span className="t"><b>{tr('Das bin ich', 'This is me')}</b></span>

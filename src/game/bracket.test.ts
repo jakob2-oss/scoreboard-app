@@ -392,3 +392,17 @@ describe('Vorgezeichnete Platzbereiche', () => {
     expect(findMatch(b, h1.id)!.winners).toHaveLength(1);
   });
 });
+
+describe('Teams', () => {
+  it('makeTeams verteilt reihum und benennt nach den Mitgliedern', async () => {
+    const { makeTeams, entrantOf, membersOfEntrant } = await import('./bracket');
+    const t = makeTeams(['a', 'b', 'c', 'd', 'e'], 2, id => id.toUpperCase(), () => '#fff', i => 't' + i);
+    expect(t.map(x => x.members)).toEqual([['a', 'd'], ['b', 'e'], ['c']]);
+    expect(t[0].name).toBe('A & D');
+    const b = createBracket(t.map(x => x.id), { size: 2, advance: 1, bestOf: 1, teams: t }, (() => { let n = 0; return () => 'm' + ++n; })());
+    expect(b.teams).toHaveLength(3);
+    expect(entrantOf(b, 'e')).toBe('t1');
+    expect(entrantOf(b, 'x')).toBe('x');
+    expect(membersOfEntrant(b, 't0')).toEqual(['a', 'd']);
+  });
+});

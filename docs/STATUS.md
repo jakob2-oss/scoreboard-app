@@ -3,6 +3,11 @@
 Wird am Ende jeder Arbeitseinheit aktualisiert. Stand: 23.12.2026 (Version 1.0.0 im App Store, Deutsch und Englisch)
 
 ## Für das nächste Update: Version 1.1.0 (nach 1.0.0)
+- **Tier-Avatare (1.1.2027, Jakob: „mindestens 50 passende Tiere“):** 67 Tiere in `src/ui/animals.ts`, flach und
+  geometrisch, je zwei bis drei Töne, Accessoire in der Spielerfarbe. Standard für jeden Spieler ohne Foto, fest aus
+  der ID. In „Bearbeiten“ wählbar, dort auch zurück zum Anfangsbuchstaben. Fotos und Profilbilder von Freunden gehen vor.
+- **Turnier als Teams (1.1.2027, Jakob):** „Als Teams antreten“ beim Anlegen, Teamgröße, neu mischen oder von Hand
+  einteilen. Teams spielen wie Spieler, jede Partie ist eine Teampartie, Titel und Platz zählen für alle Mitglieder.
 - **Qwixx ganz in der App (27.12., Jakob):** Stufe 1 umgesetzt, Entwurf mit Bildern in `docs/qwixx/`.
   - „Ganzer Zettel“ ist Standard und liegt immer quer (29.12., Jakob). Hochkant gehalten ist er um 90 Grad gedreht,
     man dreht das Handy. Vier Reihen mit Schloss, Kreuze nur nach rechts, Übersprungenes verblasst.

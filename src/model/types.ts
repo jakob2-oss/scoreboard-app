@@ -21,6 +21,8 @@ export interface Player extends Base {
   /** Original des Fotos und gewählter Ausschnitt, damit er sich später ändern lässt */
   photoSrc?: string | null;
   photoCrop?: PhotoCrop | null;
+  /** Tier-Avatar (Schlüssel aus ui/animals.ts), 'none' = Anfangsbuchstabe, leer = Standardtier aus der ID */
+  animal?: string | null;
   /** Das bin ich (höchstens ein Spieler) */
   self?: boolean;
   /** IDs desselben Menschen auf anderen Geräten (aus empfangenen Partien), für die nächste Zuordnung */

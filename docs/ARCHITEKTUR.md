@@ -26,6 +26,12 @@ Grundsatz: **Das Gerät ist die Wahrheit, der Server ein Treffpunkt.** Ohne Kont
   Löscht man sie, geht nichts verloren außer Ungesendetem.
 - **localStorage**: `oinano.auth` (Sitzung), `oinano.community` (`1` an, `demo` Beispielwelt), `oinano.scorers`
   (wer in welcher Live-Partie einträgt), `oinano.backup` (Kontosicherung an oder aus).
+- Spieler tragen optional `animal` (Tier-Avatar, `none` = Buchstabe). Fehlt es, folgt das Tier fest aus der ID
+  (`src/ui/animals.ts`). Partien speichern nur Kopien der Spieler, deshalb liest der Avatar die Wahl über
+  `usePlayerAnimal` aus der aktuellen Spielerliste. Das Feld reist mit der Kontosicherung, nicht zu Freunden.
+- Turnier mit Teams: `bracket.teams` hält die Teams (ID, Name, Farbe, Mitglieder), in den Tischen stehen Team-IDs.
+  `bracketPlay` startet eine Teampartie mit genau diesen IDs (`pendingMatch.teams`), `bracketRecord` ordnet die
+  Ergebnisse der Mitglieder über `entrantOf` wieder dem Team zu. Titel und Platz zählen für jedes Mitglied.
 - `results` sind abgeleitet (Platz, Punkte, Extras je Spieler und Partie). `EXTRA_VERSION` in `src/game/extras.ts`
   hochzählen, wenn sich die Berechnung ändert: dann rechnet `refreshExtras` alle Partien neu.
 

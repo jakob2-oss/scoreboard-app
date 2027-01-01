@@ -1007,6 +1007,13 @@ td.cell.wzc.turn { box-shadow: inset 0 0 0 2px var(--acc-l); background: color-m
 .pe-colors { display: flex; justify-content: space-between; padding: 4px 2px; }
 .pe-colors button { width: 34px; height: 34px; border-radius: 50%; border: 0; padding: 0; }
 .pe-colors button[aria-checked="true"] { box-shadow: 0 0 0 3px var(--bg), 0 0 0 5px var(--fg); }
+.pe-animals { display: grid; grid-template-columns: repeat(auto-fill, minmax(48px, 1fr)); gap: 12px 8px; padding: 4px 2px; }
+.pe-animals button { width: 48px; height: 48px; justify-self: center; border-radius: 50%; border: 0; padding: 0; overflow: hidden; display: grid; place-items: center; }
+.pe-animals button svg { width: 100%; height: 100%; display: block; }
+.pe-animals button span { font-family: var(--f-display); font-weight: 500; font-size: 20px; color: var(--on, #2e2b4f); }
+.pe-animals button[aria-checked="true"] { box-shadow: 0 0 0 3px var(--bg), 0 0 0 5px var(--fg); }
+.av.ani { background: var(--c); }
+.av.ani svg { width: 100%; height: 100%; display: block; clip-path: circle(50%); }
 
 /* Kategorien eines eigenen Kniffel-Spiels */
 .ce-head { font-size: 13px; font-weight: 500; color: var(--muted); margin: 4px 4px -2px; }

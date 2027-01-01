@@ -36,6 +36,7 @@ Eine Person am Tisch, **ohne Account**.
 | `photo` | optional: Foto als kleines JPEG (data:-URL), nur auf dem Gerät und in der Sicherung |
 | `self` | „Das bin ich“, höchstens ein Spieler |
 | `photoSrc`, `photoCrop` | Original des Fotos (längste Seite 1600 Pixel) und gewählter Ausschnitt `{x, y, z}`, damit er sich später ändern lässt; Serien haben dazu `bannerSrc`, `bannerCrop`, eigene Spiele `look.photoSrc`, `look.photoCrop` (nur in der Vorlage, nicht in jeder Partie) |
+| `animal` | optional: Tier-Avatar (Schlüssel aus `src/ui/animals.ts`), `none` für den Anfangsbuchstaben; fehlt es, ergibt sich das Tier aus der ID |
 | `aliases` | IDs desselben Menschen auf anderen Handys, gemerkt beim Empfangen einer geteilten Partie |
 
 Warum so: Am Tisch muss man jeden in Sekunden anlegen können, ohne Anmeldung. Später kann

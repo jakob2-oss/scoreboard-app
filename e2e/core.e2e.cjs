@@ -1445,9 +1445,9 @@ const check = (name, ok, detail = '') => { console.log((ok ? '✓ ' : '✗ ') + 
   const swapP = async (ri, mi, from, to) => { await p.click(`.tn-round >> nth=${ri} >> .tn-match >> nth=${mi}`); await p.click('#tn-swap'); await p.click(`#tn-swap-from .chip >> text=${from}`); await p.click(`#tn-swap-to .chip >> text=${to}`); await p.waitForTimeout(200); };
   await p.click('.tn-round >> nth=0 >> .tn-match >> nth=0'); await p.click('#tn-swap'); await p.click('#tn-swap-from .chip >> text=Ben'); await shot('52k-tn-swap'); await p.click('#tn-swap-to .chip >> text=Dora'); await p.waitForTimeout(200);
   const pairs = async () => (await p.locator('.tn-round >> nth=0 >> .tn-match').allTextContents()).map(t => t.replace(/Spielen|Play/g, '').trim()).join(' | ');
-  check('Tauschen: Ben und Dora wechseln den Tisch', (await pairs()) === 'AAnaDDora | CCemBBen', await pairs());
+  check('Tauschen: Ben und Dora wechseln den Tisch', (await pairs()) === 'AnaDora | CemBen', await pairs());
   await swapP(0, 0, 'Dora', 'Ben');
-  check('Tauschen: zurück wie vorher', (await pairs()) === 'AAnaBBen | CCemDDora', await pairs());
+  check('Tauschen: zurück wie vorher', (await pairs()) === 'AnaBen | CemDora', await pairs());
   await duel(0, 0, 'Ana');
   await p.click('.tn-round >> nth=0 >> .tn-match >> nth=1'); await p.waitForTimeout(150);
   check('Tauschen: entschiedene Tische nicht mehr', !(await p.isVisible('#tn-swap')));

@@ -904,3 +904,9 @@ Im Einstellungsblatt nur Hell und Dunkel. Ohne eigene Wahl folgt die App weiter 
   Schließen (29.12., Jakob, abweichend von der gedruckten Regel).
 - Qwixx: Eine Reihe können mehrere gleichzeitig schließen (29.12., Jakob). Ohne Wurf-Reihenfolge in der App gilt: In
   einer von anderen geschlossenen Reihe ist nur noch die letzte Zahl frei, und nur mit fünf Kreuzen davor.
+- Tier-Avatare sind Standard (1.1.2027, Jakob). Das Tier folgt fest aus der Spieler-ID, damit es auf jedem Gerät gleich
+  bleibt, ohne Abgleich. Eine eigene Wahl bleibt am Spieler (`animal`) und geht nicht an Freunde; dort sieht man das
+  Tier aus der ID oder das Profilbild. Der Seehund entfiel neben der Robbe, weil beide zu ähnlich aussahen.
+- Turnier mit Teams (1.1.2027, Jakob): Teams gelten nur im Turnier (`bracket.teams`), keine eigenen Personen. Teams
+  werden reihum gleich groß gebildet, ein übriger Spieler macht ein kleineres Team. Ein Team bekommt ein Tier aus
+  seiner ID als Wappen.

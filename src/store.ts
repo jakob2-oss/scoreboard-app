@@ -7,7 +7,7 @@ import { quip, type QuipEvent } from './game/quips';
 import { roundIdOf, toUuid } from './sync/map';
 import { closedRows, isQxFull, qxFehl, qxSettle, qxTap } from './game/qwixx';
 import { addFixture, dropFixtureGame, pickFixtureGame, leaguePlaces, leagueTable, migrateEvent, moveFixture, planDone, recordFixture, removeFixture, roundRobin, setFixture, setTwice, swapFixture, type League } from './game/league';
-import { champion, correctWinners, createBracket, findMatch, finished, matchOfGame, reconfigure, recordGame, removeGame, resetImpact, resetMatch, setPairResult, setWinners, swapPlayers, type Bracket, type BracketOpts, type BracketPatch } from './game/bracket';
+import { champion, entrantOf, correctWinners, createBracket, findMatch, finished, matchOfGame, reconfigure, recordGame, removeGame, resetImpact, resetMatch, setPairResult, setWinners, swapPlayers, type Bracket, type BracketOpts, type BracketPatch } from './game/bracket';
 import { addMark, createTally, joinTally, leaveTally, noteLast, noteMark, removeMark, renameTally, settle, undoMark } from './game/tally';
 import { eventsOf, inEvent, type HistGame, type SeriesSort, type TimeFilter } from './game/stats';
 import { configOf, copyAsOwn, defaultFreeConfig, makeFreeTemplate, updateFreeTemplate, type FreeConfig } from './game/templates';
@@ -102,7 +102,8 @@ export interface AppState {
   /** Spielerseiten zum Wischen statt Eingabe direkt im Zettel */
   pages: boolean;
   /** Turnier: Tisch, für den die nächste gestartete Partie zählt */
-  pendingMatch: { eventId: string; matchId?: string | null } | null;
+  /** teams: Turnier mit Teams, die Teams dieses Tisches */
+  pendingMatch: { eventId: string; matchId?: string | null; teams?: import('./game/bracket').BracketTeam[] } | null;
   /** Verlauf: Partien oder Serien */
   histTab: 'games' | 'series';
   /** Geöffnete Serie und ihre Sortierung */
@@ -521,7 +522,10 @@ export function createStore(repo: Repo, clock: Clock = realClock, prefs: Prefs =
     start() {
       const t = state.template; if (!t) return;
       const chosen = state.selected.map(id => state.players.find(p => p.id === id)).filter((p): p is Player => !!p).map(({ photo: _p, self: _s, ...p }) => p);
-      if (chosen.length < t.players.min || chosen.length > t.players.max) return;
+      // Turnier mit Teams: es treten die Teams des Tisches an, gezählt werden Teams statt Spieler
+      const tnTeams = state.pendingMatch?.teams?.map(x => ({ id: x.id, name: x.name, color: x.color, members: chosen.filter(p => x.members.includes(p.id)) })).filter(x => x.members.length) ?? null;
+      const seats = tnTeams ? tnTeams.length : chosen.length;
+      if (seats < t.players.min || seats > t.players.max) return;
       const running = state.game;
       if (running) {
         // Leer heißt: gar nichts eingetragen (auch kein Haken, keine Notiz)
@@ -532,9 +536,9 @@ export function createStore(repo: Repo, clock: Clock = realClock, prefs: Prefs =
       // Vorlage merken bzw. als zuletzt gespielt markieren
       const known = state.templates.some(x => x.key === t.key);
       if (known || state.pendingSave) saveTemplate({ ...t, lastUsedAt: clock.now(), updatedAt: clock.now() });
-      const teams = state.teamMode && canTeam(t)
+      const teams = tnTeams ?? (state.teamMode && canTeam(t)
         ? Array.from({ length: state.teamCount }, (_, k) => ({ members: chosen.filter(p => (state.teamOf[p.id] ?? 0) === k) })).filter(x => x.members.length)
-        : null;
+        : null);
       if (teams && teams.length < 2) return;
       // Einmal-Partie ohne gespeicherte Vorlage: Mitspieler übernehmen sie nicht in ihre eigenen Spiele
       const tg = known || state.pendingSave || !t.custom ? t : { ...t, saved: false };
@@ -856,7 +860,10 @@ export function createStore(repo: Repo, clock: Clock = realClock, prefs: Prefs =
       const seat = only ?? m.players;
       const running = [state.game, ...state.parked].find(x => x?.game.matchId === matchId && (!only || x!.players.every(p => only.includes(p.id))));
       if (running) { actions.resume(running.game.id); return; }
-      set({ template: structuredClone(t), selected: seat.filter(id => state.players.some(p => p.id === id)), teamMode: false, teamOf: {}, pendingSave: false, pendingMatch: { eventId, matchId } });
+      // Teams: am Tisch sitzen die Mitglieder, gespielt wird als Team
+      const teams = e.bracket!.teams ? seat.map(id => e.bracket!.teams!.find(x => x.id === id)).filter((x): x is NonNullable<typeof x> => !!x) : null;
+      const people = teams ? teams.flatMap(x => x.members) : seat;
+      set({ template: structuredClone(t), selected: people.filter(id => state.players.some(p => p.id === id)), teamMode: false, teamOf: {}, pendingSave: false, pendingMatch: { eventId, matchId, ...(teams ? { teams } : {}) } });
       actions.start();
     },
     /** Format während des Turniers ändern (Tischgröße, Weiterkommende, Best of, Gruppenphase) */
@@ -911,7 +918,9 @@ export function createStore(repo: Repo, clock: Clock = realClock, prefs: Prefs =
     },
     bracketRecord(eventId: string, matchId: string, h: HistGame) {
       const e = state.events.find(x => x.id === eventId); if (!e?.bracket) return;
-      const b = recordGame(e.bracket, matchId, h.id, h.results.map(r => ({ playerId: r.playerId, place: r.place })), clock.uid);
+      // Teampartie: Ergebnisse stehen je Mitglied, der Tisch kennt das Team
+      const seen = new Set<string>(), res = h.results.map(r => ({ playerId: entrantOf(e.bracket!, r.playerId), place: r.place })).filter(r => !seen.has(r.playerId) && !!seen.add(r.playerId));
+      const b = recordGame(e.bracket, matchId, h.id, res, clock.uid);
       if (b === e.bracket) return;
       actions.updateEventRaw({ ...e, bracket: b, updatedAt: clock.now() });
       actions.bracketToast(e.bracket, b);
@@ -1300,7 +1309,9 @@ export function createStore(repo: Repo, clock: Clock = realClock, prefs: Prefs =
       const mid = g.game.matchId;
       actions.finishGame(eventId, also);
       let ng = teams?.length
-        ? createTeamGame(rules, order.map(tp => ({ members: (teams.find(t => t.id === tp.id)?.members ?? []).map(person).filter((p): p is Player => !!p) })), clock)
+        ? createTeamGame(rules, order.map(tp => { const tm0 = teams.find(t => t.id === tp.id);
+          // Turnier: dasselbe Team tritt wieder an (gleiche ID, damit der Tisch es erkennt)
+          return { ...(mid && tm0 ? { id: tm0.id, name: tm0.name, color: tm0.color } : {}), members: (tm0?.members ?? []).map(person).filter((p): p is Player => !!p) }; }), clock)
         : createGame(rules, order.map(p => person(p.id)).filter((p): p is Player => !!p), clock);
       if (seated(ng).length < Math.max(1, rules.players.min)) return;
       // Turnier: ist der Tisch noch offen (Best of, Gruppe), zählt die neue Partie gleich wieder für ihn
@@ -1740,6 +1751,13 @@ export function createStore(repo: Repo, clock: Clock = realClock, prefs: Prefs =
       repo.savePlayer(np).catch(() => toast(tr('Speichern auf dem Gerät nicht möglich', 'Could not save on this device')));
       if (g) persist(g);
     },
+    /** Tier-Avatar wählen ('none' = Buchstabe) */
+    setPlayerAnimal(id: string, animal: string) {
+      const p = state.players.find(x => x.id === id); if (!p || isLockedFriend(p, state.friendIds) || p.animal === animal) return;
+      const np = { ...p, animal, updatedAt: clock.now() };
+      set({ players: state.players.map(x => (x.id === id ? np : x)) });
+      repo.savePlayer(np).catch(() => toast(tr('Speichern auf dem Gerät nicht möglich', 'Could not save on this device')));
+    },
     /** Foto setzen oder entfernen */
     setPlayerPhoto(id: string, photo: string | null, src: string | null = null, crop: PhotoCrop | null = null) {
       const p = state.players.find(x => x.id === id); if (!p || isLockedFriend(p, state.friendIds)) return;
@@ -1799,6 +1817,12 @@ export const appState = () => current!.get();
 export const isFriendP = (p: Pick<Player, 'linkedUserId' | 'self'>) => !!p.linkedUserId && !p.self;
 /** Gesperrt: Freund des angemeldeten Kontos. Name, Farbe und Bild bestimmt er selbst. */
 export const isLockedFriend = (p: Pick<Player, 'linkedUserId' | 'self'>, friendIds: string[]) => isFriendP(p) && friendIds.includes(p.linkedUserId!);
+
+/** Gewähltes Tier eines Spielers aus der aktuellen Liste (Partien speichern nur Kopien der Spieler) */
+export function usePlayerAnimal(id: string | undefined): string | null | undefined {
+  const s = current!;
+  return useSyncExternalStore(s.subscribe, () => (id ? s.get().players.find(p => p.id === id)?.animal : undefined));
+}
 
 export function useSelfId(): string | undefined {
   const s = current!;
