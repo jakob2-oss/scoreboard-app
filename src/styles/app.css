@@ -1674,7 +1674,9 @@ button.award.on { box-shadow: inset 0 0 0 2px var(--primary); transform: transla
 .qx-sheet { flex: 1; display: flex; flex-direction: column; gap: 5px; }
 .qx-row { flex: 1; min-height: 0; display: flex; align-items: center; gap: 8px; border-radius: 14px; padding: 4px 5px 4px 10px; background: color-mix(in srgb, var(--c) 22%, var(--surface)); }
 .qx-row.done { background: color-mix(in srgb, var(--c) 42%, var(--surface)); }
-.qx-row.closed { filter: grayscale(1); opacity: .75; }
+.qx-row.closed { background: var(--fill-2); }
+.qx-row.closed > .qx-h, .qx-row.closed .qx-cell:disabled:not(.x), .qx-row.closed .qx-cell.lock { filter: grayscale(1); opacity: .6; }
+.qx-row.closed .qx-cell:not(:disabled) { box-shadow: inset 0 0 0 2px var(--c); }
 .qx-h { flex: none; width: 118px; display: flex; flex-direction: column; line-height: 1.15; }
 .qx-nm { display: flex; justify-content: space-between; align-items: baseline; font-weight: 500; font-size: 14px; }
 .qx-pts { font-weight: 600; font-size: 17px; font-variant-numeric: tabular-nums; }

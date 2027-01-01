@@ -32,10 +32,12 @@ export const closedBy = (s: GameState, row: string) => seated(s).filter(p => has
 export const closedRows = (s: GameState) => QX_ROWS.filter(r => closedBy(s, r).length > 0);
 
 /** Lässt sich Feld i ankreuzen? Nur rechts vom letzten Kreuz und solange die Reihe offen ist. Die letzte Zahl geht
- *  immer, schließt die Reihe aber nur ab fünf Kreuzen davor (dann kommt das Schloss dazu). */
+ *  immer, schließt die Reihe aber nur ab fünf Kreuzen davor (dann kommt das Schloss dazu). Hat jemand anderes die
+ *  Reihe gerade geschlossen, darf man sie im selben Wurf mitschließen: dann nur noch die letzte Zahl, ab fünf Kreuzen. */
 export function canCross(s: GameState, pid: string, row: string, i: number): boolean {
   const m = maskOf(s, pid, row);
-  return i >= 0 && i <= 10 && !has(m, i) && i > lastCross(m) && !closedBy(s, row).length;
+  if (i < 0 || i > 10 || has(m, i) || i <= lastCross(m)) return false;
+  return !closedBy(s, row).length || (i === 10 && canLock(s, pid, row));
 }
 /** Schließt das Kreuz auf der letzten Zahl die Reihe? Erst ab fünf Kreuzen in der Reihe */
 export const canLock = (s: GameState, pid: string, row: string) => crossCount(maskOf(s, pid, row) & ((1 << LOCK) - 1)) >= 5;
