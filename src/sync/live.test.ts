@@ -503,6 +503,46 @@ describe('Eigene Zettel', () => {
     expect(await cells(db)).toEqual([['ich', 5]]);
   });
 
+  it('fremde Eintrags-ID überschreibt nichts: Lena schickt die ID meines Feldes für ihren Platz', async () => {
+    const db = new PzDb('own-5');
+    await db.players.bulkPut([{ id: 'ich', name: 'Jakob', color: '#000', self: true, createdAt: t1, updatedAt: t1 }]);
+    await applyRemoteGame(own(1, deviceId, [], 'u-me', t1), 'u-me', db);
+    const r0 = (await db.rounds.toArray()).find(x => x.index === 0)!.id;
+    await db.entries.put({ id: 'mein', gameId: gid, roundId: r0, playerId: 'ich', values: { score: 12 }, createdAt: t1, updatedAt: t2 });
+    await applyRemoteGame(own(2, 'lenas-handy', [['mein', B, 1, '', { score: 99 }]], 'u-me', t2), 'u-me', db);
+    const e = (await db.entries.get('mein'))!;
+    expect([e.playerId, (e.values as { score: number }).score]).toEqual(['ich', 12]);
+  });
+
+  it('dasselbe Konto auf zwei Geräten: hier unverändert, dann gilt, was das andere Gerät oben eingetragen hat', async () => {
+    const db = new PzDb('own-6');
+    await db.players.bulkPut([{ id: 'ich', name: 'Jakob', color: '#000', self: true, createdAt: t1, updatedAt: t1 }]);
+    await applyRemoteGame(own(1, 'lenas-handy', [['m1', A, 0, '', { score: 5 }]], 'u-lena', t1), 'u-me', db);
+    expect(await cells(db)).toEqual([['ich', 5]]);
+    // Mein iPad trägt 20 ein; hier wurde seit dem letzten Stand nichts geändert
+    await applyRemoteGame(own(2, 'ipad', [['m1', A, 0, '', { score: 20 }]], 'u-lena', t2), 'u-me', db);
+    expect(await cells(db)).toEqual([['ich', 20]]);
+  });
+
+  it('eigene Änderung hier, noch nicht oben: sie bleibt, auch wenn oben ein anderer Stand ankommt', async () => {
+    const db = new PzDb('own-7');
+    await db.players.bulkPut([{ id: 'ich', name: 'Jakob', color: '#000', self: true, createdAt: t1, updatedAt: t1 }]);
+    await applyRemoteGame(own(1, 'lenas-handy', [['m1', A, 0, '', { score: 5 }]], 'u-lena', t1), 'u-me', db);
+    const e = (await db.entries.get('m1'))!;
+    await db.entries.put({ ...e, values: { score: 7 }, updatedAt: t2 });
+    await applyRemoteGame(own(2, 'ipad', [['m1', A, 0, '', { score: 20 }]], 'u-lena', t2), 'u-me', db);
+    expect(await cells(db)).toEqual([['ich', 7]]);
+  });
+
+  it('Probe mit kurzem Serverfehler: nicht merken, beim nächsten Mal erkennt sie die fehlende Funktion', async () => {
+    const g = { game: { id: gid, own: true, status: 'running' } } as unknown as Parameters<typeof isOwnGame>[0];
+    rpcAnswer.error = { code: '503', message: 'Service Unavailable' };
+    expect(await probeOwn()).toBe(true);
+    rpcAnswer.error = { code: 'PGRST202', message: 'Could not find the function public.write_own_cells' };
+    expect(await probeOwn()).toBe(false);
+    expect(isOwnGame(g)).toBe(false);
+  });
+
   it('Server ohne Migration 014: Leitung erkennt es, die Partie gilt nicht mehr als eigene Zettel', async () => {
     const g = { game: { id: gid, own: true, status: 'running' } } as unknown as Parameters<typeof isOwnGame>[0];
     rpcAnswer.error = { code: 'PGRST202', message: 'Could not find the function public.write_own_cells' };

@@ -184,8 +184,8 @@ export async function probeOwn(): Promise<boolean> {
     const c = await (await import('./client')).getClient();
     const { error } = await c.rpc('write_own_cells', { p_game: zero, p_seat: zero, p_cells: [], p_by: deviceId });
     if (error && ((error as { code?: string }).code === 'PGRST202' || /write_own_cells/.test(error.message))) { ownMissing = true; return false; }
-    if (error && /fetch|network/i.test(error.message)) return true; // offline: später nochmal
-    ownProbed = true;
+    // Nur die erwartete Ablehnung („nicht dein Platz“) zeigt sicher, dass es die Funktion gibt; sonst später nochmal
+    if (!error || (error as { code?: string }).code === 'P0001' || /nicht dein Platz/.test(error.message)) ownProbed = true;
   } catch { /* offline: später nochmal */ }
   return true;
 }
@@ -232,6 +232,17 @@ export async function applyRemoteGame(r: RemoteGame, me: string, db: PzDb = new 
   // Eigene Plätze: der mit meinem Konto; trage ich ein, auch alle ohne Konto (Gäste am Tisch).
   const own = !!sheet && !!(r.game.settings as { own?: boolean } | null)?.own && r.game.status !== 'finished' && !ownMissing;
   const keepSeats = own && !force ? new Set(local.seatPlayers.filter(s => s.userId === me || (!authoritative && !s.userId)).map(s => s.seatId)) : null;
+  // Eigene Felder hier nur behalten, wenn sie seit dem zuletzt oben gesehenen Stand geändert wurden. Sonst gilt oben
+  // (etwa dasselbe Konto auf einem zweiten Gerät hat eingetragen).
+  let keepLocal = keepSeats;
+  if (keepSeats?.size && ownSeen.has(gid)) {
+    const old = await db.games.get(local.game.id);
+    if (old) {
+      const [rs, es] = await Promise.all([db.rounds.where('gameId').equals(old.id).toArray(), db.entries.where('gameId').equals(old.id).toArray()]);
+      const mine = sheetOf(old, rs.filter(x => !x.deletedAt), es.filter(x => !x.deletedAt), 0, '').cells.filter(c => keepSeats.has(c[1]));
+      if (cellsKey(mine) === ownSeen.get(gid)) keepLocal = new Set();
+    }
+  }
   let mirror = !!sheet && (force || (!stale && !older && (own
     || authoritative || (sheet.by !== deviceId && (sheet.rev > (revs.get(gid) ?? 0) || mustMirror.has(gid))))));
   // Zwei Stände? Hier wurde seit dem letzten sicheren Stand etwas geändert, das nie oben ankam, und oben steht etwas anderes
@@ -295,7 +306,7 @@ export async function applyRemoteGame(r: RemoteGame, me: string, db: PzDb = new 
       await db.games.put({ ...old, eventId: series }); changed = true;
     }
     if (sheet) {
-      const m = mirror ? await mirrorSheet(db, local, sheet, keepSeats) : { changed: false, complete: true };
+      const m = mirror ? await mirrorSheet(db, local, sheet, keepLocal) : { changed: false, complete: true };
       if (!m.complete) incomplete = true;
       if (m.changed) {
         changed = true;
@@ -513,6 +524,7 @@ async function mirrorSheet(db: PzDb, local: LocalGame, sheet: Sheet, keepSeats: 
     bySlot.set(slot(e.playerId, ri, e.categoryKey ?? ''), e);
   }
   const keep = new Set<string>();
+  const byId = new Map(here.map(e => [e.id, e]));
   // Eigene Plätze (eigene Zettel): Felder hier bleiben, wie sie sind
   // Noch nichts eingetragen (etwa neu installiert): dann gilt, was oben steht
   const keepPids = new Set([...(keepSeats ?? [])].map(s => playerOfSeat.get(s)).filter((x): x is string => !!x && here.some(e => e.playerId === x)));
@@ -520,6 +532,8 @@ async function mirrorSheet(db: PzDb, local: LocalGame, sheet: Sheet, keepSeats: 
   for (const [id, seatId, ri, cat, values] of sheet.cells) {
     const pid = playerOfSeat.get(seatId); if (!pid) { complete = false; continue; }
     if (keepPids.has(pid)) continue;
+    // Eigene Zettel: eine ID, die hier zu einem anderen Spieler gehört, überschreibt nichts (fremde Felder bleiben)
+    if (keepSeats && byId.get(id) && byId.get(id)!.playerId !== pid) continue;
     const roundId = ri < 0 ? null : byIndex.get(ri)?.id ?? null;
     if (ri >= 0 && !roundId) continue;
     const cur = bySlot.get(slot(pid, ri, cat));

@@ -75,9 +75,13 @@ export interface AppState {
   ownOnly: string | null;
   /** Live-Partie mit eigenen Zetteln, wo sie geleitet wird: diese Spieler tragen selbst ein, hier gesperrt */
   othersOwn: string[];
+  /** Eigene Zettel, wo die Partie geleitet wird: Plätze von Freunden, die hier übernommen wurden (je Partie) */
+  taken: { gameId: string; pids: string[] } | null;
+  /** Gesperrten Platz angetippt: fragen, ob er hier eingetragen wird */
+  takeAsk: string | null;
   edit: Edit | null;
   pad: boolean;
-  sheet: 'menu' | 'result' | 'cats' | 'notes' | 'ranks' | 'winner' | 'tokens' | 'tricks' | 'catpick' | 'bidder' | 'ender' | 'deal' | 'skat' | 'rest' | 'xsheet' | 'catturn' | 'seats' | null;
+  sheet: 'menu' | 'result' | 'cats' | 'notes' | 'ranks' | 'winner' | 'tokens' | 'tricks' | 'catpick' | 'bidder' | 'ender' | 'deal' | 'skat' | 'rest' | 'xsheet' | 'catturn' | 'seats' | 'take' | null;
   /** Tisch-Modus: Wer bekommt Deckel (Schocken), Feuer-Auswahl aktiv (Schwimmen) */
   tokenTo: string | null;
   fireMode: boolean;
@@ -141,7 +145,7 @@ export interface AppState {
 const initial: AppState = {
   tokenTo: null, fireMode: false, chicMode: null, incoming: null, tallies: [], tally: null, pages: false, pendingMatch: null, favs: [], bidBar: null,
   ready: false, screen: 'home', editPlayer: null, players: [], template: null, pendingSave: false, templates: [], setup: defaultFreeConfig(), selected: [], game: null, undo: [],
-  page: -1, qxAt: 0, ownOnly: null, othersOwn: [], edit: null, pad: false, sheet: null, toast: null, history: [], kept: [], profile: null, detail: null, front: null,
+  page: -1, qxAt: 0, ownOnly: null, othersOwn: [], taken: null, takeAsk: null, edit: null, pad: false, sheet: null, toast: null, history: [], kept: [], profile: null, detail: null, front: null,
   events: [], histTab: 'games', series: null, editKey: null, setupTemplate: false, setupEditing: false, goneKeys: [], fromOverview: false, parked: [], teamMode: false, teamOf: {}, teamCount: 2, rankRef: null, formerPlayers: [], friendIds: []
 };
 
@@ -186,7 +190,9 @@ export function createStore(repo: Repo, clock: Clock = realClock, prefs: Prefs =
   const set = (patch: Partial<AppState>) => {
     // Eigene Zettel: Eingabe nur für den eigenen Platz, ein anderer Spieler öffnet nichts
     if (patch.edit && blocked(patch.edit.playerId)) {
-      patch = { ...patch, edit: null, pad: false, ...(patch.sheet ? { sheet: null } : {}) };
+      // Wo die Partie geleitet wird: fragen, ob der Platz des Freundes hier übernommen wird
+      const ask = !state.ownOnly && state.othersOwn.includes(patch.edit.playerId) ? patch.edit.playerId : null;
+      patch = { ...patch, edit: null, pad: false, ...(ask ? { sheet: 'take' as const, takeAsk: ask } : patch.sheet ? { sheet: null } : {}) };
     }
     const before = state;
     state = { ...state, ...patch };
@@ -741,6 +747,12 @@ export function createStore(repo: Repo, clock: Clock = realClock, prefs: Prefs =
       if (pids.join() === state.othersOwn.join()) return;
       set({ othersOwn: pids, ...(state.edit && pids.includes(state.edit.playerId) ? { edit: null, pad: false } : {}) });
     },
+    /** Eigene Zettel, wo die Partie geleitet wird: den Platz eines Freundes hier eintragen (er sitzt etwa ohne Handy da) */
+    takeOver(pid: string) {
+      const g = state.game; if (!g) return;
+      const before = state.taken?.gameId === g.game.id ? state.taken.pids : [];
+      set({ taken: { gameId: g.game.id, pids: [...new Set([...before, pid])] }, othersOwn: state.othersOwn.filter(x => x !== pid), takeAsk: null, sheet: null });
+    },
     /** Eigene Zettel an oder aus (nur wo die Partie geleitet wird) */
     setOwn(on: boolean) {
       const g = state.game; if (!g || state.ownOnly) return;
@@ -755,7 +767,8 @@ export function createStore(repo: Repo, clock: Clock = realClock, prefs: Prefs =
     },
     /** Qwixx mit ganzem Zettel: Feld ankreuzen oder das letzte Kreuz der Reihe wieder wegnehmen */
     qxTap(playerId: string, row: string, i: number) {
-      const g = state.game; if (!g || blocked(playerId)) return;
+      const g = state.game; if (!g) return;
+      if (blocked(playerId)) { if (!state.ownOnly) set({ sheet: 'take', takeAsk: playerId }); return; }
       // Keine Meldung beim Schließen: sie läge über der Leiste, und die Reihe zeigt es selbst
       const ng = qxTap(g, playerId, row, i, clock); if (ng === g) return;
       haptic(closedRows(ng).length > closedRows(g).length ? 'success' : 'tap');
@@ -763,7 +776,8 @@ export function createStore(repo: Repo, clock: Clock = realClock, prefs: Prefs =
     },
     /** Qwixx mit ganzem Zettel: Fehlwurf dazu (+1) oder weg (−1) */
     qxFehl(playerId: string, d: 1 | -1) {
-      const g = state.game; if (!g || blocked(playerId)) return;
+      const g = state.game; if (!g) return;
+      if (blocked(playerId)) { if (!state.ownOnly) set({ sheet: 'take', takeAsk: playerId }); return; }
       const ng = qxFehl(g, playerId, d, clock); if (ng === g) return;
       haptic('tap');
       set({ game: ng, undo: [...state.undo.slice(-99), g] }); persist(ng);
@@ -1300,7 +1314,7 @@ export function createStore(repo: Repo, clock: Clock = realClock, prefs: Prefs =
       // Auf der Siegerseite spricht der Otter selbst; ein noch sichtbarer Spruch der letzten Runde verschwindet
       set({ sheet, pad: false, fireMode: false, chicMode: null, ...(sheet === 'result' && state.toast?.otter ? { toast: null } : {}) });
     },
-    closeSheet() { set({ sheet: null, tokenTo: null }); },
+    closeSheet() { set({ sheet: null, tokenTo: null, takeAsk: null }); },
     setEnd(end: End) {
       const g = state.game; if (!g) return;
       const ng = setEnd(g, end, clock);

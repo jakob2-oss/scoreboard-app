@@ -36,6 +36,12 @@ begin
   sh := g.settings->'sheet';
   if sh is null or jsonb_typeof(sh->'cells') <> 'array' then raise exception 'kein Zettel'; end if;
 
+  -- Eine Eintrags-ID, die schon zu einem anderen Platz gehört, darf nicht übernommen werden
+  if exists (select 1 from jsonb_array_elements(p_cells) c join jsonb_array_elements(sh->'cells') o on o->>0 = c->>0
+             where o->>1 is distinct from p_seat::text) then
+    raise exception 'fremde Felder';
+  end if;
+
   select coalesce(jsonb_agg(c), '[]'::jsonb) into keep
     from jsonb_array_elements(sh->'cells') c where c->>1 is distinct from p_seat::text;
   r := coalesce((sh->>'rev')::integer, 0) + 1;

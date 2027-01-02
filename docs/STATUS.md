@@ -5,14 +5,16 @@ Wird am Ende jeder Arbeitseinheit aktualisiert. Stand: 23.12.2026 (Version 1.0.0
 ## Für das nächste Update: Version 1.1.0 (nach 1.0.0)
 - **Eigene Zettel bei Kniffel und Qwixx (2.1.2027, Jakob):** In Live-Partien führt jede Person mit Konto ihren Zettel auf
   dem eigenen Handy, die Leitung trägt sich selbst und Gäste ohne Konto ein und beendet. Im Spielmenü abschaltbar.
-  **Braucht Migration 014 (`write_own_cells`) im Supabase-SQL-Editor**, sonst bleibt es bei „eine Person trägt ein“.
+  **Braucht Migration 014 (`write_own_cells`, Stand 2.1.2027 mit Prüfung fremder Eintrags-IDs) im Supabase-SQL-Editor**, sonst bleibt es bei „eine Person trägt ein“.
   Mit zwei Handys in TestFlight prüfen: gleichzeitig eintragen, offline eintragen, Beenden bei der Leitung.
 - **Neuer Tier-Stil festgelegt, noch nicht umgesetzt (2.1.2027, Jakob: „merke dir diesen Stil, implementiere ihn
   noch nicht“):** Entwurf mit 12 Tieren in `docs/tiere/` (Bogen hell und dunkel, Zeichenskript). Noch offen im Entwurf:
   Schwanzspitze Fuchs, Knie Flamingo, Haiflosse mittig. Danach alle Tiere in diesem Stil, in Runden von 12 mit Bogen.
   Die Tiere in der App sind bis dahin noch die alten.
-- **Eigene Zettel Kniffel, Übernahme je Zettel (vorgeschlagen, nicht gebaut):** Startgerät führt alle Zettel,
-  „Selbst eintragen“ am eigenen Spaltenkopf, fremd geführte Spalten gedimmt. Phase 10 bleibt zentral (Jakob).
+- **Eigene Zettel, Übernahme je Platz (2.1.2027):** Tippt die Leitung den Platz eines Freundes an, der selbst einträgt,
+  kommt „Lena trägt selbst ein“ mit „Hier eintragen“ (etwa wenn Lena ohne Handy am Tisch sitzt). Gilt nur auf diesem
+  Gerät und für diese Partie. Noch offen aus dem Vorschlag: fremd geführte Spalten gedimmt zeigen, „Selbst eintragen“
+  am eigenen Spaltenkopf. Phase 10 bleibt zentral (Jakob).
 - **Siegerseite neu (2.1.2027, Jakob):** Szene kleiner, Sieger als erste, hervorgehobene Zeile der Rangliste statt
   Punkte neben dem Titel, die übrigen Plätze als Liste statt Treppchen. Der Otter spricht nur bei Besonderem (knapp, Kantersieg, Neuigkeit in der Serie), dann als Sprechblase.
   Die Tier-Figur als Sieger in der Szene ist vorbereitet, aber bis zum neuen Tier-Stil ausgeblendet (`SHOW_ANIMAL`), dort steht die Spielfigur. „Speichern“ heißt „Fertig“, Serie und „Oina no?“ bleiben.

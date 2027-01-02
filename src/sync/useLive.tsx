@@ -331,8 +331,11 @@ export function LiveBar() {
       const own = other && l.isOwnGame(game) && !!self && game.game.seats.some(s => s.playerId === self) ? self! : null;
       if (appState().ownOnly !== own) act().setOwnOnly(own);
       // Wo die Partie geleitet wird: Plätze von Freunden mit Konto tragen diese selbst ein
-      const others = !other && l.isShared(game, me) && l.isOwnGame(game)
+      const others0 = !other && l.isShared(game, me) && l.isOwnGame(game)
         ? seated(game).filter(p => { const lu = players.find(x => x.id === p.id)?.linkedUserId ?? p.linkedUserId; return !!lu && lu !== me; }).map(p => p.id) : [];
+      // Hier übernommene Plätze (Freund ohne Handy am Tisch) trägt die Leitung selbst ein
+      const tk = appState().taken;
+      const others = others0.filter(pid => !(tk?.gameId === game.game.id && tk.pids.includes(pid)));
       act().setOthersOwn(others);
       setScorer(other && !own ? (l.scorers.get(game.game.id) ?? null) : undefined);
     });

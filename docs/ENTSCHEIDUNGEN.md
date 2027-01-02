@@ -921,3 +921,6 @@ Im Einstellungsblatt nur Hell und Dunkel. Ohne eigene Wahl folgt die App weiter 
 - Tier-Stil (2.1.2027, Jakob): Nach zwei verworfenen Entwürfen („Kindergartenzeichnungen“, „zu rund und überall
   gleich, das Spiel ist kein Kinderbuch“) gilt der mutige Stil aus `docs/tiere/`: eigene Silhouette je Tier, halbe
   Lider, erwachsene Palette. Erst nach Freigabe in die App übernehmen.
+- Eigene Zettel, Übernahme (2.1.2027, nach Code-Prüfung): Die Leitung kann den Platz eines Freundes mit Konto antippen
+  und hier übernehmen, ohne globalen Schalter. Gespeichert nur auf dem Gerät der Leitung; trägt der Freund trotzdem
+  weiter ein, gewinnt die jüngere Eingabe, weil unveränderte eigene Felder beim Spiegeln dem Stand oben folgen.

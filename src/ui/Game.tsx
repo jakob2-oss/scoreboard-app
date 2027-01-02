@@ -135,6 +135,7 @@ export function GameScreen() {
       {s.sheet === 'cats' && <CatSheet g={g} />}
       {s.sheet === 'notes' && <NotesSheet g={g} />}
       {s.sheet === 'seats' && <SeatsSheet g={g} />}
+      {s.sheet === 'take' && s.takeAsk && <TakeSheet g={g} pid={s.takeAsk} />}
       {s.sheet === 'ranks' && s.rankRef && <RankSheet g={g} roundRef={s.rankRef} />}
       {s.sheet === 'winner' && s.rankRef && <WinnerSheet g={g} roundRef={s.rankRef} />}
       {s.sheet === 'tokens' && s.tokenTo && <TokenSheet key={s.tokenTo} g={g} to={s.tokenTo} />}
@@ -1081,6 +1082,23 @@ function CatSheet({ g }: { g: GameState }) {
 }
 
 /** Notizfelder der laufenden Partie: anlegen und entfernen (zählen nicht zur Summe) */
+/** Eigene Zettel, wo die Partie geleitet wird: Platz eines Freundes angetippt, der selbst einträgt */
+function TakeSheet({ g, pid }: { g: GameState; pid: string }) {
+  const p = seated(g).find(x => x.id === pid); if (!p) return null;
+  return (
+    <>
+      <div className="scrim" onClick={() => act().closeSheet()} />
+      <div className="bsheet" id="take" role="dialog" aria-label={p.name}><div className="grab" /><div className="sheet-body">
+        <h3>{tr(`${p.name} trägt selbst ein`, `${p.name} keeps their own sheet`)}</h3>
+        <div className="pad-actions">
+          <button className="secondary" onClick={() => act().closeSheet()}>{tr('Abbrechen', 'Cancel')}</button>
+          <button className="primary" id="take-over" onClick={() => act().takeOver(pid)}>{tr('Hier eintragen', 'Enter here')}</button>
+        </div>
+      </div></div>
+    </>
+  );
+}
+
 /** Reihenfolge am Tisch während der Partie: ziehen wie beim Spielstart */
 function SeatsSheet({ g }: { g: GameState }) {
   const players = seated(g);

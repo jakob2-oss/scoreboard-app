@@ -179,6 +179,11 @@ Eingabe, auch beim Rückgängig und beim Übernehmen eines geholten Stands. Been
 `write_own_cells` nicht, fällt die App auf „eine Person trägt ein“ zurück. Mitspielende merken das beim ersten Senden,
 die Leitung mit einer einmaligen Probe (`probeOwn`: Aufruf mit leeren IDs, den der Server sonst mit „nicht dein Platz“
 ablehnt). Dann gibt sie die Plätze der Freunde frei, und der Abgleich behandelt die Partie wie jede andere.
+Eigene Felder bleiben beim Spiegeln nur, wenn sie hier seit dem zuletzt oben gesehenen Stand (`ownSeen`) geändert wurden;
+sonst gilt oben, damit zwei Geräte desselben Kontos nicht auseinanderlaufen. Eine Eintrags-ID, die schon zu einem
+anderen Platz gehört, lehnt der Server ab und übernimmt auch das Gerät nicht. Tippt die Leitung einen gesperrten Platz an,
+fragt die App („Lena trägt selbst ein“, „Hier eintragen“); übernommene Plätze stehen im Store unter `taken` (je Partie,
+nur auf diesem Gerät) und fehlen danach in `othersOwn`.
 
 **Senden:** Nur die Eintragende, 700 ms nach jeder Änderung (`queueGameState`), auch beim Schließen (Beenden).
 Laufende Partien gehen nur so raus, nie über den Sammelversand `queueGames` (der hat keinen Zettel).

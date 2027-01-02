@@ -1140,7 +1140,12 @@ describe('Eigene Zettel', () => {
     expect(st.get().game).not.toBeNull();
     a.setOwnOnly(null); a.setOthersOwn(['id2']);
     a.openPad(rounds[0].id, 'id2');
-    expect(st.get().edit).toBeNull();
+    expect(st.get()).toMatchObject({ edit: null, sheet: 'take', takeAsk: 'id2' });
+    // Freund sitzt ohne Handy da: hier übernehmen, dann lässt sich sein Platz eintragen
+    a.takeOver('id2');
+    expect(st.get()).toMatchObject({ sheet: null, takeAsk: null, othersOwn: [], taken: { pids: ['id2'] } });
+    a.openPad(rounds[0].id, 'id2');
+    expect(st.get().edit).toMatchObject({ playerId: 'id2' });
     a.setOwn(false);
     expect(st.get().game!.game.own).toBeUndefined();
   });
