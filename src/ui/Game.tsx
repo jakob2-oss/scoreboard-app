@@ -88,7 +88,7 @@ export function GameScreen() {
       {!qxFull && <div className="top gutter">
         <button className="icon-btn" onClick={() => act().leaveGame()} aria-label={back}><IconBack /></button>
         <div className="grow"><h2>{shown(g.game.rules.name)}<SyncDot /></h2></div>
-        <button className="text-btn" onClick={() => act().openSheet('result')}>{tr('Beenden', 'Finish')}</button>
+        {!s.ownOnly && <button className="text-btn" onClick={() => act().openSheet('result')}>{tr('Beenden', 'Finish')}</button>}
         <button className="icon-btn" onClick={() => act().openSheet('menu')} aria-label={tr('Menü', 'Menu')}><IconDots /></button>
       </div>}
 

@@ -1122,3 +1122,26 @@ describe('Turnier endet von selbst', () => {
     expect(tournamentState(ev(open, false, 't1'), 't2', false)).toMatchObject({ active: false, endedAt: 't1' });
   });
 });
+
+describe('Eigene Zettel', () => {
+  it('Kniffel startet mit eigenen Zetteln; als Mitspielerin öffnet sich nur der eigene Platz, Beenden bleibt beim Gastgeber', async () => {
+    const mem = memRepo(); const st = createStore(mem.repo, testClock(), { ...memPrefs(), getMode: () => 'block' as const }); const a = st.actions;
+    await a.init(); a.openGame(GAMES.find(g => g.template.key === 'kniffel')!.template); a.toPlayers();
+    for (const n of ['A', 'B']) await a.addPlayer(n);
+    a.start();
+    expect(st.get().game!.game.own).toBe(true);
+    a.setOwnOnly('id2');
+    const rounds = liveRounds(st.get().game!);
+    a.openPad(rounds[0].id, 'id1');
+    expect(st.get()).toMatchObject({ sheet: null, edit: null });
+    a.roundGo();
+    expect(st.get()).toMatchObject({ sheet: 'catturn', edit: { playerId: 'id2', ref: rounds[0].id } });
+    a.finishGame();
+    expect(st.get().game).not.toBeNull();
+    a.setOwnOnly(null); a.setOthersOwn(['id2']);
+    a.openPad(rounds[0].id, 'id2');
+    expect(st.get().edit).toBeNull();
+    a.setOwn(false);
+    expect(st.get().game!.game.own).toBeUndefined();
+  });
+});

@@ -1,4 +1,5 @@
 import { tr } from '../i18n';
+import { ANIMALS, animalSvg } from './animals';
 // Siegerseite: Trophäenzimmer mit Otter. Flach, warm, ohne Konturen; eigene Zeichnung im Stil der App.
 // Bewegung über Klassen in app.css (langsam fallendes Konfetti, Lampe, Otter atmet), still bei „Bewegung reduzieren“.
 
@@ -77,7 +78,8 @@ export function otter(o: { sad?: boolean; prop?: string; tear?: boolean; shades?
   </g>`;
 }
 
-export interface Crowned { name: string; color: string; photo?: string | null }
+/** animal: selbst gewähltes Tier als Profilbild (nur dann steht es in der Szene) */
+export interface Crowned { name: string; color: string; photo?: string | null; animal?: string | null }
 const esc = (t: string) => t.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
 /** Helligkeit für die Schrift auf der Spielerfarbe */
 const onColor = (hex: string) => { const n = parseInt(hex.replace('#', '').slice(0, 6), 16); return ((n >> 16) * 299 + ((n >> 8) & 255) * 587 + (n & 255) * 114) / 1000 > 160 ? '#2e2b4f' : '#ffffff'; };
@@ -88,6 +90,7 @@ const onColor = (hex: string) => { const n = parseInt(hex.replace('#', '').slice
 export function crowning(w: Crowned): string {
   const c = /^#[0-9a-f]{6}$/i.test(w.color) ? w.color : '#ef7a5c', ink = onColor(c), init = esc([...w.name.trim()][0]?.toUpperCase() ?? '?');
   // Mit Profilbild: das Foto ist der Kopf, im Farbring der Figur
+  const animal = w.animal && ANIMALS.includes(w.animal) ? animalSvg(w.animal, c) : null;
   const photo = w.photo && /^(data:image\/|blob:|https?:)/.test(w.photo) ? esc(w.photo) : null, clip = 'crown-head-' + Math.random().toString(36).slice(2, 8);
   // Figur vorn mit der Krone fest auf dem Kopf, der Otter kleiner daneben im Hintergrund
   const pawn = `<g transform="translate(-24 0)">
@@ -96,6 +99,7 @@ export function crowning(w: Crowned): string {
     <path d="M10-56H20C26-46 24-34 16-26 24-22 34-14 34 0H22C24-14 16-22 8-26 14-34 16-46 10-56z" fill="#000" opacity=".1"/>
     <circle cy="-82" r="30" fill="${c}"/><circle cx="9" cy="-80" r="27" fill="#000" opacity=".06"/>
     ${photo ? `<clipPath id="${clip}"><circle cy="-82" r="27"/></clipPath><image href="${photo}" x="-27" y="-109" width="54" height="54" preserveAspectRatio="xMidYMid slice" clip-path="url(#${clip})"/>`
+      : animal ? `<clipPath id="${clip}"><circle cy="-82" r="27"/></clipPath><g clip-path="url(#${clip})">${animal.replace('<svg ', '<svg x="-27" y="-109" width="54" height="54" ')}</g>`
       : `<text y="-68" text-anchor="middle" font-family="Jost, sans-serif" font-weight="700" font-size="26" fill="${ink}">${init}</text>`}
     <g transform="translate(0 -110) rotate(-7) scale(.76)" class="vo-crown">
       <path d="M-27 10l-5-26 15 12 17-22 17 22 15-12-5 26z" fill="${C.gold}"/>

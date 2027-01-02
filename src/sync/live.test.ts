@@ -439,3 +439,63 @@ describe('Zettel spiegeln', () => {
     expect(g.settings.sheet.rounds.length).toBe(gs.rounds.length);
   });
 });
+
+describe('Eigene Zettel', () => {
+  beforeEach(() => { forgetSheets(); scorers.clear(); });
+  const A = seatIdOf(gid, 'a'), B = seatIdOf(gid, 'b'), C = seatIdOf(gid, 'c');
+  const own = (rev: number, by: string, cells: Sheet['cells'], scorer: string, at: string) => {
+    const r = remote(0, at);
+    return { ...r, entries: [], game: { ...r.game, scorer_id: scorer, settings: { rules, own: true, sheet: { v: 1 as const, rev, by, rounds: [{ i: 0 }, { i: 1 }], cells } } } };
+  };
+  const cells = async (db: PzDb) => (await db.entries.where('gameId').equals(gid).toArray()).filter(x => !x.deletedAt)
+    .map(e => [e.playerId, (e.values as { score: number }).score]).sort();
+
+  it('als Mitspielerin: eigene Felder bleiben, alle anderen kommen vom Server', async () => {
+    const db = new PzDb('own-1');
+    await db.players.bulkPut([{ id: 'ich', name: 'Jakob', color: '#000', self: true, createdAt: t1, updatedAt: t1 }]);
+    await applyRemoteGame(own(1, 'lenas-handy', [['e1', B, 0, '', { score: 3 }]], 'u-lena', t1), 'u-me', db);
+    const lena = (await db.players.toArray()).find(p => p.linkedUserId === 'u-lena')!.id;
+    const karl = (await db.players.toArray()).find(p => p.name === 'Opa Karl')!.id;
+    const r0 = (await db.rounds.toArray()).find(x => x.index === 0)!.id;
+    // Hier eingetragen, oben noch nicht angekommen
+    await db.entries.put({ id: 'mein', gameId: gid, roundId: r0, playerId: 'ich', values: { score: 25 }, createdAt: t1, updatedAt: t2 });
+    // Oben: Lena weiter, Karl neu, mein Platz noch leer bzw. alt
+    await applyRemoteGame(own(2, 'lenas-handy', [['e1', B, 0, '', { score: 4 }], ['e3', C, 0, '', { score: 8 }], ['alt', A, 0, '', { score: 1 }]], 'u-lena', t2), 'u-me', db);
+    expect(await cells(db)).toEqual([['ich', 25], [karl, 8], [lena, 4]].sort());
+    expect(conflictOf(gid)).toBeNull();
+  });
+
+  it('wo die Partie geleitet wird: Felder der Freunde vom Server, eigene und die der Gäste bleiben', async () => {
+    const db = new PzDb('own-2');
+    await db.players.bulkPut([{ id: 'ich', name: 'Jakob', color: '#000', self: true, createdAt: t1, updatedAt: t1 }]);
+    await applyRemoteGame(own(1, deviceId, [], 'u-me', t1), 'u-me', db);
+    const lena = (await db.players.toArray()).find(p => p.linkedUserId === 'u-lena')!.id;
+    const karl = (await db.players.toArray()).find(p => p.name === 'Opa Karl')!.id;
+    const r0 = (await db.rounds.toArray()).find(x => x.index === 0)!.id;
+    await db.entries.bulkPut([
+      { id: 'mein', gameId: gid, roundId: r0, playerId: 'ich', values: { score: 12 }, createdAt: t1, updatedAt: t2 },
+      { id: 'karl', gameId: gid, roundId: r0, playerId: karl, values: { score: 6 }, createdAt: t1, updatedAt: t2 }]);
+    // Lena schreibt ihren Platz selbst (der Server führt zusammen, Karl und ich fehlen dort noch)
+    await applyRemoteGame(own(2, 'lenas-handy', [['l1', B, 0, '', { score: 30 }]], 'u-me', t2), 'u-me', db);
+    expect(await cells(db)).toEqual([['ich', 12], [karl, 6], [lena, 30]].sort());
+    expect(conflictOf(gid)).toBeNull();
+  });
+
+  it('noch nichts eingetragen (neu installiert): der eigene Platz kommt vom Server', async () => {
+    const db = new PzDb('own-3');
+    await db.players.bulkPut([{ id: 'ich', name: 'Jakob', color: '#000', self: true, createdAt: t1, updatedAt: t1 }]);
+    await applyRemoteGame(own(3, 'lenas-handy', [['m1', A, 0, '', { score: 17 }]], 'u-lena', t1), 'u-me', db);
+    expect(await cells(db)).toEqual([['ich', 17]]);
+  });
+
+  it('beendet: alles vom Server, auch der eigene Platz', async () => {
+    const db = new PzDb('own-4');
+    await db.players.bulkPut([{ id: 'ich', name: 'Jakob', color: '#000', self: true, createdAt: t1, updatedAt: t1 }]);
+    await applyRemoteGame(own(1, 'lenas-handy', [['m1', A, 0, '', { score: 5 }]], 'u-lena', t1), 'u-me', db);
+    const e = (await db.entries.get('m1'))!;
+    await db.entries.put({ ...e, values: { score: 9 }, updatedAt: t2 });
+    const fin = own(2, 'lenas-handy', [['m1', A, 0, '', { score: 5 }]], 'u-lena', t2);
+    await applyRemoteGame({ ...fin, game: { ...fin.game, status: 'finished' } }, 'u-me', db);
+    expect(await cells(db)).toEqual([['ich', 5]]);
+  });
+});

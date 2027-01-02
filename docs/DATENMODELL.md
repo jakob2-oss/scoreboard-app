@@ -72,6 +72,7 @@ später zusammenführen.
 |---|---|
 | `rules` | eingefrorene Kopie der Vorlage (`key` + `version` + Inhalt) |
 | `status` | `running` · `finished` · `abandoned` |
+| `own` | optional: Live-Partie mit eigenen Zetteln (Kniffel, Qwixx), jede Person trägt ihren Platz selbst ein |
 | `startedAt` / `finishedAt` | Zeitpunkte |
 | `seats` | Reihenfolge am Tisch: `[{ playerId, seat, team? }]`; bei Teams verweist `playerId` auf eine Team-ID |
 | `teams` | optional: `[{ id, name, color, members }]`; Teams spielen wie Spieler, Ergebnisse gehen an die Mitglieder |

@@ -198,6 +198,24 @@ export function useLive() {
     return () => clearTimeout(t);
   }, [me, stamp]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // Eigene Zettel, als Mitspielerin: die Felder des eigenen Platzes senden, kurz nach jeder Änderung und nach jedem
+  // Abholen (wurden sie oben überschrieben, gehen sie wieder hoch)
+  useEffect(() => {
+    if (!me || !game || isDemo()) return;
+    const t = setTimeout(async () => {
+      const live = await import('./live');
+      if (!live.isOwnGame(game) || !live.isShared(game, me) || live.isScorer(game.game.id, me)) return;
+      const self = appState().players.find(p => p.self && !p.deletedAt);
+      if (!self) return;
+      setSync({ pending: true });
+      const r = await live.pushOwnCells(game, self.id).catch(() => 'fail' as const);
+      setSync({ pending: r === 'fail' });
+      // Server ohne eigene Zettel: wieder wie bisher (eine Person trägt ein)
+      if (r === 'missing') setTick(x => x + 1);
+    }, 500);
+    return () => clearTimeout(t);
+  }, [me, stamp, tick]); // eslint-disable-line react-hooks/exhaustive-deps
+
   // Partie beendet (oder gewechselt): den letzten Stand sofort senden. Nach „Beenden“ ist sie nicht mehr offen,
   // deshalb aus der Spieldatenbank. Vorher blieb sie bei allen anderen laufend.
   const last = useRef<{ id: string; shared: boolean } | null>(null);
@@ -302,10 +320,19 @@ export function LiveBar() {
   const [taking, setTaking] = useState(false);
   const lastScorer = useRef<string | undefined>(undefined);
   useEffect(() => {
-    if (!watching || !game || !me) { setScorer(undefined); return; }
+    if (!watching || !game || !me) { setScorer(undefined); if (appState().ownOnly) act().setOwnOnly(null); if (appState().othersOwn.length) act().setOthersOwn([]); return; }
     import('./live').then(l => {
       if (isDemo() && l.isShared(game, me) && !l.scorers.has(game.game.id)) l.scorers.set(game.game.id, 'demo-lena');
-      setScorer(l.isShared(game, me) && !l.isScorer(game.game.id, me) ? (l.scorers.get(game.game.id) ?? null) : undefined);
+      const other = l.isShared(game, me) && !l.isScorer(game.game.id, me);
+      // Eigene Zettel: nicht gesperrt, aber nur der eigene Platz lässt sich eintragen
+      const self = players.find(p => p.self && !p.deletedAt)?.id;
+      const own = other && l.isOwnGame(game) && !!self && game.game.seats.some(s => s.playerId === self) ? self! : null;
+      if (appState().ownOnly !== own) act().setOwnOnly(own);
+      // Wo die Partie geleitet wird: Plätze von Freunden mit Konto tragen diese selbst ein
+      const others = !other && l.isShared(game, me) && l.isOwnGame(game)
+        ? seated(game).filter(p => { const lu = players.find(x => x.id === p.id)?.linkedUserId ?? p.linkedUserId; return !!lu && lu !== me; }).map(p => p.id) : [];
+      act().setOthersOwn(others);
+      setScorer(other && !own ? (l.scorers.get(game.game.id) ?? null) : undefined);
     });
   });
   const locked = scorer !== undefined || taking;

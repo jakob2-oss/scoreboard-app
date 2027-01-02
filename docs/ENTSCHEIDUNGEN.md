@@ -910,3 +910,11 @@ Im Einstellungsblatt nur Hell und Dunkel. Ohne eigene Wahl folgt die App weiter 
 - Turnier mit Teams (1.1.2027, Jakob): Teams gelten nur im Turnier (`bracket.teams`), keine eigenen Personen. Teams
   werden reihum gleich groß gebildet, ein übriger Spieler macht ein kleineres Team. Ein Team bekommt ein Tier aus
   seiner ID als Wappen.
+- Eigene Zettel (2.1.2027, Jakob: „bei Qwixx hilfreich, seinen eigenen Zettel vor sich zu haben“): Der Server führt die
+  Felder je Platz zusammen (`write_own_cells`), statt dass Geräte ganze Zettel austauschen. So kann niemand fremde Felder
+  überschreiben, und zwei Handys tragen gleichzeitig ein, ohne „Zwei Stände“. Schreiben darf jede Person nur den Platz
+  ihres Kontos; Gäste ohne Konto und das Beenden bleiben bei der Leitung. Geht ein eigenes Feld oben verloren (der ganze
+  Zettel der Leitung kam dazwischen), schickt das Handy es von selbst wieder. Standard an für Kniffel und Qwixx, im
+  Spielmenü abschaltbar, falls jemand ohne Handy am Tisch sitzt.
+- Siegerseite (2.1.2027, Jakob): Otter-Spruch nur, wenn es etwas Besonderes gibt; Tier in der Szene nur, wenn es als
+  Profilbild gewählt ist, nicht das automatische.

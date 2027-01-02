@@ -210,7 +210,7 @@ const check = (name, ok, detail = '') => { console.log((ok ? '✓ ' : '✗ ') + 
   await p.click('.victory .pad-actions .secondary');
   check('Weiterspielen schließt die Siegerseite', !(await p.isVisible('.victory')));
   await p.click('#s-game .text-btn');
-  check('„Beenden“ oben öffnet das Ergebnis', (await raw('.bsheet .primary')) === 'Speichern');
+  check('„Beenden“ oben öffnet das Ergebnis', (await raw('.bsheet .primary')) === 'Fertig');
   check('Serie: anfangs keine gewählt', (await p.getAttribute('.ser-chips .fchip >> nth=0', 'aria-pressed')) === 'true');
   await p.click('#series-new'); await p.fill('#series-name', 'Südamerika 2026'); await p.click('.ser-add .primary'); await p.waitForTimeout(200);
   check('Serie angelegt und gewählt', (await text('.ser-chips .fchip[aria-pressed="true"]')) === 'Südamerika 2026');
@@ -389,7 +389,7 @@ const check = (name, ok, detail = '') => { console.log((ok ? '✓ ' : '✗ ') + 
   await shot('22-monopoly-ov');
   await p.click('#evaluate');
   check('Monopoly: Ben gewinnt', (await text('.bsheet h3')) === 'Ben gewinnt');
-  check('Siegerseite: Treppchen und Kennzahlen', (await p.locator('.v-podium .v-step').count()) === 3 && (await raw('.v-hero')).includes('GEWONNEN'));
+  check('Siegerseite: übrige Plätze und Szene', (await p.locator('.v-list .prow').count()) === 2 && (await raw('.v-hero')).includes('GEWONNEN'));
   await shot('22b-victory');
   await p.click('.bsheet .primary'); await p.waitForTimeout(300);
 
@@ -537,7 +537,7 @@ const check = (name, ok, detail = '') => { console.log((ok ? '✓ ' : '✗ ') + 
   await p.click('#s-game .text-btn'); await p.waitForTimeout(400);
   check('Arschloch: Siegerseite mit Rollen-Statistik', (await raw('.v-stats')).includes('Präsident'));
   await shot('36f-arschloch-victory');
-  check('Arschloch: Verlauf aller Spieler in einem Bild', (await p.locator('#race-chart path.ln').count()) === (await p.locator('.v-step, .prow').count()));
+  check('Arschloch: Verlauf aller Spieler in einem Bild', (await p.locator('#race-chart path.ln').count()) === finish.length);
   await p.locator('#race-chart').scrollIntoViewIfNeeded(); await p.waitForTimeout(200); await shot('36g-arschloch-race');
   const th0 = await p.evaluate(() => document.documentElement.dataset.theme); await p.evaluate(() => { document.documentElement.dataset.theme = 'light'; }); await shot('36g-arschloch-race-light'); await p.evaluate(t => { document.documentElement.dataset.theme = t; }, th0);
   const rb = await p.locator('#race-chart svg.plot').boundingBox();

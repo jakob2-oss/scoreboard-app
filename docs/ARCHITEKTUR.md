@@ -165,6 +165,19 @@ Kreuze weiter in `rot`, `gelb` usw., direkt eingetragene Punkte in `pts`. Damit 
 Server. Die Store-Aktionen `qxTap`, `qxFehl`, `qxGo` und `setSheetPts` ändern nur den Stand auf diesem Gerät; wer zusieht,
 kann wechseln und wischen, aber nichts ankreuzen. Beim Schließen einer Reihe gibt es keine Meldung, nur eine Vibration.
 
+**Eigene Zettel (Kniffel, Qwixx, `game.own`, in `settings.own`):** Jede Person mit Konto trägt ihren Platz auf dem eigenen
+Handy ein. Der Zettel bleibt ein Stück, aber Mitspielende schicken nur die Felder ihres Platzes an `write_own_cells`
+(Migration 014). Der Server ersetzt dort nur diese Felder, zählt `rev` hoch und setzt `by`; alles andere bleibt. Wer die
+Partie leitet (scorer_id), sendet wie bisher den ganzen Zettel, trägt aber nur den eigenen Platz und die Gäste ohne Konto
+ein. Beim Spiegeln (`keepSeats` in `applyRemoteGame`, `mirrorSheet`) bleiben die Felder der eigenen Plätze, wie sie hier
+sind (hat ein Platz hier noch keine Felder, gilt der Server), der Rest kommt vom Server; kein „Zwei Stände“, `guardSheets`
+hält nichts zurück. Nach jedem Spiegeln wird gemerkt, was oben für die eigenen Plätze steht (`ownSeen`); weicht der
+Stand hier ab (etwa weil der ganze Zettel der Leitung ihn überschrieb), schickt `pushOwnCells` die eigenen Felder wieder.
+Im Store sperren `ownOnly` (Mitspielerin: nur der eigene Platz) und `othersOwn` (Leitung: Plätze der Freunde) die
+Eingabe, auch beim Rückgängig und beim Übernehmen eines geholten Stands. Beenden, Kategorien und das Umschalten
+(Spielmenü „Eigene Zettel“) gibt es nur bei der Leitung. Beendet gilt wieder der ganze Zettel. Kennt der Server
+`write_own_cells` nicht, fällt die App auf „eine Person trägt ein“ zurück.
+
 **Senden:** Nur die Eintragende, 700 ms nach jeder Änderung (`queueGameState`), auch beim Schließen (Beenden).
 Laufende Partien gehen nur so raus, nie über den Sammelversand `queueGames` (der hat keinen Zettel).
 
