@@ -64,6 +64,8 @@ Gelesen wird aus `user_backup`, also alle Partien angemeldeter Konten, auch die 
 liegen in mehreren Sicherungen und zählen einmal (beendete Fassung vor laufender, dann die neueste). Spieler heißen wie
 ihr Konto, wenn sie verknüpft sind, sonst wie auf dem Gerät des Sichernden. Status „leer“: beendet, aber nie etwas
 eingetragen; dafür legt die App kein Ergebnis an (`anyScore` in `finishGame`), Platz und Sieger bleiben leer.
+Widerspruch (Datenschutzerklärung): Konto in `auswertung.ausnahmen` eintragen. Seine Sicherung wird nicht gelesen, in
+Partien anderer heißt es „Ausgenommen“.
 
 ## Abgleich (`src/sync/`)
 

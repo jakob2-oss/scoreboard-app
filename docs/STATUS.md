@@ -7,6 +7,8 @@ Wird am Ende jeder Arbeitseinheit aktualisiert. Stand: 19.12.2026 (Version 1.0.0
   kein App-Update nötig), dazu ein privates Dashboard „Oina no? Partien“ als Momentaufnahme. Stand 2.1.: 66 Partien,
   3 Konten (Jakob, Simon, Gaven; Gaven ist echt, das Konto lief auf Jakobs zweitem Handy). 13 Partien sind „leer“
   (beendet ohne einen Eintrag, daher ohne Ergebnis), das Dashboard zählt sie nicht mit. Filter nach dem Konto, das gezählt hat.
+  Datenschutzerklärung nennt die Auswertung (berechtigtes Interesse, Widerspruch möglich), Widersprüche in
+  `auswertung.ausnahmen`. Das Dashboard zeigt keine Namen von Mitspielern mehr, nur Konten.
 - **Zwei Stände (20.12., Jakob):** Laufen zwei Stände derselben Partie auseinander (offline weitergemacht, während jemand
   übernommen hat, Senden abgelehnt, zwei eigene Geräte, eine Seite schon beendet), fragt die App mit dem Blatt „Zwei Stände“.
   Beide Zettel lassen sich vorher ansehen, Abweichungen sind farbig. Wahl: anderen Stand übernehmen oder eigenen behalten.
@@ -146,7 +148,17 @@ Wird am Ende jeder Arbeitseinheit aktualisiert. Stand: 19.12.2026 (Version 1.0.0
 - **Verlauf:** Plus oben rechts liest geteilte Partien und Serien ein (auch Sicherungen).
 - **Empfangen einer Serie:** Die Serie zählt als neu, auch wenn ihre Partien schon da sind („Neue Serie, alle 12 Partien schon da“); sie kommt im Zustand des Absenders an (laufend oder beendet).
 - **Auszeichnungen:** Im Blatt oben nur die erreichten, auch Pech; „Noch offen“ klappt die übrigen auf. Pech erscheint oben rechts im Profil, wenn weniger als drei andere Auszeichnungen da sind.
-- Neuerungen-Text: „Die App bleibt beim Wischen über den Rand ruhiger stehen.“ / „The app stays put when you swipe past the edge.“
+- Neuerungen-Text (2.1.2027, ersetzt den Satz zum Wischen), Deutsch:
+  „Neu: Konto und Freunde. Mit Apple anmelden, Freunde per Code oder QR-Code hinzufügen und Partien live zusammen zählen.
+  Einer trägt ein, alle sehen den Stand auf dem eigenen Handy. Serien und Turniere führt ihr gemeinsam, im Profil eines
+  Freundes steht eure Bilanz.
+  Außerdem: Klassen und Auszeichnungen je Spiel, eine neue Serienseite, Partien und Serien als Datei teilen und Fotos
+  zuschneiden. Ohne Konto bleibt alles wie bisher auf deinem Gerät.“
+  Englisch: „New: accounts and friends. Sign in with Apple, add friends by code or QR code and keep score together live.
+  One person enters, everyone sees the score on their own phone. Run series and tournaments together and see your record
+  in a friend's profile.
+  Also: ranks and awards for each game, a new series page, sharing games and series as a file, and photo cropping.
+  Without an account everything stays on your device as before.“
 
 ## Version 1.2: Konto und gemeinsam spielen (in Planung)
 - **Stand 18.12.:** Konzept und Entwürfe in `docs/KONTO.md` und `docs/konto/`. Datenbank im Supabase-Projekt „Oinano“ angelegt

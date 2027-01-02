@@ -872,3 +872,8 @@ Im Einstellungsblatt nur Hell und Dunkel. Ohne eigene Wahl folgt die App weiter 
 Alle Partien zusätzlich in `games` und `seats` zu schreiben, hätte Dubletten erzeugt (zwei zählen dieselbe Runde) und die
 Live-Regeln belastet. Stattdessen lesen Ansichten im gesperrten Schema `auswertung` die Kontosicherung aus und fassen
 gemeinsame Partien zusammen. Nur wer das Projekt verwaltet, sieht sie.
+
+## Auswertung offen benannt (2.1.2027)
+Die Datenschutzerklärung sagte „keine Analyse“ und „nur du siehst die Sicherung“. Seit der Auswertung stimmt das nicht
+mehr, darum nennt sie jetzt die zusammengefasste Auswertung mit berechtigtem Interesse und Widerspruch; in App Store
+Connect kommt der Zweck „Analyse“ dazu. Das Dashboard außerhalb von Supabase zeigt nur Konten, keine Namen von Mitspielern.

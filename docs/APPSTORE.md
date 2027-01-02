@@ -69,7 +69,8 @@ turnier,turnierplan,liga,kartenspiel,würfel,wizard,kniffel,schafkopf,doppelkopf
 **Datenschutz-URL:** https://jakob2-oss.github.io/scoreboard-app/datenschutz.html
 
 **App-Datenschutz:** seit 1.1 mit Konto (vorher „Keine Daten erhoben“). In App Store Connect unter „App-Datenschutz“:
-- Datenerhebung: **Ja**. Tracking: **Nein**. Alle Typen „mit der Identität verknüpft“, Zweck jeweils nur **App-Funktionalität**.
+- Datenerhebung: **Ja**. Tracking: **Nein**. Alle Typen „mit der Identität verknüpft“, Zweck **App-Funktionalität**;
+  bei **Spielinhalte** und **Benutzer-ID** zusätzlich **Analyse** (zusammengefasste Auswertung, `auswertung` in Supabase).
 - **Kontaktinformationen:** Name, E-Mail-Adresse (Apple gibt sie teils als Weiterleitung heraus)
 - **Identifikatoren:** Benutzer-ID
 - **Nutzerinhalte:** Spielinhalte (Partien, Punkte, Serien), Fotos oder Videos (kleines Profilbild, falls gewählt, und Fotos von Spielern, Serien und eigenen Spielen in der Kontosicherung)
