@@ -44,6 +44,7 @@ Migrationen in `supabase/migrations/`, Regelprüfung in `supabase/tests/regeln.s
 | entries | ein Feld je Platz, Runde und Kategorie |
 | series, series_members | gemeinsame Serien und Turniere |
 | user_backup | Kontosicherung, ein Datensatz je Zeile |
+| auswertung.partien, auswertung.plaetze | Ansichten zum Auswerten, nur im SQL Editor |
 
 **Regeln (RLS):** Ohne Anmeldung kein Zugriff. Lesen darf, wer in der Partie oder der Serie dabei ist.
 Ändern darf bei games nur die Eintragende (`scorer_id`), löschen nur der Besitzer (`owner_id`).
@@ -54,6 +55,14 @@ Trigger: `touch_updated_at` (Serverzeit), `entries_last_write_wins`, `games_guar
 `take_over_series`, `delete_account`. Prüf-Funktionen im Schema `private`.
 
 **Realtime:** games, seats, entries, series, user_backup.
+
+**Auswertung (`012_auswertung.sql`):** Schema `auswertung`, für die App und jedes Konto gesperrt (nicht über die API
+erreichbar). `plaetze`: eine Zeile je Spieler und Partie (Datum, Spiel, Spieler, Konto, Platz, Punkte), `partien`: eine
+Zeile je Partie (Spieler nach Platz, Sieger, Runden, Minuten, Serie, bei welchen Konten gesichert, gemeinsam ja/nein).
+Gelesen wird aus `user_backup`, also alle Partien angemeldeter Konten, auch die allein gezählten. Gemeinsame Partien
+liegen in mehreren Sicherungen und zählen einmal (beendete Fassung vor laufender, dann die neueste). Spieler heißen wie
+ihr Konto, wenn sie verknüpft sind, sonst wie auf dem Gerät des Sichernden. Fehlt in der Sicherung das Ergebnis, bleibt
+der Platz leer.
 
 ## Abgleich (`src/sync/`)
 

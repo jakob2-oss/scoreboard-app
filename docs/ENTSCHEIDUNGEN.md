@@ -867,3 +867,8 @@ Im Einstellungsblatt nur Hell und Dunkel. Ohne eigene Wahl folgt die App weiter 
 - Vor dem Senden wird geprüft, ob oben noch der gemeinsame Stand steht (Inhalt, nicht Fassungsnummer). Sonst wird gefragt
   statt überschrieben.
 - Live-Partien laufen nur über den Zettel, nicht zusätzlich über die Kontosicherung (20.12.).
+
+## Auswertung aus der Kontosicherung statt eigener Tabellen (2.1.2027)
+Alle Partien zusätzlich in `games` und `seats` zu schreiben, hätte Dubletten erzeugt (zwei zählen dieselbe Runde) und die
+Live-Regeln belastet. Stattdessen lesen Ansichten im gesperrten Schema `auswertung` die Kontosicherung aus und fassen
+gemeinsame Partien zusammen. Nur wer das Projekt verwaltet, sieht sie.
