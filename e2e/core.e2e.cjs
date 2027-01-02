@@ -389,7 +389,7 @@ const check = (name, ok, detail = '') => { console.log((ok ? '✓ ' : '✗ ') + 
   await shot('22-monopoly-ov');
   await p.click('#evaluate');
   check('Monopoly: Ben gewinnt', (await text('.bsheet h3')) === 'Ben gewinnt');
-  check('Siegerseite: übrige Plätze und Szene', (await p.locator('.v-list .prow').count()) === 2 && (await raw('.v-hero')).includes('GEWONNEN'));
+  check('Siegerseite: übrige Plätze und Szene', (await p.locator('.v-list .prow').count()) === 3 && (await raw('.v-hero')).includes('GEWONNEN'));
   await shot('22b-victory');
   await p.click('.bsheet .primary'); await p.waitForTimeout(300);
 

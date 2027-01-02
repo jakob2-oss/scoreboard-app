@@ -219,10 +219,8 @@ export function ResultSheet({ g }: { g: GameState }) {
   const big = sn && !loser && sn.weight >= 5 ? seriesStory(sn, nm, level).headline.replace(/\*/g, '') : null;
   // Der Otter meldet sich nur, wenn es etwas Besonderes gibt: Neuigkeit in der Serie, knappes Ende oder Kantersieg
   const line = big ?? (started && winners.length && (qe === 'close' || qe === 'blowout') ? quip(qe, level, names(winners.map(x => x.player.name)), g.game.id) : null);
-  // Punkte des Siegers neben dem Namen (nur bei einem Sieger in einem Punktespiel)
-  const score = started && !loser && pointsGame && rules.win !== 'low' && winners.length === 1 ? fmt(rk[0].total) : null;
-  // Sieger stehen in der Überschrift, darunter die übrigen Plätze
-  const rest = started && !loser ? rk.filter(x => x.place > 1) : rk;
+  // Alle Plätze als Liste, der Sieger hervorgehoben oben
+  const rest = rk;
   const note = sn && !big ? { k: sev!.name, t: seriesStory(sn, nm, 'brav').text } : rn ? { k: tr('Dauerduell', 'Long-running duel'), t: rivalStory(rn, nm, 'brav').text } : null;
   return (
     <>
@@ -233,11 +231,11 @@ export function ResultSheet({ g }: { g: GameState }) {
         </div>
         <div className="sheet-body">
           <div className="eyebrow v-meta">{shown(rules.name)}, {new Date().toLocaleDateString(LOCALE, { day: 'numeric', month: 'long', year: 'numeric' })}</div>
-          <h3 className="v-title">{loser ? tr(`${loser.name} verliert`, `${loser.name} loses`) : started ? names(winners.map(x => x.player.name)) + (winners.length > 1 || membersOf(g, winners[0].player.id).length > 1 ? tr(' gewinnen', ' win') : tr(' gewinnt', ' wins')) : tr('Noch keine Punkte', 'No points yet')}{score && <span className="v-score"> {score}</span>}</h3>
+          <h3 className="v-title">{loser ? tr(`${loser.name} verliert`, `${loser.name} loses`) : started ? names(winners.map(x => x.player.name)) + (winners.length > 1 || membersOf(g, winners[0].player.id).length > 1 ? tr(' gewinnen', ' win') : tr(' gewinnt', ' wins')) : tr('Noch keine Punkte', 'No points yet')}</h3>
           {line && <div className={'v-quip q-' + level} id="v-quip"><span className="v-otter" aria-hidden="true" dangerouslySetInnerHTML={{ __html: animalSvg('otter', '#f8e1bf') }} /><p>{line}</p></div>}
           <div className="podium v-list">
             {rest.map(x => (
-              <div key={x.player.id} className="prow">
+              <div key={x.player.id} className={'prow' + (started && x.place === 1 && !loser ? ' v-win' : '')}>
                 <span className="place">{x.place}</span><Avatar p={x.player} /><span className="nm">{x.player.name}</span><span className="pts">{pts(x.total, x.player.id)}</span>
               </div>
             ))}

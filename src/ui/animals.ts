@@ -582,3 +582,36 @@ export function animalSvg(key: string, color: string): string {
   }
   return s;
 }
+
+// ---------- Ganze Figur (Siegerszene): Kopf und Oberkörper wie im Avatar, dazu Bauch, Pfoten und Füße ----------
+/** Körperfarben der Tiere, die keine Standard-Schultern haben (hell, dunkel) */
+const TORSO: Record<string, [string, string]> = {
+  eule: ['#9c7656', '#7f5d43'], schildkroete: ['#7aa85e', '#5a8a4a'], schaf: ['#f7f4ef', '#e2dbd0'],
+  oktopus: ['#a77ad1', '#8d60b8'], biene: ['#f4c53c', '#d9a82c'], marienkaefer: ['#e1423c', '#b8322e']
+};
+const BIRDS = new Set(['eule', 'pinguin', 'papagei', 'tukan', 'flamingo', 'ente', 'kueken', 'huhn', 'pfau', 'kolibri', 'papageitaucher']);
+const FINS = new Set(['hai', 'wal', 'robbe', 'walross']);
+const NO_FEET = new Set(['oktopus']);
+const colorsOf = (key: string): [string, string] => {
+  if (TORSO[key]) return TORSO[key];
+  const m = /body\('(#\w+)', '(#\w+)'\)/.exec(A[key]?.toString() ?? '');
+  return m ? [m[1], m[2]] : ['#8f6447', '#74503a'];
+};
+const figCache = new Map<string, string>();
+/** Tier als ganze Figur, Zeichenfläche 100 × 154 (Füße unten bei y = 152). Für die Siegerszene. */
+export function animalFigure(key: string, color: string): string {
+  const k = key + color;
+  const hit = figCache.get(k); if (hit) return hit;
+  const draw = A[key] ?? A.otter, [c, d] = colorsOf(A[key] ? key : 'otter');
+  const feet = NO_FEET.has(key) ? ''
+    : BIRDS.has(key) ? M(`<path d="M30 142h12l4 9h-5l-3-5-2 5h-4l-2-5-3 5h-5z" fill="#e89a3c"/><path d="M30 142h12l1 3H29z" fill="#c97a28"/>`)
+    : FINS.has(key) ? M(`<path d="M26 134C16 140 10 148 14 151 22 152 34 146 40 138z" fill="${d}"/><path d="M26 134C18 140 14 146 16 149 22 148 30 143 36 137z" fill="${c}"/>`)
+    : M(`<ellipse cx="35" cy="146" rx="13" ry="7" fill="${d}"/><ellipse cx="34" cy="145" rx="11.5" ry="6" fill="${c}"/><ellipse cx="34" cy="147" rx="5" ry="2.6" fill="#000" opacity=".1"/>`);
+  const torso = `<ellipse cx="50" cy="113" rx="41" ry="31" fill="${d}"/><ellipse cx="47" cy="113" rx="38" ry="30" fill="${c}"/>`;
+  const belly = `<ellipse cx="48" cy="126" rx="20" ry="14" fill="#fff" opacity=".16"/>`;
+  const paws = FINS.has(key) || NO_FEET.has(key) ? ''
+    : M(`<ellipse cx="25" cy="121" rx="8.5" ry="10" fill="${d}" transform="rotate(18 25 121)"/><ellipse cx="24.5" cy="120" rx="7.2" ry="8.8" fill="${c}" transform="rotate(18 24.5 120)"/>`);
+  const s = `${feet}${TORSO[key] ? torso : ''}${draw(accent(color))}${belly}${paws}`.replace(/>\s+</g, '><');
+  figCache.set(k, s);
+  return s;
+}

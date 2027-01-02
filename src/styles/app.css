@@ -306,10 +306,12 @@ input:focus-visible, textarea:focus-visible { outline: none; background: var(--f
 
 /* ---------- Siegerseite: Trophäenzimmer ---------- */
 .victory .v-hero { height: 236px; margin-bottom: 6px; }
-.v-score { color: var(--muted); font-family: var(--f-num); font-weight: 500; }
 .victory .v-list { background: var(--surface); border-radius: var(--r); box-shadow: var(--soft); overflow: hidden; margin-top: 4px; }
 .victory .v-list .prow { min-height: 52px; }
 .victory .v-list .place { color: var(--muted); }
+.victory .v-list .prow.v-win { background: color-mix(in srgb, var(--sun) 30%, var(--surface)); }
+.victory .v-list .prow.v-win .place { color: var(--fg); }
+.victory .v-list .prow.v-win .nm { font-weight: 500; }
 .victory .v-list .pts { font-family: var(--f-num); font-weight: 600; font-size: 19px; }
 .vc-fall { animation: vc-fall 10s linear infinite; }
 @keyframes vc-fall { from { transform: translate(0, -20px) rotate(0deg); } to { transform: translate(14px, 310px) rotate(320deg); } }
