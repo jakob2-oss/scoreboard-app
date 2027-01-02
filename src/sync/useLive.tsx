@@ -204,7 +204,9 @@ export function useLive() {
     if (!me || !game || isDemo()) return;
     const t = setTimeout(async () => {
       const live = await import('./live');
-      if (!live.isOwnGame(game) || !live.isShared(game, me) || live.isScorer(game.game.id, me)) return;
+      if (!live.isOwnGame(game) || !live.isShared(game, me)) return;
+      // Leitung: fehlt dem Server die Funktion, tragen die Freunde doch nicht selbst ein, also ihre Plätze freigeben
+      if (live.isScorer(game.game.id, me)) { if (!await live.probeOwn()) { act().setOthersOwn([]); setTick(x => x + 1); } return; }
       const self = appState().players.find(p => p.self && !p.deletedAt);
       if (!self) return;
       setSync({ pending: true });

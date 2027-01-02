@@ -108,7 +108,7 @@ export const isOwnGame = (gs: GameState) => !!gs.game.own && gs.game.status === 
 /** Nach einer Übernahme einmal ganz spiegeln, was der Server hat, bevor ich weiter eintrage */
 const mustMirror = new Set<string>();
 /** Nur für Tests: gemerkte Fassungen vergessen */
-export function forgetSheets() { ownSeen.clear(); ownMissing = false; revs.clear(); mustMirror.clear(); mirroredAt.clear(); synced.clear(); sent.clear(); conflicts.clear(); try { localStorage.removeItem(REVS_KEY); } catch { /* egal */ } }
+export function forgetSheets() { ownSeen.clear(); ownMissing = false; ownProbed = false; revs.clear(); mustMirror.clear(); mirroredAt.clear(); synced.clear(); sent.clear(); conflicts.clear(); try { localStorage.removeItem(REVS_KEY); } catch { /* egal */ } }
 
 /** Übernahmen auf diesem Gerät, durchgezählt: Ein Abholen, das vor einer Übernahme begann, kennt den alten Stand
  *  und darf weder bestimmen, wer einträgt, noch eigene Eingaben überschreiben. */
@@ -172,6 +172,24 @@ export async function pushOwnCells(gs: GameState, selfPid: string): Promise<'sam
   return 'sent';
 }
 
+/** Eigene Zettel, als Leitung: einmal nachsehen, ob der Server sie kann (Migration 014). Ohne sie blieben die Plätze
+ *  der Freunde bei der Leitung gesperrt, obwohl niemand sonst sie schreiben kann. Der Aufruf mit leeren IDs ändert nichts
+ *  (der Server lehnt ihn mit „nicht dein Platz“ ab). Liefert false nur, wenn die Funktion sicher fehlt. */
+let ownProbed = false;
+export async function probeOwn(): Promise<boolean> {
+  if (ownMissing) return false;
+  if (ownProbed) return true;
+  const zero = '00000000-0000-0000-0000-000000000000';
+  try {
+    const c = await (await import('./client')).getClient();
+    const { error } = await c.rpc('write_own_cells', { p_game: zero, p_seat: zero, p_cells: [], p_by: deviceId });
+    if (error && ((error as { code?: string }).code === 'PGRST202' || /write_own_cells/.test(error.message))) { ownMissing = true; return false; }
+    if (error && /fetch|network/i.test(error.message)) return true; // offline: später nochmal
+    ownProbed = true;
+  } catch { /* offline: später nochmal */ }
+  return true;
+}
+
 /** Partie vom Server in die Spieldatenbank schreiben. Spieler werden zugeordnet oder angelegt.
  *  Liefert true, wenn sich etwas geändert hat. */
 export async function applyRemoteGame(r: RemoteGame, me: string, db: PzDb = new PzDb(), fetchedAt = claims, force = false): Promise<boolean> {
@@ -212,7 +230,7 @@ export async function applyRemoteGame(r: RemoteGame, me: string, db: PzDb = new 
   // Trägt jemand anderes ein, gilt der Stand oben, auch wenn ich ihn zuletzt geschrieben habe (übernommen, noch nichts eingetragen)
   // Eigene Zettel: immer spiegeln, nur die Felder der eigenen Plätze bleiben, wie sie hier sind (der Server führt zusammen).
   // Eigene Plätze: der mit meinem Konto; trage ich ein, auch alle ohne Konto (Gäste am Tisch).
-  const own = !!sheet && !!(r.game.settings as { own?: boolean } | null)?.own && r.game.status !== 'finished';
+  const own = !!sheet && !!(r.game.settings as { own?: boolean } | null)?.own && r.game.status !== 'finished' && !ownMissing;
   const keepSeats = own && !force ? new Set(local.seatPlayers.filter(s => s.userId === me || (!authoritative && !s.userId)).map(s => s.seatId)) : null;
   let mirror = !!sheet && (force || (!stale && !older && (own
     || authoritative || (sheet.by !== deviceId && (sheet.rev > (revs.get(gid) ?? 0) || mustMirror.has(gid))))));
@@ -438,7 +456,7 @@ export async function guardSheets(outbox: Outbox): Promise<string[]> {
     if (!srv) continue; // noch nicht oben: darf hoch
     // Eigene Zettel: überholt ist hier normal (andere tragen ihre Plätze ein); wer einträgt, sendet seinen Stand, die
     // anderen schicken ihre eigenen Felder danach wieder hoch, falls sie dabei überschrieben wurden
-    if ((it.row.settings as { own?: boolean } | null)?.own && srv.status !== 'finished') continue;
+    if ((it.row.settings as { own?: boolean } | null)?.own && !ownMissing && srv.status !== 'finished') continue;
     const there = srv.settings?.sheet;
     const otherScorer = !!srv.scorer_id && srv.scorer_id !== me;
     // Oben steht nicht mehr der Stand, auf dem meiner aufbaut (die Fassungsnummer allein reicht nicht: wer offline

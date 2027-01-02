@@ -176,7 +176,9 @@ Stand hier ab (etwa weil der ganze Zettel der Leitung ihn überschrieb), schickt
 Im Store sperren `ownOnly` (Mitspielerin: nur der eigene Platz) und `othersOwn` (Leitung: Plätze der Freunde) die
 Eingabe, auch beim Rückgängig und beim Übernehmen eines geholten Stands. Beenden, Kategorien und das Umschalten
 (Spielmenü „Eigene Zettel“) gibt es nur bei der Leitung. Beendet gilt wieder der ganze Zettel. Kennt der Server
-`write_own_cells` nicht, fällt die App auf „eine Person trägt ein“ zurück.
+`write_own_cells` nicht, fällt die App auf „eine Person trägt ein“ zurück. Mitspielende merken das beim ersten Senden,
+die Leitung mit einer einmaligen Probe (`probeOwn`: Aufruf mit leeren IDs, den der Server sonst mit „nicht dein Platz“
+ablehnt). Dann gibt sie die Plätze der Freunde frei, und der Abgleich behandelt die Partie wie jede andere.
 
 **Senden:** Nur die Eintragende, 700 ms nach jeder Änderung (`queueGameState`), auch beim Schließen (Beenden).
 Laufende Partien gehen nur so raus, nie über den Sammelversand `queueGames` (der hat keinen Zettel).

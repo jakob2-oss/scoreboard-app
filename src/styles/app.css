@@ -312,6 +312,8 @@ input:focus-visible, textarea:focus-visible { outline: none; background: var(--f
 .victory .v-list .prow.v-win { background: color-mix(in srgb, var(--sun) 30%, var(--surface)); }
 .victory .v-list .prow.v-win .place { color: var(--fg); }
 .victory .v-list .prow.v-win .nm { font-weight: 500; }
+:root[data-theme="dark"] .victory .v-list .prow.v-win { background: color-mix(in srgb, var(--sun) 16%, var(--surface)); box-shadow: inset 3px 0 0 var(--sun); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .victory .v-list .prow.v-win { background: color-mix(in srgb, var(--sun) 16%, var(--surface)); box-shadow: inset 3px 0 0 var(--sun); } }
 .victory .v-list .pts { font-family: var(--f-num); font-weight: 600; font-size: 19px; }
 .vc-fall { animation: vc-fall 10s linear infinite; }
 @keyframes vc-fall { from { transform: translate(0, -20px) rotate(0deg); } to { transform: translate(14px, 310px) rotate(320deg); } }

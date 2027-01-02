@@ -25,6 +25,9 @@ import { stepsOf } from '../game/templates';
 import { toggleTheme, useTheme } from '../useTheme';
 import { Avatar } from './Avatar';
 import { animalSvg } from './animals';
+
+/** Gewähltes Tier als Sieger in der Szene; aus, bis die Tiere im neuen Stil gezeichnet sind */
+const SHOW_ANIMAL = false;
 import { IconBackspace, IconClose } from './icons';
 import type { QuickKey } from '../model/types';
 import { EndPicker, endEditable } from './EndPicker';
@@ -190,8 +193,8 @@ export function ResultSheet({ g }: { g: GameState }) {
   const base = rules.params?.base ?? rules.key;
   const scene = isTokens(g) && tokenState(g).loser ? loserRoom(icon, 'deckel')
     : isResultOnly(g) ? themeRoom(base === 'siedler' ? 'insel' : base === 'monopoly' ? 'geld' : 'buehne') : trophyRoom(icon, undefined, winners.length === 1 ? { name: winners[0].player.name, color: winners[0].player.color, photo: winners[0].player.photo,
-      // Tier nur, wenn es selbst als Profilbild gewählt ist (nicht das automatische)
-      animal: players.find(p => p.id === winners[0].player.id)?.animal ?? null } : undefined);
+      // Tier als ganze Figur erst mit dem neuen Stil (docs/tiere/), bis dahin die Spielfigur
+      animal: SHOW_ANIMAL ? players.find(p => p.id === winners[0].player.id)?.animal ?? null : null } : undefined);
   const stats = started ? highlights(g) : [];
   // Neue Rekorde: diese Partie gegen den Verlauf desselben Spiels
   const cur: HistGame = {

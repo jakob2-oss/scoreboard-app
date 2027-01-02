@@ -1,12 +1,16 @@
 import 'fake-indexeddb/auto';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { PzDb } from '../db';
-import { applyRemoteGame, claim, claimCount, conflictOf, deviceId, forgetSheets, isScorer, keepMine, queueGameState, scorers, takeTheirs } from './live';
+import { applyRemoteGame, claim, claimCount, conflictOf, deviceId, forgetSheets, isOwnGame, isScorer, probeOwn, keepMine, queueGameState, scorers, takeTheirs } from './live';
 import { createOutbox, SyncDb } from './outbox';
 import { createGame } from '../game/engine';
 import { seatIdOf, toUuid, type Sheet } from './map';
 import { TPL } from '../test/fixtures';
 import { gameDef } from '../game/games';
+
+// Supabase-Client für die Prüfung auf Migration 014: Antwort je Test einstellbar
+const rpcAnswer: { error: { code?: string; message: string } | null } = { error: null };
+vi.mock('./client', () => ({ getClient: async () => ({ rpc: async () => ({ data: null, error: rpcAnswer.error }) }) }));
 
 const t1 = '2026-01-01T10:00:00.000Z', t2 = '2026-01-01T10:05:00.000Z';
 const rules = Object.values(TPL)[0];
@@ -497,5 +501,20 @@ describe('Eigene Zettel', () => {
     const fin = own(2, 'lenas-handy', [['m1', A, 0, '', { score: 5 }]], 'u-lena', t2);
     await applyRemoteGame({ ...fin, game: { ...fin.game, status: 'finished' } }, 'u-me', db);
     expect(await cells(db)).toEqual([['ich', 5]]);
+  });
+
+  it('Server ohne Migration 014: Leitung erkennt es, die Partie gilt nicht mehr als eigene Zettel', async () => {
+    const g = { game: { id: gid, own: true, status: 'running' } } as unknown as Parameters<typeof isOwnGame>[0];
+    rpcAnswer.error = { code: 'PGRST202', message: 'Could not find the function public.write_own_cells' };
+    expect(isOwnGame(g)).toBe(true);
+    expect(await probeOwn()).toBe(false);
+    expect(isOwnGame(g)).toBe(false);
+  });
+
+  it('Server mit Migration 014: die Probe lehnt der Server nur ab, eigene Zettel bleiben', async () => {
+    const g = { game: { id: gid, own: true, status: 'running' } } as unknown as Parameters<typeof isOwnGame>[0];
+    rpcAnswer.error = { code: 'P0001', message: 'nicht dein Platz' };
+    expect(await probeOwn()).toBe(true);
+    expect(isOwnGame(g)).toBe(true);
   });
 });

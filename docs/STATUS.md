@@ -15,7 +15,7 @@ Wird am Ende jeder Arbeitseinheit aktualisiert. Stand: 23.12.2026 (Version 1.0.0
   „Selbst eintragen“ am eigenen Spaltenkopf, fremd geführte Spalten gedimmt. Phase 10 bleibt zentral (Jakob).
 - **Siegerseite neu (2.1.2027, Jakob):** Szene kleiner, Sieger als erste, hervorgehobene Zeile der Rangliste statt
   Punkte neben dem Titel, die übrigen Plätze als Liste statt Treppchen. Der Otter spricht nur bei Besonderem (knapp, Kantersieg, Neuigkeit in der Serie), dann als Sprechblase.
-  Gewählter Tier-Avatar steht als ganze Figur in der Szene (Zwischenstand: Band verdeckt die Füße, kommt mit dem neuen Stil). „Speichern“ heißt „Fertig“, Serie und „Oina no?“ bleiben.
+  Die Tier-Figur als Sieger in der Szene ist vorbereitet, aber bis zum neuen Tier-Stil ausgeblendet (`SHOW_ANIMAL`), dort steht die Spielfigur. „Speichern“ heißt „Fertig“, Serie und „Oina no?“ bleiben.
 - **Tier-Avatare (1.1.2027, Jakob: „mindestens 50 passende Tiere“):** 67 Tiere in `src/ui/animals.ts`, flach und
   geometrisch, je zwei bis drei Töne, Accessoire in der Spielerfarbe. Standard für jeden Spieler ohne Foto, fest aus
   der ID. In „Bearbeiten“ wählbar, dort auch zurück zum Anfangsbuchstaben. Fotos und Profilbilder von Freunden gehen vor.
