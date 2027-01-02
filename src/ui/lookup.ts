@@ -20,8 +20,11 @@ export function iconFor(key: string, name = ''): { icon: string; tint: string } 
 /** Gelöschte Spieler, damit ihr Name im Verlauf bleibt (von der App gesetzt) */
 let former: Player[] = [];
 export const registerFormer = (list: Player[]) => { former = list; };
-export const playerOf = (players: Player[], id: string): Pick<Player, 'name' | 'color' | 'photo' | 'self'> =>
-  players.find(p => p.id === id) ?? former.find(p => p.id === id) ?? { name: tr('Unbekannt', 'Unknown'), color: '#c9c6dc' };
+/** Turnier-Teams: treten wie Spieler an, Name und Farbe kommen aus dem Turnier */
+const teams = new Map<string, { id: string; name: string; color: string }>();
+export const registerTeams = (list: { id: string; name: string; color: string }[]) => { for (const t of list) teams.set(t.id, t); };
+export const playerOf = (players: Player[], id: string): Pick<Player, 'name' | 'color' | 'photo' | 'self'> & { id?: string } =>
+  players.find(p => p.id === id) ?? former.find(p => p.id === id) ?? teams.get(id) ?? { name: tr('Unbekannt', 'Unknown'), color: '#c9c6dc' };
 
 export const dateLong = (iso: string) => new Date(iso).toLocaleDateString(LOCALE, { day: 'numeric', month: 'long', year: 'numeric' });
 export const dateShort = (iso: string) => new Date(iso).toLocaleDateString(LOCALE, { day: 'numeric', month: 'short' });

@@ -715,10 +715,11 @@ export function roundNumber(s: GameState, ref: RoundRef): number {
 // ---------------------------------------------------------------- Ändern (rein, liefert neuen Zustand)
 
 /** Teampartie: jedes Team spielt wie ein Spieler; Mitglieder bekommen beim Beenden Platz und Punkte des Teams */
-export function createTeamGame(rules: Template, teams: { members: Player[] }[], clock: Clock): GameState {
+export function createTeamGame(rules: Template, teams: { members: Player[]; id?: string; name?: string; color?: string }[], clock: Clock): GameState {
   const t = clock.now();
+  // Turnier: das Team bringt ID, Namen und Farbe mit, damit das Ergebnis dem Tisch zugeordnet werden kann
   const list = teams.filter(x => x.members.length).map(x => ({
-    id: 'team-' + clock.uid(), name: teamName(x.members.map(m => m.name)), color: x.members[0].color, members: x.members.map(m => m.id)
+    id: x.id ?? 'team-' + clock.uid(), name: x.name ?? teamName(x.members.map(m => m.name)), color: x.color ?? x.members[0].color, members: x.members.map(m => m.id)
   }));
   const pseudo: Player[] = list.map(x => ({ id: x.id, name: x.name, color: x.color, createdAt: t, updatedAt: t }));
   const s = createGame(rules, pseudo, clock);

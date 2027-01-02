@@ -77,7 +77,7 @@ const upright = () => typeof window !== 'undefined' && window.innerHeight > wind
 
 /** Qwixx mit ganzem Zettel, immer quer: oben Zurück, Spielerleiste, Beenden und Menü, darunter der Zettel */
 export function QwixxBoard({ g, back, canUndo }: { g: GameState; back: string; canUndo: boolean }) {
-  const { qxAt } = useApp();
+  const { qxAt, ownOnly } = useApp();
   const players = seated(g), r = liveRounds(g)[0];
   const at = Math.min(qxAt, players.length - 1), p = players[at];
   const [turned, setTurned] = useState(upright);
@@ -107,7 +107,7 @@ export function QwixxBoard({ g, back, canUndo }: { g: GameState; back: string; c
           })}
         </div>
         <SyncDot />
-        <button className="text-btn" onClick={() => act().openSheet('result')}>{tr('Beenden', 'Finish')}</button>
+        {!ownOnly && <button className="text-btn" onClick={() => act().openSheet('result')}>{tr('Beenden', 'Finish')}</button>}
         <button className="icon-btn" onClick={() => act().openSheet('menu')} aria-label={tr('Menü', 'Menu')}><IconDots /></button>
       </div>
       <section key={p.id} className="qx-page" aria-label={p.name} style={css({ '--pc': p.color })} onTouchStart={onStart} onTouchEnd={onEnd}>

@@ -66,7 +66,7 @@ export function gameToRemote(g: Game, rounds: Round[], entries: Entry[], players
   const game: Row = {
     id: gid, game_key: g.rules.key, title: g.rules.name, series_id: left ? g.leftFrom : seriesId,
     // left: aus ihrer Serie genommen (von wer eingetragen hat). Die Partie behält ihre series_id, damit die Leitung es sieht.
-    settings: { rules: g.rules, teams: g.teams ?? null, matchId: g.matchId ?? null, place: g.place ?? null, ...(sheet ? { sheet } : {}), ...(left ? { left: true } : {}) },
+    settings: { rules: g.rules, teams: g.teams ?? null, matchId: g.matchId ?? null, place: g.place ?? null, ...(g.own ? { own: true } : {}), ...(sheet ? { sheet } : {}), ...(left ? { left: true } : {}) },
     status: g.status === 'finished' ? 'finished' : 'running',
     started_at: g.startedAt, finished_at: g.finishedAt ?? null, updated_at: g.updatedAt
   };
@@ -91,7 +91,7 @@ export interface LocalGame { game: Game; rounds: Round[]; entries: Entry[]; seat
  *  (Freund, ich oder lokaler Spieler „Von Lena“) und liefert dessen ID. */
 export function remoteToGame(r: RemoteGame, playerFor: (seat: Row) => string): LocalGame {
   const g = r.game; const gid = String(g.id);
-  const settings = (g.settings ?? {}) as { rules: Game['rules']; teams?: Game['teams']; matchId?: string | null; place?: string | null; left?: boolean };
+  const settings = (g.settings ?? {}) as { rules: Game['rules']; teams?: Game['teams']; matchId?: string | null; place?: string | null; left?: boolean; own?: boolean };
   const seats = [...r.seats].sort((a, b) => Number(a.position) - Number(b.position));
   const playerOfSeat = new Map(seats.map(s => [String(s.id), playerFor(s)]));
   const rounds = new Map<number, Round>();
@@ -107,7 +107,7 @@ export function remoteToGame(r: RemoteGame, playerFor: (seat: Row) => string): L
     id: gid, rules: settings.rules, status: g.status === 'finished' ? 'finished' : 'running',
     startedAt: String(g.started_at), finishedAt: (g.finished_at as string) ?? null,
     seats: seats.map(s => ({ playerId: playerOfSeat.get(String(s.id))!, seat: Number(s.position) })),
-    teams: settings.teams ?? undefined, matchId: settings.matchId ?? null, place: settings.place ?? null,
+    teams: settings.teams ?? undefined, matchId: settings.matchId ?? null, place: settings.place ?? null, own: settings.own ? true : undefined,
     seatIds: Object.fromEntries(seats.map(s => [playerOfSeat.get(String(s.id))!, String(s.id)])),
     ownerId: (g.owner_id as string | null | undefined) ?? null, scorerId: (g.scorer_id as string | null | undefined) ?? null,
     createdAt: String(g.started_at), updatedAt: String(g.updated_at)

@@ -21,6 +21,8 @@ export interface Player extends Base {
   /** Original des Fotos und gewählter Ausschnitt, damit er sich später ändern lässt */
   photoSrc?: string | null;
   photoCrop?: PhotoCrop | null;
+  /** Tier-Avatar (Schlüssel aus ui/animals.ts), 'none' = Anfangsbuchstabe, leer = Standardtier aus der ID */
+  animal?: string | null;
   /** Das bin ich (höchstens ein Spieler) */
   self?: boolean;
   /** IDs desselben Menschen auf anderen Geräten (aus empfangenen Partien), für die nächste Zuordnung */
@@ -141,6 +143,8 @@ export interface Game extends Base {
   matchId?: string | null;
   place?: string | null;
   groupId?: string | null;
+  /** Live-Partie mit eigenen Zetteln (Kniffel, Qwixx): jede Person mit Konto trägt ihren Platz selbst ein */
+  own?: boolean;
   /** Gemeinsame Partie: Platz-ID auf dem Server je Spieler, wenn sie nicht aus dessen ID folgt
    *  (empfangen oder nach dem Zusammenführen doppelter Spieler) */
   seatIds?: Record<string, string> | null;

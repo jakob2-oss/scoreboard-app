@@ -7,7 +7,7 @@ import { quip, type QuipEvent } from './game/quips';
 import { roundIdOf, toUuid } from './sync/map';
 import { closedRows, isQxFull, qxFehl, qxSettle, qxTap } from './game/qwixx';
 import { addFixture, dropFixtureGame, pickFixtureGame, leaguePlaces, leagueTable, migrateEvent, moveFixture, planDone, recordFixture, removeFixture, roundRobin, setFixture, setTwice, swapFixture, type League } from './game/league';
-import { champion, correctWinners, createBracket, findMatch, finished, matchOfGame, reconfigure, recordGame, removeGame, resetImpact, resetMatch, setPairResult, setWinners, swapPlayers, type Bracket, type BracketOpts, type BracketPatch } from './game/bracket';
+import { champion, entrantOf, correctWinners, createBracket, findMatch, finished, matchOfGame, reconfigure, recordGame, removeGame, resetImpact, resetMatch, setPairResult, setWinners, swapPlayers, type Bracket, type BracketOpts, type BracketPatch } from './game/bracket';
 import { addMark, createTally, joinTally, leaveTally, noteLast, noteMark, removeMark, renameTally, settle, undoMark } from './game/tally';
 import { eventsOf, inEvent, type HistGame, type SeriesSort, type TimeFilter } from './game/stats';
 import { configOf, copyAsOwn, defaultFreeConfig, makeFreeTemplate, updateFreeTemplate, type FreeConfig } from './game/templates';
@@ -17,7 +17,7 @@ import { EXTRA_VERSION, resultExtras } from './game/extras';
 import { applyImport, buildPacket, isPacket, planImport, type Packet, type Plan, type Source } from './game/share';
 import { PLAYER_COLORS, pastel } from './lib/color';
 import {
-  isRanks, needsPages, rankIn, setOrder, setEnd, isDoubled, forbiddenBid, restScores, enderOf, skatScores, SKAT_GAMES, dealScores, bockLeft, dealerOf, sendOut, chicLoss, blockEntry, catChoices, gebotOf, zeroWins, bidTurn, isTable, isLives, loseLife, fire, giveTokens, schockOut, returnTokens, tokenState, lifeState, moveSeat, createTeamGame, membersOf, playsIn, isTeamGame, isNoteField, setNotes, bidPhase, fieldsOf, hasFields, isSplit, fieldLabel, restOf, addRound, addCategory, emptyExtras, isCats, phaseIn, hasPhases, removeCategory, setPhase, anyScore, ranking, createGame, isResultOnly, sheetOf, fieldOf, inputOrder, isBids, setField, defaultRef, finish, liveRounds, nextStep, restore, roundFull, roundNumber, scoreOf, seated, setScore, setWin,
+  isRanks, isExtraCat, needsPages, rankIn, setOrder, setEnd, isDoubled, forbiddenBid, restScores, enderOf, skatScores, SKAT_GAMES, dealScores, bockLeft, dealerOf, sendOut, chicLoss, blockEntry, catChoices, gebotOf, zeroWins, bidTurn, isTable, isLives, loseLife, fire, giveTokens, schockOut, returnTokens, tokenState, lifeState, moveSeat, createTeamGame, membersOf, playsIn, isTeamGame, isNoteField, setNotes, bidPhase, fieldsOf, hasFields, isSplit, fieldLabel, restOf, addRound, addCategory, emptyExtras, isCats, phaseIn, hasPhases, removeCategory, setPhase, anyScore, ranking, createGame, isResultOnly, sheetOf, fieldOf, inputOrder, isBids, setField, defaultRef, finish, liveRounds, nextStep, restore, roundFull, roundNumber, scoreOf, seated, setScore, setWin,
   type BidField, type GameState, type RoundRef
 } from './game/engine';
 import { parseBackup, type Repo } from './db';
@@ -71,9 +71,17 @@ export interface AppState {
   page: number;
   /** Qwixx mit ganzem Zettel: welcher Zettel zu sehen ist */
   qxAt: number;
+  /** Live-Partie mit eigenen Zetteln, als Mitspielerin: nur dieser Spieler lässt sich hier eintragen */
+  ownOnly: string | null;
+  /** Live-Partie mit eigenen Zetteln, wo sie geleitet wird: diese Spieler tragen selbst ein, hier gesperrt */
+  othersOwn: string[];
+  /** Eigene Zettel, wo die Partie geleitet wird: Plätze von Freunden, die hier übernommen wurden (je Partie) */
+  taken: { gameId: string; pids: string[] } | null;
+  /** Gesperrten Platz angetippt: fragen, ob er hier eingetragen wird */
+  takeAsk: string | null;
   edit: Edit | null;
   pad: boolean;
-  sheet: 'menu' | 'result' | 'cats' | 'notes' | 'ranks' | 'winner' | 'tokens' | 'tricks' | 'catpick' | 'bidder' | 'ender' | 'deal' | 'skat' | 'rest' | 'xsheet' | 'catturn' | 'seats' | null;
+  sheet: 'menu' | 'result' | 'cats' | 'notes' | 'ranks' | 'winner' | 'tokens' | 'tricks' | 'catpick' | 'bidder' | 'ender' | 'deal' | 'skat' | 'rest' | 'xsheet' | 'catturn' | 'seats' | 'take' | null;
   /** Tisch-Modus: Wer bekommt Deckel (Schocken), Feuer-Auswahl aktiv (Schwimmen) */
   tokenTo: string | null;
   fireMode: boolean;
@@ -102,7 +110,8 @@ export interface AppState {
   /** Spielerseiten zum Wischen statt Eingabe direkt im Zettel */
   pages: boolean;
   /** Turnier: Tisch, für den die nächste gestartete Partie zählt */
-  pendingMatch: { eventId: string; matchId?: string | null } | null;
+  /** teams: Turnier mit Teams, die Teams dieses Tisches */
+  pendingMatch: { eventId: string; matchId?: string | null; teams?: import('./game/bracket').BracketTeam[] } | null;
   /** Verlauf: Partien oder Serien */
   histTab: 'games' | 'series';
   /** Geöffnete Serie und ihre Sortierung */
@@ -136,7 +145,7 @@ export interface AppState {
 const initial: AppState = {
   tokenTo: null, fireMode: false, chicMode: null, incoming: null, tallies: [], tally: null, pages: false, pendingMatch: null, favs: [], bidBar: null,
   ready: false, screen: 'home', editPlayer: null, players: [], template: null, pendingSave: false, templates: [], setup: defaultFreeConfig(), selected: [], game: null, undo: [],
-  page: -1, qxAt: 0, edit: null, pad: false, sheet: null, toast: null, history: [], kept: [], profile: null, detail: null, front: null,
+  page: -1, qxAt: 0, ownOnly: null, othersOwn: [], taken: null, takeAsk: null, edit: null, pad: false, sheet: null, toast: null, history: [], kept: [], profile: null, detail: null, front: null,
   events: [], histTab: 'games', series: null, editKey: null, setupTemplate: false, setupEditing: false, goneKeys: [], fromOverview: false, parked: [], teamMode: false, teamOf: {}, teamCount: 2, rankRef: null, formerPlayers: [], friendIds: []
 };
 
@@ -176,7 +185,15 @@ export function createStore(repo: Repo, clock: Clock = realClock, prefs: Prefs =
     requestAnimationFrame(() => requestAnimationFrame(() => { const el = document.querySelector<HTMLElement>('.screen .scroll'); if (el) el.scrollTop = y; }));
   };
   let keptAt = 0;
+  /** Eigene Zettel: diesen Spieler trägt jemand anderes auf dem eigenen Handy ein */
+  const blocked = (pid: string) => (!!state.ownOnly && pid !== state.ownOnly) || state.othersOwn.includes(pid);
   const set = (patch: Partial<AppState>) => {
+    // Eigene Zettel: Eingabe nur für den eigenen Platz, ein anderer Spieler öffnet nichts
+    if (patch.edit && blocked(patch.edit.playerId)) {
+      // Wo die Partie geleitet wird: fragen, ob der Platz des Freundes hier übernommen wird
+      const ask = !state.ownOnly && state.othersOwn.includes(patch.edit.playerId) ? patch.edit.playerId : null;
+      patch = { ...patch, edit: null, pad: false, ...(ask ? { sheet: 'take' as const, takeAsk: ask } : patch.sheet ? { sheet: null } : {}) };
+    }
     const before = state;
     state = { ...state, ...patch };
     // Verlauf neu: auch die in ihren Serien behaltenen Partien neu laden (gebündelt)
@@ -521,7 +538,10 @@ export function createStore(repo: Repo, clock: Clock = realClock, prefs: Prefs =
     start() {
       const t = state.template; if (!t) return;
       const chosen = state.selected.map(id => state.players.find(p => p.id === id)).filter((p): p is Player => !!p).map(({ photo: _p, self: _s, ...p }) => p);
-      if (chosen.length < t.players.min || chosen.length > t.players.max) return;
+      // Turnier mit Teams: es treten die Teams des Tisches an, gezählt werden Teams statt Spieler
+      const tnTeams = state.pendingMatch?.teams?.map(x => ({ id: x.id, name: x.name, color: x.color, members: chosen.filter(p => x.members.includes(p.id)) })).filter(x => x.members.length) ?? null;
+      const seats = tnTeams ? tnTeams.length : chosen.length;
+      if (seats < t.players.min || seats > t.players.max) return;
       const running = state.game;
       if (running) {
         // Leer heißt: gar nichts eingetragen (auch kein Haken, keine Notiz)
@@ -532,13 +552,15 @@ export function createStore(repo: Repo, clock: Clock = realClock, prefs: Prefs =
       // Vorlage merken bzw. als zuletzt gespielt markieren
       const known = state.templates.some(x => x.key === t.key);
       if (known || state.pendingSave) saveTemplate({ ...t, lastUsedAt: clock.now(), updatedAt: clock.now() });
-      const teams = state.teamMode && canTeam(t)
+      const teams = tnTeams ?? (state.teamMode && canTeam(t)
         ? Array.from({ length: state.teamCount }, (_, k) => ({ members: chosen.filter(p => (state.teamOf[p.id] ?? 0) === k) })).filter(x => x.members.length)
-        : null;
+        : null);
       if (teams && teams.length < 2) return;
       // Einmal-Partie ohne gespeicherte Vorlage: Mitspieler übernehmen sie nicht in ihre eigenen Spiele
       const tg = known || state.pendingSave || !t.custom ? t : { ...t, saved: false };
-      const g0 = teams ? createTeamGame(tg, teams, clock) : createGame(tg, chosen, clock);
+      const g1 = teams ? createTeamGame(tg, teams, clock) : createGame(tg, chosen, clock);
+      // Kniffel, Qwixx: in einer Live-Partie führt jede Person ihren eigenen Zettel
+      const g0 = !teams && (isCats(g1) || sheetOf(g1)) ? { ...g1, game: { ...g1.game, own: true } } : g1;
       // Turnier: die Partie zählt für den gewählten Tisch
       const pm = state.pendingMatch, g = pm ? { ...g0, game: { ...g0.game, eventId: pm.eventId, ...(pm.matchId ? { matchId: pm.matchId } : {}) } } : g0;
       set({ bidBar: null, game: g, undo: [], screen: 'game', page: -1, qxAt: 0, edit: null, pad: false, sheet: null, pendingMatch: null });
@@ -720,9 +742,33 @@ export function createStore(repo: Repo, clock: Clock = realClock, prefs: Prefs =
     },
     /** Qwixx mit ganzem Zettel: anderen Zettel zeigen */
     qxGo(i: number) { if (i !== state.qxAt) set({ qxAt: i }); },
+    /** Eigene Zettel, wo die Partie geleitet wird: diese Spieler tragen selbst ein */
+    setOthersOwn(pids: string[]) {
+      if (pids.join() === state.othersOwn.join()) return;
+      set({ othersOwn: pids, ...(state.edit && pids.includes(state.edit.playerId) ? { edit: null, pad: false } : {}) });
+    },
+    /** Eigene Zettel, wo die Partie geleitet wird: den Platz eines Freundes hier eintragen (er sitzt etwa ohne Handy da) */
+    takeOver(pid: string) {
+      const g = state.game; if (!g) return;
+      const before = state.taken?.gameId === g.game.id ? state.taken.pids : [];
+      set({ taken: { gameId: g.game.id, pids: [...new Set([...before, pid])] }, othersOwn: state.othersOwn.filter(x => x !== pid), takeAsk: null, sheet: null });
+    },
+    /** Eigene Zettel an oder aus (nur wo die Partie geleitet wird) */
+    setOwn(on: boolean) {
+      const g = state.game; if (!g || state.ownOnly) return;
+      const ng = { ...g, game: { ...g.game, own: on || undefined, updatedAt: clock.now() } };
+      set({ game: ng }); persist(ng);
+    },
+    /** Eigene Zettel: nur dieser Spieler (oder null: alle). Qwixx zeigt gleich den eigenen Zettel. */
+    setOwnOnly(pid: string | null) {
+      if (state.ownOnly === pid) return;
+      const i = pid && state.game ? seated(state.game).findIndex(p => p.id === pid) : -1;
+      set({ ownOnly: pid, ...(i >= 0 ? { qxAt: i } : {}), ...(pid && state.edit && state.edit.playerId !== pid ? { edit: null, pad: false } : {}) });
+    },
     /** Qwixx mit ganzem Zettel: Feld ankreuzen oder das letzte Kreuz der Reihe wieder wegnehmen */
     qxTap(playerId: string, row: string, i: number) {
       const g = state.game; if (!g) return;
+      if (blocked(playerId)) { if (!state.ownOnly) set({ sheet: 'take', takeAsk: playerId }); return; }
       // Keine Meldung beim Schließen: sie läge über der Leiste, und die Reihe zeigt es selbst
       const ng = qxTap(g, playerId, row, i, clock); if (ng === g) return;
       haptic(closedRows(ng).length > closedRows(g).length ? 'success' : 'tap');
@@ -731,6 +777,7 @@ export function createStore(repo: Repo, clock: Clock = realClock, prefs: Prefs =
     /** Qwixx mit ganzem Zettel: Fehlwurf dazu (+1) oder weg (−1) */
     qxFehl(playerId: string, d: 1 | -1) {
       const g = state.game; if (!g) return;
+      if (blocked(playerId)) { if (!state.ownOnly) set({ sheet: 'take', takeAsk: playerId }); return; }
       const ng = qxFehl(g, playerId, d, clock); if (ng === g) return;
       haptic('tap');
       set({ game: ng, undo: [...state.undo.slice(-99), g] }); persist(ng);
@@ -769,12 +816,12 @@ export function createStore(repo: Repo, clock: Clock = realClock, prefs: Prefs =
     },
     /** Kniffel: Kategorie hinzufügen oder entfernen */
     addCategory(cat: Category) {
-      const g = state.game; if (!g || !cat.label.trim()) return;
+      const g = state.game; if (!g || !cat.label.trim() || state.ownOnly) return;
       const ng = addCategory(g, { ...cat, label: cat.label.trim() }, clock);
       set({ game: ng, undo: [...state.undo.slice(-99), g] }); persist(ng);
     },
     removeCategory(roundId: string) {
-      const g = state.game; if (!g) return;
+      const g = state.game; if (!g || state.ownOnly) return;
       const ng = removeCategory(g, roundId, clock);
       set({ game: ng, undo: [...state.undo.slice(-99), g], edit: null, page: -1 }); persist(ng);
     },
@@ -783,6 +830,16 @@ export function createStore(repo: Repo, clock: Clock = realClock, prefs: Prefs =
     /** Knopf im Überblick: zum nächsten offenen Feld */
     roundGo() {
       const g = state.game; if (!g) return;
+      // Eigene Zettel bei Kniffel: gleich zum nächsten offenen Feld des eigenen Zettels
+      if ((state.ownOnly || state.othersOwn.length) && isCats(g)) {
+        const st = nextStep(g), turn = st.kind !== 'result' ? seated(g)[st.playerIndex]?.id : undefined;
+        const order = seated(g).map(p => p.id).filter(id => !blocked(id));
+        for (const pid of turn && !blocked(turn) ? [turn, ...order] : order) {
+          const r = liveRounds(g).find(x => !isExtraCat(x) && scoreOf(g, x.id, pid) === null);
+          if (r) { set({ sheet: 'catturn', pad: false, page: -1, edit: makeEdit(g, r.id, pid) }); return; }
+        }
+        if (state.ownOnly) return;
+      }
       const step = nextStep(g);
       if (step.kind === 'result') { set({ sheet: 'result', ...(state.toast?.otter ? { toast: null } : {}) }); return; }
       if (isRanks(g)) { actions.openRanks(step.ref); return; }
@@ -856,7 +913,10 @@ export function createStore(repo: Repo, clock: Clock = realClock, prefs: Prefs =
       const seat = only ?? m.players;
       const running = [state.game, ...state.parked].find(x => x?.game.matchId === matchId && (!only || x!.players.every(p => only.includes(p.id))));
       if (running) { actions.resume(running.game.id); return; }
-      set({ template: structuredClone(t), selected: seat.filter(id => state.players.some(p => p.id === id)), teamMode: false, teamOf: {}, pendingSave: false, pendingMatch: { eventId, matchId } });
+      // Teams: am Tisch sitzen die Mitglieder, gespielt wird als Team
+      const teams = e.bracket!.teams ? seat.map(id => e.bracket!.teams!.find(x => x.id === id)).filter((x): x is NonNullable<typeof x> => !!x) : null;
+      const people = teams ? teams.flatMap(x => x.members) : seat;
+      set({ template: structuredClone(t), selected: people.filter(id => state.players.some(p => p.id === id)), teamMode: false, teamOf: {}, pendingSave: false, pendingMatch: { eventId, matchId, ...(teams ? { teams } : {}) } });
       actions.start();
     },
     /** Format während des Turniers ändern (Tischgröße, Weiterkommende, Best of, Gruppenphase) */
@@ -911,7 +971,9 @@ export function createStore(repo: Repo, clock: Clock = realClock, prefs: Prefs =
     },
     bracketRecord(eventId: string, matchId: string, h: HistGame) {
       const e = state.events.find(x => x.id === eventId); if (!e?.bracket) return;
-      const b = recordGame(e.bracket, matchId, h.id, h.results.map(r => ({ playerId: r.playerId, place: r.place })), clock.uid);
+      // Teampartie: Ergebnisse stehen je Mitglied, der Tisch kennt das Team
+      const seen = new Set<string>(), res = h.results.map(r => ({ playerId: entrantOf(e.bracket!, r.playerId), place: r.place })).filter(r => !seen.has(r.playerId) && !!seen.add(r.playerId));
+      const b = recordGame(e.bracket, matchId, h.id, res, clock.uid);
       if (b === e.bracket) return;
       actions.updateEventRaw({ ...e, bracket: b, updatedAt: clock.now() });
       actions.bracketToast(e.bracket, b);
@@ -1234,7 +1296,10 @@ export function createStore(repo: Repo, clock: Clock = realClock, prefs: Prefs =
       const prev = state.undo[state.undo.length - 1];
       const restored0 = restore(g, prev, clock);
       // Sitzplätze bleiben, wie sie gerade sind (Verschieben ist kein Spielzug)
-      const restored = { ...restored0, game: { ...restored0.game, seats: g.game.seats } };
+      const restored1 = { ...restored0, game: { ...restored0.game, seats: g.game.seats } };
+      // Eigene Zettel: nur eigene Felder zurück, was die anderen inzwischen eingetragen haben, bleibt
+      const restored = state.ownOnly || state.othersOwn.length
+        ? { ...restored1, entries: [...restored1.entries.filter(x => !blocked(x.playerId)), ...g.entries.filter(x => blocked(x.playerId))] } : restored1;
       const e = state.edit;
       const ref = e && e.ref !== 'new' && !liveRounds(restored).some(r => r.id === e.ref) ? 'new' : e?.ref;
       set({ game: restored, undo: state.undo.slice(0, -1), edit: e && ref ? makeEdit(restored, ref, e.playerId, e.field) : null });
@@ -1249,7 +1314,7 @@ export function createStore(repo: Repo, clock: Clock = realClock, prefs: Prefs =
       // Auf der Siegerseite spricht der Otter selbst; ein noch sichtbarer Spruch der letzten Runde verschwindet
       set({ sheet, pad: false, fireMode: false, chicMode: null, ...(sheet === 'result' && state.toast?.otter ? { toast: null } : {}) });
     },
-    closeSheet() { set({ sheet: null, tokenTo: null }); },
+    closeSheet() { set({ sheet: null, tokenTo: null, takeAsk: null }); },
     setEnd(end: End) {
       const g = state.game; if (!g) return;
       const ng = setEnd(g, end, clock);
@@ -1264,6 +1329,8 @@ export function createStore(repo: Repo, clock: Clock = realClock, prefs: Prefs =
     /** Beenden und speichern: Platz und Endpunktzahl je Spieler landen im Verlauf. */
     finishGame(eventId: string | null = null, also: string[] = []) {
       const g = state.game; if (!g) return;
+      // Eigene Zettel: beendet wird, wo die Partie geleitet wird, die anderen bekommen das Ergebnis
+      if (state.ownOnly) { set({ sheet: null }); toast(tr('Beenden kann, wer die Partie leitet', 'The host finishes the game')); return; }
       haptic('success');
       const f0 = finish(g, clock);
       // Turnier-Partie gehört immer zu ihrem Turnier, egal welche Serie gerade gewählt ist
@@ -1298,9 +1365,12 @@ export function createStore(repo: Repo, clock: Clock = realClock, prefs: Prefs =
       const rules = structuredClone(g.game.rules), order = seated(g), teams = g.game.teams;
       const person = (id: string) => state.players.find(p => p.id === id);
       const mid = g.game.matchId;
+      if (state.ownOnly) { actions.finishGame(eventId, also); return; }
       actions.finishGame(eventId, also);
       let ng = teams?.length
-        ? createTeamGame(rules, order.map(tp => ({ members: (teams.find(t => t.id === tp.id)?.members ?? []).map(person).filter((p): p is Player => !!p) })), clock)
+        ? createTeamGame(rules, order.map(tp => { const tm0 = teams.find(t => t.id === tp.id);
+          // Turnier: dasselbe Team tritt wieder an (gleiche ID, damit der Tisch es erkennt)
+          return { ...(mid && tm0 ? { id: tm0.id, name: tm0.name, color: tm0.color } : {}), members: (tm0?.members ?? []).map(person).filter((p): p is Player => !!p) }; }), clock)
         : createGame(rules, order.map(p => person(p.id)).filter((p): p is Player => !!p), clock);
       if (seated(ng).length < Math.max(1, rules.players.min)) return;
       // Turnier: ist der Tisch noch offen (Best of, Gruppe), zählt die neue Partie gleich wieder für ihn
@@ -1668,7 +1738,11 @@ export function createStore(repo: Repo, clock: Clock = realClock, prefs: Prefs =
         }
         return;
       }
-      if (state.game?.game.id === gameId) set({ players, game: gs });
+      // Eigene Zettel: die eigenen Felder aus dem Stand hier (eine gerade gemachte Eingabe ist vielleicht noch nicht gespeichert)
+      const cur = state.game?.game.id === gameId ? state.game : null;
+      const mix = cur && (state.ownOnly || state.othersOwn.length)
+        ? { ...gs, entries: [...cur.entries.filter(x => !blocked(x.playerId)), ...gs.entries.filter(x => blocked(x.playerId))] } : gs;
+      if (cur) set({ players, game: mix });
       else if (state.parked.some(x => x.game.id === gameId)) set({ players, parked: state.parked.map(x => (x.game.id === gameId ? gs : x)) });
       else if (!state.game) set({ players, game: gs });
       else set({ players, parked: [...state.parked, gs] });
@@ -1740,6 +1814,13 @@ export function createStore(repo: Repo, clock: Clock = realClock, prefs: Prefs =
       repo.savePlayer(np).catch(() => toast(tr('Speichern auf dem Gerät nicht möglich', 'Could not save on this device')));
       if (g) persist(g);
     },
+    /** Tier-Avatar wählen ('none' = Buchstabe) */
+    setPlayerAnimal(id: string, animal: string) {
+      const p = state.players.find(x => x.id === id); if (!p || isLockedFriend(p, state.friendIds) || p.animal === animal) return;
+      const np = { ...p, animal, updatedAt: clock.now() };
+      set({ players: state.players.map(x => (x.id === id ? np : x)) });
+      repo.savePlayer(np).catch(() => toast(tr('Speichern auf dem Gerät nicht möglich', 'Could not save on this device')));
+    },
     /** Foto setzen oder entfernen */
     setPlayerPhoto(id: string, photo: string | null, src: string | null = null, crop: PhotoCrop | null = null) {
       const p = state.players.find(x => x.id === id); if (!p || isLockedFriend(p, state.friendIds)) return;
@@ -1799,6 +1880,12 @@ export const appState = () => current!.get();
 export const isFriendP = (p: Pick<Player, 'linkedUserId' | 'self'>) => !!p.linkedUserId && !p.self;
 /** Gesperrt: Freund des angemeldeten Kontos. Name, Farbe und Bild bestimmt er selbst. */
 export const isLockedFriend = (p: Pick<Player, 'linkedUserId' | 'self'>, friendIds: string[]) => isFriendP(p) && friendIds.includes(p.linkedUserId!);
+
+/** Gewähltes Tier eines Spielers aus der aktuellen Liste (Partien speichern nur Kopien der Spieler) */
+export function usePlayerAnimal(id: string | undefined): string | null | undefined {
+  const s = current!;
+  return useSyncExternalStore(s.subscribe, () => (id ? s.get().players.find(p => p.id === id)?.animal : undefined));
+}
 
 export function useSelfId(): string | undefined {
   const s = current!;

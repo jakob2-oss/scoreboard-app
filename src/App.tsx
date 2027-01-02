@@ -12,7 +12,7 @@ import { TallyScreen } from './ui/Tally';
 import { Series } from './ui/Series';
 import { GameScreen } from './ui/Game';
 import { Toast } from './ui/Toast';
-import { registerFormer, registerLooks } from './ui/lookup';
+import { registerFormer, registerLooks, registerTeams } from './ui/lookup';
 import { Backdrop } from './ui/Backdrop';
 import { Events } from './ui/Events';
 import { FrontView } from './ui/FrontPage';
@@ -37,7 +37,7 @@ export default function App() {
   useInviteLinks(text => act().notify(text));
   useStatsUpload();
   useProfilePhoto();
-  registerLooks(s.templates); registerFormer(s.formerPlayers);
+  registerLooks(s.templates); registerFormer(s.formerPlayers); registerTeams(s.events.flatMap(e => e.bracket?.teams ?? []));
   if (!s.ready) return <div className="screen" />;
   // Formen im Hintergrund passend zum Spiel (Kopien eigener Spiele nutzen das Original)
   const own = s.editKey ? s.templates.find(t => t.key === s.editKey) : undefined;

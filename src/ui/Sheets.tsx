@@ -19,11 +19,15 @@ import { mostlyByHand } from '../game/league';
 import { RecordCards, recordOpts } from './Records';
 import { names } from './Home';
 import { isResultOnly, needsPages, isTable, isCats as isCatsS, unitOf, hasPhases, phasesDone, phaseIn, liveRounds, fieldsOf, fieldOf, fieldLabel, gebotOf, isNoteField, anyScore, ranking, roundNumber, scoreOf, seated, totals, type GameState, membersOf, isLives, isTokens, tokenState, playedRounds, blockEntry, zeroWins, roundWins, isOutKey, someoneOut } from '../game/engine';
-import { fmt, onColor } from '../lib/color';
+import { fmt } from '../lib/color';
 import { RaceChart } from './RaceChart';
 import { stepsOf } from '../game/templates';
 import { toggleTheme, useTheme } from '../useTheme';
 import { Avatar } from './Avatar';
+import { animalSvg } from './animals';
+
+/** Gewähltes Tier als Sieger in der Szene; aus, bis die Tiere im neuen Stil gezeichnet sind */
+const SHOW_ANIMAL = false;
 import { IconBackspace, IconClose } from './icons';
 import type { QuickKey } from '../model/types';
 import { EndPicker, endEditable } from './EndPicker';
@@ -128,7 +132,10 @@ export function MenuSheet({ g }: { g: GameState }) {
   const theme = useTheme();
   const [confirm, setConfirm] = useState(false);
   const win = g.game.rules.win;
-  const { pages } = useApp();
+  const { pages, ownOnly, players } = useApp();
+  // Kniffel, Qwixx mit Freunden: jede Person führt ihren eigenen Zettel (nur wo die Partie geleitet wird umschaltbar)
+  const ownable = !ownOnly && !g.game.teams?.length && (isCatsS(g) || !!g.game.rules.params?.sheet)
+    && seated(g).some(p => !!(players.find(x => x.id === p.id)?.linkedUserId ?? p.linkedUserId));
   return (
     <Sheet label={tr('Spielmenü', 'Game menu')}>
       <h3>{shown(g.game.rules.name)}</h3>
@@ -149,10 +156,11 @@ export function MenuSheet({ g }: { g: GameState }) {
         </div></div>
         {seated(g).length > 1 && <button id="open-seats" onClick={() => act().openSheet('seats')}>{tr('Reihenfolge am Tisch', 'Seating order')}</button>}
         <JoinItem g={g} />
+        {ownable && <button id="toggle-own" onClick={() => act().setOwn(!g.game.own)}>{tr('Eigene Zettel', 'Own sheets')} <small>{g.game.own ? tr('An', 'On') : tr('Aus', 'Off')}</small></button>}
         {!!g.game.rules.params?.restTiles && <button id="open-rest" onClick={() => act().openSheet('rest')}>{tr('Reststeine verrechnen', 'Score unplayed tiles')}</button>}
         {g.game.rules.scoring === 'categories' && <button id="open-cats" onClick={() => act().openSheet('cats')}>{tr('Kategorien', 'Categories')}</button>}
         {g.game.rules.scoring === 'rounds' && !g.game.rules.params?.split && <button id="open-notes" onClick={() => act().openSheet('notes')}>{tr('Notizfelder', 'Note fields')} <small>{g.game.rules.params?.notes?.length || ''}</small></button>}
-        <button onClick={() => act().openSheet('result')}>{tr('Beenden und speichern', 'Finish and save')}</button>
+        {!ownOnly && <button onClick={() => act().openSheet('result')}>{tr('Beenden und speichern', 'Finish and save')}</button>}
         {!confirm
           ? <button className="warn" onClick={() => setConfirm(true)}>{tr('Partie verwerfen', 'Discard game')}</button>
           : <div className="confirm-row"><button className="no" onClick={() => setConfirm(false)}>{tr('Abbrechen', 'Cancel')}</button><button className="yes" onClick={() => act().discardGame()}>{tr('Wirklich verwerfen', 'Discard for good')}</button></div>}
@@ -184,7 +192,9 @@ export function ResultSheet({ g }: { g: GameState }) {
   // Ergebnisspiele: eigene Szenen (Siedler auf der Insel, Monopoly im Geldregen, eigene auf der Bühne)
   const base = rules.params?.base ?? rules.key;
   const scene = isTokens(g) && tokenState(g).loser ? loserRoom(icon, 'deckel')
-    : isResultOnly(g) ? themeRoom(base === 'siedler' ? 'insel' : base === 'monopoly' ? 'geld' : 'buehne') : trophyRoom(icon, undefined, winners.length === 1 ? { name: winners[0].player.name, color: winners[0].player.color, photo: winners[0].player.photo } : undefined);
+    : isResultOnly(g) ? themeRoom(base === 'siedler' ? 'insel' : base === 'monopoly' ? 'geld' : 'buehne') : trophyRoom(icon, undefined, winners.length === 1 ? { name: winners[0].player.name, color: winners[0].player.color, photo: winners[0].player.photo,
+      // Tier als ganze Figur erst mit dem neuen Stil (docs/tiere/), bis dahin die Spielfigur
+      animal: SHOW_ANIMAL ? players.find(p => p.id === winners[0].player.id)?.animal ?? null : null } : undefined);
   const stats = started ? highlights(g) : [];
   // Neue Rekorde: diese Partie gegen den Verlauf desselben Spiels
   const cur: HistGame = {
@@ -198,8 +208,6 @@ export function ResultSheet({ g }: { g: GameState }) {
   const sn = started && sev ? seriesNews(history.filter(h => inEvent(h, sev.id) && h.id !== cur.id), [cur], { pts: sev.points ?? DEFAULT_POINTS, sort: sev.league ? 'points' : 'perf', opts: seriesOpts(sev), cuts: sev.league ? sev.cuts : undefined })[0] : undefined;
   // Sonst ein echter Zweikampf: was diese Partie im Dauerduell verändert (spannendste Nachricht)
   const rn = started && !sn ? rivalNews(history, [cur]).sort((x, y) => newsWeight(y) - newsWeight(x))[0] : undefined;
-  // Treppchen: Zweiter, Erster, Dritter
-  const podium = [rk[1], rk[0], rk[2]].filter((x): x is typeof rk[number] => !!x);
   // Tisch-Modus: Leben bzw. verlorene Hälften statt Punkte; bei Schocken zählt, wer verliert
   const ts = isTokens(g) ? tokenState(g) : null;
   // Ohne Hälften (Chic): wer verloren oder aus dem Rohr gewürfelt hat, „zahlt“, die anderen zeigen ihre Deckel
@@ -212,7 +220,10 @@ export function ResultSheet({ g }: { g: GameState }) {
   const qe: QuipEvent = loser ? 'last' : pointsGame && rk[0].place !== rk[1].place && gap <= Math.max(2, top * .03) ? 'close' : pointsGame && gap >= top * .4 ? 'blowout' : 'win';
   // Große Neuigkeit in der Serie (neue Spitze, Kletterer, erster Sieg): die sagt der Otter selbst
   const big = sn && !loser && sn.weight >= 5 ? seriesStory(sn, nm, level).headline.replace(/\*/g, '') : null;
-  const line = big ?? (started && winners.length ? quip(qe, level, loser ? loser.name : names(winners.map(x => x.player.name)), g.game.id) : null);
+  // Der Otter meldet sich nur, wenn es etwas Besonderes gibt: Neuigkeit in der Serie, knappes Ende oder Kantersieg
+  const line = big ?? (started && winners.length && (qe === 'close' || qe === 'blowout') ? quip(qe, level, names(winners.map(x => x.player.name)), g.game.id) : null);
+  // Alle Plätze als Liste, der Sieger hervorgehoben oben
+  const rest = rk;
   const note = sn && !big ? { k: sev!.name, t: seriesStory(sn, nm, 'brav').text } : rn ? { k: tr('Dauerduell', 'Long-running duel'), t: rivalStory(rn, nm, 'brav').text } : null;
   return (
     <>
@@ -224,20 +235,10 @@ export function ResultSheet({ g }: { g: GameState }) {
         <div className="sheet-body">
           <div className="eyebrow v-meta">{shown(rules.name)}, {new Date().toLocaleDateString(LOCALE, { day: 'numeric', month: 'long', year: 'numeric' })}</div>
           <h3 className="v-title">{loser ? tr(`${loser.name} verliert`, `${loser.name} loses`) : started ? names(winners.map(x => x.player.name)) + (winners.length > 1 || membersOf(g, winners[0].player.id).length > 1 ? tr(' gewinnen', ' win') : tr(' gewinnt', ' wins')) : tr('Noch keine Punkte', 'No points yet')}</h3>
-          {line && <p className={'v-quip q-' + level} id="v-quip"><span className="otter-ic" aria-hidden="true" />{line}</p>}
-          {started && (
-            <div className="v-podium">
-              {podium.map(x => (
-                <div key={x.player.id} className={'v-step p' + Math.min(x.place, 3)}>
-                  <Avatar p={x.player} /><span className="v-nm">{x.player.name}</span><span className="v-pts">{pts(x.total, x.player.id)}</span>
-                  <div className="v-block" style={{ background: x.player.color, color: onColor(x.player.color) }}>{x.place}</div>
-                </div>
-              ))}
-            </div>
-          )}
-          <div className="podium">
-            {rk.slice(started ? 3 : 0).map(x => (
-              <div key={x.player.id} className="prow">
+          {line && <div className={'v-quip q-' + level} id="v-quip"><span className="v-otter" aria-hidden="true" dangerouslySetInnerHTML={{ __html: animalSvg('otter', '#f8e1bf') }} /><p>{line}</p></div>}
+          <div className="podium v-list">
+            {rest.map(x => (
+              <div key={x.player.id} className={'prow' + (started && x.place === 1 && !loser ? ' v-win' : '')}>
                 <span className="place">{x.place}</span><Avatar p={x.player} /><span className="nm">{x.player.name}</span><span className="pts">{pts(x.total, x.player.id)}</span>
               </div>
             ))}
@@ -253,7 +254,7 @@ export function ResultSheet({ g }: { g: GameState }) {
           <div className="field"><label>{tr('Serie', 'Series')}</label><SeriesPicker value={ids} onChange={setIds} /></div>
           <div className="pad-actions">
             <button className="secondary" onClick={() => act().closeSheet()}>{tr('Weiterspielen', 'Keep playing')}</button>
-            <button className="primary" onClick={() => act().finishGame(eventId, also)}>{tr('Speichern', 'Save')}</button>
+            <button className="primary" id="v-done" onClick={() => act().finishGame(eventId, also)}>{tr('Fertig', 'Done')}</button>
           </div>
           {started && <button className="again" id="oina-no" onClick={() => act().oinaNo(eventId, also)}>
             <svg viewBox="0 0 100 100" aria-hidden="true"><g transform="rotate(-14 50 52)"><rect x="25" y="28" width="50" height="50" rx="13" fill="#c9bda5"/><rect x="25" y="23" width="50" height="50" rx="13" fill="#f3ead6"/><circle cx="50" cy="48" r="8" fill="#ef7a5c"/></g></svg>

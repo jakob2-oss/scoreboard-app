@@ -66,6 +66,16 @@ Flach, geometrisch, in Schichten (Hintergrund-Fläche, Himmel mit Sternen, Hüge
 ohne Umrisse. Das Logo-Motiv ist ein echter Punktezettel mit Bleistift, Würfel und Spielfigur.
 Spielszenen folgen demselben Aufbau. Alle Illustrationen sind eigene Zeichnungen.
 
+## Tiere (Stand 2.1.2027, Entwurf)
+
+Festgelegter Stil für die Tier-Avatare, Vorlage in `docs/tiere/` (`entwurf.cjs`, Bogen hell und dunkel):
+- Jedes Tier mit **eigener Silhouette und Haltung** (eingerollter Fuchs, Flamingo auf einem Bein, treibender Otter),
+  kein gemeinsamer Sitz-Bausatz, kein Kinderbuch-Rund.
+- Spitze und runde Formen gemischt, **zwei Töne je Fläche**: die rechte Seite eine Stufe dunkler als Schattenseite.
+- **Blick mit Haltung:** Augen mit halbem Lid in Fellfarbe, gelassen bis frech; geschlossene Augen als Bogen.
+- Erwachsene Palette (Terrakotta, Petrol, Ocker, Nachtblau, Altrosa), keine Konturen.
+- Symmetrische Tiere genau auf der Mittelachse, Figur ganz im Bild, auch im runden Ausschnitt erkennbar.
+
 ## Abläufe
 
 - **Start in max. 3 Taps:** Spiel → (Spielseite) „Los“ mit den letzten Spielern.

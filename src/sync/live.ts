@@ -93,10 +93,22 @@ const firstDiff = (a: Sheet, b: Sheet): number | null => {
   return null;
 };
 
+/** Eigene Zettel (Kniffel, Qwixx, settings.own): jede Person mit Konto trägt ihren Platz selbst ein, der Server führt die
+ *  Felder je Platz zusammen (write_own_cells, Migration 014). Zuletzt oben gesehene Felder der eigenen Plätze je Partie,
+ *  als Schlüssel: weicht der Stand hier davon ab, gehen die eigenen Felder (wieder) hoch. */
+const ownSeen = new Map<string, string>();
+const cellsKey = (cells: Sheet['cells']) => uuidFrom(JSON.stringify(cells.map(([, seat, r, cat, v]) => [seat, r, cat, v])
+  .sort((a, b) => JSON.stringify(a).localeCompare(JSON.stringify(b)))));
+/** Server kennt write_own_cells noch nicht (Migration 014 fehlt): dann wie bisher, eine Person trägt ein */
+let ownMissing = false;
+export const ownSupported = () => !ownMissing;
+/** Läuft diese Partie mit eigenen Zetteln? */
+export const isOwnGame = (gs: GameState) => !!gs.game.own && gs.game.status === 'running' && !ownMissing;
+
 /** Nach einer Übernahme einmal ganz spiegeln, was der Server hat, bevor ich weiter eintrage */
 const mustMirror = new Set<string>();
 /** Nur für Tests: gemerkte Fassungen vergessen */
-export function forgetSheets() { revs.clear(); mustMirror.clear(); mirroredAt.clear(); synced.clear(); sent.clear(); conflicts.clear(); try { localStorage.removeItem(REVS_KEY); } catch { /* egal */ } }
+export function forgetSheets() { ownSeen.clear(); ownMissing = false; ownProbed = false; revs.clear(); mustMirror.clear(); mirroredAt.clear(); synced.clear(); sent.clear(); conflicts.clear(); try { localStorage.removeItem(REVS_KEY); } catch { /* egal */ } }
 
 /** Übernahmen auf diesem Gerät, durchgezählt: Ein Abholen, das vor einer Übernahme begann, kennt den alten Stand
  *  und darf weder bestimmen, wer einträgt, noch eigene Eingaben überschreiben. */
@@ -140,6 +152,44 @@ export async function queueGameState(gs: GameState, me: string, outbox: Outbox, 
   for (const e of gs.entries.filter(x => x.deletedAt)) await outbox.put('entries', e.id, {}, String(e.deletedAt), 'delete');
 }
 
+/** Eigene Zettel, als Mitspielerin: die Felder des eigenen Platzes hochschicken, wenn sie oben anders stehen.
+ *  Liefert 'same' (nichts zu tun), 'sent', 'fail' (offline, abgelehnt) oder 'missing' (Server ohne Migration 014). */
+export async function pushOwnCells(gs: GameState, selfPid: string): Promise<'same' | 'sent' | 'fail' | 'missing'> {
+  const gid = toUuid(gs.game.id);
+  if (!gs.game.seats.some(s => s.playerId === selfPid)) return 'same';
+  const seat = gs.game.seatIds?.[selfPid] ?? seatIdOf(gs.game.id, selfPid);
+  const cells = sheetOf(gs.game, gs.rounds, gs.entries, 0, '').cells.filter(c => c[1] === seat);
+  const key = cellsKey(cells);
+  if (key === ownSeen.get(gid)) return 'same';
+  const c = await (await import('./client')).getClient();
+  const { data, error } = await c.rpc('write_own_cells', { p_game: gid, p_seat: seat, p_cells: cells, p_by: deviceId });
+  if (error) {
+    if ((error as { code?: string }).code === 'PGRST202' || /write_own_cells/.test(error.message)) { ownMissing = true; return 'missing'; }
+    return 'fail';
+  }
+  ownSeen.set(gid, key);
+  if (typeof data === 'number') knowRev(gid, data);
+  return 'sent';
+}
+
+/** Eigene Zettel, als Leitung: einmal nachsehen, ob der Server sie kann (Migration 014). Ohne sie blieben die Plätze
+ *  der Freunde bei der Leitung gesperrt, obwohl niemand sonst sie schreiben kann. Der Aufruf mit leeren IDs ändert nichts
+ *  (der Server lehnt ihn mit „nicht dein Platz“ ab). Liefert false nur, wenn die Funktion sicher fehlt. */
+let ownProbed = false;
+export async function probeOwn(): Promise<boolean> {
+  if (ownMissing) return false;
+  if (ownProbed) return true;
+  const zero = '00000000-0000-0000-0000-000000000000';
+  try {
+    const c = await (await import('./client')).getClient();
+    const { error } = await c.rpc('write_own_cells', { p_game: zero, p_seat: zero, p_cells: [], p_by: deviceId });
+    if (error && ((error as { code?: string }).code === 'PGRST202' || /write_own_cells/.test(error.message))) { ownMissing = true; return false; }
+    // Nur die erwartete Ablehnung („nicht dein Platz“) zeigt sicher, dass es die Funktion gibt; sonst später nochmal
+    if (!error || (error as { code?: string }).code === 'P0001' || /nicht dein Platz/.test(error.message)) ownProbed = true;
+  } catch { /* offline: später nochmal */ }
+  return true;
+}
+
 /** Partie vom Server in die Spieldatenbank schreiben. Spieler werden zugeordnet oder angelegt.
  *  Liefert true, wenn sich etwas geändert hat. */
 export async function applyRemoteGame(r: RemoteGame, me: string, db: PzDb = new PzDb(), fetchedAt = claims, force = false): Promise<boolean> {
@@ -178,13 +228,28 @@ export async function applyRemoteGame(r: RemoteGame, me: string, db: PzDb = new 
   const serverAt = String(r.game.updated_at ?? '');
   const older = !!serverAt && (mirroredAt.get(gid) ?? '') > serverAt;
   // Trägt jemand anderes ein, gilt der Stand oben, auch wenn ich ihn zuletzt geschrieben habe (übernommen, noch nichts eingetragen)
-  let mirror = !!sheet && (force || (!stale && !older
-    && (authoritative || (sheet.by !== deviceId && (sheet.rev > (revs.get(gid) ?? 0) || mustMirror.has(gid))))));
+  // Eigene Zettel: immer spiegeln, nur die Felder der eigenen Plätze bleiben, wie sie hier sind (der Server führt zusammen).
+  // Eigene Plätze: der mit meinem Konto; trage ich ein, auch alle ohne Konto (Gäste am Tisch).
+  const own = !!sheet && !!(r.game.settings as { own?: boolean } | null)?.own && r.game.status !== 'finished' && !ownMissing;
+  const keepSeats = own && !force ? new Set(local.seatPlayers.filter(s => s.userId === me || (!authoritative && !s.userId)).map(s => s.seatId)) : null;
+  // Eigene Felder hier nur behalten, wenn sie seit dem zuletzt oben gesehenen Stand geändert wurden. Sonst gilt oben
+  // (etwa dasselbe Konto auf einem zweiten Gerät hat eingetragen).
+  let keepLocal = keepSeats;
+  if (keepSeats?.size && ownSeen.has(gid)) {
+    const old = await db.games.get(local.game.id);
+    if (old) {
+      const [rs, es] = await Promise.all([db.rounds.where('gameId').equals(old.id).toArray(), db.entries.where('gameId').equals(old.id).toArray()]);
+      const mine = sheetOf(old, rs.filter(x => !x.deletedAt), es.filter(x => !x.deletedAt), 0, '').cells.filter(c => keepSeats.has(c[1]));
+      if (cellsKey(mine) === ownSeen.get(gid)) keepLocal = new Set();
+    }
+  }
+  let mirror = !!sheet && (force || (!stale && !older && (own
+    || authoritative || (sheet.by !== deviceId && (sheet.rev > (revs.get(gid) ?? 0) || mustMirror.has(gid))))));
   // Zwei Stände? Hier wurde seit dem letzten sicheren Stand etwas geändert, das nie oben ankam, und oben steht etwas anderes
   // (nur bei einer echten neuen Fassung von anderswo; das einmalige Spiegeln nach meiner Übernahme fragt nie)
   // Auch wenn eine Seite schon beendet hat: hier beendet (kam nie an, weil inzwischen jemand anderes eintrug) oder dort beendet.
   let held = false, incomplete = false;
-  if (sheet && mirror && !force && (authoritative || sheet.rev > (revs.get(gid) ?? 0))) {
+  if (sheet && mirror && !force && !own && (authoritative || sheet.rev > (revs.get(gid) ?? 0))) {
     const old = await db.games.get(local.game.id), base = synced.get(gid);
     if (old && (old.status === 'running' || old.status === 'finished') && !old.deletedAt) {
       const [rs, es] = await Promise.all([db.rounds.where('gameId').equals(old.id).toArray(), db.entries.where('gameId').equals(old.id).toArray()]);
@@ -241,7 +306,7 @@ export async function applyRemoteGame(r: RemoteGame, me: string, db: PzDb = new 
       await db.games.put({ ...old, eventId: series }); changed = true;
     }
     if (sheet) {
-      const m = mirror ? await mirrorSheet(db, local, sheet) : { changed: false, complete: true };
+      const m = mirror ? await mirrorSheet(db, local, sheet, keepLocal) : { changed: false, complete: true };
       if (!m.complete) incomplete = true;
       if (m.changed) {
         changed = true;
@@ -297,6 +362,7 @@ export async function applyRemoteGame(r: RemoteGame, me: string, db: PzDb = new 
     if (!stale && !older && !incomplete) { knowRev(gid, sheet.rev); if (mirror || sheet.by === deviceId) mustMirror.delete(gid); }
     if (mirror && serverAt && !incomplete) mirroredAt.set(gid, serverAt);
     if (mirror && !incomplete) { synced.set(gid, stateKey(sheet, r.game.status === 'finished')); sent.delete(gid); }
+    if (keepSeats && mirror) ownSeen.set(gid, cellsKey(sheet.cells.filter(c => keepSeats.has(c[1]))));
     // Echo meiner letzten Sendung: dieser Stand ist sicher oben
     const s0 = sent.get(gid);
     if (sheet.by === deviceId && s0 && s0.rev === sheet.rev) synced.set(gid, s0.key);
@@ -399,6 +465,9 @@ export async function guardSheets(outbox: Outbox): Promise<string[]> {
   for (const it of mine) {
     const srv = ((data ?? []) as { id: string; scorer_id: string | null; status: string; settings: { sheet?: unknown } | null }[]).find(d => d.id === it.rowId);
     if (!srv) continue; // noch nicht oben: darf hoch
+    // Eigene Zettel: überholt ist hier normal (andere tragen ihre Plätze ein); wer einträgt, sendet seinen Stand, die
+    // anderen schicken ihre eigenen Felder danach wieder hoch, falls sie dabei überschrieben wurden
+    if ((it.row.settings as { own?: boolean } | null)?.own && !ownMissing && srv.status !== 'finished') continue;
     const there = srv.settings?.sheet;
     const otherScorer = !!srv.scorer_id && srv.scorer_id !== me;
     // Oben steht nicht mehr der Stand, auf dem meiner aufbaut (die Fassungsnummer allein reicht nicht: wer offline
@@ -426,7 +495,7 @@ export async function refreshGame(gameId: string, me: string): Promise<boolean> 
 
 /** Zettel genau übernehmen: Runden nach Nummer, Felder nach Platz, Runde und Kategorie, mit den IDs des Senders.
  *  Was der Zettel nicht hat, wird hier gelöscht (markiert). Liefert true, wenn sich etwas geändert hat. */
-async function mirrorSheet(db: PzDb, local: LocalGame, sheet: Sheet): Promise<{ changed: boolean; complete: boolean }> {
+async function mirrorSheet(db: PzDb, local: LocalGame, sheet: Sheet, keepSeats: Set<string> | null = null): Promise<{ changed: boolean; complete: boolean }> {
   const gid = local.game.id, t = new Date().toISOString();
   let changed = false, complete = true;
   const playerOfSeat = new Map(Object.entries(local.game.seatIds ?? {}).map(([pid, sid]) => [sid, pid]));
@@ -455,8 +524,16 @@ async function mirrorSheet(db: PzDb, local: LocalGame, sheet: Sheet): Promise<{ 
     bySlot.set(slot(e.playerId, ri, e.categoryKey ?? ''), e);
   }
   const keep = new Set<string>();
+  const byId = new Map(here.map(e => [e.id, e]));
+  // Eigene Plätze (eigene Zettel): Felder hier bleiben, wie sie sind
+  // Noch nichts eingetragen (etwa neu installiert): dann gilt, was oben steht
+  const keepPids = new Set([...(keepSeats ?? [])].map(s => playerOfSeat.get(s)).filter((x): x is string => !!x && here.some(e => e.playerId === x)));
+  for (const e of here) if (keepPids.has(e.playerId)) keep.add(e.id);
   for (const [id, seatId, ri, cat, values] of sheet.cells) {
     const pid = playerOfSeat.get(seatId); if (!pid) { complete = false; continue; }
+    if (keepPids.has(pid)) continue;
+    // Eigene Zettel: eine ID, die hier zu einem anderen Spieler gehört, überschreibt nichts (fremde Felder bleiben)
+    if (keepSeats && byId.get(id) && byId.get(id)!.playerId !== pid) continue;
     const roundId = ri < 0 ? null : byIndex.get(ri)?.id ?? null;
     if (ri >= 0 && !roundId) continue;
     const cur = bySlot.get(slot(pid, ri, cat));

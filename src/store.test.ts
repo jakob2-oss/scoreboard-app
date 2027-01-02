@@ -1,5 +1,5 @@
 import { tournamentState } from './store';
-import { createBracket, setWinners } from './game/bracket';
+import { champion, createBracket, setWinners, tournamentLines } from './game/bracket';
 import { describe, expect, it } from 'vitest';
 import { createStore, type Prefs } from './store';
 import type { Repo } from './db';
@@ -446,6 +446,29 @@ describe('Turnier', () => {
     expect(b.rounds[1].matches[0].players).toEqual(['id1', 'id4']);
     a.bracketWinners(ev.id, b.rounds[1].matches[0].id, ['id4']);
     expect(st.get().toast?.text).toBe('D gewinnt das Turnier');
+  });
+  it('Teams: Teams treten am Tisch an, die Partie zählt für das Team, der Titel für jedes Mitglied', async () => {
+    const mem = memRepo(); const st = createStore(mem.repo, testClock(), memPrefs()); const a = st.actions;
+    await a.init();
+    a.openGame(GAMES.find(g => g.template.key === 'uno')!.template); a.toPlayers();
+    for (const n of ['A', 'B', 'C', 'D']) await a.addPlayer(n);
+    a.goHome();
+    const ev = a.startEvent('Teampokal', 'turnier')!;
+    const teams = [{ id: 'team-x-0', name: 'A & B', color: '#f3a98f', members: ['id1', 'id2'] }, { id: 'team-x-1', name: 'C & D', color: '#86cbb8', members: ['id3', 'id4'] }];
+    a.bracketCreate(ev.id, ['team-x-0', 'team-x-1'], { size: 2, advance: 1, bestOf: 1, teams });
+    const m = st.get().events.find(e => e.id === ev.id)!.bracket!.rounds[0].matches[0];
+    expect(m.players).toEqual(['team-x-0', 'team-x-1']);
+    a.bracketPlay(ev.id, m.id, GAMES.find(g => g.template.key === 'romme')!.template);
+    const g = st.get().game!;
+    expect(seated(g).map(p => p.id)).toEqual(['team-x-0', 'team-x-1']);
+    expect(g.game.teams!.map(x => x.members)).toEqual([['id1', 'id2'], ['id3', 'id4']]);
+    a.roundGo(); a.setValue(0); a.next(); a.add(30); a.next();
+    a.finishGame();
+    const b = st.get().events.find(e => e.id === ev.id)!.bracket!;
+    expect(b.rounds[0].matches[0].winners).toEqual(['team-x-0']);
+    expect(champion(b)).toBe('team-x-0');
+    expect(tournamentLines(st.get().events, 'id2')[0]).toMatchObject({ champ: true, place: 1 });
+    expect(tournamentLines(st.get().events, 'id4')[0]).toMatchObject({ champ: false, place: 2 });
   });
   it('Fertige Partie von einem anderen Gerät bekommt ihr Endergebnis', async () => {
     const mem = memRepo(); const st = createStore(mem.repo, testClock(), memPrefs()); const a = st.actions;
@@ -1097,5 +1120,33 @@ describe('Turnier endet von selbst', () => {
     const open = createBracket(['a', 'b'], { size: 2, advance: 1, bestOf: 1 }, uid);
     expect(tournamentState(ev(open, false, 't1'), 't2')).toMatchObject({ active: true, endedAt: null });
     expect(tournamentState(ev(open, false, 't1'), 't2', false)).toMatchObject({ active: false, endedAt: 't1' });
+  });
+});
+
+describe('Eigene Zettel', () => {
+  it('Kniffel startet mit eigenen Zetteln; als Mitspielerin öffnet sich nur der eigene Platz, Beenden bleibt beim Gastgeber', async () => {
+    const mem = memRepo(); const st = createStore(mem.repo, testClock(), { ...memPrefs(), getMode: () => 'block' as const }); const a = st.actions;
+    await a.init(); a.openGame(GAMES.find(g => g.template.key === 'kniffel')!.template); a.toPlayers();
+    for (const n of ['A', 'B']) await a.addPlayer(n);
+    a.start();
+    expect(st.get().game!.game.own).toBe(true);
+    a.setOwnOnly('id2');
+    const rounds = liveRounds(st.get().game!);
+    a.openPad(rounds[0].id, 'id1');
+    expect(st.get()).toMatchObject({ sheet: null, edit: null });
+    a.roundGo();
+    expect(st.get()).toMatchObject({ sheet: 'catturn', edit: { playerId: 'id2', ref: rounds[0].id } });
+    a.finishGame();
+    expect(st.get().game).not.toBeNull();
+    a.setOwnOnly(null); a.setOthersOwn(['id2']);
+    a.openPad(rounds[0].id, 'id2');
+    expect(st.get()).toMatchObject({ edit: null, sheet: 'take', takeAsk: 'id2' });
+    // Freund sitzt ohne Handy da: hier übernehmen, dann lässt sich sein Platz eintragen
+    a.takeOver('id2');
+    expect(st.get()).toMatchObject({ sheet: null, takeAsk: null, othersOwn: [], taken: { pids: ['id2'] } });
+    a.openPad(rounds[0].id, 'id2');
+    expect(st.get().edit).toMatchObject({ playerId: 'id2' });
+    a.setOwn(false);
+    expect(st.get().game!.game.own).toBeUndefined();
   });
 });

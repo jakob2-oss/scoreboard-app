@@ -22,8 +22,23 @@ export interface GroupStage { count: number; games: number; advance: number; due
  * places: alle Plätze ausspielen. Wer in einer K.-o.-Runde verliert, spielt in einem eigenen Baum um die
  * folgenden Plätze weiter (tier am Tisch: bester Platz, um den dieser Baum spielt). placed: feste Plätze.
  */
-export interface Bracket { size: number; advance: number; bestOf: number; rounds: BracketRound[]; game?: string; groups?: GroupStage; places?: boolean; placed?: Record<string, number> }
-export interface BracketOpts { size: number; advance: number; bestOf: number; game?: string | null; groups?: GroupStage | null; places?: boolean; fixed?: string[][] | null }
+/** Team im Turnier: tritt wie ein Spieler an (die ID steht in den Tischen), members sind echte Spieler */
+export interface BracketTeam { id: string; name: string; color: string; members: string[] }
+export interface Bracket { size: number; advance: number; bestOf: number; rounds: BracketRound[]; game?: string; groups?: GroupStage; places?: boolean; placed?: Record<string, number>; teams?: BracketTeam[] }
+export interface BracketOpts { size: number; advance: number; bestOf: number; game?: string | null; groups?: GroupStage | null; places?: boolean; fixed?: string[][] | null; teams?: BracketTeam[] | null }
+/** Wofür tritt der Spieler an: sein Team oder er selbst */
+export const entrantOf = (b: Bracket, pid: string) => b.teams?.find(t => t.members.includes(pid))?.id ?? pid;
+/** Spieler hinter einem Teilnehmer: die Mitglieder eines Teams oder der Spieler selbst */
+export const membersOfEntrant = (b: Bracket, id: string) => b.teams?.find(t => t.id === id)?.members ?? [id];
+/** Teams aus den Spielern bilden: der Reihe nach je size Spieler, Name aus den Vornamen */
+export function makeTeams(ids: string[], size: number, nameOf: (id: string) => string, colorOf: (id: string) => string, idOf: (i: number) => string): BracketTeam[] {
+  const n = Math.max(1, Math.ceil(ids.length / Math.max(1, size)));
+  const groups: string[][] = Array.from({ length: n }, () => []);
+  // Reihum verteilen, damit die Teams gleich groß sind
+  ids.forEach((id, i) => groups[i % n].push(id));
+  return groups.filter(g => g.length).map((g, i) => ({ id: idOf(i), members: g, name: teamLabel(g.map(nameOf)), color: colorOf(g[0]) }));
+}
+export const teamLabel = (names: string[]) => (names.length < 2 ? names.join('') : names.slice(0, -1).join(', ') + ' & ' + names[names.length - 1]);
 
 /** Tische einer Runde aus der Reihenfolge; ist die Runde klein genug, ist es der Finaltisch (nur einer kommt weiter) */
 function makeRound(order0: string[], size: number, uid: () => string, byes: Record<string, number> = {}): BracketRound {
@@ -44,7 +59,7 @@ function makeRound(order0: string[], size: number, uid: () => string, byes: Reco
 
 export function createBracket(order: string[], o: BracketOpts, uid: () => string): Bracket {
   const size = Math.max(2, o.size), advance = size === 2 ? 1 : Math.min(Math.max(1, o.advance), size - 1);
-  const base = { size, advance, bestOf: size === 2 ? o.bestOf : 1, ...(o.game ? { game: o.game } : {}), ...(o.places && size === 2 ? { places: true, placed: {} } : {}) };
+  const base = { size, advance, bestOf: size === 2 ? o.bestOf : 1, ...(o.game ? { game: o.game } : {}), ...(o.places && size === 2 ? { places: true, placed: {} } : {}), ...(o.teams?.length ? { teams: o.teams } : {}) };
   if (o.groups && order.length >= 4) {
     // Von Hand eingeteilt oder reihum verteilt, damit die Gruppen gleich groß sind
     const fixed = o.fixed?.filter(g => g.length >= 2);
@@ -518,10 +533,12 @@ export function tournamentLines(evs: { id: string; bracket?: Bracket | null; del
   const out: TournamentLine[] = [];
   for (const e of evs) {
     const b = e.bracket; if (!b || e.deletedAt) continue;
-    const st = standings(b), me = st.find(x => x.playerId === pid); if (!me) continue;
-    const ms = b.rounds.flatMap(r => r.matches).filter(m => m.winners && !m.bye && !m.group && m.players.includes(pid) && m.players.length > 1);
+    // Im Team zählt der Platz des Teams für jedes Mitglied
+    const id = entrantOf(b, pid);
+    const st = standings(b), me = st.find(x => x.playerId === id); if (!me) continue;
+    const ms = b.rounds.flatMap(r => r.matches).filter(m => m.winners && !m.bye && !m.group && m.players.includes(id) && m.players.length > 1);
     const done = finished(b);
-    out.push({ eventId: e.id, place: me.place, of: st.length, done, champ: done && champion(b) === pid, won: ms.filter(m => m.winners!.includes(pid)).length, played: ms.length });
+    out.push({ eventId: e.id, place: me.place, of: st.length, done, champ: done && champion(b) === id, won: ms.filter(m => m.winners!.includes(id)).length, played: ms.length });
   }
   return out;
 }

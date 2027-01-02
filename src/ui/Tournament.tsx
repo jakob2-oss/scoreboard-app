@@ -2,13 +2,14 @@ import { shown, tr } from '../i18n';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { PickCards } from './PlayerSelect';
 import { act, useApp, useSeriesHistory } from '../store';
+import { makeTeams, type BracketTeam } from '../game/bracket';
 import { advanceOf, canCorrect, canReset, groupGames, groupPlayed, pairDone, resetImpact, resetLoses, champion, createBracket, finished, swapCandidates, groupLetter, groupTable, placeTreeName, placeTrees, plannedPlaceRanges, plannedRounds, roundName, standings, tierName, winsNeeded, type Bracket, type BracketOpts, type Match } from '../game/bracket';
 import { GAMES } from '../game/games';
 import type { GameEvent, Template } from '../model/types';
 import { Avatar } from './Avatar';
 import { Crown } from './icons';
 import { GameIcon } from './GamePage';
-import { fmtPerf, iconFor, nameList, playerOf } from './lookup';
+import { fmtPerf, iconFor, nameList, playerOf, registerTeams } from './lookup';
 import { DEFAULT_POINTS, seriesTable } from '../game/stats';
 import { Diagram } from './Diagrams';
 import { GameDetail } from './History';
@@ -78,8 +79,23 @@ export function TournamentSetup({ ev }: { ev: GameEvent }) {
 }
 
 /** Spielweise und Auslosung für die gewählten Teilnehmer; Start legt den Baum an */
-export function TournamentPlan({ sel, onStart }: { sel: string[]; onStart: (order: string[], o: BracketOpts) => void }) {
+export function TournamentPlan({ sel: people, onStart }: { sel: string[]; onStart: (order: string[], o: BracketOpts) => void }) {
   const { players } = useApp();
+  // Als Teams antreten: Teams aus den gewählten Spielern, ausgelost oder von Hand eingeteilt
+  const [teamsOn, setTeamsOn] = useState(false), [tSize, setTSize] = useState(2), [tSeed, setTSeed] = useState(0);
+  const [tFixed, setTFixed] = useState<{ key: string; teams: string[][] } | null>(null), [tArrange, setTArrange] = useState(false);
+  const tPrefix = useMemo(() => 'team-' + Math.random().toString(36).slice(2, 8) + '-', []);
+  const tKey = [people.join(), tSize].join('|');
+  const tGroups = useMemo(() => {
+    if (tFixed?.key === tKey) return tFixed.teams;
+    return makeTeams(tSeed ? shuffle(people) : people, tSize, id => id, () => '', i => String(i)).map(t => t.members);
+  }, [people, tSize, tSeed, tFixed, tKey]);
+  const teams: BracketTeam[] | null = teamsOn && people.length >= 2 ? tGroups.filter(g => g.length).map((g, i) => {
+    const nm = g.map(id => playerOf(players, id).name);
+    return { id: tPrefix + i, members: g, name: nm.length < 2 ? nm.join('') : nm.slice(0, -1).join(', ') + ' & ' + nm[nm.length - 1], color: playerOf(players, g[0]).color };
+  }) : null;
+  if (teams) registerTeams(teams);
+  const sel = teams ? teams.map(t => t.id) : people;
   const [format, setFormat] = useState<'duel' | 'tables' | 'groups'>('duel');
   const tables = format === 'tables', groups = format === 'groups';
   const [places, setPlaces] = useState(false);
@@ -112,6 +128,20 @@ export function TournamentPlan({ sel, onStart }: { sel: string[]; onStart: (orde
   const label = (m: Match, i: number) => (m.group ? tr(`Gruppe ${groupLetter(i)}`, `Group ${groupLetter(i)}`) : tr(`Tisch ${i + 1}`, `Table ${i + 1}`));
   return (
     <div className="tn-plan" id="tn-plan">
+      <label className="switch-row tn-teams">
+        <input type="checkbox" id="tn-teams" checked={teamsOn} disabled={people.length < 4 && !teamsOn} onChange={e => setTeamsOn(e.target.checked)} />
+        <span className="t"><b>{tr('Als Teams antreten', 'Play as teams')}</b></span>
+      </label>
+      {teams && <div className="group">
+        <div className="card ser-points">{stepper(tr('Pro Team', 'Per team'), tSize, n => { setTSize(n); setTFixed(null); }, 2, Math.max(2, Math.floor(people.length / 2)), 'tn-tsize')}</div>
+        <div className="tn-preview" id="tn-team-list">{teams.map(t => <div key={t.id} className="tn-pre">{t.name}</div>)}</div>
+        <div className="tn-pre-actions">
+          <button className="text-btn" id="tn-team-shuffle" onClick={() => { setTFixed(null); setTSeed(x => x + 1); }}>{tr('Neu mischen', 'Shuffle')}</button>
+          <button className="text-btn" id="tn-team-arrange" onClick={() => setTArrange(true)}>{tr('Von Hand einteilen', 'Arrange by hand')}</button>
+        </div>
+        {tArrange && <Arrange start={tGroups} cap={99} min={1} label={i => `Team ${i + 1}`} onClose={() => setTArrange(false)}
+          onDone={t => { setTFixed({ key: tKey, teams: t }); setTArrange(false); }} />}
+      </div>}
       <div className="eyebrow">{tr('Spielweise', 'Format')}</div>
       <div className="seg" role="group" aria-label={tr('Format', 'Format')}>
         <button id="tn-duel" aria-pressed={format === 'duel'} onClick={() => setFormat('duel')}>{tr('Duelle', 'Duels')}</button>
@@ -152,7 +182,7 @@ export function TournamentPlan({ sel, onStart }: { sel: string[]; onStart: (orde
       </div>}
       {arrange && <Arrange start={own ?? createBracket(sel, { ...opts, fixed: null }, pid).rounds[0].matches.map(m => m.players)} cap={groups ? 99 : tables ? size : 2}
         label={i => label({ group: groups } as Match, i)} onClose={() => setArrange(false)} onDone={t => { setFixed({ key, tables: t }); setArrange(false); }} min={groups ? 2 : 1} />}
-      <button className="primary" id="tn-start" disabled={sel.length < 2} onClick={() => onStart(order, { ...opts, fixed: own })}>{tr('Turnier starten', 'Start tournament')}</button>
+      <button className="primary" id="tn-start" disabled={sel.length < 2} onClick={() => onStart(order, { ...opts, fixed: own, teams })}>{tr('Turnier starten', 'Start tournament')}</button>
     </div>
   );
 }

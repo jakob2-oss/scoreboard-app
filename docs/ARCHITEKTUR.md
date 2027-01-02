@@ -26,6 +26,12 @@ Grundsatz: **Das Gerät ist die Wahrheit, der Server ein Treffpunkt.** Ohne Kont
   Löscht man sie, geht nichts verloren außer Ungesendetem.
 - **localStorage**: `oinano.auth` (Sitzung), `oinano.community` (`1` an, `demo` Beispielwelt), `oinano.scorers`
   (wer in welcher Live-Partie einträgt), `oinano.backup` (Kontosicherung an oder aus).
+- Spieler tragen optional `animal` (Tier-Avatar, `none` = Buchstabe). Fehlt es, folgt das Tier fest aus der ID
+  (`src/ui/animals.ts`). Partien speichern nur Kopien der Spieler, deshalb liest der Avatar die Wahl über
+  `usePlayerAnimal` aus der aktuellen Spielerliste. Das Feld reist mit der Kontosicherung, nicht zu Freunden.
+- Turnier mit Teams: `bracket.teams` hält die Teams (ID, Name, Farbe, Mitglieder), in den Tischen stehen Team-IDs.
+  `bracketPlay` startet eine Teampartie mit genau diesen IDs (`pendingMatch.teams`), `bracketRecord` ordnet die
+  Ergebnisse der Mitglieder über `entrantOf` wieder dem Team zu. Titel und Platz zählen für jedes Mitglied.
 - `results` sind abgeleitet (Platz, Punkte, Extras je Spieler und Partie). `EXTRA_VERSION` in `src/game/extras.ts`
   hochzählen, wenn sich die Berechnung ändert: dann rechnet `refreshExtras` alle Partien neu.
 
@@ -158,6 +164,26 @@ damit ältere App-Versionen mitlesen; gelesen wird sie nur bei Partien ohne Zett
 Kreuze weiter in `rot`, `gelb` usw., direkt eingetragene Punkte in `pts`. Damit reisen sie im Zettel mit, ohne Änderung am
 Server. Die Store-Aktionen `qxTap`, `qxFehl`, `qxGo` und `setSheetPts` ändern nur den Stand auf diesem Gerät; wer zusieht,
 kann wechseln und wischen, aber nichts ankreuzen. Beim Schließen einer Reihe gibt es keine Meldung, nur eine Vibration.
+
+**Eigene Zettel (Kniffel, Qwixx, `game.own`, in `settings.own`):** Jede Person mit Konto trägt ihren Platz auf dem eigenen
+Handy ein. Der Zettel bleibt ein Stück, aber Mitspielende schicken nur die Felder ihres Platzes an `write_own_cells`
+(Migration 014). Der Server ersetzt dort nur diese Felder, zählt `rev` hoch und setzt `by`; alles andere bleibt. Wer die
+Partie leitet (scorer_id), sendet wie bisher den ganzen Zettel, trägt aber nur den eigenen Platz und die Gäste ohne Konto
+ein. Beim Spiegeln (`keepSeats` in `applyRemoteGame`, `mirrorSheet`) bleiben die Felder der eigenen Plätze, wie sie hier
+sind (hat ein Platz hier noch keine Felder, gilt der Server), der Rest kommt vom Server; kein „Zwei Stände“, `guardSheets`
+hält nichts zurück. Nach jedem Spiegeln wird gemerkt, was oben für die eigenen Plätze steht (`ownSeen`); weicht der
+Stand hier ab (etwa weil der ganze Zettel der Leitung ihn überschrieb), schickt `pushOwnCells` die eigenen Felder wieder.
+Im Store sperren `ownOnly` (Mitspielerin: nur der eigene Platz) und `othersOwn` (Leitung: Plätze der Freunde) die
+Eingabe, auch beim Rückgängig und beim Übernehmen eines geholten Stands. Beenden, Kategorien und das Umschalten
+(Spielmenü „Eigene Zettel“) gibt es nur bei der Leitung. Beendet gilt wieder der ganze Zettel. Kennt der Server
+`write_own_cells` nicht, fällt die App auf „eine Person trägt ein“ zurück. Mitspielende merken das beim ersten Senden,
+die Leitung mit einer einmaligen Probe (`probeOwn`: Aufruf mit leeren IDs, den der Server sonst mit „nicht dein Platz“
+ablehnt). Dann gibt sie die Plätze der Freunde frei, und der Abgleich behandelt die Partie wie jede andere.
+Eigene Felder bleiben beim Spiegeln nur, wenn sie hier seit dem zuletzt oben gesehenen Stand (`ownSeen`) geändert wurden;
+sonst gilt oben, damit zwei Geräte desselben Kontos nicht auseinanderlaufen. Eine Eintrags-ID, die schon zu einem
+anderen Platz gehört, lehnt der Server ab und übernimmt auch das Gerät nicht. Tippt die Leitung einen gesperrten Platz an,
+fragt die App („Lena trägt selbst ein“, „Hier eintragen“); übernommene Plätze stehen im Store unter `taken` (je Partie,
+nur auf diesem Gerät) und fehlen danach in `othersOwn`.
 
 **Senden:** Nur die Eintragende, 700 ms nach jeder Änderung (`queueGameState`), auch beim Schließen (Beenden).
 Laufende Partien gehen nur so raus, nie über den Sammelversand `queueGames` (der hat keinen Zettel).

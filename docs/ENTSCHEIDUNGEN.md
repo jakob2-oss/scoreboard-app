@@ -904,3 +904,23 @@ Im Einstellungsblatt nur Hell und Dunkel. Ohne eigene Wahl folgt die App weiter 
   Schließen (29.12., Jakob, abweichend von der gedruckten Regel).
 - Qwixx: Eine Reihe können mehrere gleichzeitig schließen (29.12., Jakob). Ohne Wurf-Reihenfolge in der App gilt: In
   einer von anderen geschlossenen Reihe ist nur noch die letzte Zahl frei, und nur mit fünf Kreuzen davor.
+- Tier-Avatare sind Standard (1.1.2027, Jakob). Das Tier folgt fest aus der Spieler-ID, damit es auf jedem Gerät gleich
+  bleibt, ohne Abgleich. Eine eigene Wahl bleibt am Spieler (`animal`) und geht nicht an Freunde; dort sieht man das
+  Tier aus der ID oder das Profilbild. Der Seehund entfiel neben der Robbe, weil beide zu ähnlich aussahen.
+- Turnier mit Teams (1.1.2027, Jakob): Teams gelten nur im Turnier (`bracket.teams`), keine eigenen Personen. Teams
+  werden reihum gleich groß gebildet, ein übriger Spieler macht ein kleineres Team. Ein Team bekommt ein Tier aus
+  seiner ID als Wappen.
+- Eigene Zettel (2.1.2027, Jakob: „bei Qwixx hilfreich, seinen eigenen Zettel vor sich zu haben“): Der Server führt die
+  Felder je Platz zusammen (`write_own_cells`), statt dass Geräte ganze Zettel austauschen. So kann niemand fremde Felder
+  überschreiben, und zwei Handys tragen gleichzeitig ein, ohne „Zwei Stände“. Schreiben darf jede Person nur den Platz
+  ihres Kontos; Gäste ohne Konto und das Beenden bleiben bei der Leitung. Geht ein eigenes Feld oben verloren (der ganze
+  Zettel der Leitung kam dazwischen), schickt das Handy es von selbst wieder. Standard an für Kniffel und Qwixx, im
+  Spielmenü abschaltbar, falls jemand ohne Handy am Tisch sitzt.
+- Siegerseite (2.1.2027, Jakob): Otter-Spruch nur, wenn es etwas Besonderes gibt; Tier in der Szene nur, wenn es als
+  Profilbild gewählt ist, nicht das automatische.
+- Tier-Stil (2.1.2027, Jakob): Nach zwei verworfenen Entwürfen („Kindergartenzeichnungen“, „zu rund und überall
+  gleich, das Spiel ist kein Kinderbuch“) gilt der mutige Stil aus `docs/tiere/`: eigene Silhouette je Tier, halbe
+  Lider, erwachsene Palette. Erst nach Freigabe in die App übernehmen.
+- Eigene Zettel, Übernahme (2.1.2027, nach Code-Prüfung): Die Leitung kann den Platz eines Freundes mit Konto antippen
+  und hier übernehmen, ohne globalen Schalter. Gespeichert nur auf dem Gerät der Leitung; trägt der Freund trotzdem
+  weiter ein, gewinnt die jüngere Eingabe, weil unveränderte eigene Felder beim Spiegeln dem Stand oben folgen.
