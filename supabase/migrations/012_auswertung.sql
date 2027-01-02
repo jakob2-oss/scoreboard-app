@@ -42,7 +42,8 @@ left join b r   on r.user_id = g.user_id and r.kind = 'results'
                and r.data->>'gameId' = g.id and r.data->>'playerId' = s.seat->>'playerId';
 
 -- Eine Zeile je Partie
-create or replace view auswertung.partien as
+drop view if exists auswertung.partien;
+create view auswertung.partien as
 with b as (
   select user_id, kind, row_id, data from public.user_backup where data->>'deletedAt' is null
 ),
@@ -70,6 +71,13 @@ select (g.data->>'startedAt')::timestamptz as datum,
        (select string_agg(coalesce(pr.name, '?'), ', ' order by pr.name)
           from b k left join public.profiles pr on pr.id = k.user_id
           where k.kind = 'games' and k.row_id = g.id)                       as gesichert_bei,
+       -- wer gezählt hat: bei gemeinsamen Partien die zuletzt Eintragende, sonst das Konto, das sie gesichert hat
+       coalesce(
+         (select pr.name from public.games sg join public.profiles pr on pr.id = coalesce(sg.scorer_id, sg.owner_id)
+           where sg.id::text = g.id),
+         (select string_agg(coalesce(pr.name, '?'), ', ' order by pr.name)
+            from b k left join public.profiles pr on pr.id = k.user_id
+            where k.kind = 'games' and k.row_id = g.id))                    as gezaehlt_von,
        exists (select 1 from public.games sg where sg.id::text = g.id)      as gemeinsam,
        g.id                                                                 as partie
 from g

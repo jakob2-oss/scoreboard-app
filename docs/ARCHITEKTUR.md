@@ -58,7 +58,8 @@ Trigger: `touch_updated_at` (Serverzeit), `entries_last_write_wins`, `games_guar
 
 **Auswertung (`012_auswertung.sql`):** Schema `auswertung`, für die App und jedes Konto gesperrt (nicht über die API
 erreichbar). `plaetze`: eine Zeile je Spieler und Partie (Datum, Spiel, Spieler, Konto, Platz, Punkte), `partien`: eine
-Zeile je Partie (Spieler nach Platz, Sieger, Runden, Minuten, Serie, bei welchen Konten gesichert, gemeinsam ja/nein).
+Zeile je Partie (Spieler nach Platz, Sieger, Runden, Minuten, Serie, gezählt von, bei welchen Konten gesichert,
+gemeinsam ja/nein). „Gezählt von“: bei gemeinsamen Partien die zuletzt Eintragende (`scorer_id`), sonst das sichernde Konto.
 Gelesen wird aus `user_backup`, also alle Partien angemeldeter Konten, auch die allein gezählten. Gemeinsame Partien
 liegen in mehreren Sicherungen und zählen einmal (beendete Fassung vor laufender, dann die neueste). Spieler heißen wie
 ihr Konto, wenn sie verknüpft sind, sonst wie auf dem Gerät des Sichernden. Status „leer“: beendet, aber nie etwas
