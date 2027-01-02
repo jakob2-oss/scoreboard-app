@@ -53,7 +53,10 @@ g as (
 )
 select (g.data->>'startedAt')::timestamptz as datum,
        g.data->'rules'->>'name'            as spiel,
-       case g.data->>'status' when 'finished' then 'beendet' else 'läuft' end as status,
+       -- leer: beendet, aber nie etwas eingetragen (die App legt dann kein Ergebnis an, siehe anyScore)
+       case when g.data->>'status' <> 'finished' then 'läuft'
+            when exists (select 1 from b r where r.user_id = g.user_id and r.kind = 'results' and r.data->>'gameId' = g.id) then 'beendet'
+            else 'leer' end                                                 as status,
        (select string_agg(x.spieler, ', ' order by x.platz nulls last, x.spieler)
           from auswertung.plaetze x where x.partie = g.id)                  as spieler,
        (select string_agg(x.spieler, ', ' order by x.spieler)

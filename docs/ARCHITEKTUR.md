@@ -61,8 +61,8 @@ erreichbar). `plaetze`: eine Zeile je Spieler und Partie (Datum, Spiel, Spieler,
 Zeile je Partie (Spieler nach Platz, Sieger, Runden, Minuten, Serie, bei welchen Konten gesichert, gemeinsam ja/nein).
 Gelesen wird aus `user_backup`, also alle Partien angemeldeter Konten, auch die allein gezählten. Gemeinsame Partien
 liegen in mehreren Sicherungen und zählen einmal (beendete Fassung vor laufender, dann die neueste). Spieler heißen wie
-ihr Konto, wenn sie verknüpft sind, sonst wie auf dem Gerät des Sichernden. Fehlt in der Sicherung das Ergebnis, bleibt
-der Platz leer.
+ihr Konto, wenn sie verknüpft sind, sonst wie auf dem Gerät des Sichernden. Status „leer“: beendet, aber nie etwas
+eingetragen; dafür legt die App kein Ergebnis an (`anyScore` in `finishGame`), Platz und Sieger bleiben leer.
 
 ## Abgleich (`src/sync/`)
 

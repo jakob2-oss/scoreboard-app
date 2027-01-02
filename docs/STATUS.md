@@ -5,7 +5,8 @@ Wird am Ende jeder Arbeitseinheit aktualisiert. Stand: 19.12.2026 (Version 1.0.0
 ## Für das nächste Update: Version 1.1.0 (nach 1.0.0)
 - **Auswertung (2.1.2027, Jakob):** Ansichten `auswertung.partien` und `auswertung.plaetze` in Supabase (nur SQL Editor,
   kein App-Update nötig), dazu ein privates Dashboard „Oina no? Partien“ als Momentaufnahme. Stand 2.1.: 66 Partien,
-  3 Konten (Jakob, Simon, Gaven). Offen: bei 13 beendeten Partien (12. bis 24.11.) fehlen die Ergebnisse in der Sicherung.
+  3 Konten (Jakob, Simon, Gaven; Gaven ist echt, das Konto lief auf Jakobs zweitem Handy). 13 Partien sind „leer“
+  (beendet ohne einen Eintrag, daher ohne Ergebnis), das Dashboard zählt sie nicht mit. Personen lassen sich ausblenden.
 - **Zwei Stände (20.12., Jakob):** Laufen zwei Stände derselben Partie auseinander (offline weitergemacht, während jemand
   übernommen hat, Senden abgelehnt, zwei eigene Geräte, eine Seite schon beendet), fragt die App mit dem Blatt „Zwei Stände“.
   Beide Zettel lassen sich vorher ansehen, Abweichungen sind farbig. Wahl: anderen Stand übernehmen oder eigenen behalten.
