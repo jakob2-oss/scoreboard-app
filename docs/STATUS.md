@@ -7,9 +7,15 @@ Wird am Ende jeder Arbeitseinheit aktualisiert. Stand: 23.12.2026 (Version 1.0.0
   dem eigenen Handy, die Leitung trägt sich selbst und Gäste ohne Konto ein und beendet. Im Spielmenü abschaltbar.
   **Braucht Migration 014 (`write_own_cells`) im Supabase-SQL-Editor**, sonst bleibt es bei „eine Person trägt ein“.
   Mit zwei Handys in TestFlight prüfen: gleichzeitig eintragen, offline eintragen, Beenden bei der Leitung.
-- **Siegerseite neu (2.1.2027, Jakob):** Szene kleiner, Punkte neben „gewinnt“, die übrigen Plätze als Liste statt
-  Treppchen. Der Otter spricht nur bei Besonderem (knapp, Kantersieg, Neuigkeit in der Serie), dann als Sprechblase.
-  Gewählter Tier-Avatar steht als Sieger in der Szene. „Speichern“ heißt „Fertig“, Serie und „Oina no?“ bleiben.
+- **Neuer Tier-Stil festgelegt, noch nicht umgesetzt (2.1.2027, Jakob: „merke dir diesen Stil, implementiere ihn
+  noch nicht“):** Entwurf mit 12 Tieren in `docs/tiere/` (Bogen hell und dunkel, Zeichenskript). Noch offen im Entwurf:
+  Schwanzspitze Fuchs, Knie Flamingo, Haiflosse mittig. Danach alle Tiere in diesem Stil, in Runden von 12 mit Bogen.
+  Die Tiere in der App sind bis dahin noch die alten.
+- **Eigene Zettel Kniffel, Übernahme je Zettel (vorgeschlagen, nicht gebaut):** Startgerät führt alle Zettel,
+  „Selbst eintragen“ am eigenen Spaltenkopf, fremd geführte Spalten gedimmt. Phase 10 bleibt zentral (Jakob).
+- **Siegerseite neu (2.1.2027, Jakob):** Szene kleiner, Sieger als erste, hervorgehobene Zeile der Rangliste statt
+  Punkte neben dem Titel, die übrigen Plätze als Liste statt Treppchen. Der Otter spricht nur bei Besonderem (knapp, Kantersieg, Neuigkeit in der Serie), dann als Sprechblase.
+  Gewählter Tier-Avatar steht als ganze Figur in der Szene (Zwischenstand: Band verdeckt die Füße, kommt mit dem neuen Stil). „Speichern“ heißt „Fertig“, Serie und „Oina no?“ bleiben.
 - **Tier-Avatare (1.1.2027, Jakob: „mindestens 50 passende Tiere“):** 67 Tiere in `src/ui/animals.ts`, flach und
   geometrisch, je zwei bis drei Töne, Accessoire in der Spielerfarbe. Standard für jeden Spieler ohne Foto, fest aus
   der ID. In „Bearbeiten“ wählbar, dort auch zurück zum Anfangsbuchstaben. Fotos und Profilbilder von Freunden gehen vor.

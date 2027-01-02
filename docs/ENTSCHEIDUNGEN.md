@@ -918,3 +918,6 @@ Im Einstellungsblatt nur Hell und Dunkel. Ohne eigene Wahl folgt die App weiter 
   Spielmenü abschaltbar, falls jemand ohne Handy am Tisch sitzt.
 - Siegerseite (2.1.2027, Jakob): Otter-Spruch nur, wenn es etwas Besonderes gibt; Tier in der Szene nur, wenn es als
   Profilbild gewählt ist, nicht das automatische.
+- Tier-Stil (2.1.2027, Jakob): Nach zwei verworfenen Entwürfen („Kindergartenzeichnungen“, „zu rund und überall
+  gleich, das Spiel ist kein Kinderbuch“) gilt der mutige Stil aus `docs/tiere/`: eigene Silhouette je Tier, halbe
+  Lider, erwachsene Palette. Erst nach Freigabe in die App übernehmen.
