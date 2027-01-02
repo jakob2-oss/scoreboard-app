@@ -5,7 +5,7 @@ Wird am Ende jeder Arbeitseinheit aktualisiert. Stand: 23.12.2026 (Version 1.0.0
 ## Für das nächste Update: Version 1.1.0 (nach 1.0.0)
 - **Eigene Zettel bei Kniffel und Qwixx (2.1.2027, Jakob):** In Live-Partien führt jede Person mit Konto ihren Zettel auf
   dem eigenen Handy, die Leitung trägt sich selbst und Gäste ohne Konto ein und beendet. Im Spielmenü abschaltbar.
-  **Braucht Migration 014 (`write_own_cells`, Stand 2.1.2027 mit Prüfung fremder Eintrags-IDs) im Supabase-SQL-Editor**, sonst bleibt es bei „eine Person trägt ein“.
+  Migration 014 (`write_own_cells`, mit Prüfung fremder Eintrags-IDs) ist auf dem Server eingespielt (2.1.2027, über die Verwaltungs-Schnittstelle, Rechte geprüft: nur angemeldete Konten).
   Mit zwei Handys in TestFlight prüfen: gleichzeitig eintragen, offline eintragen, Beenden bei der Leitung.
 - **Neuer Tier-Stil festgelegt, noch nicht umgesetzt (2.1.2027, Jakob: „merke dir diesen Stil, implementiere ihn
   noch nicht“):** Entwurf mit 12 Tieren in `docs/tiere/` (Bogen hell und dunkel, Zeichenskript). Noch offen im Entwurf:
